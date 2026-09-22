@@ -1,3 +1,37 @@
 spring:
   application:
     name: backend
+
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/smallbiz_manager}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:1}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate    # Schema do db/init.sql tạo — Hibernate chỉ kiểm tra khớp, không tự tạo bảng
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: false     # Tạm tắt — chưa dùng migration, schema do db/init.sql tạo khi chạy compose
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: 8080
+
+jwt:
+  secret: ${JWT_SECRET:toilavunhankientoilavunhankienhehe}
+  access-token-expiration-ms: 900000       # 15 phút
+  refresh-token-expiration-ms: 604800000   # 7 ngày

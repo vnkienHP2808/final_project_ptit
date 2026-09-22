@@ -1,0 +1,365 @@
+-- =====================================================================
+-- Script khởi tạo database SmallBiz Manager (PostgreSQL 15+)
+-- Đủ 23 bảng theo tài liệu "GiaiThich_CoSoDuLieu_Full_v3".
+-- File này được mount vào /docker-entrypoint-initdb.d/ của container
+-- Postgres nên CHỈ CHẠY 1 LẦN duy nhất khi volume postgres_data còn trống.
+-- Muốn chạy lại từ đầu: docker compose down -v  (XÓA HẾT DỮ LIỆU) rồi up lại.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- Kiểu enum dùng chung. Riêng users.status dùng enum gốc của Postgres vì
+-- entity User ánh xạ native enum; các cột trạng thái khác dùng VARCHAR+CHECK
+-- cho dễ thêm giá trị mới sau này (đúng tài liệu thiết kế, mục 0).
+-- ---------------------------------------------------------------------
+DO $$ BEGIN
+    CREATE TYPE user_status AS ENUM ('ACTIVE', 'INACTIVE', 'LOCKED');
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
+
+-- ============================ PHẦN I =================================
+-- 1. company_info — chỉ 1 dòng (ràng buộc CK id = 1)
+CREATE TABLE IF NOT EXISTS company_info (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        VARCHAR(255) NOT NULL,
+    tax_code    VARCHAR(20)  NOT NULL UNIQUE,
+    address     VARCHAR(500),
+    phone       VARCHAR(20),
+    email       VARCHAR(100),
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_company_info_single_row CHECK (id = 1)
+);
+
+-- 2. users — tài khoản đăng nhập (KHÔNG xóa cứng, dùng status)
+CREATE TABLE IF NOT EXISTS users (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    full_name   VARCHAR(255) NOT NULL,
+    username    VARCHAR(50)  NOT NULL UNIQUE,
+    password    VARCHAR(255) NOT NULL,
+    email       VARCHAR(100) UNIQUE,
+    phone       VARCHAR(20),
+    status      user_status  NOT NULL DEFAULT 'ACTIVE',
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    created_by  BIGINT REFERENCES users (id),
+    updated_at  TIMESTAMP NOT NULL DEFAULT now(),
+    updated_by  BIGINT REFERENCES users (id)
+);
+
+-- 3. roles — danh mục vai trò (định danh bằng code)
+CREATE TABLE IF NOT EXISTS roles (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL,
+    code        VARCHAR(50)  NOT NULL UNIQUE,
+    description VARCHAR(500),
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- 16. tax_categories — danh mục thuế suất (tạo sớm vì products tham chiếu)
+CREATE TABLE IF NOT EXISTS tax_categories (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL UNIQUE,
+    rate        DECIMAL(5, 2) NOT NULL CONSTRAINT ck_tax_categories_rate CHECK (rate >= 0),
+    description TEXT,
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- ============================ PHẦN II ================================
+-- 5. warehouses — danh sách kho (đúng 1 kho mặc định)
+CREATE TABLE IF NOT EXISTS warehouses (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        VARCHAR(255) NOT NULL UNIQUE,
+    address     VARCHAR(500),
+    is_default  BOOLEAN NOT NULL DEFAULT false,
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_warehouses_single_default
+    ON warehouses (is_default) WHERE is_default = true;
+
+-- 8. suppliers — nhà cung cấp
+CREATE TABLE IF NOT EXISTS suppliers (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        VARCHAR(255) NOT NULL,
+    tax_code    VARCHAR(20) UNIQUE,
+    address     VARCHAR(500),
+    phone       VARCHAR(20),
+    email       VARCHAR(100),
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- 13. customers — khách hàng
+CREATE TABLE IF NOT EXISTS customers (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name            VARCHAR(255) NOT NULL,
+    phone           VARCHAR(20) UNIQUE,
+    email           VARCHAR(100),
+    address         VARCHAR(500),
+    customer_group  VARCHAR(30) NOT NULL DEFAULT 'RETAIL'
+        CONSTRAINT ck_customers_group CHECK (customer_group IN ('RETAIL', 'WHOLESALE', 'VIP')),
+    point           INTEGER NOT NULL DEFAULT 0 CONSTRAINT ck_customers_point CHECK (point >= 0),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_customers_phone ON customers (phone);
+
+-- 6. products — dòng sản phẩm gốc
+CREATE TABLE IF NOT EXISTS products (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name            VARCHAR(255) NOT NULL,
+    category        VARCHAR(100),
+    unit            VARCHAR(50) NOT NULL,
+    tax_category_id BIGINT NOT NULL REFERENCES tax_categories (id),
+    is_deleted      BOOLEAN NOT NULL DEFAULT false,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- 7. product_variants — biến thể bán và theo dõi tồn kho thực tế
+CREATE TABLE IF NOT EXISTS product_variants (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    product_id      BIGINT NOT NULL REFERENCES products (id),
+    sku             VARCHAR(50)  NOT NULL UNIQUE,
+    barcode         VARCHAR(50) UNIQUE,
+    variant_name    VARCHAR(255) NOT NULL,
+    attributes      JSONB,
+    cost_price      DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_variants_cost CHECK (cost_price >= 0),
+    sale_price      DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_variants_price CHECK (sale_price >= 0),
+    minimum_stock   DECIMAL(15, 3) NOT NULL DEFAULT 0 CONSTRAINT ck_variants_min_stock CHECK (minimum_stock >= 0),
+    is_deleted      BOOLEAN NOT NULL DEFAULT false,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- 4. user_roles — nối nhiều-nhiều (thu hồi hết khi hủy tài khoản)
+CREATE TABLE IF NOT EXISTS user_roles (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id     BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    role_id     BIGINT NOT NULL REFERENCES roles (id),
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uk_user_roles_user_role UNIQUE (user_id, role_id)
+);
+
+-- 9. purchase_orders — hóa đơn nhập hàng
+CREATE TABLE IF NOT EXISTS purchase_orders (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    supplier_id     BIGINT NOT NULL REFERENCES suppliers (id),
+    warehouse_id    BIGINT NOT NULL REFERENCES warehouses (id),
+    status          VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+        CONSTRAINT ck_purchase_orders_status CHECK (status IN ('DRAFT', 'COMPLETED', 'CANCELLED')),
+    subtotal        DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    tax_amount      DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    total_amount    DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    created_by      BIGINT NOT NULL REFERENCES users (id)
+);
+
+-- 10. purchase_order_items — chi tiết hóa đơn nhập
+CREATE TABLE IF NOT EXISTS purchase_order_items (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    purchase_order_id   BIGINT NOT NULL REFERENCES purchase_orders (id) ON DELETE CASCADE,
+    variant_id          BIGINT NOT NULL REFERENCES product_variants (id),
+    quantity            DECIMAL(15, 3) NOT NULL CONSTRAINT ck_poi_quantity CHECK (quantity > 0),
+    unit_cost           DECIMAL(15, 2) NOT NULL CONSTRAINT ck_poi_cost CHECK (unit_cost >= 0),
+    tax_category_id     BIGINT NOT NULL REFERENCES tax_categories (id),
+    tax_amount          DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    line_total          DECIMAL(15, 2) NOT NULL
+);
+
+-- 14. invoices — hóa đơn bán hàng (kiêm hàng trả lại qua type)
+CREATE TABLE IF NOT EXISTS invoices (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id     BIGINT REFERENCES customers (id),
+    warehouse_id    BIGINT NOT NULL REFERENCES warehouses (id),
+    type            VARCHAR(30) NOT NULL DEFAULT 'SALE'
+        CONSTRAINT ck_invoices_type CHECK (type IN ('SALE', 'RETURN')),
+    subtotal        DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    tax_amount      DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    total_amount    DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    status          VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+        CONSTRAINT ck_invoices_status CHECK (status IN ('DRAFT', 'COMPLETED', 'CANCELLED')),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    created_by      BIGINT NOT NULL REFERENCES users (id)
+);
+CREATE INDEX IF NOT EXISTS ix_invoices_created_at ON invoices (created_at);
+
+-- 15. invoice_items — chi tiết dòng hóa đơn
+CREATE TABLE IF NOT EXISTS invoice_items (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    invoice_id      BIGINT NOT NULL REFERENCES invoices (id) ON DELETE CASCADE,
+    variant_id      BIGINT NOT NULL REFERENCES product_variants (id),
+    quantity        DECIMAL(15, 3) NOT NULL CONSTRAINT ck_ii_quantity CHECK (quantity > 0),
+    unit_price      DECIMAL(15, 2) NOT NULL CONSTRAINT ck_ii_price CHECK (unit_price >= 0),
+    tax_category_id BIGINT NOT NULL REFERENCES tax_categories (id),
+    tax_amount      DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    line_total      DECIMAL(15, 2) NOT NULL
+);
+
+-- 11. stock_movements — sổ biến động kho (chỉ thêm, không sửa/xóa)
+CREATE TABLE IF NOT EXISTS stock_movements (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    variant_id      BIGINT NOT NULL REFERENCES product_variants (id),
+    warehouse_id    BIGINT NOT NULL REFERENCES warehouses (id),
+    type            VARCHAR(30) NOT NULL
+        CONSTRAINT ck_stock_movements_type CHECK (type IN ('IN', 'OUT', 'ADJUSTMENT', 'RETURN', 'TRANSFER_IN', 'TRANSFER_OUT')),
+    quantity        DECIMAL(15, 3) NOT NULL CONSTRAINT ck_stock_movements_qty CHECK (quantity <> 0),
+    reference_type  VARCHAR(30),
+    reference_id    BIGINT,
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    created_by      BIGINT NOT NULL REFERENCES users (id)
+);
+CREATE INDEX IF NOT EXISTS ix_stock_movements_variant_warehouse
+    ON stock_movements (variant_id, warehouse_id);
+
+-- 12. stock_transfers — phiếu chuyển kho
+CREATE TABLE IF NOT EXISTS stock_transfers (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    variant_id          BIGINT NOT NULL REFERENCES product_variants (id),
+    quantity            DECIMAL(15, 3) NOT NULL CONSTRAINT ck_st_quantity CHECK (quantity > 0),
+    from_warehouse_id   BIGINT NOT NULL REFERENCES warehouses (id),
+    to_warehouse_id     BIGINT NOT NULL REFERENCES warehouses (id),
+    status              VARCHAR(30) NOT NULL DEFAULT 'PENDING'
+        CONSTRAINT ck_st_status CHECK (status IN ('PENDING', 'COMPLETED', 'CANCELLED')),
+    created_at          TIMESTAMP NOT NULL DEFAULT now(),
+    created_by          BIGINT NOT NULL REFERENCES users (id),
+    CONSTRAINT ck_st_different_warehouses CHECK (from_warehouse_id <> to_warehouse_id)
+);
+
+-- ============================ PHẦN IV ================================
+-- 17. employees — hồ sơ nhân sự
+CREATE TABLE IF NOT EXISTS employees (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id         BIGINT UNIQUE REFERENCES users (id),
+    full_name       VARCHAR(255) NOT NULL,
+    department      VARCHAR(100),
+    position        VARCHAR(100),
+    contract_type   VARCHAR(30) NOT NULL
+        CONSTRAINT ck_employees_contract CHECK (contract_type IN ('PROBATION', 'FIXED_TERM', 'INDEFINITE')),
+    start_date      DATE NOT NULL,
+    end_date        DATE,
+    base_salary     DECIMAL(15, 2) NOT NULL CONSTRAINT ck_employees_salary CHECK (base_salary >= 0),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_employees_dates CHECK (end_date IS NULL OR end_date >= start_date)
+);
+
+-- 18. attendances — chấm công (1 nhân viên 1 dòng/ngày)
+CREATE TABLE IF NOT EXISTS attendances (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id BIGINT NOT NULL REFERENCES employees (id),
+    work_date   DATE NOT NULL,
+    check_in    TIME,
+    check_out   TIME,
+    ot_hours    DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_att_ot CHECK (ot_hours >= 0),
+    status      VARCHAR(30) NOT NULL
+        CONSTRAINT ck_att_status CHECK (status IN ('PRESENT', 'ABSENT', 'LEAVE', 'HOLIDAY')),
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_attendances_employee_date UNIQUE (employee_id, work_date)
+);
+CREATE INDEX IF NOT EXISTS ix_attendances_employee_date
+    ON attendances (employee_id, work_date);
+
+-- 19. salary_rules — quy tắc tính lương
+CREATE TABLE IF NOT EXISTS salary_rules (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    rule_type       VARCHAR(50) NOT NULL,
+    rule_key        VARCHAR(50) NOT NULL,
+    rule_value      DECIMAL(10, 4) NOT NULL,
+    unit            VARCHAR(20) NOT NULL,
+    effective_from  DATE NOT NULL,
+    effective_to    DATE,
+    description     TEXT,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_salary_rules UNIQUE (rule_type, rule_key, effective_from),
+    CONSTRAINT ck_salary_rules_dates CHECK (effective_to IS NULL OR effective_to >= effective_from)
+);
+
+-- 20. payrolls — bảng lương theo kỳ
+CREATE TABLE IF NOT EXISTS payrolls (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id         BIGINT NOT NULL REFERENCES employees (id),
+    period              VARCHAR(7) NOT NULL,
+    base_salary         DECIMAL(15, 2) NOT NULL,
+    attendance_salary   DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    ot_amount           DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    allowance           DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    insurance_deduction DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    other_deduction     DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    net_salary          DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    status              VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+        CONSTRAINT ck_payrolls_status CHECK (status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PAID')),
+    created_at          TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_payrolls_employee_period UNIQUE (employee_id, period)
+);
+
+-- ============================ PHẦN V =================================
+-- 21. chat_sessions — phiên hội thoại AI
+CREATE TABLE IF NOT EXISTS chat_sessions (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id     BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    title       VARCHAR(255),
+    created_at  TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- 22. chat_messages — tin nhắn hội thoại AI
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    chat_session_id BIGINT NOT NULL REFERENCES chat_sessions (id) ON DELETE CASCADE,
+    role            VARCHAR(30) NOT NULL
+        CONSTRAINT ck_chat_messages_role CHECK (role IN ('USER', 'ASSISTANT')),
+    content         TEXT NOT NULL,
+    sources         JSONB,
+    created_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- ============================ PHẦN VI ================================
+-- 23. attachments — file đính kèm (file thật lưu trên MinIO)
+CREATE TABLE IF NOT EXISTS attachments (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    entity_type VARCHAR(30) NOT NULL,
+    entity_id   BIGINT NOT NULL,
+    file_key    VARCHAR(500) NOT NULL UNIQUE,
+    file_name   VARCHAR(255) NOT NULL,
+    file_type   VARCHAR(30) NOT NULL
+        CONSTRAINT ck_attachments_type CHECK (file_type IN ('IMAGE', 'DOCUMENT')),
+    file_size   BIGINT NOT NULL CONSTRAINT ck_attachments_size CHECK (file_size > 0),
+    is_primary  BOOLEAN NOT NULL DEFAULT false,
+    uploaded_by BIGINT NOT NULL REFERENCES users (id),
+    created_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_attachments_entity
+    ON attachments (entity_type, entity_id);
+
+-- =====================================================================
+-- DỮ LIỆU MẪU PHỤC VỤ DEV/TEST (không phải dữ liệu nghiệp vụ thật)
+-- Mật khẩu cả 2 tài khoản là "123456" (đã băm BCrypt) — ĐỔI NGAY ở môi
+-- trường production. Chạy lại script cũng an toàn nhờ ON CONFLICT.
+-- =====================================================================
+
+-- Vai trò mẫu tối thiểu (tài liệu chưa chốt danh mục roles)
+INSERT INTO roles (name, code, description)
+VALUES
+    (N'Quản trị viên', 'ADMIN', N'Toàn quyền hệ thống'),
+    (N'Chủ doanh nghiệp', 'OWNER', N'Chủ sở hữu, toàn quyền cao nhất')
+ON CONFLICT (code) DO NOTHING;
+
+-- 2 tài khoản mẫu: created_by NULL vì là tài khoản khởi tạo đầu tiên
+INSERT INTO users (full_name, username, password, email, phone, status)
+VALUES
+    (N'Vũ Nhân Kiên', 'nhankien', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'kien@smallbiz.local', NULL, 'ACTIVE'),
+    (N'Admin', 'admin', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'admin@smallbiz.local', NULL, 'ACTIVE')
+ON CONFLICT (username) DO NOTHING;
+
+-- Gán quyền ADMIN cho tài khoản admin, OWNER cho Vũ Nhân Kiên
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u CROSS JOIN roles r
+WHERE (u.username = 'admin' AND r.code = 'ADMIN')
+   OR (u.username = 'nhankien' AND r.code = 'OWNER')
+ON CONFLICT DO NOTHING;
