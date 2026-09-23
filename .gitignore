@@ -1,0 +1,16 @@
+.env
+backend/.env
+frontend/.env
+ai/.env
+
+/target/
+/backend/target/
+*.class
+
+node_modules/
+frontend/dist/
+frontend/build/
+
+.idea/
+*.iml
+.vscode/
