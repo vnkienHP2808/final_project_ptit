@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateUserRequest;
 import com.smallbizmanager.backend.dto.response.admin.AdminUserResponse;
 import com.smallbizmanager.backend.entity.Role;
@@ -35,6 +37,7 @@ public class AdminUserService {
     RoleRepository roleRepository;
     UserRoleRepository userRoleRepository;
     PasswordEncoder passwordEncoder;
+    ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<AdminUserResponse> getUsers(String search, UserStatus status, String role, Pageable pageable) {
@@ -112,6 +115,30 @@ public class AdminUserService {
                 })
                 .toList();
         userRoleRepository.saveAll(userRoles);
+
+        if (request.email() != null && !request.email().isBlank()) {
+            String content = """
+                    Xin chào %s,
+                    Đây là thông tin tài khoản đăng nhập vào hệ thống của công ty.
+
+                    Tài khoản đăng nhập: %s
+                    Mật khẩu: %s
+
+                    Sau khi đăng nhập vào hệ thống, bạn hãy thực hiện đổi mật khẩu vì an toàn bảo mật của bạn.
+
+                    Cảm ơn bạn đã tham gia cùng chúng tôi!
+                    Trân trọng!
+                    """.formatted(
+                    savedUser.getFullName(),
+                    savedUser.getUsername(),
+                    request.password());
+
+            eventPublisher.publishEvent(new SendMailEvent(
+                    request.email(),
+                    "Thông báo về tài khoản sử dụng hệ thống",
+                    content)
+                );
+        }
 
         return new AdminUserResponse(
                 savedUser.getId(),
