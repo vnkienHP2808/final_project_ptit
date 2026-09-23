@@ -3,11 +3,14 @@ package com.smallbizmanager.backend.repository;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.User;
+import com.smallbizmanager.backend.enums.UserStatus;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
@@ -15,6 +18,41 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByUsername(String username);
 
+    boolean existsByEmail(String email);
+
     @Query("SELECT ur.role.code FROM UserRole ur WHERE ur.user.username = :username")
     List<String> findRoleCodesByUsername(@Param("username") String username);
+
+    @Query("SELECT ur.user.username, ur.role.code FROM UserRole ur WHERE ur.user.username IN :usernames")
+    List<Object[]> findRoleCodesByUsernames(@Param("usernames") List<String> usernames);
+
+    @Query(value = """
+            SELECT DISTINCT u FROM User u
+            LEFT JOIN UserRole ur ON ur.user = u
+            LEFT JOIN ur.role r
+            WHERE (:keyword IS NULL
+                OR LOWER(u.fullName) LIKE :keyword
+                OR LOWER(u.username) LIKE :keyword
+                OR LOWER(u.email) LIKE :keyword
+                OR u.phone LIKE :keyword)
+              AND (:status IS NULL OR u.status = :status)
+              AND (:role IS NULL OR r.code = :role)
+            """,
+            countQuery = """
+            SELECT COUNT(DISTINCT u) FROM User u
+            LEFT JOIN UserRole ur ON ur.user = u
+            LEFT JOIN ur.role r
+            WHERE (:keyword IS NULL
+                OR LOWER(u.fullName) LIKE :keyword
+                OR LOWER(u.username) LIKE :keyword
+                OR LOWER(u.email) LIKE :keyword
+                OR u.phone LIKE :keyword)
+              AND (:status IS NULL OR u.status = :status)
+              AND (:role IS NULL OR r.code = :role)
+            """)
+    Page<User> searchUsers(
+            @Param("keyword") String keyword,
+            @Param("status") UserStatus status,
+            @Param("role") String role,
+            Pageable pageable);
 }
