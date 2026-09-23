@@ -22,10 +22,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     JwtService jwtService;
@@ -64,7 +66,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception ex) {
-            // Token hỏng/hết hạn: bỏ qua, để cuối chuỗi Security trả 401
+            // token sai: bỏ qua, để cuối chuỗi security trả 401
+            log.debug("Bỏ qua token không hợp lệ: {}", ex.getMessage());
         }
 
         filterChain.doFilter(request, response);
@@ -75,6 +78,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String jti = jwtService.extractClaim(token, Claims::getId);
             return Boolean.TRUE.equals(stringRedisTemplate.hasKey("blacklist:" + jti));
         } catch (Exception ex) {
+            // eedis lỗi thì fail-open (coi như không blacklist) để không chặn cả hệ thống
+            // log debug để vận hành phát hiện Redis chập chờn
+            log.debug("Không kiểm tra được blacklist: {}", ex.getMessage());
             return false;
         }
     }

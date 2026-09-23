@@ -69,9 +69,14 @@ public class AuthController {
     @PostMapping("/change-password")
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<Void> changePassword(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @AuthenticationPrincipal CustomUserDetails me,
             @Valid @RequestBody ChangePasswordRequest request) {
-        authService.changePassword(me.getUserId(), request);
+        
+        String accessToken = (authHeader != null && authHeader.startsWith("Bearer "))
+                ? authHeader.substring(7)
+                : null;
+        authService.changePassword(accessToken, me.getUserId(), request);
 
         return ApiResponse.<Void>builder()
                         .code(200)

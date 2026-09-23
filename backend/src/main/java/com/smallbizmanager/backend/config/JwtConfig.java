@@ -29,7 +29,7 @@ public class JwtConfig {
     @Value("${jwt.access-token-expiration-ms:900000}")
     long accessTokenExpirationMs = 900000L;
 
-    @Value("${refresh-token-expiration-ms:604800000}")
+    @Value("${jwt.refresh-token-expiration-ms:604800000}")
     long refreshTokenExpirationMs = 604800000L;
 
     // tạo khóa ký

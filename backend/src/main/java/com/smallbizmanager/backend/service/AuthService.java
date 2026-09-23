@@ -3,7 +3,10 @@ package com.smallbizmanager.backend.service;
 import java.time.Duration;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -71,8 +74,8 @@ public class AuthService {
         String refreshToken = jwtService.generateRefreshToken(userDetails);
 
         stringRedisTemplate.opsForValue().set(
-            "refresh:" + user.getUsername(),
-            jwtService.extractClaim(refreshToken, Claims::getId),
+            refreshKey(user.getUsername(), jwtService.extractClaim(refreshToken, Claims::getId)),
+            "1",
             Duration.ofMillis(jwtConfig.getRefreshTokenExpirationMs())
         );
 
@@ -89,7 +92,7 @@ public class AuthService {
                 roles);
     }
 
-    // redis lưu refresh: refresh:username = jtiRefreshToken
+    // redis lưu refresh: refresh:{username}:{jti} = 1
     public void logout(String accessToken, String refreshToken) {
         revokeAccessToken(accessToken);
         revokeRefreshToken(refreshToken);
@@ -116,6 +119,10 @@ public class AuthService {
         }
     }
 
+    private String refreshKey(String username, String jti) {
+        return "refresh:" + username + ":" + jti;
+    }
+
     private void revokeRefreshToken(String refreshToken) {
         try {
             if (refreshToken == null || refreshToken.isBlank()) {
@@ -123,15 +130,26 @@ public class AuthService {
             }
             String username = jwtService.extractUsername(refreshToken);
             String jti = jwtService.extractClaim(refreshToken, Claims::getId);
-            
-            String key = "refresh:" + username;
-            String storedJti = stringRedisTemplate.opsForValue().get(key);
-            if (jti.equals(storedJti)) {
-                stringRedisTemplate.delete(key);
-            }
+            stringRedisTemplate.delete(refreshKey(username, jti));
 
         } catch (Exception ex) {
             log.debug("Bỏ qua refresh token khi logout: {}", ex.getMessage());
+        }
+    }
+
+    private void deleteAllRefreshTokens(String username) {
+        try {
+            ScanOptions options = ScanOptions.scanOptions()
+                    .match("refresh:" + username + ":*")
+                    .count(100)
+                    .build();
+            try (Cursor<String> cursor = stringRedisTemplate.scan(options)) {
+                while (cursor.hasNext()) {
+                    stringRedisTemplate.delete(cursor.next());
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Không xóa được refresh token của {}: {}", username, ex.getMessage());
         }
     }
 
@@ -145,10 +163,8 @@ public class AuthService {
 
         String username = jwtService.extractUsername(refreshToken);
         String refreshJti = jwtService.extractClaim(refreshToken, Claims::getId);
-        String keyRefreshRedis = "refresh:" + username;
-
-        String storedJti = stringRedisTemplate.opsForValue().getAndDelete(keyRefreshRedis);
-        if (!refreshJti.equals(storedJti)) {
+        String stored = stringRedisTemplate.opsForValue().getAndDelete(refreshKey(username, refreshJti));
+        if (!Objects.equals("1", stored)) {
             throw new AppException("TOKEN_UNAUTHORIZED", "Token không hợp lệ", HttpStatus.UNAUTHORIZED);
         }
 
@@ -165,15 +181,15 @@ public class AuthService {
         String newRefreshToken = jwtService.generateRefreshToken(userDetails);
 
         stringRedisTemplate.opsForValue().set(
-            keyRefreshRedis,
-            jwtService.extractClaim(newRefreshToken, Claims::getId),
+            refreshKey(username, jwtService.extractClaim(newRefreshToken, Claims::getId)),
+            "1",
             Duration.ofMillis(jwtConfig.getRefreshTokenExpirationMs())
         );
 
         return new RefreshResponse(newAccessToken, newRefreshToken);
     }
 
-    public void changePassword(Long userId, ChangePasswordRequest request){
+    public void changePassword(String accessToken, Long userId, ChangePasswordRequest request){
         if (!request.newPassword().equals(request.confirmPassword())) {
             throw new AppException("PASSWORD_NOT_MATCH", "Mật khẩu xác nhận không khớp", HttpStatus.BAD_REQUEST);
         }
@@ -191,7 +207,9 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
 
-        stringRedisTemplate.delete("refresh:" + user.getUsername());
+        revokeAccessToken(accessToken);
+
+        deleteAllRefreshTokens(user.getUsername());
     }
 
 }
