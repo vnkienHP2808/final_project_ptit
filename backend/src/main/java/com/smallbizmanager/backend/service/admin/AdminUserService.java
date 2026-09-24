@@ -188,6 +188,31 @@ public class AdminUserService {
         user.setUpdatedBy(userRepository.getReferenceById(updaterId));
         userRepository.save(user);
 
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            String content = """
+                    Xin chào %s,
+                    Thông tin tài khoản của bạn vừa được quản trị viên cập nhật.
+
+                    Họ tên: %s
+                    Số điện thoại: %s
+                    Vai trò hiện tại: %s
+
+                    Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ quản trị viên.
+
+                    Trân trọng!
+                    """.formatted(
+                    user.getFullName(),
+                    user.getFullName(),
+                    user.getPhone() != null ? user.getPhone() : "Chưa có",
+                    String.join(", ", userRepository.findRoleCodesByUsername(user.getUsername())));
+
+            eventPublisher.publishEvent(new SendMailEvent(
+                    user.getEmail(),
+                    "Thông báo cập nhật tài khoản",
+                    content)
+                );
+        }
+
         return new AdminUserResponse(
             user.getId(),
             user.getFullName(),
@@ -237,6 +262,23 @@ public class AdminUserService {
         userRepository.save(user);
 
         jwtUtil.deleteAllRefreshTokens(user.getUsername());
+
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            String content = """
+                    Xin chào %s,
+                    Tài khoản %s của bạn đã bị khóa và không thể đăng nhập vào hệ thống.
+
+                    Vui lòng liên hệ quản trị viên để biết thêm chi tiết.
+
+                    Trân trọng!
+                    """.formatted(user.getFullName(), user.getUsername());
+
+            eventPublisher.publishEvent(new SendMailEvent(
+                    user.getEmail(),
+                    "Thông báo khóa tài khoản",
+                    content)
+                );
+        }
     }
 
     @Transactional
@@ -252,5 +294,20 @@ public class AdminUserService {
         user.setUpdatedBy(userRepository.getReferenceById(updaterId));
 
         userRepository.save(user);
+
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            String content = """
+                    Xin chào %s,
+                    Tài khoản %s của bạn đã được mở khóa và có thể đăng nhập lại bình thường.
+
+                    Trân trọng!
+                    """.formatted(user.getFullName(), user.getUsername());
+
+            eventPublisher.publishEvent(new SendMailEvent(
+                    user.getEmail(),
+                    "Thông báo mở khóa tài khoản",
+                    content)
+                );
+        }
     }
 }
