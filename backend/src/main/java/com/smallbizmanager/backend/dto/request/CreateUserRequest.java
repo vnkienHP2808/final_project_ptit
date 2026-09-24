@@ -21,6 +21,7 @@ public record CreateUserRequest(
     String password,
 
     @Email(message = "Email không đúng định dạng")
+    @NotBlank(message = "Email không được để trống")
     String email,
 
     @Pattern(

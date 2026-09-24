@@ -6,9 +6,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 public record UpdateUserRequest(
-    @NotNull(message = "Id không được thiếu")
-    Long id,
-
     String fullname,
 
     @Pattern(

@@ -1,12 +1,15 @@
 package com.smallbizmanager.backend.service.admin;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -99,17 +102,29 @@ public class AdminUserService {
         user.setPhone(request.phone());
         user.setStatus(UserStatus.ACTIVE);
         user.setCreatedBy(userRepository.getReferenceById(creatorId));
-        User savedUser = userRepository.save(user);
 
-        List<UserRole> userRoles = roles.stream()
-                .map(role -> {
-                    UserRole userRole = new UserRole();
-                    userRole.setUser(savedUser);
-                    userRole.setRole(role);
-                    return userRole;
-                })
-                .toList();
-        userRoleRepository.saveAll(userRoles);
+        User savedUser;
+        try {
+            savedUser = userRepository.save(user);
+
+            List<UserRole> userRoles = roles.stream()
+                    .map(role -> {
+                        UserRole userRole = new UserRole();
+                        userRole.setUser(savedUser);
+                        userRole.setRole(role);
+                        return userRole;
+                    })
+                    .toList();
+            userRoleRepository.saveAll(userRoles);
+        } catch (DataIntegrityViolationException ex) {
+            String msg = String.valueOf(ex.getMessage()).toLowerCase();
+            if (msg.contains("email")) {
+                throw new AppException("EMAIL_ALREADY_EXISTS",
+                        "Email đã tồn tại", HttpStatus.CONFLICT);
+            }
+            throw new AppException("USERNAME_ALREADY_EXISTS",
+                    "Tên đăng nhập đã tồn tại", HttpStatus.CONFLICT);
+        }
 
         if (request.email() != null && !request.email().isBlank()) {
             String content = """
@@ -150,15 +165,22 @@ public class AdminUserService {
     }
 
     @Transactional
-    public AdminUserResponse updateUser(Long updaterId, UpdateUserRequest request){
-        User user = userRepository.findById(request.id())
+    public AdminUserResponse updateUser(Long updaterId, UpdateUserRequest request, Long userId){
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
 
-        if (request.fullname() != null && !request.fullname().isBlank()) {
+        boolean changed = false;
+        Set<String> appliedRoleCodes = null;
+
+        if (request.fullname() != null && !request.fullname().isBlank()
+                && !Objects.equals(request.fullname().trim(), user.getFullName())) {
             user.setFullName(request.fullname().trim());
+            changed = true;
         }
-        if (request.phone() != null && !request.phone().isBlank()) {
+        if (request.phone() != null && !request.phone().isBlank()
+                && !Objects.equals(request.phone().trim(), user.getPhone())) {
             user.setPhone(request.phone().trim());
+            changed = true;
         }
 
         if (request.roles() != null && !request.roles().isEmpty()) {
@@ -169,7 +191,7 @@ public class AdminUserService {
                     .collect(Collectors.toSet());
 
             if (!oldRoleCodes.equals(newRoleCodes)) {
-                userRoleRepository.deleteAllByUser_Id(request.id());
+                userRoleRepository.deleteAllByUser_Id(userId);
 
                 List<UserRole> userRoles = roles.stream()
                     .map(role -> {
@@ -182,7 +204,26 @@ public class AdminUserService {
                 userRoleRepository.saveAll(userRoles);
 
                 jwtUtil.deleteAllRefreshTokens(user.getUsername());
+                appliedRoleCodes = newRoleCodes;
+                changed = true;
             }
+        }
+
+        List<String> finalRoles = (appliedRoleCodes != null)
+                ? new ArrayList<>(appliedRoleCodes)
+                : userRepository.findRoleCodesByUsername(user.getUsername());
+
+        if (!changed) {
+            return new AdminUserResponse(
+                user.getId(),
+                user.getFullName(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getPhone(),
+                user.getStatus(),
+                finalRoles,
+                user.getCreatedAt()
+            );
         }
 
         user.setUpdatedBy(userRepository.getReferenceById(updaterId));
@@ -204,7 +245,7 @@ public class AdminUserService {
                     user.getFullName(),
                     user.getFullName(),
                     user.getPhone() != null ? user.getPhone() : "Chưa có",
-                    String.join(", ", userRepository.findRoleCodesByUsername(user.getUsername())));
+                    String.join(", ", finalRoles));
 
             eventPublisher.publishEvent(new SendMailEvent(
                     user.getEmail(),
@@ -220,7 +261,7 @@ public class AdminUserService {
             user.getEmail(),
             user.getPhone(),
             user.getStatus(),
-            userRepository.findRoleCodesByUsername(user.getUsername()),
+            finalRoles,
             user.getCreatedAt()
         );
     }
@@ -246,7 +287,7 @@ public class AdminUserService {
     @Transactional 
     public void lockUser(Long updaterId, Long userId){
         if(updaterId.equals(userId)){
-            throw new AppException("NOT_ALLOW", "Admin không tự khóa tài khoản mình đang đăng nhập", HttpStatus.NOT_ACCEPTABLE);
+            throw new AppException("NOT_ALLOW", "Admin không tự khóa tài khoản mình đang đăng nhập", HttpStatus.FORBIDDEN);
         }
 
         User user = userRepository.findById(userId)

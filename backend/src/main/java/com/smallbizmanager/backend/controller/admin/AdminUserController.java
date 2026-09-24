@@ -6,9 +6,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,6 +36,7 @@ import lombok.experimental.FieldDefaults;
 @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Validated 
 public class AdminUserController {
 
     AdminUserService adminUserService;
@@ -56,25 +59,26 @@ public class AdminUserController {
                         .build();
     }
 
-    @PostMapping("/create")
+    @PostMapping("/")
     public ApiResponse<AdminUserResponse> createUser(
             @AuthenticationPrincipal CustomUserDetails me,
             @Valid @RequestBody CreateUserRequest request){
 
         AdminUserResponse data = adminUserService.createUser(me.getUserId(), request);
         return ApiResponse.<AdminUserResponse>builder()
-                        .code(200)
+                        .code(201)
                         .message("Thêm mới người dùng thành công")
                         .data(data)
                         .build();
     }
 
-    @PostMapping("/update")
+    @PutMapping("/{userId}")
     public ApiResponse<AdminUserResponse> updateUser(
             @AuthenticationPrincipal CustomUserDetails me,
-            @Valid @RequestBody UpdateUserRequest request){
+            @Valid @RequestBody UpdateUserRequest request,
+            @PathVariable(name = "userId") Long userId){
 
-        AdminUserResponse data = adminUserService.updateUser(me.getUserId(), request);
+        AdminUserResponse data = adminUserService.updateUser(me.getUserId(), request, userId);
         return ApiResponse.<AdminUserResponse>builder()
                     .code(200)
                     .message("Cập nhật thông tin người dùng thành công")
