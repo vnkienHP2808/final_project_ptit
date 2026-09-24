@@ -81,7 +81,7 @@ public class User {
     User createdBy;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at", nullable = true)
     Instant updatedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)

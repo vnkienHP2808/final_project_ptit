@@ -1,4 +1,4 @@
-package com.smallbizmanager.backend.dto.response.admin;
+package com.smallbizmanager.backend.dto.response;
 
 import java.time.Instant;
 import java.util.List;

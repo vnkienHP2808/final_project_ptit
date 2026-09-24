@@ -1,7 +1,9 @@
 package com.smallbizmanager.backend.service.admin;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -14,7 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateUserRequest;
-import com.smallbizmanager.backend.dto.response.admin.AdminUserResponse;
+import com.smallbizmanager.backend.dto.request.UpdateUserRequest;
+import com.smallbizmanager.backend.dto.response.AdminUserResponse;
 import com.smallbizmanager.backend.entity.Role;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.UserRole;
@@ -23,6 +26,7 @@ import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.RoleRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.UserRoleRepository;
+import com.smallbizmanager.backend.util.JwtUtil;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +42,7 @@ public class AdminUserService {
     UserRoleRepository userRoleRepository;
     PasswordEncoder passwordEncoder;
     ApplicationEventPublisher eventPublisher;
+    JwtUtil jwtUtil;
 
     @Transactional(readOnly = true)
     public Page<AdminUserResponse> getUsers(String search, UserStatus status, String role, Pageable pageable) {
@@ -73,7 +78,7 @@ public class AdminUserService {
     }
 
     @Transactional
-    public AdminUserResponse createUser(CreateUserRequest request){
+    public AdminUserResponse createUser(Long creatorId, CreateUserRequest request){
         if (userRepository.existsByUsername(request.username())) {
             throw new AppException("USERNAME_ALREADY_EXISTS",
                     "Tên đăng nhập đã tồn tại", HttpStatus.CONFLICT);
@@ -84,18 +89,7 @@ public class AdminUserService {
                     "Email đã tồn tại", HttpStatus.CONFLICT);
         }
 
-        List<String> roleCodes = request.roles().stream()
-                .map(code -> code.trim().toUpperCase())
-                .distinct()
-                .toList();
-        List<Role> roles = roleRepository.findByCodeIn(roleCodes);
-        if (roles.size() != roleCodes.size()) {
-            List<String> notExists = roleCodes.stream()
-                    .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
-                    .toList();
-            throw new AppException("ROLE_NOT_FOUND",
-                    "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
-        }
+        List<Role> roles = checkRoles(request.roles());
 
         User user = new User();
         user.setFullName(request.fullname().trim());
@@ -104,6 +98,7 @@ public class AdminUserService {
         user.setEmail(request.email());
         user.setPhone(request.phone());
         user.setStatus(UserStatus.ACTIVE);
+        user.setCreatedBy(userRepository.getReferenceById(creatorId));
         User savedUser = userRepository.save(user);
 
         List<UserRole> userRoles = roles.stream()
@@ -147,7 +142,115 @@ public class AdminUserService {
                 savedUser.getEmail(),
                 savedUser.getPhone(),
                 savedUser.getStatus(),
-                roleCodes,
+                request.roles().stream()
+                    .map(code -> code.trim().toUpperCase())
+                    .distinct()
+                    .toList(),
                 savedUser.getCreatedAt());
+    }
+
+    @Transactional
+    public AdminUserResponse updateUser(Long updaterId, UpdateUserRequest request){
+        User user = userRepository.findById(request.id())
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
+
+        if (request.fullname() != null && !request.fullname().isBlank()) {
+            user.setFullName(request.fullname().trim());
+        }
+        if (request.phone() != null && !request.phone().isBlank()) {
+            user.setPhone(request.phone().trim());
+        }
+
+        if (request.roles() != null && !request.roles().isEmpty()) {
+            Set<String> oldRoleCodes = new HashSet<>(userRepository.findRoleCodesByUsername(user.getUsername()));
+            List<Role> roles = checkRoles(request.roles());
+            Set<String> newRoleCodes = roles.stream()
+                    .map(Role::getCode)
+                    .collect(Collectors.toSet());
+
+            if (!oldRoleCodes.equals(newRoleCodes)) {
+                userRoleRepository.deleteAllByUser_Id(request.id());
+
+                List<UserRole> userRoles = roles.stream()
+                    .map(role -> {
+                        UserRole userRole = new UserRole();
+                        userRole.setUser(user);
+                        userRole.setRole(role);
+                        return userRole;
+                    })
+                    .toList();
+                userRoleRepository.saveAll(userRoles);
+
+                jwtUtil.deleteAllRefreshTokens(user.getUsername());
+            }
+        }
+
+        user.setUpdatedBy(userRepository.getReferenceById(updaterId));
+        userRepository.save(user);
+
+        return new AdminUserResponse(
+            user.getId(),
+            user.getFullName(),
+            user.getUsername(),
+            user.getEmail(),
+            user.getPhone(),
+            user.getStatus(),
+            userRepository.findRoleCodesByUsername(user.getUsername()),
+            user.getCreatedAt()
+        );
+    }
+
+    private List<Role> checkRoles(List<String> roleList){
+        List<String> roleCodes = roleList.stream()
+                .map(code -> code.trim().toUpperCase())
+                .distinct()
+                .toList();
+
+        List<Role> roles = roleRepository.findByCodeIn(roleCodes);
+        if (roles.size() != roleCodes.size()) {
+            List<String> notExists = roleCodes.stream()
+                    .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
+                    .toList();
+            throw new AppException("ROLE_NOT_FOUND",
+                    "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
+        }
+
+        return roles;
+    }
+
+    @Transactional 
+    public void lockUser(Long updaterId, Long userId){
+        if(updaterId.equals(userId)){
+            throw new AppException("NOT_ALLOW", "Admin không tự khóa tài khoản mình đang đăng nhập", HttpStatus.NOT_ACCEPTABLE);
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
+
+        if (user.getStatus() == UserStatus.LOCKED) {
+            return;
+        }
+
+        user.setStatus(UserStatus.LOCKED);
+        user.setUpdatedBy(userRepository.getReferenceById(updaterId));
+
+        userRepository.save(user);
+
+        jwtUtil.deleteAllRefreshTokens(user.getUsername());
+    }
+
+    @Transactional
+    public void unlockUser(Long updaterId, Long userId){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
+
+        if (user.getStatus() == UserStatus.ACTIVE) {
+            return;
+        }
+
+        user.setStatus(UserStatus.ACTIVE);
+        user.setUpdatedBy(userRepository.getReferenceById(updaterId));
+
+        userRepository.save(user);
     }
 }
