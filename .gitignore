@@ -1,7 +1,7 @@
 .env
 backend/.env
 frontend/.env
-ai/.env
+AI_service/.env
 
 /target/
 /backend/target/
@@ -15,11 +15,11 @@ frontend/build/
 *.iml
 .vscode/
 
-# ---------------------------------------------------------------- AI Service (ai/)
-# Bí mật: khóa OpenRouter, khóa JWT dùng chung, mật khẩu DB (chỉ đẩy ai/.env.example)
-ai/.env.test
+# ---------------------------------------------------------------- AI Service (AI_service/)
+# Bí mật: khóa OpenRouter, khóa JWT dùng chung, mật khẩu DB (chỉ đẩy AI_service/.env.example)
+AI_service/.env.test
 # Môi trường ảo Python do `uv sync` tạo ra
-ai/.venv/
+AI_service/.venv/
 # Cache của Python, pytest, ruff, mypy và báo cáo coverage
 __pycache__/
 *.py[cod]
