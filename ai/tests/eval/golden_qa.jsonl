@@ -1,0 +1,5 @@
+{"id": "q1", "question": "Hàng hóa xuất khẩu áp dụng thuế suất GTGT bao nhiêu?", "expected_document": "99/2099/TT-TEST", "expected_path": "Điều 3", "must_refuse": false}
+{"id": "q2", "question": "Dịch vụ tái bảo hiểm ra nước ngoài có được áp dụng thuế suất 0% không?", "expected_document": "99/2099/TT-TEST", "expected_path": "Điều 3", "must_refuse": false}
+{"id": "q3", "question": "Nước sạch phục vụ sinh hoạt chịu thuế suất bao nhiêu?", "expected_document": "99/2099/TT-TEST", "expected_path": "Điều 4", "must_refuse": false}
+{"id": "q4", "question": "Ai là người nộp thuế giá trị gia tăng theo thông tư?", "expected_document": "99/2099/TT-TEST", "expected_path": "Điều 2", "must_refuse": false}
+{"id": "q5", "question": "Mức phạt chậm nộp tờ khai thuế thu nhập cá nhân là bao nhiêu?", "expected_document": null, "expected_path": null, "must_refuse": true}
