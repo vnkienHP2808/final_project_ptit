@@ -1,0 +1,38 @@
+from fastapi import APIRouter, Depends
+
+from app.api.schemas import ChatRequest, ChatResponse, ExpertReviewRequest
+from app.auth import Principal, require_internal_jwt
+from app.dependencies import get_chat_service
+from app.services.chat import ChatService
+
+router = APIRouter(prefix="/ai/chat", tags=["chat"])
+
+
+@router.post("", response_model=ChatResponse)
+async def create_chat(
+    request: ChatRequest,
+    principal: Principal = Depends(require_internal_jwt),
+    service: ChatService = Depends(get_chat_service),
+) -> ChatResponse:
+    result = await service.ask(
+        request.session_id, request.question, request.company_context.model_dump(exclude_none=True), principal.user_ref
+    )
+    return ChatResponse(**result)
+
+
+@router.get("/{session_id}")
+async def get_chat_history(
+    session_id: str,
+    principal: Principal = Depends(require_internal_jwt),
+    service: ChatService = Depends(get_chat_service),
+) -> dict:
+    return await service.history(session_id, principal.user_ref)
+
+
+@router.post("/{session_id}/expert-review")
+async def expert_review(
+    session_id: str, review: ExpertReviewRequest, service: ChatService = Depends(get_chat_service)
+) -> dict:
+    return await service.expert_review(
+        session_id, str(review.message_id), review.reviewed_answer, review.reviewer_id, review.approved
+    )
