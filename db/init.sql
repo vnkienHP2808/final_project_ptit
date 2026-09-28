@@ -94,13 +94,17 @@ CREATE TABLE IF NOT EXISTS suppliers (
 -- 13. customers — khách hàng
 CREATE TABLE IF NOT EXISTS customers (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code            VARCHAR(20) NOT NULL UNIQUE,
     name            VARCHAR(255) NOT NULL,
     phone           VARCHAR(20) UNIQUE,
     email           VARCHAR(100),
     address         VARCHAR(500),
     customer_group  VARCHAR(30) NOT NULL DEFAULT 'RETAIL'
         CONSTRAINT ck_customers_group CHECK (customer_group IN ('RETAIL', 'WHOLESALE', 'VIP')),
+    credit_limit    DECIMAL(15, 2) CONSTRAINT ck_customers_credit CHECK (credit_limit IS NULL OR credit_limit >= 0),
     point           INTEGER NOT NULL DEFAULT 0 CONSTRAINT ck_customers_point CHECK (point >= 0),
+    note            VARCHAR(500),
+    is_deleted      BOOLEAN NOT NULL DEFAULT false,
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );
@@ -172,13 +176,19 @@ CREATE TABLE IF NOT EXISTS purchase_order_items (
 -- 14. invoices — hóa đơn bán hàng (kiêm hàng trả lại qua type)
 CREATE TABLE IF NOT EXISTS invoices (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code            VARCHAR(30) NOT NULL UNIQUE,
     customer_id     BIGINT REFERENCES customers (id),
     warehouse_id    BIGINT NOT NULL REFERENCES warehouses (id),
     type            VARCHAR(30) NOT NULL DEFAULT 'SALE'
         CONSTRAINT ck_invoices_type CHECK (type IN ('SALE', 'RETURN')),
     subtotal        DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    discount_amount DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_invoices_discount CHECK (discount_amount >= 0),
     tax_amount      DECIMAL(15, 2) NOT NULL DEFAULT 0,
     total_amount    DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    payment_method  VARCHAR(20) CONSTRAINT ck_invoices_pay_method CHECK (payment_method IS NULL OR payment_method IN ('CASH', 'TRANSFER')),
+    paid_amount     DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_invoices_paid CHECK (paid_amount >= 0),
+    payment_status  VARCHAR(20) NOT NULL DEFAULT 'UNPAID'
+        CONSTRAINT ck_invoices_pay_status CHECK (payment_status IN ('UNPAID', 'PARTIAL', 'PAID')),
     status          VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
         CONSTRAINT ck_invoices_status CHECK (status IN ('DRAFT', 'COMPLETED', 'CANCELLED')),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
