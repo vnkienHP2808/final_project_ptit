@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS tax_categories (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name        VARCHAR(100) NOT NULL UNIQUE,
     rate        DECIMAL(5, 2) NOT NULL CONSTRAINT ck_tax_categories_rate CHECK (rate >= 0),
+    effective_from DATE NOT NULL,
+    effective_to   DATE CONSTRAINT ck_tax_categories_dates CHECK (effective_to IS NULL OR effective_to >= effective_from),
     description TEXT,
     created_at  TIMESTAMP NOT NULL DEFAULT now(),
     updated_at  TIMESTAMP NOT NULL DEFAULT now()
@@ -110,11 +112,21 @@ CREATE TABLE IF NOT EXISTS customers (
 );
 CREATE INDEX IF NOT EXISTS ix_customers_phone ON customers (phone);
 
--- 6. products — dòng sản phẩm gốc
+-- 6. categories — danh mục sản phẩm (thay cho gõ tự do)
+CREATE TABLE IF NOT EXISTS categories (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name            VARCHAR(100) NOT NULL UNIQUE,
+    tax_category_id BIGINT REFERENCES tax_categories (id),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- 7. products — dòng sản phẩm gốc (category_id FK từ bản v3.1)
 CREATE TABLE IF NOT EXISTS products (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name            VARCHAR(255) NOT NULL,
-    category        VARCHAR(100),
+    description     TEXT,
+    category_id     BIGINT REFERENCES categories (id),
     unit            VARCHAR(50) NOT NULL,
     tax_category_id BIGINT NOT NULL REFERENCES tax_categories (id),
     is_deleted      BOOLEAN NOT NULL DEFAULT false,
@@ -203,6 +215,8 @@ CREATE TABLE IF NOT EXISTS invoice_items (
     variant_id      BIGINT NOT NULL REFERENCES product_variants (id),
     quantity        DECIMAL(15, 3) NOT NULL CONSTRAINT ck_ii_quantity CHECK (quantity > 0),
     unit_price      DECIMAL(15, 2) NOT NULL CONSTRAINT ck_ii_price CHECK (unit_price >= 0),
+    discount_rate   DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_disc_rate CHECK (discount_rate >= 0 AND discount_rate <= 50),
+    discount_amount DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_disc_amt CHECK (discount_amount >= 0),
     tax_category_id BIGINT NOT NULL REFERENCES tax_categories (id),
     tax_amount      DECIMAL(15, 2) NOT NULL DEFAULT 0,
     line_total      DECIMAL(15, 2) NOT NULL
@@ -373,3 +387,94 @@ FROM users u CROSS JOIN roles r
 WHERE (u.username = 'admin' AND r.code = 'ADMIN')
    OR (u.username = 'nhankien' AND r.code = 'OWNER')
 ON CONFLICT DO NOTHING;
+
+-- =====================================================================
+-- SEED PHỤC VỤ TEST API KHÁCH HÀNG (dev only)
+-- Khách: 1 lẻ chưa mua gì (xóa được), 1 sỉ đang nợ, 1 sỉ đã trả hết.
+-- =====================================================================
+
+INSERT INTO tax_categories (name, rate, effective_from, description)
+VALUES ('VAT 10%', 10, '2024-01-01', 'Thuế suất phổ thông cho hàng hóa')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO categories (name)
+VALUES ('Do uong')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO warehouses (name, address, is_default)
+VALUES ('Kho trung tam', 'Quan 7, TP.HCM', true)
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO products (name, category_id, unit, tax_category_id)
+VALUES ('Nuoc suoi', (SELECT id FROM categories WHERE name = 'Do uong'), 'chai',
+    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'));
+
+INSERT INTO product_variants (product_id, sku, variant_name, cost_price, sale_price, minimum_stock)
+VALUES (
+    (SELECT id FROM products WHERE name = 'Nuoc suoi' LIMIT 1),
+    'TEST-WATER-500', 'Chai 500ml', 6000, 100000, 10)
+ON CONFLICT (sku) DO NOTHING;
+
+-- KH-00001: khách lẻ, chưa mua gì -> test xóa thành công
+-- KH-00002: khách sỉ, đang nợ 14.500.000 -> test công nợ + chặn xóa
+-- KH-00003: khách sỉ, đã trả hết -> test xóa mềm dù có lịch sử
+INSERT INTO customers (code, name, phone, email, customer_group, credit_limit)
+VALUES
+    ('KH-00001', 'Nguyen Van An', '0900000001', 'an@smallbiz.local', 'RETAIL', NULL),
+    ('KH-00002', 'Tran Thi Bich', '0900000002', 'bich@smallbiz.local', 'WHOLESALE', 50000000),
+    ('KH-00003', 'Le Van Cuong', '0900000003', 'cuong@smallbiz.local', 'WHOLESALE', 20000000)
+ON CONFLICT (code) DO NOTHING;
+
+-- HD-TEST-01: KH-00002, chưa trả (nợ 11.000.000)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
+VALUES ('HD-TEST-01',
+    (SELECT id FROM customers WHERE code = 'KH-00002'),
+    (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+    10000000, 1000000, 11000000, 0, 'UNPAID', 'COMPLETED',
+    (SELECT id FROM users WHERE username = 'admin'))
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_amount, line_total)
+SELECT
+    (SELECT id FROM invoices WHERE code = 'HD-TEST-01'),
+    (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
+    100, 100000,
+    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
+    1000000, 11000000
+WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-01' AND id IN (SELECT invoice_id FROM invoice_items));
+
+-- HD-TEST-02: KH-00002, trả một phần (còn nợ 3.500.000)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
+VALUES ('HD-TEST-02',
+    (SELECT id FROM customers WHERE code = 'KH-00002'),
+    (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+    5000000, 500000, 5500000, 2000000, 'PARTIAL', 'COMPLETED',
+    (SELECT id FROM users WHERE username = 'admin'))
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_amount, line_total)
+SELECT
+    (SELECT id FROM invoices WHERE code = 'HD-TEST-02'),
+    (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
+    50, 100000,
+    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
+    500000, 5500000
+WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-02' AND id IN (SELECT invoice_id FROM invoice_items));
+
+-- HD-TEST-03: KH-00003, đã trả hết (xóa mềm vẫn được)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
+VALUES ('HD-TEST-03',
+    (SELECT id FROM customers WHERE code = 'KH-00003'),
+    (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+    2000000, 200000, 2200000, 2200000, 'PAID', 'COMPLETED',
+    (SELECT id FROM users WHERE username = 'admin'))
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_amount, line_total)
+SELECT
+    (SELECT id FROM invoices WHERE code = 'HD-TEST-03'),
+    (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
+    20, 100000,
+    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
+    200000, 2200000
+WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-03' AND id IN (SELECT invoice_id FROM invoice_items));

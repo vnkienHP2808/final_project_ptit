@@ -1,0 +1,77 @@
+package com.smallbizmanager.backend.entity;
+
+import java.math.BigDecimal;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.FieldDefaults;
+
+@Entity
+@Table(name = "invoice_items")
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class InvoiceItem {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "invoice_id", nullable = false)
+    Invoice invoice;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "variant_id", nullable = false)
+    ProductVariant variant;
+
+    @Column(name = "quantity", precision = 15, scale = 3, nullable = false)
+    @NotNull
+    @DecimalMin(value = "0", inclusive = false, message = "Số lượng bán phải lớn hơn 0")
+    BigDecimal quantity;
+
+    @Column(name = "unit_price", precision = 15, scale = 2, nullable = false)
+    @NotNull
+    @DecimalMin(value = "0", message = "Giá bán không được âm")
+    BigDecimal unitPrice;
+
+    @Column(name = "discount_rate", precision = 5, scale = 2, nullable = false)
+    @NotNull
+    @DecimalMin(value = "0", message = "Chiết khấu không được âm")
+    @DecimalMax(value = "50", message = "Chiết khấu tối đa 50%")
+    BigDecimal discountRate = BigDecimal.ZERO;
+
+    @Column(name = "discount_amount", precision = 15, scale = 2, nullable = false)
+    @NotNull
+    @DecimalMin(value = "0", message = "Tiền chiết khấu không được âm")
+    BigDecimal discountAmount = BigDecimal.ZERO;
+
+    @Column(name = "tax_category_id", nullable = false)
+    @NotNull(message = "Mức thuế không được để trống")
+    Long taxCategoryId;
+
+    @Column(name = "tax_amount", precision = 15, scale = 2, nullable = false)
+    @NotNull
+    BigDecimal taxAmount = BigDecimal.ZERO;
+
+    @Column(name = "line_total", precision = 15, scale = 2, nullable = false)
+    @NotNull
+    BigDecimal lineTotal;
+}

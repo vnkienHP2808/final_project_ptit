@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,6 +20,7 @@ import com.smallbizmanager.backend.dto.request.CreateCustomerRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCustomerRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.CustomerResponse;
+import com.smallbizmanager.backend.dto.response.InvoiceDetail;
 import com.smallbizmanager.backend.enums.CustomerGroup;
 import com.smallbizmanager.backend.service.CustomerService;
 
@@ -80,7 +82,7 @@ public class CustomerController {
                         .build();
     }
 
-    @PostMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
     public ApiResponse<Void> deleteCustomer(@PathVariable(name = "id") Long id){
 
@@ -89,6 +91,19 @@ public class CustomerController {
                         .code(200)
                         .message("Xóa khách hàng thành công")
                         .data(null)
+                        .build();
+    }
+
+    @GetMapping("/{id}/invoices")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<InvoiceDetail> getCustomerInvoices(@PathVariable(name = "id") Long id){
+        
+        InvoiceDetail data = customerService.getCustomerInvoices(id);
+
+        return ApiResponse.<InvoiceDetail>builder()
+                        .code(200)
+                        .message("Lấy danh sách đơn hàng của khách hàng thành công")
+                        .data(data)
                         .build();
     }
 }

@@ -16,10 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.smallbizmanager.backend.dto.request.CreateCustomerRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCustomerRequest;
 import com.smallbizmanager.backend.dto.response.CustomerResponse;
+import com.smallbizmanager.backend.dto.response.InvoiceDetail;
 import com.smallbizmanager.backend.entity.Customer;
+import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.CustomerGroup;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.CustomerRepository;
+import com.smallbizmanager.backend.repository.InvoiceRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +37,7 @@ public class CustomerService {
 
     CustomerRepository customerRepository;
     StringRedisTemplate stringRedisTemplate;
+    InvoiceRepository invoiceRepository;
 
     // Danh sách khách hàng: tìm theo tên/mã/sđt/email, lọc theo nhóm.
     @Transactional(readOnly = true)
@@ -167,5 +171,56 @@ public class CustomerService {
                 customer.getCreditLimit(),
                 customer.getPoint(),
                 debt);
+    }
+
+    @Transactional(readOnly = true)
+    public InvoiceDetail getCustomerInvoices(Long customerId){
+        Customer customer = customerRepository.findById(customerId)
+                    .orElseThrow(() -> new AppException("CUSTOMER_NOT_EXISTS", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND));
+
+        BigDecimal debt = customerRepository.findDebtsByCustomerIds(List.of(customerId)).stream()
+                                            .findFirst()
+                                            .map(row -> (BigDecimal) row[1])
+                                            .orElse(BigDecimal.ZERO);
+
+        List<Invoice> invoices = invoiceRepository.findAllByCustomer_IdOrderByCreatedAtDesc(customerId);
+        List<Long> ids = invoices.stream()
+                                .map(Invoice::getId)
+                                .toList();
+
+        Map<Long, Long> countItems = ids.isEmpty()
+                ? Map.of()
+                : invoiceRepository.findCountItemsByInvoiceIds(ids).stream()
+                                .collect(Collectors.toMap(
+                                    row -> ((Number) row[0]).longValue(),
+                                    row -> ((Number) row[1]).longValue())
+                                );
+
+        List<InvoiceDetail.InvoiceSummary> summaries = invoices.stream()
+                .map(inv -> new InvoiceDetail.InvoiceSummary(
+                        inv.getId(),
+                        inv.getCode(),
+                        inv.getCreatedAt(),
+                        inv.getType(),
+                        inv.getPaymentMethod(),
+                        inv.getSubtotal(),
+                        inv.getDiscountAmount(),
+                        inv.getTaxAmount(),
+                        inv.getTotalAmount(),
+                        inv.getPaidAmount(),
+                        inv.getTotalAmount().subtract(inv.getPaidAmount()),
+                        inv.getPaymentStatus(),
+                        inv.getStatus(),
+                        countItems.getOrDefault(inv.getId(), 0L)))
+                .toList();
+
+        return new InvoiceDetail(
+            customerId,
+            customer.getName(),
+            customer.getPhone(),
+            customer.getEmail(),
+            debt,
+            summaries
+        );
     }
 }
