@@ -257,8 +257,15 @@ CREATE TABLE IF NOT EXISTS stock_transfers (
 -- 17. employees — hồ sơ nhân sự
 CREATE TABLE IF NOT EXISTS employees (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code            VARCHAR(20) NOT NULL UNIQUE,
     user_id         BIGINT UNIQUE REFERENCES users (id),
     full_name       VARCHAR(255) NOT NULL,
+    dob             DATE,
+    gender          VARCHAR(10) CONSTRAINT ck_employees_gender CHECK (gender IS NULL OR gender IN ('MALE', 'FEMALE', 'OTHER')),
+    id_number       VARCHAR(20) UNIQUE,
+    address         VARCHAR(500),
+    phone           VARCHAR(20),
+    email           VARCHAR(100),
     department      VARCHAR(100),
     position        VARCHAR(100),
     contract_type   VARCHAR(30) NOT NULL
@@ -266,6 +273,12 @@ CREATE TABLE IF NOT EXISTS employees (
     start_date      DATE NOT NULL,
     end_date        DATE,
     base_salary     DECIMAL(15, 2) NOT NULL CONSTRAINT ck_employees_salary CHECK (base_salary >= 0),
+    insurance_no    VARCHAR(30),
+    insurance_join_date DATE,
+    personal_tax_code VARCHAR(20),
+    bank_account    VARCHAR(50),
+    leave_balance   DECIMAL(5, 1) NOT NULL DEFAULT 12 CONSTRAINT ck_employees_leave CHECK (leave_balance >= 0),
+    is_deleted      BOOLEAN NOT NULL DEFAULT false,
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT ck_employees_dates CHECK (end_date IS NULL OR end_date >= start_date)

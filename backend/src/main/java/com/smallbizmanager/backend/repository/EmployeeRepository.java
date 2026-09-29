@@ -1,0 +1,52 @@
+package com.smallbizmanager.backend.repository;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.smallbizmanager.backend.entity.Employee;
+import com.smallbizmanager.backend.enums.ContractType;
+
+public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+
+    boolean existsByCode(String code);
+
+    boolean existsByIdNumber(String idNumber);
+
+    @Query(value = """
+            SELECT e FROM Employee e
+            WHERE e.isDeleted = false
+              AND (:keyword IS NULL
+                OR LOWER(e.code) LIKE :keyword
+                OR LOWER(e.fullName) LIKE :keyword
+                OR e.phone LIKE :keyword
+                OR LOWER(e.email) LIKE :keyword
+                OR e.idNumber LIKE :keyword)
+              AND (:department IS NULL OR e.department = :department)
+              AND (:contractType IS NULL OR e.contractType = :contractType)
+              AND (:workingOnly IS NULL OR (:workingOnly = true AND e.endDate IS NULL)
+                   OR (:workingOnly = false AND e.endDate IS NOT NULL))
+            """,
+            countQuery = """
+            SELECT COUNT(e) FROM Employee e
+            WHERE e.isDeleted = false
+              AND (:keyword IS NULL
+                OR LOWER(e.code) LIKE :keyword
+                OR LOWER(e.fullName) LIKE :keyword
+                OR e.phone LIKE :keyword
+                OR LOWER(e.email) LIKE :keyword
+                OR e.idNumber LIKE :keyword)
+              AND (:department IS NULL OR e.department = :department)
+              AND (:contractType IS NULL OR e.contractType = :contractType)
+              AND (:workingOnly IS NULL OR (:workingOnly = true AND e.endDate IS NULL)
+                   OR (:workingOnly = false AND e.endDate IS NOT NULL))
+            """)
+    Page<Employee> searchEmployees(
+            @Param("keyword") String keyword,
+            @Param("department") String department,
+            @Param("contractType") ContractType contractType,
+            @Param("workingOnly") Boolean workingOnly,
+            Pageable pageable);
+}
