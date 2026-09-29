@@ -64,7 +64,7 @@ public class CustomerService {
     @Transactional
     public CustomerResponse createCustomer(CreateCustomerRequest request){
         if (request.phone() != null && !request.phone().isBlank()
-                && customerRepository.existsByPhone(request.phone())) {
+                && customerRepository.existsByPhoneAndIsDeletedFalse(request.phone())) {
             throw new AppException("PHONE_ALREADY_EXISTS", "Số điện thoại đã được đăng ký cho khách hàng khác", HttpStatus.CONFLICT);
         }
 
@@ -99,8 +99,8 @@ public class CustomerService {
     }
 
     @Transactional
-    public CustomerResponse updateCustomer(UpdateCustomerRequest request) {
-        Customer customer = customerRepository.findById(request.id())
+    public CustomerResponse updateCustomer(Long id, UpdateCustomerRequest request) {
+        Customer customer = customerRepository.findById(id)
                 .orElseThrow(() -> new AppException("CUSTOMER_NOT_FOUND", "Không tìm thấy khách hàng", HttpStatus.NOT_FOUND));
         
         if (Boolean.TRUE.equals(customer.getIsDeleted())) {
@@ -112,7 +112,8 @@ public class CustomerService {
         }
         if (request.phone() != null && !request.phone().isBlank()
                 && !request.phone().equals(customer.getPhone())
-                && customerRepository.existsByPhoneAndIdNot(request.phone(), customer.getId())) {
+                && customerRepository.existsByPhoneAndIdNot(request.phone(), customer.getId())
+                && customerRepository.existsByPhoneAndIsDeletedFalse(request.phone())) {
             throw new AppException("PHONE_ALREADY_EXISTS", "Số điện thoại đã được đăng ký cho khách hàng khác", HttpStatus.CONFLICT);
         }
         if (request.phone() != null) {
@@ -127,7 +128,10 @@ public class CustomerService {
         if (request.customerGroup() != null) {
             customer.setCustomerGroup(request.customerGroup());
         }
-        if (request.creditLimit() != null) {
+
+        if (customer.getCustomerGroup() != CustomerGroup.WHOLESALE) {
+            customer.setCreditLimit(null);
+        } else if (request.creditLimit() != null) {
             customer.setCreditLimit(request.creditLimit());
         }
         if (request.note() != null) {
@@ -174,19 +178,20 @@ public class CustomerService {
     }
 
     @Transactional(readOnly = true)
-    public InvoiceDetail getCustomerInvoices(Long customerId){
+    public InvoiceDetail getCustomerInvoices(Long customerId, Pageable pageable){
         Customer customer = customerRepository.findById(customerId)
-                    .orElseThrow(() -> new AppException("CUSTOMER_NOT_EXISTS", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND));
+                    .orElseThrow(() -> new AppException("CUSTOMER_NOT_FOUND", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND));
+        if (Boolean.TRUE.equals(customer.getIsDeleted())) {
+            throw new AppException("CUSTOMER_NOT_FOUND", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND);
+        }
 
         BigDecimal debt = customerRepository.findDebtsByCustomerIds(List.of(customerId)).stream()
                                             .findFirst()
                                             .map(row -> (BigDecimal) row[1])
                                             .orElse(BigDecimal.ZERO);
 
-        List<Invoice> invoices = invoiceRepository.findAllByCustomer_IdOrderByCreatedAtDesc(customerId);
-        List<Long> ids = invoices.stream()
-                                .map(Invoice::getId)
-                                .toList();
+        Page<Invoice> invoicePage = invoiceRepository.findByCustomer_Id(customerId, pageable);
+        List<Long> ids = invoicePage.map(Invoice::getId).toList();
 
         Map<Long, Long> countItems = ids.isEmpty()
                 ? Map.of()
@@ -196,7 +201,7 @@ public class CustomerService {
                                     row -> ((Number) row[1]).longValue())
                                 );
 
-        List<InvoiceDetail.InvoiceSummary> summaries = invoices.stream()
+        List<InvoiceDetail.InvoiceSummary> summaries = invoicePage.stream()
                 .map(inv -> new InvoiceDetail.InvoiceSummary(
                         inv.getId(),
                         inv.getCode(),
@@ -220,6 +225,8 @@ public class CustomerService {
             customer.getPhone(),
             customer.getEmail(),
             debt,
+            invoicePage.getTotalElements(),
+            invoicePage.getTotalPages(),
             summaries
         );
     }

@@ -6,13 +6,10 @@ import com.smallbizmanager.backend.enums.CustomerGroup;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UpdateCustomerRequest(
-    @NotNull(message = "Id khách hàng không được thiếu")
-    Long id,
 
     @Size(max = 255, message = "Tên khách hàng tối đa 255 ký tự")
     String name,

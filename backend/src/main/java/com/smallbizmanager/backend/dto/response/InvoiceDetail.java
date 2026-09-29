@@ -18,6 +18,9 @@ public record InvoiceDetail(
     // Công nợ hiện tại = SUM(total - paid) các hóa đơn chưa PAID
     BigDecimal debt,
 
+    long totalElements,
+    int totalPages,
+
     List<InvoiceSummary> invoices
 ) {
     public record InvoiceSummary(

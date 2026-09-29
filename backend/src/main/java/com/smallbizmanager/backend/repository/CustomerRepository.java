@@ -13,7 +13,7 @@ import com.smallbizmanager.backend.enums.CustomerGroup;
 
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
-    boolean existsByPhone(String phone);
+    boolean existsByPhoneAndIsDeletedFalse(String phone);
 
     boolean existsByPhoneAndIdNot(String phone, Long id);    
     
@@ -43,15 +43,15 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
             @Param("group") CustomerGroup group,
             Pageable pageable);
 
-    // công nợ = sum các hóa đơn chưa trả hết, gộp 1 query cho cả trang
+    // công nợ = sum phần còn lại các hóa đơn ĐÃ HOÀN THÀNH mà chưa trả hết.
     @Query(value = """
             SELECT customer_id, SUM(total_amount - paid_amount)
             FROM invoices
-            WHERE customer_id IN :ids AND payment_status <> 'PAID'
+            WHERE customer_id IN :ids AND payment_status <> 'PAID' AND status = 'COMPLETED'
             GROUP BY customer_id
             """, nativeQuery = true)
     List<Object[]> findDebtsByCustomerIds(@Param("ids") List<Long> ids);
 
-    @Query(value = "SELECT COUNT(*) FROM invoices WHERE customer_id = :id AND payment_status <> 'PAID'", nativeQuery = true)
+    @Query(value = "SELECT COUNT(*) FROM invoices WHERE customer_id = :id AND payment_status <> 'PAID' AND status = 'COMPLETED'", nativeQuery = true)
     long countUnpaidInvoicesByCustomerId(@Param("id") Long id);
 }

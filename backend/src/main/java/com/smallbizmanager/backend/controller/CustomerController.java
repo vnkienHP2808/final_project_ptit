@@ -40,7 +40,7 @@ public class CustomerController {
 
     CustomerService customerService;
 
-    @GetMapping("/")
+    @GetMapping("")
     @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
     public ApiResponse<Page<CustomerResponse>> getCustomers(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
@@ -58,7 +58,7 @@ public class CustomerController {
                         .build();
     }
 
-    @PostMapping("/")
+    @PostMapping("")
     @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
     public ApiResponse<CustomerResponse> createCustomer(@Valid @RequestBody CreateCustomerRequest request){
 
@@ -70,11 +70,14 @@ public class CustomerController {
                         .build();
     }
 
-    @PutMapping ("/update")
+    @PutMapping ("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
-    public ApiResponse<CustomerResponse> updateCustomer(@Valid @RequestBody UpdateCustomerRequest request){
+    public ApiResponse<CustomerResponse> updateCustomer(
+        @Valid @RequestBody UpdateCustomerRequest request,
+        @PathVariable(name = "id") Long id
+    ){
 
-        CustomerResponse data = customerService.updateCustomer(request);
+        CustomerResponse data = customerService.updateCustomer(id, request);
         return ApiResponse.<CustomerResponse>builder()
                         .code(200)
                         .message("Cập nhật khách hàng thành công")
@@ -96,9 +99,13 @@ public class CustomerController {
 
     @GetMapping("/{id}/invoices")
     @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
-    public ApiResponse<InvoiceDetail> getCustomerInvoices(@PathVariable(name = "id") Long id){
-        
-        InvoiceDetail data = customerService.getCustomerInvoices(id);
+    public ApiResponse<InvoiceDetail> getCustomerInvoices(
+            @PathVariable(name = "id") Long id,
+            @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+            @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size){
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        InvoiceDetail data = customerService.getCustomerInvoices(id, pageable);
 
         return ApiResponse.<InvoiceDetail>builder()
                         .code(200)

@@ -2,6 +2,8 @@ package com.smallbizmanager.backend.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,7 +12,7 @@ import com.smallbizmanager.backend.entity.Invoice;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
 
-    List<Invoice> findAllByCustomer_IdOrderByCreatedAtDesc(Long customerId);
+    Page<Invoice> findByCustomer_Id(Long customerId, Pageable pageable);
 
     @Query(value = """
             SELECT invoice_id, COUNT(*) FROM invoice_items

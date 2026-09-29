@@ -11,8 +11,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record CreateCustomerRequest(
-    @Size(max = 20, message = "Mã khách hàng tối đa 20 ký tự")
-    String code,
 
     @NotBlank(message = "Tên khách hàng không được để trống")
     @Size(max = 255, message = "Tên khách hàng tối đa 255 ký tự")
