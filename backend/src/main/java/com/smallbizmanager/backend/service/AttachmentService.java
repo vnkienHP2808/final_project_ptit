@@ -3,6 +3,7 @@ package com.smallbizmanager.backend.service;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import io.minio.http.Method;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -34,7 +36,11 @@ public class AttachmentService {
     AttachmentRepository attachmentRepository;
     UserRepository userRepository;
 
+    @Qualifier("minioPresignClient")
+    MinioClient minioPresignClient;
+
     @Value("${minio.bucket}")
+    @NonFinal 
     String bucket;
 
     // giới hạn file đính kèm (PDF/JPG/PNG, tối đa 5MB)
@@ -79,7 +85,7 @@ public class AttachmentService {
     // link xem/tải có thời hạn 7 ngày
     public String presignedUrl(String fileKey) {
         try {
-            return minioClient.getPresignedObjectUrl(
+            return minioPresignClient.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
                             .method(Method.GET)
                             .bucket(bucket)

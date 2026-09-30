@@ -140,6 +140,7 @@ public class EmployeeService {
         try {
             return attachmentService.presignedUrl(fileKey);
         } catch (Exception ex) {
+            log.error("Không tạo được contractUrl cho fileKey={}: {}", fileKey, ex.getMessage());
             return null;
         }
     }

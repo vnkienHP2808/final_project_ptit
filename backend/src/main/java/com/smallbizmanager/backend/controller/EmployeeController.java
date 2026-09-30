@@ -44,7 +44,6 @@ import lombok.experimental.FieldDefaults;
 public class EmployeeController {
 
     EmployeeService employeeService;
-
     @GetMapping("")
     public ApiResponse<Page<EmployeeResponse>> getEmployees(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
@@ -65,7 +64,8 @@ public class EmployeeController {
                         .build();
     }
 
-    // gửi multipart/form-data: part "data" là JSON, part "contractFile" là file
+    // gửi multipart/form-data: "data" là JSON, "contractFile" là file
+    // KHÔNG BIẾT CÓ NÊN THÊM KIỂU IMPORT NHÂN VIÊN = FILE EXCEL HAY CSV KHÔNG
     @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<EmployeeResponse> createEmployee(
             @AuthenticationPrincipal CustomUserDetails me,
@@ -81,6 +81,8 @@ public class EmployeeController {
     }
 
     @PutMapping("/{id}")
+    // KHÔNG BIẾT UPDATE CÓ CHO UPDATE FILE HAY KHÔNG?
+    // NẾU CÓ UPDATE FILE THÌ CÓ PHẢI XÓA CÁI CŨ ĐI KHÔNG?
     public ApiResponse<EmployeeResponse> updateEmployee(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody UpdateEmployeeRequest request) {
@@ -94,6 +96,7 @@ public class EmployeeController {
     }
 
     @DeleteMapping("/{id}")
+    // XÓA NÀY CÓ PHẢI XÓA FILE GÌ LIÊN QUAN NHÂN VIÊN KHÔNG (T NGHĨ LÀ KHÔNG)
     public ApiResponse<Void> deleteEmployee(@PathVariable(name = "id") Long id) {
 
         employeeService.deleteEmployee(id);

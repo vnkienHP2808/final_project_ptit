@@ -16,6 +16,9 @@ public class MinioConfig {
 
     @Value("${minio.endpoint}")
     String endpoint;
+
+    @Value("${minio.public-endpoint}") 
+    String publicEndpoint; 
     
     @Value("${minio.access-key}")
     String accessKey;
@@ -30,6 +33,7 @@ public class MinioConfig {
     public MinioClient minioClient() throws Exception {
         MinioClient client = MinioClient.builder()
                 .endpoint(endpoint)
+                .region("us-east-1") 
                 .credentials(accessKey, secretKey)
                 .build();
 
@@ -46,5 +50,14 @@ public class MinioConfig {
             );
         }
         return client;
+    }
+
+    @Bean
+    public MinioClient minioPresignClient() {          
+        return MinioClient.builder()
+                .endpoint(publicEndpoint)    
+                .region("us-east-1")        
+                .credentials(accessKey, secretKey)
+                .build();
     }
 }
