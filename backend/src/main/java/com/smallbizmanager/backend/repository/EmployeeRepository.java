@@ -14,6 +14,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     boolean existsByCode(String code);
 
     boolean existsByIdNumber(String idNumber);
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 4) AS INTEGER)) FROM employees WHERE code ~ '^NV-[0-9]+$'", nativeQuery = true)
+    Integer findMaxCodeNumber();
+
+    boolean existsByIdNumberAndIsDeletedFalse(String idNumber);
 
     @Query(value = """
             SELECT e FROM Employee e

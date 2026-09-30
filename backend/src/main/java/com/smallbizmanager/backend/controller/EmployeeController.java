@@ -65,7 +65,6 @@ public class EmployeeController {
     }
 
     // gửi multipart/form-data: "data" là JSON, "contractFile" là file
-    // KHÔNG BIẾT CÓ NÊN THÊM KIỂU IMPORT NHÂN VIÊN = FILE EXCEL HAY CSV KHÔNG
     @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<EmployeeResponse> createEmployee(
             @AuthenticationPrincipal CustomUserDetails me,
@@ -81,8 +80,6 @@ public class EmployeeController {
     }
 
     @PutMapping("/{id}")
-    // KHÔNG BIẾT UPDATE CÓ CHO UPDATE FILE HAY KHÔNG?
-    // NẾU CÓ UPDATE FILE THÌ CÓ PHẢI XÓA CÁI CŨ ĐI KHÔNG?
     public ApiResponse<EmployeeResponse> updateEmployee(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody UpdateEmployeeRequest request) {
@@ -96,7 +93,6 @@ public class EmployeeController {
     }
 
     @DeleteMapping("/{id}")
-    // XÓA NÀY CÓ PHẢI XÓA FILE GÌ LIÊN QUAN NHÂN VIÊN KHÔNG (T NGHĨ LÀ KHÔNG)
     public ApiResponse<Void> deleteEmployee(@PathVariable(name = "id") Long id) {
 
         employeeService.deleteEmployee(id);
@@ -104,6 +100,20 @@ public class EmployeeController {
                         .code(200)
                         .message("Xóa nhân viên thành công")
                         .data(null)
+                        .build();
+    }
+
+    @PutMapping(value = "/{id}/contract", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<EmployeeResponse> replaceContract(
+            @AuthenticationPrincipal CustomUserDetails me,
+            @PathVariable(name = "id") Long id,
+            @RequestPart(name = "file") MultipartFile file) {
+
+        EmployeeResponse data = employeeService.replaceContract(id, file, me.getUserId());
+        return ApiResponse.<EmployeeResponse>builder()
+                        .code(200)
+                        .message("Cập nhật hợp đồng lao động thành công")
+                        .data(data)
                         .build();
     }
 }

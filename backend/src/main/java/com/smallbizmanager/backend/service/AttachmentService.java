@@ -15,6 +15,7 @@ import com.smallbizmanager.backend.enums.FileType;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttachmentRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
+import com.smallbizmanager.backend.config.MinioConfig;
 
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MinioClient;
@@ -35,6 +36,7 @@ public class AttachmentService {
     MinioClient minioClient;
     AttachmentRepository attachmentRepository;
     UserRepository userRepository;
+    MinioConfig minioConfig;
 
     @Qualifier("minioPresignClient")
     MinioClient minioPresignClient;
@@ -49,6 +51,7 @@ public class AttachmentService {
     @Transactional
     public Attachment upload(MultipartFile file, String entityType, Long entityId, Long uploaderId) {
         validate(file);
+        minioConfig.ensureBucket(minioClient);
 
         String extension = getExtension(file.getOriginalFilename());
         String fileKey = entityType.toLowerCase() + "/" + entityId + "/"
@@ -80,6 +83,25 @@ public class AttachmentService {
         attachment.setIsPrimary(true);
         attachment.setUploadedBy(userRepository.getReferenceById(uploaderId));
         return attachmentRepository.save(attachment);
+    }
+
+
+    @Transactional
+    public void demoteOthers(String entityType, Long entityId, Long keepId) {
+        attachmentRepository.findByEntityTypeAndEntityId(entityType, entityId).stream()
+                .filter(attachment -> !attachment.getId().equals(keepId))
+                .filter(Attachment::getIsPrimary)
+                .forEach(attachment -> attachment.setIsPrimary(false));
+    }
+
+    // lấy fileKey của file chính hiện tại (null nếu chưa có)
+    @Transactional(readOnly = true)
+    public String primaryFileKey(String entityType, Long entityId) {
+        return attachmentRepository.findByEntityTypeAndEntityId(entityType, entityId).stream()
+                .filter(attachment -> Boolean.TRUE.equals(attachment.getIsPrimary()))
+                .map(Attachment::getFileKey)
+                .findFirst()
+                .orElse(null);
     }
 
     // link xem/tải có thời hạn 7 ngày

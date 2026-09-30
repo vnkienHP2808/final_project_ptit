@@ -2,6 +2,8 @@ package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
 
+import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,8 +37,12 @@ public class EmployeeService {
     StringRedisTemplate stringRedisTemplate;
     AttachmentService attachmentService;
 
-    // lương tối thiểu vùng I (áp từ 01/07/2024)
-    static BigDecimal MINIMUM_WAGE = new BigDecimal("4960000");
+    @Value("${payroll.minimum-wage:4960000}")
+    BigDecimal minimumWage;
+
+    private static final String EMPLOYEE_SEQ_KEY = "employee:seq";
+    private static final int MAX_CODE_ATTEMPTS = 50;
+    private static final int SYNC_AFTER_COLLISIONS = 10;
 
     @Transactional(readOnly = true)
     public Page<EmployeeResponse> getEmployees(String search, String department,
@@ -70,13 +76,12 @@ public class EmployeeService {
                 null));
     }
 
-    @Transactional
     public EmployeeResponse createEmployee(CreateEmployeeRequest request, MultipartFile contractFile, Long uploaderId) {
         if (request.idNumber() != null && !request.idNumber().isBlank()
-                && employeeRepository.existsByIdNumber(request.idNumber())) {
+                && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
             throw new AppException("ID_NUMBER_ALREADY_EXISTS", "Số CMND/CCCD đã được đăng ký cho nhân viên khác", HttpStatus.CONFLICT);
         }
-        if (request.baseSalary().compareTo(MINIMUM_WAGE) < 0) {
+        if (request.baseSalary().compareTo(minimumWage) < 0) {
             throw new AppException("SALARY_BELOW_MINIMUM", "Lương cơ bản thấp hơn mức tối thiểu", HttpStatus.BAD_REQUEST);
         }
 
@@ -108,7 +113,12 @@ public class EmployeeService {
 
         Attachment contract = null;
         if (contractFile != null && !contractFile.isEmpty()) {
-            contract = attachmentService.upload(contractFile, "EMPLOYEE", savedEmployee.getId(), uploaderId);
+            try {
+                contract = attachmentService.upload(contractFile, "EMPLOYEE", savedEmployee.getId(), uploaderId);
+            } catch (Exception ex) {
+                // hồ sơ đã tạo xong, upload lỗi thì bổ sung sau bằng API thay hợp đồng
+                log.error("Upload hợp đồng cho nhân viên {} thất bại: {}", savedEmployee.getCode(), ex.getMessage());
+            }
         }
 
         return new EmployeeResponse(
@@ -145,16 +155,80 @@ public class EmployeeService {
         }
     }
 
+    public EmployeeResponse replaceContract(Long id, MultipartFile file, Long uploaderId) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+
+        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
+            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+        }
+
+        Attachment fresh = attachmentService.upload(file, "EMPLOYEE", id, uploaderId);
+        attachmentService.demoteOthers("EMPLOYEE", id, fresh.getId());
+
+        return new EmployeeResponse(
+                employee.getId(),
+                employee.getCode(),
+                employee.getFullName(),
+                employee.getDob(),
+                employee.getGender(),
+                employee.getIdNumber(),
+                employee.getAddress(),
+                employee.getPhone(),
+                employee.getEmail(),
+                employee.getDepartment(),
+                employee.getPosition(),
+                employee.getContractType(),
+                employee.getStartDate(),
+                employee.getEndDate(),
+                employee.getBaseSalary(),
+                employee.getInsuranceNo(),
+                employee.getPersonalTaxCode(),
+                employee.getBankAccount(),
+                contractUrl(fresh.getFileKey()));
+    }
+
+
     private String nextEmployeeCode() {
-        Long seq = stringRedisTemplate.opsForValue().increment("employee:seq");
-        return "NV-" + String.format("%05d", seq);
+        boolean synced = false;
+        for (int attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+            Long seq = stringRedisTemplate.opsForValue().increment(EMPLOYEE_SEQ_KEY);
+            String code = "NV-" + String.format("%05d", seq);
+            if (!employeeRepository.existsByCode(code)) {
+                return code;
+            }
+            if (!synced && attempt + 1 >= SYNC_AFTER_COLLISIONS) {
+                syncSequenceFromDb();
+                synced = true;
+            }
+        }
+        throw new AppException("CODE_GENERATION_FAILED", "Không sinh được mã nhân viên, vui lòng thử lại", HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    private void syncSequenceFromDb() {
+        try {
+            Integer max = employeeRepository.findMaxCodeNumber();
+            if (max == null) {
+                return;
+            }
+            long current = 0;
+            try {
+                String raw = stringRedisTemplate.opsForValue().get(EMPLOYEE_SEQ_KEY);
+                current = raw == null ? 0 : Long.parseLong(raw);
+            } catch (NumberFormatException ignored) {
+            }
+            if (max > current) {
+                stringRedisTemplate.opsForValue().set(EMPLOYEE_SEQ_KEY, String.valueOf(max));
+            }
+        } catch (Exception ex) {
+            log.warn("Không đồng bộ được sequence mã nhân viên: {}", ex.getMessage());
+        }
     }
 
     @Transactional
     public void deleteEmployee(Long id) {
         Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND",
-                        "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
         if (Boolean.TRUE.equals(employee.getIsDeleted())) {
             return;
         }
@@ -182,7 +256,7 @@ public class EmployeeService {
         }
         if (request.idNumber() != null && !request.idNumber().isBlank()
                 && !request.idNumber().equals(employee.getIdNumber())
-                && employeeRepository.existsByIdNumber(request.idNumber())) {
+                && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
             throw new AppException("ID_NUMBER_ALREADY_EXISTS", "Số CMND/CCCD đã được đăng ký cho nhân viên khác", HttpStatus.CONFLICT);
         }
         if (request.idNumber() != null) {
@@ -209,10 +283,18 @@ public class EmployeeService {
         if (request.endDate() != null) {
             employee.setEndDate(request.endDate());
         }
+
+        if (employee.getEndDate() != null && employee.getEndDate().isBefore(employee.getStartDate())) {
+            throw new AppException("INVALID_EMPLOYMENT_DATES", "Ngày nghỉ việc phải sau hoặc bằng ngày vào làm", HttpStatus.BAD_REQUEST);
+        }
+        
         if (request.contractType() != null) {
             employee.setContractType(request.contractType());
         }
         if (request.baseSalary() != null) {
+            if (request.baseSalary().compareTo(minimumWage) < 0) {
+                throw new AppException("SALARY_BELOW_MINIMUM", "Lương cơ bản thấp hơn mức tối thiểu vùng", HttpStatus.BAD_REQUEST);
+            }
             employee.setBaseSalary(request.baseSalary());
         }
         if (request.insuranceNo() != null) {
@@ -248,6 +330,6 @@ public class EmployeeService {
                 savedEmployee.getInsuranceNo(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
-                null);
+                contractUrl(attachmentService.primaryFileKey("EMPLOYEE", savedEmployee.getId())));
     }
 }

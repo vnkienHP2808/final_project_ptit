@@ -51,6 +51,10 @@ minio:
   secret-key: ${MINIO_SECRET_KEY:minioadmin}
   bucket: ${MINIO_BUCKET:smallbiz-attachments}
 
+# Lương tối thiểu vùng I (áp từ 01/07/2024) — Nhà nước điều chỉnh thì đổi env là xong
+payroll:
+  minimum-wage: ${MINIMUM_WAGE:4960000}
+
 jwt:
   secret: ${JWT_SECRET:toilavunhankientoilavunhankienhehe}
   access-token-expiration-ms: 900000       # 15 phút
