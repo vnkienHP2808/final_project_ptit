@@ -334,6 +334,25 @@ CREATE TABLE IF NOT EXISTS payrolls (
     CONSTRAINT uq_payrolls_employee_period UNIQUE (employee_id, period)
 );
 
+-- 21b. leave_requests — đơn nghỉ phép (tự đăng ký hoặc quản lý đăng ký hộ)
+CREATE TABLE IF NOT EXISTS leave_requests (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    leave_type      VARCHAR(20) NOT NULL
+        CONSTRAINT ck_leave_requests_type CHECK (leave_type IN ('ANNUAL', 'UNPAID', 'SICK', 'MATERNITY')),
+    start_date      DATE NOT NULL,
+    end_date        DATE NOT NULL,
+    reason          VARCHAR(500),
+    status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
+        CONSTRAINT ck_leave_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    reject_reason   VARCHAR(500),
+    approved_by     BIGINT REFERENCES users (id),
+    requested_by    BIGINT REFERENCES users (id),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_leave_requests_dates CHECK (end_date >= start_date)
+);
+
 -- ============================ PHẦN V =================================
 -- 21. chat_sessions — phiên hội thoại AI
 CREATE TABLE IF NOT EXISTS chat_sessions (

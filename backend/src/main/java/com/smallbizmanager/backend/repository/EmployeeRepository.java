@@ -1,5 +1,7 @@
 package com.smallbizmanager.backend.repository;
 
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,6 +16,11 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     boolean existsByCode(String code);
 
     boolean existsByIdNumber(String idNumber);
+
+    Optional<Employee> findByUserId(Long userId);
+
+    Optional<Employee> findByIdAndIsDeletedFalse(Long employeeId);
+    
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 4) AS INTEGER)) FROM employees WHERE code ~ '^NV-[0-9]+$'", nativeQuery = true)
     Integer findMaxCodeNumber();
 

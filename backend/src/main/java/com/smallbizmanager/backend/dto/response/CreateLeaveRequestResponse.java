@@ -1,0 +1,30 @@
+package com.smallbizmanager.backend.dto.response;
+
+import java.time.LocalDate;
+
+import com.smallbizmanager.backend.enums.Gender;
+import com.smallbizmanager.backend.enums.LeaveStatus;
+import com.smallbizmanager.backend.enums.LeaveType;
+
+public record CreateLeaveRequestResponse(
+    Long id,
+    LeaveType leaveType,
+    LocalDate startDate,
+    LocalDate endDate,
+    String reason,
+    LeaveStatus status,
+    EmployeeRecord employee
+) {
+    public record  EmployeeRecord(
+        Long id,
+        String code,
+        String fullName,
+        Gender gender,
+        LocalDate dob,
+        String phone,
+        String email,
+        String department,
+        String position
+    ) {
+    }
+}

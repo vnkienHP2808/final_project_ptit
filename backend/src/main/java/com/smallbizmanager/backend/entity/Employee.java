@@ -115,7 +115,6 @@ public class Employee {
     @DecimalMin(value = "0", message = "Quỹ phép không được âm")
     BigDecimal leaveBalance = new BigDecimal("12");
 
-    // Cờ xóa mềm: ẩn khỏi danh sách nhưng giữ lịch sử chấm công/lương
     @Column(name = "is_deleted", nullable = false)
     @NotNull
     Boolean isDeleted = false;

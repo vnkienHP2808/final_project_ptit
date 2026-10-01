@@ -22,7 +22,6 @@ import com.smallbizmanager.backend.dto.response.RefreshResponse;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.UserRepository;
-import com.smallbizmanager.backend.security.CustomUserDetailsService;
 import com.smallbizmanager.backend.util.JwtUtil;
 
 import io.jsonwebtoken.Claims;
