@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.dto.response;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 import com.smallbizmanager.backend.enums.Gender;
@@ -13,6 +14,9 @@ public record CreateLeaveRequestResponse(
     LocalDate endDate,
     String reason,
     LeaveStatus status,
+    Instant createdAt,
+    // username tài khoản bấm gửi đơn
+    String requestedBy,
     EmployeeRecord employee
 ) {
     public record  EmployeeRecord(

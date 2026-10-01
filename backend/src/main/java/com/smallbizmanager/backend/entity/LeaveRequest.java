@@ -42,7 +42,6 @@ public class LeaveRequest {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
 
-    // Nhân viên xin nghỉ
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
     Employee employee;
