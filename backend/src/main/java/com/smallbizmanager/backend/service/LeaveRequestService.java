@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -15,12 +16,15 @@ import com.smallbizmanager.backend.dto.request.RejectLeaveRequest;
 import com.smallbizmanager.backend.dto.request.RequestLeave;
 import com.smallbizmanager.backend.dto.response.CreateLeaveRequestResponse;
 import com.smallbizmanager.backend.dto.response.CreateLeaveRequestResponse.EmployeeRecord;
+import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.LeaveRequest;
 import com.smallbizmanager.backend.entity.User;
+import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.enums.LeaveStatus;
 import com.smallbizmanager.backend.enums.LeaveType;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.LeaveRequestRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
@@ -39,6 +43,7 @@ public class LeaveRequestService {
     LeaveRequestRepository leaveRequestRepository;
     EmployeeRepository employeeRepository;
     UserRepository userRepository;
+    AttendanceRepository attendanceRepository;
     ApplicationEventPublisher eventPublisher;
 
     // tự đăng ký cho mình (nhân viên có tài khoản)
@@ -120,6 +125,8 @@ public class LeaveRequestService {
         leaveRequest.setApprovedBy(userRepository.getReferenceById(approverUserId));
         leaveRequestRepository.save(leaveRequest);
 
+        syncAttendances(employee, leaveRequest.getStartDate(), leaveRequest.getEndDate());
+
         sendLeaveMail(employee,
                 "Đơn xin nghỉ phép của bạn đã được duyệt",
                 "Đơn nghỉ %s từ %s đến %s (%d ngày) đã được phê duyệt."
@@ -155,8 +162,33 @@ public class LeaveRequestService {
         return toCreateLeaveRequestResponse(leaveRequest, employee);
     }
 
-    private void sendLeaveMail(Employee employee, String subject, String content) {
-        if (employee.getEmail() == null || employee.getEmail().isBlank()) {
+    // chấm công khi duyệt: mỗi ngày nghỉ có 1 dòng LEAVE 0 công.
+    // ngày đã có dòng thì ghi đè, chưa có thì tạo mới.
+    private void syncAttendances(Employee employee, LocalDate startDate, LocalDate endDate) {
+        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+            LocalDate workDate = date;
+            Attendance attendance = attendanceRepository
+                    .findByEmployeeIdAndWorkDate(employee.getId(), workDate)
+                    .orElseGet(() -> {
+                        Attendance fresh = new Attendance();
+                        fresh.setEmployee(employee);
+                        fresh.setWorkDate(workDate);
+                        return fresh;
+                    });
+            attendance.setStatus(AttendanceStatus.LEAVE);
+            attendance.setWorkAmount(BigDecimal.ZERO);
+            attendanceRepository.save(attendance);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CreateLeaveRequestResponse> getLeaveRequestsEmployee(Long id, LeaveStatus status, Pageable pageable){
+
+        return leaveRequestRepository.searchLeaveRequestsEmployee(id, status, pageable)
+                .map(leaveRequest -> toCreateLeaveRequestResponse(leaveRequest, leaveRequest.getEmployee()));
+    }
+
+    private void sendLeaveMail(Employee employee, String subject, String content) {        if (employee.getEmail() == null || employee.getEmail().isBlank()) {
             return;
         }
         eventPublisher.publishEvent(new SendMailEvent(employee.getEmail(), subject,

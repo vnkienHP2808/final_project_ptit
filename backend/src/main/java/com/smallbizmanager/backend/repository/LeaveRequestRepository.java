@@ -23,4 +23,15 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
             WHERE (:status IS NULL OR lr.status = :status)
             """)
     Page<LeaveRequest> searchLeaveRequests(@Param("status") LeaveStatus status, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"employee", "requestedBy"})
+    @Query("""
+            SELECT lr FROM LeaveRequest lr
+            WHERE lr.employee.id = :employeeId 
+                AND (:status IS NULL OR lr.status = :status)
+            """)
+    Page<LeaveRequest> searchLeaveRequestsEmployee(
+        @Param("employeeId") Long employeeId,
+        @Param("status") LeaveStatus status,
+        Pageable pageable);
 }

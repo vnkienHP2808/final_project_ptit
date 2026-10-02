@@ -69,8 +69,9 @@ public class LeaveRequestController {
                         .build();
     }
 
-    @GetMapping("")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    // dành cho admin xem danh sách
+    @GetMapping("/admin")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')") 
     public ApiResponse<Page<CreateLeaveRequestResponse>> getListLeaveRequest(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
@@ -124,5 +125,23 @@ public class LeaveRequestController {
                             .message("Từ chối đơn nghỉ phép thành công")
                             .data(data)
                             .build();
+    }
+
+    @GetMapping("/employee")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<Page<CreateLeaveRequestResponse>> getLeaveRequestsEmployee(
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
+        @RequestParam(name = "status", required = false) LeaveStatus status,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<CreateLeaveRequestResponse> data = leaveRequestService.getLeaveRequestsEmployee(me.getEmployeeId(), status, pageable);
+        return ApiResponse.<Page<CreateLeaveRequestResponse>>builder()
+                        .code(200)
+                        .message("Lấy danh sách yêu cầu nghỉ phép thành công")
+                        .data(data)
+                        .build();
     }
 }

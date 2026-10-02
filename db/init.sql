@@ -289,6 +289,7 @@ CREATE TABLE IF NOT EXISTS attendances (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     employee_id BIGINT NOT NULL REFERENCES employees (id),
     work_date   DATE NOT NULL,
+    work_amount DECIMAL(3, 1) NOT NULL DEFAULT 1 CONSTRAINT ck_att_work CHECK (work_amount >= 0 AND work_amount <= 1),
     check_in    TIME,
     check_out   TIME,
     ot_hours    DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_att_ot CHECK (ot_hours >= 0),
