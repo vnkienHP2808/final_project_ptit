@@ -48,38 +48,39 @@ public class LeaveRequestService {
 
     // tự đăng ký cho mình (nhân viên có tài khoản)
     @Transactional
-    public CreateLeaveRequestResponse createSelfLeave(RequestLeave request, Long requestId, Long employeeId){
+    public CreateLeaveRequestResponse createSelfLeave(RequestLeave request, Long requesterUserId , Long employeeId){
         if (employeeId == null) {
             throw new AppException("EMPLOYEE_NOT_LINKED", "Tài khoản chưa liên kết hồ sơ nhân viên", HttpStatus.BAD_REQUEST);
         }
-        return createForEmployee(request, employeeId, requestId);
+        return createForEmployee(request, employeeId, requesterUserId );
     }
 
     // đăng ký hộ cho nhân viên không có tài khoản
     @Transactional
-    public CreateLeaveRequestResponse createOnBehalfLeave(RequestLeave request, Long targetEmployeeId, Long requestId){
-        return createForEmployee(request, targetEmployeeId, requestId);
+    public CreateLeaveRequestResponse createOnBehalfLeave(RequestLeave request, Long targetEmployeeId, Long requesterUserId ){
+        return createForEmployee(request, targetEmployeeId, requesterUserId );
     }
 
-    private CreateLeaveRequestResponse createForEmployee(RequestLeave request, Long targetEmployeeId, Long requestId){
+    private CreateLeaveRequestResponse createForEmployee(RequestLeave request, Long targetEmployeeId, Long requesterUserId ){
         Employee employee = employeeRepository.findByIdAndIsDeletedFalse(targetEmployeeId)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Nhân viên hiện không còn trong hệ thống", HttpStatus.NOT_FOUND));
 
-        if(request.starDate().isAfter(request.endDate())){
+        if(request.startDate().isAfter(request.endDate())){
             throw new AppException("DAY_CONFLICT", "Ngày bắt đầu không được sau ngày kết thúc", HttpStatus.CONFLICT);
         }
 
-        Long leaveDays = ChronoUnit.DAYS.between(request.starDate(), request.endDate()) + 1 ;
-        if(employee.getLeaveBalance().compareTo(BigDecimal.valueOf(leaveDays)) < 0){
+        Long leaveDays = ChronoUnit.DAYS.between(request.startDate(), request.endDate()) + 1 ;
+
+        if (request.leaveType() == LeaveType.ANNUAL && employee.getLeaveBalance().compareTo(BigDecimal.valueOf(leaveDays)) < 0) {
             throw new AppException("DAY_NOT_EOUNGH", "Bạn không còn đủ số ngày nghỉ phép", HttpStatus.BAD_REQUEST);
         }
 
-        User requester = userRepository.getReferenceById(requestId);
+        User requester = getExistingUser(requesterUserId);
 
         LeaveRequest leaveRequest = new LeaveRequest();
         leaveRequest.setEmployee(employee);
         leaveRequest.setLeaveType(request.leaveType());
-        leaveRequest.setStartDate(request.starDate());
+        leaveRequest.setStartDate(request.startDate());
         leaveRequest.setEndDate(request.endDate());
         leaveRequest.setReason(request.reason());
         leaveRequest.setRequestedBy(requester);
@@ -122,7 +123,7 @@ public class LeaveRequestService {
         }
 
         leaveRequest.setStatus(LeaveStatus.APPROVED);
-        leaveRequest.setApprovedBy(userRepository.getReferenceById(approverUserId));
+        leaveRequest.setApprovedBy(getExistingUser(approverUserId));
         leaveRequestRepository.save(leaveRequest);
 
         syncAttendances(employee, leaveRequest.getStartDate(), leaveRequest.getEndDate());
@@ -149,7 +150,7 @@ public class LeaveRequestService {
         Employee employee = leaveRequest.getEmployee();
         leaveRequest.setStatus(LeaveStatus.REJECTED);
         leaveRequest.setRejectReason(request.reason().trim());
-        leaveRequest.setApprovedBy(userRepository.getReferenceById(approverUserId));
+        leaveRequest.setApprovedBy(getExistingUser(approverUserId));
         leaveRequestRepository.save(leaveRequest);
 
         sendLeaveMail(employee,
@@ -162,8 +163,6 @@ public class LeaveRequestService {
         return toCreateLeaveRequestResponse(leaveRequest, employee);
     }
 
-    // chấm công khi duyệt: mỗi ngày nghỉ có 1 dòng LEAVE 0 công.
-    // ngày đã có dòng thì ghi đè, chưa có thì tạo mới.
     private void syncAttendances(Employee employee, LocalDate startDate, LocalDate endDate) {
         for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
             LocalDate workDate = date;
@@ -175,6 +174,7 @@ public class LeaveRequestService {
                         fresh.setWorkDate(workDate);
                         return fresh;
                     });
+            // chỉ đổi status + công, KHÔNG đụng check_in/check_out để giữ bằng chứng chấm tay
             attendance.setStatus(AttendanceStatus.LEAVE);
             attendance.setWorkAmount(BigDecimal.ZERO);
             attendanceRepository.save(attendance);
@@ -183,9 +183,16 @@ public class LeaveRequestService {
 
     @Transactional(readOnly = true)
     public Page<CreateLeaveRequestResponse> getLeaveRequestsEmployee(Long id, LeaveStatus status, Pageable pageable){
+        if (id == null) {
+            throw new AppException("EMPLOYEE_NOT_LINKED", "Tài khoản chưa liên kết hồ sơ nhân viên", HttpStatus.BAD_REQUEST);
+        }
 
         return leaveRequestRepository.searchLeaveRequestsEmployee(id, status, pageable)
                 .map(leaveRequest -> toCreateLeaveRequestResponse(leaveRequest, leaveRequest.getEmployee()));
+    }
+    private User getExistingUser(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
     }
 
     private void sendLeaveMail(Employee employee, String subject, String content) {        if (employee.getEmail() == null || employee.getEmail().isBlank()) {
