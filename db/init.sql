@@ -289,6 +289,7 @@ CREATE TABLE IF NOT EXISTS attendances (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     employee_id BIGINT NOT NULL REFERENCES employees (id),
     work_date   DATE NOT NULL,
+    work_amount DECIMAL(3, 1) NOT NULL DEFAULT 1 CONSTRAINT ck_att_work CHECK (work_amount >= 0 AND work_amount <= 1),
     check_in    TIME,
     check_out   TIME,
     ot_hours    DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_att_ot CHECK (ot_hours >= 0),
@@ -332,6 +333,25 @@ CREATE TABLE IF NOT EXISTS payrolls (
         CONSTRAINT ck_payrolls_status CHECK (status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PAID')),
     created_at          TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT uq_payrolls_employee_period UNIQUE (employee_id, period)
+);
+
+-- 21b. leave_requests — đơn nghỉ phép (tự đăng ký hoặc quản lý đăng ký hộ)
+CREATE TABLE IF NOT EXISTS leave_requests (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    leave_type      VARCHAR(20) NOT NULL
+        CONSTRAINT ck_leave_requests_type CHECK (leave_type IN ('ANNUAL', 'UNPAID', 'SICK', 'MATERNITY')),
+    start_date      DATE NOT NULL,
+    end_date        DATE NOT NULL,
+    reason          VARCHAR(500),
+    status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
+        CONSTRAINT ck_leave_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    reject_reason   VARCHAR(500),
+    approved_by     BIGINT REFERENCES users (id),
+    requested_by    BIGINT REFERENCES users (id),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_leave_requests_dates CHECK (end_date >= start_date)
 );
 
 -- ============================ PHẦN V =================================

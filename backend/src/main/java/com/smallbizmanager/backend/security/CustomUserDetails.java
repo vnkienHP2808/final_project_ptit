@@ -20,6 +20,9 @@ public class CustomUserDetails implements UserDetails {
     String password;
     Collection<? extends GrantedAuthority> authorities;
 
+    // null với TK thuần quản trị hoặc nhân viên chưa link
+    Long employeeId;
+
     @Override
     public boolean isAccountNonExpired() {
         return true;
