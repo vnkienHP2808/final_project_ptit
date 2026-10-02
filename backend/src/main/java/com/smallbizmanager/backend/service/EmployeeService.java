@@ -25,6 +25,7 @@ import com.smallbizmanager.backend.repository.EmployeeRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -38,6 +39,7 @@ public class EmployeeService {
     AttachmentService attachmentService;
 
     @Value("${payroll.minimum-wage:4960000}")
+    @NonFinal 
     BigDecimal minimumWage;
 
     private static final String EMPLOYEE_SEQ_KEY = "employee:seq";
