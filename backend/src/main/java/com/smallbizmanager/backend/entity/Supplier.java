@@ -63,9 +63,9 @@ public class Supplier {
     @Column(name = "contact_person", length = 255)
     String contactPerson;
 
-    // Điều khoản thanh toán: COD, NET_30, NET_60 — dùng tính due_date phiếu nhập
+    @Enumerated(EnumType.STRING)
     @Column(name = "payment_term", length = 20, nullable = false)
-    @NotBlank(message = "Điều khoản thanh toán không được để trống")
+    @NotNull(message = "Điều khoản thanh toán không được để trống")
     PaymentTerm paymentTerm = PaymentTerm.COD;
 
     @Column(name = "opening_balance", precision = 15, scale = 2, nullable = false)
