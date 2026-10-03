@@ -164,6 +164,14 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     supplier_id     BIGINT NOT NULL REFERENCES suppliers (id),
     warehouse_id    BIGINT NOT NULL REFERENCES warehouses (id),
+    code            VARCHAR(30) NOT NULL UNIQUE,
+    supplier_invoice_no VARCHAR(100),
+    note            VARCHAR(500),
+    date            DATE NOT NULL,
+    due_date        DATE,
+    paid_amount     DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_po_paid CHECK (paid_amount >= 0),
+    payment_status  VARCHAR(20) NOT NULL DEFAULT 'UNPAID'
+        CONSTRAINT ck_po_pay_status CHECK (payment_status IN ('UNPAID', 'PARTIAL', 'PAID')),
     status          VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
         CONSTRAINT ck_purchase_orders_status CHECK (status IN ('DRAFT', 'COMPLETED', 'CANCELLED')),
     subtotal        DECIMAL(15, 2) NOT NULL DEFAULT 0,
@@ -171,6 +179,28 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
     total_amount    DECIMAL(15, 2) NOT NULL DEFAULT 0,
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     created_by      BIGINT NOT NULL REFERENCES users (id)
+);
+
+-- 25. supplier_payments — phiếu chi trả nhà cung cấp (UC10)
+CREATE TABLE IF NOT EXISTS supplier_payments (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code            VARCHAR(30) NOT NULL UNIQUE,
+    supplier_id     BIGINT NOT NULL REFERENCES suppliers (id),
+    amount          DECIMAL(15, 2) NOT NULL CONSTRAINT ck_sp_amount CHECK (amount > 0),
+    payment_method  VARCHAR(20) NOT NULL
+        CONSTRAINT ck_sp_method CHECK (payment_method IN ('CASH', 'TRANSFER')),
+    payment_date    DATE NOT NULL,
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    created_by      BIGINT NOT NULL REFERENCES users (id)
+);
+
+-- 26. supplier_payment_allocations — chi tiết phân bổ phiếu chi (UC10)
+CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    payment_id          BIGINT NOT NULL REFERENCES supplier_payments (id) ON DELETE CASCADE,
+    purchase_order_id   BIGINT NOT NULL REFERENCES purchase_orders (id),
+    amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_spa_amount CHECK (amount > 0)
 );
 
 -- 10. purchase_order_items — chi tiết hóa đơn nhập

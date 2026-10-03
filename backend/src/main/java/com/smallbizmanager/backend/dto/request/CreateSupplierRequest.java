@@ -17,7 +17,11 @@ public record CreateSupplierRequest(
     @Size(max = 255, message = "Tên nhà cung cấp không được vượt quá 255 ký tự")
     String name,
 
-    @Size(max = 50, message = "Mã số thuế không được vượt quá 50 ký tự")
+    @Size(max = 20, message = "Mã số thuế không được vượt quá 20 ký tự")
+    @Pattern(
+        regexp = "^\\d{10}(\\d{3})?$",
+        message = "Mã số thuế phải là 10 hoặc 13 số"
+    )
     String taxCode,
 
     @Size(max = 500, message = "Địa chỉ không được vượt quá 500 ký tự")
@@ -30,7 +34,7 @@ public record CreateSupplierRequest(
     String phone,
 
     @Email(message = "Email không hợp lệ")
-    @Size(max = 255, message = "Email không được vượt quá 255 ký tự")
+    @Size(max = 100, message = "Email không được vượt quá 100 ký tự")
     String email,
 
     @Size(max = 255, message = "Người liên hệ không được vượt quá 255 ký tự")

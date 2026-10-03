@@ -7,15 +7,22 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.smallbizmanager.backend.dto.request.CreateSupplierRequest;
+import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.SupplierResponse;
 import com.smallbizmanager.backend.enums.SupplierStatus;
 import com.smallbizmanager.backend.service.SupplierService;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.AccessLevel;
@@ -31,7 +38,7 @@ public class SupplierController {
 
     SupplierService supplierService;
 
-    @GetMapping("/")
+    @GetMapping("")
     @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
     public ApiResponse<Page<SupplierResponse>> getSuppliers(
         @RequestParam(name = "page", required = false, defaultValue = "0") int page,
@@ -50,5 +57,56 @@ public class SupplierController {
                         .build();
     }
 
-    
+    @PostMapping("")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<SupplierResponse> createSupplier(
+        @Valid @RequestBody CreateSupplierRequest request
+    ){
+
+        SupplierResponse data = supplierService.createSupplier(request);
+        return ApiResponse.<SupplierResponse>builder()
+                        .code(201)
+                        .message("Tạo mới nhà cung cấp thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<SupplierResponse> updateSupplier(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody UpdateSupplierRequest request
+    ){
+
+        SupplierResponse data = supplierService.updateSupplier(id, request);
+        return ApiResponse.<SupplierResponse>builder()
+                        .code(200)
+                        .message("Cập nhật nhà cung cấp thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PostMapping("/lock/{id}")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Void> lockSupplier(@PathVariable(name = "id") Long id) {
+
+        supplierService.lockSupplier(id);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Khóa nhà cung cấp thành công")
+                        .data(null)
+                        .build();
+    }
+
+    @PostMapping("/unlock/{id}")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Void> unlockSupplier(@PathVariable(name = "id") Long id) {
+
+        supplierService.unlockSupplier(id);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Mở khóa nhà cung cấp thành công")
+                        .data(null)
+                        .build();
+    }
 }

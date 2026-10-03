@@ -42,4 +42,8 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
             GROUP BY supplier_id
             """, nativeQuery = true)
     List<Object[]> findOrderDebtsBySupplierIds(@Param("ids") List<Long> ids);
+
+    boolean existsByTaxCode(String taxCode);
+
+    boolean existsByTaxCodeAndIdNot(String taxCode, Long id);
 }
