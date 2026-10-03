@@ -1,0 +1,148 @@
+package com.smallbizmanager.backend.controller;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.smallbizmanager.backend.dto.request.CreateSupplierRequest;
+import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
+import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
+import com.smallbizmanager.backend.dto.response.SupplierPaymentResponse;
+import com.smallbizmanager.backend.dto.response.SupplierResponse;
+import com.smallbizmanager.backend.enums.SupplierStatus;
+import com.smallbizmanager.backend.service.SupplierService;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+
+@RestController 
+@RequiredArgsConstructor  
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@RequestMapping("/api/suppliers")
+@Validated 
+public class SupplierController {
+
+    SupplierService supplierService;
+
+    @GetMapping("")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Page<SupplierResponse>> getSuppliers(
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(10) @Max(50) int size,
+        @RequestParam(name = "search", required = false) String search,
+        @RequestParam(name = "status", required = false) SupplierStatus status
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "code"));
+
+        Page<SupplierResponse> data = supplierService.getSuppliers(search, status, pageable);
+
+        return ApiResponse.<Page<SupplierResponse>>builder()
+                        .code(200)
+                        .message("Danh sách nhà cung cấp lấy thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PostMapping("")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<SupplierResponse> createSupplier(
+        @Valid @RequestBody CreateSupplierRequest request
+    ){
+
+        SupplierResponse data = supplierService.createSupplier(request);
+        return ApiResponse.<SupplierResponse>builder()
+                        .code(201)
+                        .message("Tạo mới nhà cung cấp thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<SupplierResponse> updateSupplier(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody UpdateSupplierRequest request
+    ){
+
+        SupplierResponse data = supplierService.updateSupplier(id, request);
+        return ApiResponse.<SupplierResponse>builder()
+                        .code(200)
+                        .message("Cập nhật nhà cung cấp thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PostMapping("/{id}/lock")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Void> lockSupplier(@PathVariable(name = "id") Long id) {
+
+        supplierService.lockSupplier(id);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Khóa nhà cung cấp thành công")
+                        .data(null)
+                        .build();
+    }
+
+    @PostMapping("/{id}/unlock")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Void> unlockSupplier(@PathVariable(name = "id") Long id) {
+
+        supplierService.unlockSupplier(id);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Mở khóa nhà cung cấp thành công")
+                        .data(null)
+                        .build();
+    }
+
+    @GetMapping("/{id}/purchase-orders")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Page<PurchaseOrderSummaryResponse>> getPurchaseOrders(
+        @PathVariable(name = "id") Long id,
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<PurchaseOrderSummaryResponse> data = supplierService.getPurchaseOrders(id, pageable);
+        return ApiResponse.<Page<PurchaseOrderSummaryResponse>>builder()
+                        .code(200)
+                        .message("Lấy lịch sử phiếu nhập thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @GetMapping("/{id}/payments")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Page<SupplierPaymentResponse>> getPayments(
+        @PathVariable(name = "id") Long id,
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<SupplierPaymentResponse> data = supplierService.getPayments(id, pageable);
+        return ApiResponse.<Page<SupplierPaymentResponse>>builder()
+                        .code(200)
+                        .message("Lấy lịch sử thanh toán thành công")
+                        .data(data)
+                        .build();
+    }
+}

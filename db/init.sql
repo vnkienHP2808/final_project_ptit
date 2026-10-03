@@ -83,14 +83,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_warehouses_single_default
 
 -- 8. suppliers — nhà cung cấp
 CREATE TABLE IF NOT EXISTS suppliers (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name        VARCHAR(255) NOT NULL,
-    tax_code    VARCHAR(20) UNIQUE,
-    address     VARCHAR(500),
-    phone       VARCHAR(20),
-    email       VARCHAR(100),
-    created_at  TIMESTAMP NOT NULL DEFAULT now(),
-    updated_at  TIMESTAMP NOT NULL DEFAULT now()
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code            VARCHAR(20) NOT NULL UNIQUE,
+    name            VARCHAR(255) NOT NULL,
+    tax_code        VARCHAR(20) UNIQUE,
+    address         VARCHAR(500),
+    phone           VARCHAR(20),
+    email           VARCHAR(100),
+    contact_person  VARCHAR(255),
+    payment_term    VARCHAR(20) NOT NULL DEFAULT 'COD'
+        CONSTRAINT ck_suppliers_pay_term CHECK (payment_term IN ('COD', 'NET_30', 'NET_60')),
+    opening_balance DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_suppliers_opening CHECK (opening_balance >= 0),
+    status          VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+        CONSTRAINT ck_suppliers_status CHECK (status IN ('ACTIVE', 'INACTIVE')),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );
 
 -- 13. customers — khách hàng
@@ -164,6 +171,14 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     supplier_id     BIGINT NOT NULL REFERENCES suppliers (id),
     warehouse_id    BIGINT NOT NULL REFERENCES warehouses (id),
+    code            VARCHAR(30) NOT NULL UNIQUE,
+    supplier_invoice_no VARCHAR(100),
+    note            VARCHAR(500),
+    date            DATE NOT NULL,
+    due_date        DATE,
+    paid_amount     DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_po_paid CHECK (paid_amount >= 0),
+    payment_status  VARCHAR(20) NOT NULL DEFAULT 'UNPAID'
+        CONSTRAINT ck_po_pay_status CHECK (payment_status IN ('UNPAID', 'PARTIAL', 'PAID')),
     status          VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
         CONSTRAINT ck_purchase_orders_status CHECK (status IN ('DRAFT', 'COMPLETED', 'CANCELLED')),
     subtotal        DECIMAL(15, 2) NOT NULL DEFAULT 0,
@@ -171,6 +186,28 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
     total_amount    DECIMAL(15, 2) NOT NULL DEFAULT 0,
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     created_by      BIGINT NOT NULL REFERENCES users (id)
+);
+
+-- 25. supplier_payments — phiếu chi trả nhà cung cấp (UC10)
+CREATE TABLE IF NOT EXISTS supplier_payments (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code            VARCHAR(30) NOT NULL UNIQUE,
+    supplier_id     BIGINT NOT NULL REFERENCES suppliers (id),
+    amount          DECIMAL(15, 2) NOT NULL CONSTRAINT ck_sp_amount CHECK (amount > 0),
+    payment_method  VARCHAR(20) NOT NULL
+        CONSTRAINT ck_sp_method CHECK (payment_method IN ('CASH', 'TRANSFER')),
+    payment_date    DATE NOT NULL,
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    created_by      BIGINT NOT NULL REFERENCES users (id)
+);
+
+-- 26. supplier_payment_allocations — chi tiết phân bổ phiếu chi (UC10)
+CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    payment_id          BIGINT NOT NULL REFERENCES supplier_payments (id) ON DELETE CASCADE,
+    purchase_order_id   BIGINT NOT NULL REFERENCES purchase_orders (id),
+    amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_spa_amount CHECK (amount > 0)
 );
 
 -- 10. purchase_order_items — chi tiết hóa đơn nhập
@@ -511,3 +548,49 @@ SELECT
     (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
     200000, 2200000
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-03' AND id IN (SELECT invoice_id FROM invoice_items));
+
+-- =====================================================================
+-- SEED PHỤC VỤ TEST API NHÀ CUNG CẤP (dev only)
+-- NCC-00001: dư đầu kỳ 5tr + 1 phiếu COMPLETED nợ 8tr (tổng nợ 13tr)
+-- =====================================================================
+
+INSERT INTO suppliers (code, name, tax_code, address, phone, email, contact_person, payment_term, opening_balance, status)
+VALUES ('NCC-00001', 'Cong ty TNHH An Phat', '0312345678', 'KCN Tan Binh, TP.HCM',
+    '0900000011', 'anphat@smallbiz.local', 'Anh Tuan', 'NET_30', 5000000, 'ACTIVE')
+ON CONFLICT (code) DO NOTHING;
+
+-- PN-TEST-01: tổng 11tr, đã trả 3tr (còn nợ 8tr)
+INSERT INTO purchase_orders (code, supplier_id, warehouse_id, supplier_invoice_no, note, date, due_date,
+    subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
+VALUES ('PN-TEST-01',
+    (SELECT id FROM suppliers WHERE code = 'NCC-00001'),
+    (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+    'HD-NCC-0001', 'Phieu nhap test', CURRENT_DATE, CURRENT_DATE + 30,
+    10000000, 1000000, 11000000, 3000000, 'PARTIAL', 'COMPLETED',
+    (SELECT id FROM users WHERE username = 'admin'))
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO purchase_order_items (purchase_order_id, variant_id, quantity, unit_cost, tax_category_id, tax_amount, line_total)
+SELECT
+    (SELECT id FROM purchase_orders WHERE code = 'PN-TEST-01'),
+    (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
+    100, 100000,
+    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
+    1000000, 11000000
+WHERE NOT EXISTS (SELECT 1 FROM purchase_orders WHERE code = 'PN-TEST-01' AND id IN (SELECT purchase_order_id FROM purchase_order_items));
+
+-- PC-TEST-01: phiếu chi 3tr phân bổ hết vào PN-TEST-01
+INSERT INTO supplier_payments (code, supplier_id, amount, payment_method, payment_date, note, created_by)
+VALUES ('PC-TEST-01',
+    (SELECT id FROM suppliers WHERE code = 'NCC-00001'),
+    3000000, 'TRANSFER', CURRENT_DATE, 'Thanh toan dot 1',
+    (SELECT id FROM users WHERE username = 'admin'))
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO supplier_payment_allocations (payment_id, purchase_order_id, amount)
+SELECT
+    (SELECT id FROM supplier_payments WHERE code = 'PC-TEST-01'),
+    (SELECT id FROM purchase_orders WHERE code = 'PN-TEST-01'),
+    3000000
+WHERE NOT EXISTS (SELECT 1 FROM supplier_payment_allocations
+    WHERE payment_id = (SELECT id FROM supplier_payments WHERE code = 'PC-TEST-01'));

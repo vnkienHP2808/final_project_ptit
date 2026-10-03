@@ -118,7 +118,7 @@ public class AdminUserService {
             userRoleRepository.saveAll(userRoles);
         } catch (DataIntegrityViolationException ex) {
             String msg = String.valueOf(ex.getMessage()).toLowerCase();
-            if (msg.contains("email")) {
+            if (msg.contains("users_email_key")) {
                 throw new AppException("EMAIL_ALREADY_EXISTS",
                         "Email đã tồn tại", HttpStatus.CONFLICT);
             }
