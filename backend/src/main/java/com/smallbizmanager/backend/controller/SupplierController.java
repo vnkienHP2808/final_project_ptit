@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.smallbizmanager.backend.dto.request.CreateSupplierRequest;
 import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
+import com.smallbizmanager.backend.dto.response.SupplierPaymentResponse;
 import com.smallbizmanager.backend.dto.response.SupplierResponse;
 import com.smallbizmanager.backend.enums.SupplierStatus;
 import com.smallbizmanager.backend.service.SupplierService;
@@ -107,6 +109,40 @@ public class SupplierController {
                         .code(200)
                         .message("Mở khóa nhà cung cấp thành công")
                         .data(null)
+                        .build();
+    }
+
+    @GetMapping("/{id}/purchase-orders")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Page<PurchaseOrderSummaryResponse>> getPurchaseOrders(
+        @PathVariable(name = "id") Long id,
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<PurchaseOrderSummaryResponse> data = supplierService.getPurchaseOrders(id, pageable);
+        return ApiResponse.<Page<PurchaseOrderSummaryResponse>>builder()
+                        .code(200)
+                        .message("Lấy lịch sử phiếu nhập thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @GetMapping("/{id}/payments")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Page<SupplierPaymentResponse>> getPayments(
+        @PathVariable(name = "id") Long id,
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<SupplierPaymentResponse> data = supplierService.getPayments(id, pageable);
+        return ApiResponse.<Page<SupplierPaymentResponse>>builder()
+                        .code(200)
+                        .message("Lấy lịch sử thanh toán thành công")
+                        .data(data)
                         .build();
     }
 }

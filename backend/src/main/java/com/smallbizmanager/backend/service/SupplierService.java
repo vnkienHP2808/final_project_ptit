@@ -15,10 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.request.CreateSupplierRequest;
 import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
+import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
+import com.smallbizmanager.backend.dto.response.SupplierPaymentResponse;
 import com.smallbizmanager.backend.dto.response.SupplierResponse;
 import com.smallbizmanager.backend.entity.Supplier;
 import com.smallbizmanager.backend.enums.SupplierStatus;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.repository.PurchaseOrderRepository;
+import com.smallbizmanager.backend.repository.SupplierPaymentRepository;
 import com.smallbizmanager.backend.repository.SupplierRepository;
 
 import lombok.AccessLevel;
@@ -33,6 +37,8 @@ import lombok.extern.slf4j.Slf4j;
 public class SupplierService {
 
     SupplierRepository supplierRepository;
+    PurchaseOrderRepository purchaseOrderRepository;
+    SupplierPaymentRepository supplierPaymentRepository;
     StringRedisTemplate stringRedisTemplate;
 
     @Transactional(readOnly = true)
@@ -54,6 +60,41 @@ public class SupplierService {
 
         return page.map(supplier -> toResponse(supplier,
                 supplier.getOpeningBalance().add(orderDebts.getOrDefault(supplier.getId(), BigDecimal.ZERO))));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PurchaseOrderSummaryResponse> getPurchaseOrders(Long supplierId, Pageable pageable) {
+        if (!supplierRepository.existsById(supplierId)) {
+            throw new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND);
+        }
+
+        return purchaseOrderRepository.findBySupplier_Id(supplierId, pageable)
+                .map(order -> new PurchaseOrderSummaryResponse(
+                        order.getId(),
+                        order.getCode(),
+                        order.getDate(),
+                        order.getStatus(),
+                        order.getSubtotal(),
+                        order.getTaxAmount(),
+                        order.getTotalAmount(),
+                        order.getPaidAmount(),
+                        order.getPaymentStatus()));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SupplierPaymentResponse> getPayments(Long supplierId, Pageable pageable) {
+        if (!supplierRepository.existsById(supplierId)) {
+            throw new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND);
+        }
+
+        return supplierPaymentRepository.findBySupplier_Id(supplierId, pageable)
+                .map(payment -> new SupplierPaymentResponse(
+                        payment.getId(),
+                        payment.getCode(),
+                        payment.getAmount(),
+                        payment.getPaymentMethod(),
+                        payment.getPaymentDate(),
+                        payment.getNote()));
     }
 
     @Transactional 
