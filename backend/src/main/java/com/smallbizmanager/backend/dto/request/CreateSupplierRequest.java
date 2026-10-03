@@ -17,6 +17,7 @@ public record CreateSupplierRequest(
     @Size(max = 255, message = "Tên nhà cung cấp không được vượt quá 255 ký tự")
     String name,
 
+    @NotBlank(message = "Mã số thuế không được để trống")
     @Size(max = 20, message = "Mã số thuế không được vượt quá 20 ký tự")
     @Pattern(
         regexp = "^\\d{10}(\\d{3})?$",
@@ -24,20 +25,24 @@ public record CreateSupplierRequest(
     )
     String taxCode,
 
-    @Size(max = 500, message = "Địa chỉ không được vượt quá 500 ký tự")
+    @NotBlank(message = "Địa chỉ không được để trống")
+    @Size(max = 500, message = "Địa chỉ tối đa 500 ký tự")
     String address,
 
+    @NotBlank(message = "Số điện thoại không được để trống")
     @Pattern(
         regexp = "^0\\d{9}$",
         message = "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0"
     )
     String phone,
 
+    @NotBlank(message = "Email không được để trống")
     @Email(message = "Email không hợp lệ")
     @Size(max = 100, message = "Email không được vượt quá 100 ký tự")
     String email,
 
-    @Size(max = 255, message = "Người liên hệ không được vượt quá 255 ký tự")
+    @NotBlank(message = "Người liên hệ không được để trống")
+    @Size(max = 255, message = "Người liên hệ tối đa 255 ký tự")
     String contactPerson,
 
     @NotNull(message = "Điều khoản thanh toán không được để trống")

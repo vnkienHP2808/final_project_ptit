@@ -43,7 +43,7 @@ public class SupplierController {
     @GetMapping("")
     @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
     public ApiResponse<Page<SupplierResponse>> getSuppliers(
-        @RequestParam(name = "page", required = false, defaultValue = "0") int page,
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(10) @Max(50) int size,
         @RequestParam(name = "search", required = false) String search,
         @RequestParam(name = "status", required = false) SupplierStatus status
@@ -88,7 +88,7 @@ public class SupplierController {
                         .build();
     }
 
-    @PostMapping("/lock/{id}")
+    @PostMapping("/{id}/lock")
     @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
     public ApiResponse<Void> lockSupplier(@PathVariable(name = "id") Long id) {
 
@@ -100,7 +100,7 @@ public class SupplierController {
                         .build();
     }
 
-    @PostMapping("/unlock/{id}")
+    @PostMapping("/{id}/unlock")
     @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
     public ApiResponse<Void> unlockSupplier(@PathVariable(name = "id") Long id) {
 

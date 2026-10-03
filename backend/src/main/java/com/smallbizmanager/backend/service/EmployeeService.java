@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +20,7 @@ import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
+import com.smallbizmanager.backend.util.CodeGenerator;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -35,16 +35,12 @@ import lombok.extern.slf4j.Slf4j;
 public class EmployeeService {
 
     EmployeeRepository employeeRepository;
-    StringRedisTemplate stringRedisTemplate;
     AttachmentService attachmentService;
+    CodeGenerator codeGenerator;
 
     @Value("${payroll.minimum-wage:4960000}")
-    @NonFinal 
+    @NonFinal
     BigDecimal minimumWage;
-
-    private static final String EMPLOYEE_SEQ_KEY = "employee:seq";
-    private static final int MAX_CODE_ATTEMPTS = 50;
-    private static final int SYNC_AFTER_COLLISIONS = 10;
 
     @Transactional(readOnly = true)
     public Page<EmployeeResponse> getEmployees(String search, String department,
@@ -192,39 +188,8 @@ public class EmployeeService {
 
 
     private String nextEmployeeCode() {
-        boolean synced = false;
-        for (int attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
-            Long seq = stringRedisTemplate.opsForValue().increment(EMPLOYEE_SEQ_KEY);
-            String code = "NV-" + String.format("%05d", seq);
-            if (!employeeRepository.existsByCode(code)) {
-                return code;
-            }
-            if (!synced && attempt + 1 >= SYNC_AFTER_COLLISIONS) {
-                syncSequenceFromDb();
-                synced = true;
-            }
-        }
-        throw new AppException("CODE_GENERATION_FAILED", "Không sinh được mã nhân viên, vui lòng thử lại", HttpStatus.INTERNAL_SERVER_ERROR);
-    }
-
-    private void syncSequenceFromDb() {
-        try {
-            Integer max = employeeRepository.findMaxCodeNumber();
-            if (max == null) {
-                return;
-            }
-            long current = 0;
-            try {
-                String raw = stringRedisTemplate.opsForValue().get(EMPLOYEE_SEQ_KEY);
-                current = raw == null ? 0 : Long.parseLong(raw);
-            } catch (NumberFormatException ignored) {
-            }
-            if (max > current) {
-                stringRedisTemplate.opsForValue().set(EMPLOYEE_SEQ_KEY, String.valueOf(max));
-            }
-        } catch (Exception ex) {
-            log.warn("Không đồng bộ được sequence mã nhân viên: {}", ex.getMessage());
-        }
+        return codeGenerator.nextCode("employee:seq", "NV-",
+                employeeRepository::findMaxCodeNumber, employeeRepository::existsByCode);
     }
 
     @Transactional

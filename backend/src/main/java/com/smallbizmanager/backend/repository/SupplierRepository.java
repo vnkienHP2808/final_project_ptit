@@ -10,9 +10,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.Supplier;
+import com.smallbizmanager.backend.enums.PaymentStatus;
+import com.smallbizmanager.backend.enums.PurchaseOrderStatus;
 import com.smallbizmanager.backend.enums.SupplierStatus;
 
 public interface SupplierRepository extends JpaRepository<Supplier, Long>{
+    boolean existsByCode(String code);
 
     @Query(value = """
         SELECT s FROM Supplier s
@@ -34,16 +37,23 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
             """)
     Page<Supplier> getListSuppliers(String search, SupplierStatus status, Pageable pageable);
 
-    // nợ từ phiếu nhập, tính phiếu COMPLETED chưa trả hết
-    @Query(value = """
-            SELECT supplier_id, SUM(total_amount - paid_amount)
-            FROM purchase_orders
-            WHERE supplier_id IN :ids AND payment_status <> 'PAID' AND status = 'COMPLETED'
-            GROUP BY supplier_id
-            """, nativeQuery = true)
-    List<Object[]> findOrderDebtsBySupplierIds(@Param("ids") List<Long> ids);
+    // nợ từ phiếu nhập: phiếu COMPLETED chưa trả hết.
+    @Query("""
+            SELECT po.supplier.id, SUM(po.totalAmount - po.paidAmount)
+            FROM PurchaseOrder po
+            WHERE po.supplier.id IN :ids
+              AND po.paymentStatus <> :paid
+              AND po.status = :completed
+            GROUP BY po.supplier.id
+            """)
+    List<Object[]> findOrderDebtsBySupplierIds(
+            @Param("ids") List<Long> ids,
+            @Param("paid") PaymentStatus paid,
+            @Param("completed") PurchaseOrderStatus completed);
 
     boolean existsByTaxCode(String taxCode);
 
     boolean existsByTaxCodeAndIdNot(String taxCode, Long id);
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 4) AS INTEGER)) FROM suppliers WHERE code ~ '^NCC-[0-9]+$'", nativeQuery = true)
+    Integer findMaxCodeNumber();
 }

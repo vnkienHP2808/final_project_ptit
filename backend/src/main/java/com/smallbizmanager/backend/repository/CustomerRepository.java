@@ -10,12 +10,19 @@ import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.Customer;
 import com.smallbizmanager.backend.enums.CustomerGroup;
+import com.smallbizmanager.backend.enums.InvoiceStatus;
+import com.smallbizmanager.backend.enums.PaymentStatus;
 
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
     boolean existsByPhoneAndIsDeletedFalse(String phone);
 
-    boolean existsByPhoneAndIdNot(String phone, Long id);    
+    boolean existsByPhoneAndIdNot(String phone, Long id);
+
+    boolean existsByCode(String code);
+
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 4) AS INTEGER)) FROM customers WHERE code ~ '^KH-[0-9]+$'", nativeQuery = true)
+    Integer findMaxCodeNumber();    
     
     // tên/code/sđt/email + lọc theo nhóm khách hàng
     @Query(value = """
@@ -43,15 +50,20 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
             @Param("group") CustomerGroup group,
             Pageable pageable);
 
-    // công nợ = sum phần còn lại các hóa đơn ĐÃ HOÀN THÀNH mà chưa trả hết.
-    @Query(value = """
-            SELECT customer_id, SUM(total_amount - paid_amount)
-            FROM invoices
-            WHERE customer_id IN :ids AND payment_status <> 'PAID' AND status = 'COMPLETED'
-            GROUP BY customer_id
-            """, nativeQuery = true)
-    List<Object[]> findDebtsByCustomerIds(@Param("ids") List<Long> ids);
+    // công nợ = SUM phần còn lại các hóa đơn ĐÃ HOÀN THÀNH mà chưa trả hết.
+    @Query("""
+            SELECT i.customer.id, SUM(i.totalAmount - i.paidAmount)
+            FROM Invoice i
+            WHERE i.customer.id IN :ids
+              AND i.paymentStatus <> :paid
+              AND i.status = :completed
+            GROUP BY i.customer.id
+            """)
+    List<Object[]> findDebtsByCustomerIds(
+            @Param("ids") List<Long> ids,
+            @Param("paid") PaymentStatus paid,
+            @Param("completed") InvoiceStatus completed);
 
-    @Query(value = "SELECT COUNT(*) FROM invoices WHERE customer_id = :id AND payment_status <> 'PAID' AND status = 'COMPLETED'", nativeQuery = true)
-    long countUnpaidInvoicesByCustomerId(@Param("id") Long id);
+    long countByCustomer_IdAndPaymentStatusNotAndStatus(
+            Long customerId, PaymentStatus paymentStatus, InvoiceStatus status);
 }

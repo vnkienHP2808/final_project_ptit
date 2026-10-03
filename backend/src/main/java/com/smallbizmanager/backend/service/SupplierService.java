@@ -8,7 +8,6 @@ import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +18,14 @@ import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
 import com.smallbizmanager.backend.dto.response.SupplierPaymentResponse;
 import com.smallbizmanager.backend.dto.response.SupplierResponse;
 import com.smallbizmanager.backend.entity.Supplier;
+import com.smallbizmanager.backend.enums.PaymentStatus;
+import com.smallbizmanager.backend.enums.PurchaseOrderStatus;
 import com.smallbizmanager.backend.enums.SupplierStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.PurchaseOrderRepository;
 import com.smallbizmanager.backend.repository.SupplierPaymentRepository;
 import com.smallbizmanager.backend.repository.SupplierRepository;
+import com.smallbizmanager.backend.util.CodeGenerator;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +41,7 @@ public class SupplierService {
     SupplierRepository supplierRepository;
     PurchaseOrderRepository purchaseOrderRepository;
     SupplierPaymentRepository supplierPaymentRepository;
-    StringRedisTemplate stringRedisTemplate;
+    CodeGenerator codeGenerator;
 
     @Transactional(readOnly = true)
     public Page<SupplierResponse> getSuppliers(String search, SupplierStatus status, Pageable pageable){
@@ -53,7 +55,7 @@ public class SupplierService {
         List<Long> ids = page.map(Supplier::getId).toList();
         Map<Long, BigDecimal> orderDebts = ids.isEmpty()
                 ? Map.of()
-                : supplierRepository.findOrderDebtsBySupplierIds(ids).stream()
+                : supplierRepository.findOrderDebtsBySupplierIds(ids, PaymentStatus.PAID, PurchaseOrderStatus.COMPLETED).stream()
                         .collect(Collectors.toMap(
                                 row -> ((Number) row[0]).longValue(),
                                 row -> (BigDecimal) row[1]));
@@ -119,7 +121,7 @@ public class SupplierService {
             savedSupplier = supplierRepository.save(supplier);
         } catch (DataIntegrityViolationException ex) {
             String msg = String.valueOf(ex.getMessage()).toLowerCase();
-            if (msg.contains("tax")) {
+            if (msg.contains("suppliers_tax_code_key")) {
                 throw new AppException("SUPPLIER_TAX_CODE_ALREADY_EXISTS", "Mã thuế nhà cung cấp đã tồn tại", HttpStatus.CONFLICT);
             }
             throw new AppException("SUPPLIER_ALREADY_EXISTS", "Mã nhà cung cấp đã tồn tại", HttpStatus.CONFLICT);
@@ -165,7 +167,7 @@ public class SupplierService {
     }
 
     private BigDecimal computeDebt(Supplier supplier) {
-        BigDecimal orderDebt = supplierRepository.findOrderDebtsBySupplierIds(List.of(supplier.getId()))
+        BigDecimal orderDebt = supplierRepository.findOrderDebtsBySupplierIds(List.of(supplier.getId()), PaymentStatus.PAID, PurchaseOrderStatus.COMPLETED)
                 .stream()
                 .findFirst()
                 .map(row -> (BigDecimal) row[1])
@@ -205,8 +207,8 @@ public class SupplierService {
     }
 
     private String nextSupplierCode() {
-        Long seq = stringRedisTemplate.opsForValue().increment("supplier:seq");
-        return "NCC-" + String.format("%05d", seq);
+        return codeGenerator.nextCode("supplier:seq", "NCC-",
+                supplierRepository::findMaxCodeNumber, supplierRepository::existsByCode);
     }
 
     private SupplierResponse toResponse(Supplier supplier, BigDecimal debt){
