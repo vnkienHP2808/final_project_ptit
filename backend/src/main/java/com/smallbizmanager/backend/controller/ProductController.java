@@ -1,0 +1,63 @@
+package com.smallbizmanager.backend.controller;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.ProductDetailResponse;
+import com.smallbizmanager.backend.dto.response.ProductSumary;
+import com.smallbizmanager.backend.service.ProductService;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+
+@RestController
+@RequestMapping("/api/products")
+@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@RequiredArgsConstructor
+@Validated
+public class ProductController {
+
+    ProductService productService;
+
+    @GetMapping("")
+    public ApiResponse<Page<ProductSumary>> getProducts(
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
+        @RequestParam(name = "search", required = false) String search,
+        @RequestParam(name = "categoryId", required = false) Long categoryId
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
+
+        Page<ProductSumary> data = productService.getProducts(search, categoryId, pageable);
+        return ApiResponse.<Page<ProductSumary>>builder()
+                        .code(200)
+                        .message("Lấy danh sách sản phẩm thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<ProductDetailResponse> getProductDetail(@PathVariable(name = "id") Long id){
+
+        ProductDetailResponse data = productService.getProductDetail(id);
+        return ApiResponse.<ProductDetailResponse>builder()
+                        .code(200)
+                        .message("Lấy chi tiết sản phẩm thành công")
+                        .data(data)
+                        .build();
+    }
+}
