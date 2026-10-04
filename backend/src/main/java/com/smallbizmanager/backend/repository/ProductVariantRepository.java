@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.repository;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +13,8 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     List<ProductVariant> findByProduct_IdAndIsDeletedFalse(Long productId);
 
+    List<ProductVariant> findBySkuIn(Collection<String> skus);
+    
     @Query(value = """
             SELECT product_id, COUNT(*)
             FROM product_variants

@@ -6,17 +6,24 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.smallbizmanager.backend.dto.request.CreateProductRequest;
+import com.smallbizmanager.backend.dto.request.UpdateProductRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.ProductDetailResponse;
 import com.smallbizmanager.backend.dto.response.ProductSumary;
 import com.smallbizmanager.backend.service.ProductService;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.AccessLevel;
@@ -58,6 +65,44 @@ public class ProductController {
                         .code(200)
                         .message("Lấy chi tiết sản phẩm thành công")
                         .data(data)
+                        .build();
+    }
+
+    @PostMapping("")
+    public ApiResponse<ProductDetailResponse> createProduct(
+        @Valid @RequestBody CreateProductRequest request
+    ){
+
+        ProductDetailResponse data = productService.createProduct(request);
+        return ApiResponse.<ProductDetailResponse>builder()
+                        .code(201)
+                        .message("Tạo mới sản phẩm thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PutMapping("/{productId}")
+    public ApiResponse<ProductDetailResponse> updateProduct(
+        @PathVariable(name = "productId") Long productId,
+        @Valid @RequestBody UpdateProductRequest request
+    ){
+
+        ProductDetailResponse data = productService.updateProduct(productId, request);
+        return ApiResponse.<ProductDetailResponse>builder()
+                        .code(200)
+                        .message("Cập nhật thông tin sản phẩm thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @DeleteMapping("/{productId}")
+    public ApiResponse<Void> deleteProduct(@PathVariable(name = "productId") Long productId) {
+
+        productService.deleteProduct(productId);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Xóa sản phẩm thành công")
+                        .data(null)
                         .build();
     }
 }
