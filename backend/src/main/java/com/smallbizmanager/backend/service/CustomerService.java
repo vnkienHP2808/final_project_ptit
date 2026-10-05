@@ -157,7 +157,7 @@ public class CustomerService {
         if (Boolean.TRUE.equals(customer.getIsDeleted())) {
             return;
         }
-        if (customerRepository.countByCustomer_IdAndPaymentStatusNotAndStatus(id, PaymentStatus.PAID, InvoiceStatus.COMPLETED) > 0) {
+        if (invoiceRepository.countByCustomer_IdAndPaymentStatusNotAndStatus(id, PaymentStatus.PAID, InvoiceStatus.COMPLETED) > 0) {
             throw new AppException("CUSTOMER_HAS_DEBT", "Khách hàng đang có công nợ, yêu cầu xử lý công nợ trước", HttpStatus.CONFLICT);
         }
 
