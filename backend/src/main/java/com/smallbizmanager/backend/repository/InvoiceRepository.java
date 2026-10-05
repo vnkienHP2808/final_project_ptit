@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.Invoice;
+import com.smallbizmanager.backend.enums.InvoiceStatus;
+import com.smallbizmanager.backend.enums.PaymentStatus;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
 
@@ -19,4 +21,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
             WHERE invoice_id IN :ids
             GROUP BY invoice_id""", nativeQuery = true)
     List<Object[]> findCountItemsByInvoiceIds(@Param("ids") List<Long> ids);
+
+    long countByCustomer_IdAndPaymentStatusNotAndStatus(
+            Long customerId, PaymentStatus paymentStatus, InvoiceStatus status);
 }

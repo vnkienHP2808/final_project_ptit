@@ -63,7 +63,4 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
             @Param("ids") List<Long> ids,
             @Param("paid") PaymentStatus paid,
             @Param("completed") InvoiceStatus completed);
-
-    long countByCustomer_IdAndPaymentStatusNotAndStatus(
-            Long customerId, PaymentStatus paymentStatus, InvoiceStatus status);
 }
