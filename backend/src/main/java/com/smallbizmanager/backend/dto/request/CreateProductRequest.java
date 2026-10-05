@@ -43,6 +43,7 @@ public record CreateProductRequest(
         String sku,
 
         @Size(max = 50, message = "Mã vạch tối đa 50 ký tự")
+        @NotBlank(message = "Mã vạch không được để trống")
         String barcode,
 
         @NotBlank(message = "Tên biến thể không được để trống")

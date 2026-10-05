@@ -14,6 +14,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     List<ProductVariant> findByProduct_IdAndIsDeletedFalse(Long productId);
 
     List<ProductVariant> findBySkuIn(Collection<String> skus);
+    List<ProductVariant> findByBarcodeIn(Collection<String> barcodes);
     
     @Query(value = """
             SELECT product_id, COUNT(*)

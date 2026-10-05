@@ -141,6 +141,20 @@ public class ProductService {
             throw new AppException("SKU_ALREADY_EXISTS", "SKU đã tồn tại: " + String.join(", ", existedSkus), HttpStatus.CONFLICT);
         }
 
+        List<String> barcodes = request.createProductVariants().stream()
+                .map(variant -> variant.barcode().trim())
+                .toList();
+        if (new HashSet<>(barcodes).size() != barcodes.size()) {
+            throw new AppException("BARCODE_DUPLICATED", "Mã vạch bị trùng trong phiếu", HttpStatus.CONFLICT);
+        }
+
+        List<String> existedBarcodes = productVariantRepository.findByBarcodeIn(barcodes).stream()
+                .map(ProductVariant::getBarcode)
+                .toList();
+        if (!existedBarcodes.isEmpty()) {
+            throw new AppException("BARCODE_ALREADY_EXISTS", "Mã vạch đã tồn tại: " + String.join(", ", existedBarcodes), HttpStatus.CONFLICT);
+        }
+
         Product product = new Product();
         product.setName(productRequest.name().trim());
         product.setDescription(productRequest.description());
@@ -154,7 +168,7 @@ public class ProductService {
                     ProductVariant variant = new ProductVariant();
                     variant.setProduct(savedProduct);
                     variant.setSku(item.sku().trim());
-                    variant.setBarcode(item.barcode());
+                    variant.setBarcode(item.barcode().trim());
                     variant.setVariantName(item.variantName().trim());
                     variant.setAttributes(item.attributes());
                     variant.setCostPrice(item.costPrice());
@@ -253,6 +267,14 @@ public class ProductService {
         Set<Long> updatingIds = updates.stream()
                 .map(UpdateProductRequest.VariantUpdate::id)
                 .collect(Collectors.toSet());
+
+        Set<Long> conflictIds = new HashSet<>(deleteIds);
+        conflictIds.retainAll(updatingIds);
+        if (!conflictIds.isEmpty()) {
+            throw new AppException("VARIANT_CONFLICT_OPERATION",
+                    "Biến thể vừa xóa vừa sửa, hãy chọn một: " + conflictIds,
+                    HttpStatus.BAD_REQUEST);
+        }
         Map<Long, String> newSkusByVariantId = new HashMap<>();
         List<String> skusToCheck = new ArrayList<>();
         for (UpdateProductRequest.VariantUpdate item : updates) {
@@ -285,6 +307,33 @@ public class ProductService {
             if (!existedSkus.isEmpty()) {
                 throw new AppException("SKU_ALREADY_EXISTS",
                         "SKU đã tồn tại: " + String.join(", ", existedSkus), HttpStatus.CONFLICT);
+            }
+        }
+
+        // Mã vạch đổi/thêm check trùng y hệt SKU (trừ chính các dòng đang sửa)
+        Map<Long, String> newBarcodesByVariantId = new HashMap<>();
+        List<String> barcodesToCheck = new ArrayList<>();
+        for (UpdateProductRequest.VariantUpdate item : updates) {
+            String currentBarcode = currentById.get(item.id()).getBarcode();
+            if (item.barcode() != null && !item.barcode().trim().equals(currentBarcode)) {
+                newBarcodesByVariantId.put(item.id(), item.barcode().trim());
+                barcodesToCheck.add(item.barcode().trim());
+            }
+        }
+        for (UpdateProductRequest.VariantUpdate item : inserts) {
+            barcodesToCheck.add(item.barcode().trim());
+        }
+        if (new HashSet<>(barcodesToCheck).size() != barcodesToCheck.size()) {
+            throw new AppException("BARCODE_DUPLICATED", "Mã vạch bị trùng trong phiếu", HttpStatus.CONFLICT);
+        }
+        if (!barcodesToCheck.isEmpty()) {
+            List<String> existedBarcodes = productVariantRepository.findByBarcodeIn(barcodesToCheck).stream()
+                    .filter(variant -> !updatingIds.contains(variant.getId()))
+                    .map(ProductVariant::getBarcode)
+                    .toList();
+            if (!existedBarcodes.isEmpty()) {
+                throw new AppException("BARCODE_ALREADY_EXISTS",
+                        "Mã vạch đã tồn tại: " + String.join(", ", existedBarcodes), HttpStatus.CONFLICT);
             }
         }
 
@@ -321,7 +370,7 @@ public class ProductService {
                     ProductVariant variant = new ProductVariant();
                     variant.setProduct(product);
                     variant.setSku(item.sku().trim());
-                    variant.setBarcode(item.barcode());
+                    variant.setBarcode(item.barcode().trim());
                     variant.setVariantName(item.variantName().trim());
                     variant.setAttributes(item.attributes());
                     variant.setCostPrice(item.costPrice() != null ? item.costPrice() : BigDecimal.ZERO);
