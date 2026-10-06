@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.util;
 
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -14,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
-// INCR nguyên tử → check trùng → trùng 10 lần liên tiếp thì đồng bộ sequence theo max DB (chỉ đẩy tiến) → thử tiếp tới 50 lần → fail mới 500
+// incr nguyên tử, check trùng, trùng 10 lần liên tiếp thì đồng bộ sequence theo max DB, thử tiếp tới 50 lần, fail -> 500
 @Component
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -28,10 +29,15 @@ public class CodeGenerator {
 
     public String nextCode(String seqKey, String prefix,
             Supplier<Integer> maxCodeInDb, Predicate<String> existsByCode) {
+        return nextCode(seqKey, seq -> prefix + String.format("%05d", seq), maxCodeInDb, existsByCode);
+    }
+
+    public String nextCode(String seqKey, Function<Long, String> formatter,
+            Supplier<Integer> maxCodeInDb, Predicate<String> existsByCode) {
         boolean synced = false;
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             Long seq = stringRedisTemplate.opsForValue().increment(seqKey);
-            String code = prefix + String.format("%05d", seq);
+            String code = formatter.apply(seq);
             if (!existsByCode.test(code)) {
                 return code;
             }
