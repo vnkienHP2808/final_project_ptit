@@ -3,7 +3,10 @@ package com.smallbizmanager.backend.repository;
 import java.util.Collection;
 import java.util.List;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +15,12 @@ import com.smallbizmanager.backend.entity.ProductVariant;
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, Long> {
 
     List<ProductVariant> findByProduct_IdAndIsDeletedFalse(Long productId);
+
+    // khóa các dòng variant để 2 phiếu cùng variant không tính giá vốn trùng nhau
+    // chỉ dùng khi phiếu hoàn thành
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM ProductVariant v WHERE v.id IN :ids")
+    List<ProductVariant> findByIdInForUpdate(@Param("ids") Collection<Long> ids);
 
     List<ProductVariant> findBySkuIn(Collection<String> skus);
     List<ProductVariant> findByBarcodeIn(Collection<String> barcodes);
@@ -31,6 +40,17 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             GROUP BY variant_id
             """, nativeQuery = true)
     List<Object[]> findStockByVariantIds(@Param("ids") List<Long> ids);
+
+    // tồn theo kho
+    @Query(value = """
+            SELECT variant_id, SUM(quantity)
+            FROM stock_movements
+            WHERE variant_id IN :ids AND warehouse_id = :warehouseId
+            GROUP BY variant_id
+            """, nativeQuery = true)
+    List<Object[]> findStockByVariantIdsAndWarehouse(
+            @Param("ids") List<Long> ids,
+            @Param("warehouseId") Long warehouseId);
 
     @Query(value = """
             SELECT pv.product_id, SUM(sm.quantity)

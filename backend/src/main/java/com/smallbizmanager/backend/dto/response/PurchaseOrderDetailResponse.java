@@ -16,6 +16,7 @@ public record PurchaseOrderDetailResponse(
     BigDecimal subtotal,
     BigDecimal taxAmount,
     BigDecimal totalAmount,
+    String note,
     List<PurchaseOrderItemResponse> items
 ) {
     public record PurchaseOrderItemResponse(

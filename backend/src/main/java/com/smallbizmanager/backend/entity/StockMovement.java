@@ -6,6 +6,7 @@ import java.time.Instant;
 import org.hibernate.annotations.CreationTimestamp;
 
 import com.smallbizmanager.backend.enums.StockMovementType;
+import com.smallbizmanager.backend.enums.StockReferenceType;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -64,8 +65,9 @@ public class StockMovement {
     BigDecimal quantity;
 
     // tham chiếu tới chứng từ gốc (INVOICE, PURCHASE_ORDER, STOCKTAKE, STOCK_TRANSFER)
+    @Enumerated(EnumType.STRING)
     @Column(name = "reference_type", length = 30)
-    String referenceType;
+    StockReferenceType referenceType;
 
     @Column(name = "reference_id")
     Long referenceId;

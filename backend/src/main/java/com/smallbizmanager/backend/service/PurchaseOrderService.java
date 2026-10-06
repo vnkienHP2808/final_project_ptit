@@ -24,10 +24,12 @@ import com.smallbizmanager.backend.entity.PurchaseOrderItem;
 import com.smallbizmanager.backend.entity.StockMovement;
 import com.smallbizmanager.backend.entity.Supplier;
 import com.smallbizmanager.backend.entity.TaxCategory;
+import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.Warehouse;
 import com.smallbizmanager.backend.enums.PaymentStatus;
 import com.smallbizmanager.backend.enums.PurchaseOrderStatus;
 import com.smallbizmanager.backend.enums.StockMovementType;
+import com.smallbizmanager.backend.enums.StockReferenceType;
 import com.smallbizmanager.backend.enums.SupplierStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
@@ -67,10 +69,12 @@ public class PurchaseOrderService {
         Page<PurchaseOrder> page = purchaseOrderRepository.getListPurchaseOrder(supplierId, date, pageable);
 
         return page.map(po -> new PurchaseOrderListResponse(
+            po.getId(),
             po.getSupplier().getName(),
             po.getWarehouse().getName(),
             po.getCode(),
             po.getSupplierInvoiceNo(),
+            po.getDate(),
             po.getDueDate(),
             po.getPaidAmount(),
             po.getTotalAmount(),
@@ -79,9 +83,24 @@ public class PurchaseOrderService {
         ));
     }
 
+    @Transactional(readOnly = true)
+    public PurchaseOrderDetailResponse getDetailPurchaseOrder(Long id){
+        PurchaseOrder order = purchaseOrderRepository.findWithDetailsById(id)
+                .orElseThrow(() -> new AppException("PURCHASE_ORDER_NOT_FOUND", "Không tìm thấy phiếu nhập", HttpStatus.NOT_FOUND));
+
+        List<PurchaseOrderItem> items = purchaseOrderItemRepository.findByPurchaseOrder_Id(order.getId());
+        return toDetailResponse(order, items);
+    }
+
     @Transactional
     public PurchaseOrderDetailResponse importProductFromSupplier(ImportProductRequest request, Long userId) {
         LocalDate date = request.date() != null ? request.date() : LocalDate.now();
+        if (date.isAfter(LocalDate.now())) {
+            throw new AppException("INVALID_IMPORT_DATE", "Ngày nhập hàng không được là ngày tương lai", HttpStatus.BAD_REQUEST);
+        }
+
+        User creator = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
 
         Supplier supplier = supplierRepository.findById(request.supplierId())
                 .orElseThrow(() -> new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND));
@@ -95,12 +114,16 @@ public class PurchaseOrderService {
                 : warehouseRepository.findByIsDefaultTrue()
                         .orElseThrow(() -> new AppException("NO_DEFAULT_WAREHOUSE",  "Vui lòng chọn kho nhập hàng", HttpStatus.BAD_REQUEST));
 
-        Map<Long, ProductVariant> variantsById = productVariantRepository
-                .findAllById(request.items().stream().map(ImportProductRequest.Item::variantId).toList())
+        List<Long> variantIds = request.items().stream().map(ImportProductRequest.Item::variantId).toList();
+      
+        boolean completed = !Boolean.TRUE.equals(request.draft());
+        Map<Long, ProductVariant> variantsById = (completed
+                ? productVariantRepository.findByIdInForUpdate(variantIds)
+                : productVariantRepository.findAllById(variantIds))
                 .stream()
                 .collect(Collectors.toMap(
                         ProductVariant::getId,
-                         variant -> variant
+                        variant -> variant
                         )
                 );
 
@@ -156,7 +179,7 @@ public class PurchaseOrderService {
         String code = codeGenerator.nextCode(
                 "po:seq:" + datePart,
                 seq -> "PN_" + datePart + "_" + String.format("%03d", seq),
-                () -> purchaseOrderRepository.findMaxSequenceForDatePrefix("PN_" + datePart + "_"),
+                () -> purchaseOrderRepository.findMaxSequenceForDatePrefix("PN_" + datePart + "_%"),
                 purchaseOrderRepository::existsByCode);
 
         PurchaseOrder order = new PurchaseOrder();
@@ -169,22 +192,25 @@ public class PurchaseOrderService {
         order.setDueDate(date.plusDays(paymentTermDays(supplier)));
         order.setPaidAmount(BigDecimal.ZERO);
         order.setPaymentStatus(PaymentStatus.UNPAID);
-        order.setStatus(Boolean.TRUE.equals(request.draft())
-                ? PurchaseOrderStatus.DRAFT
-                : PurchaseOrderStatus.COMPLETED);
+        order.setStatus(completed
+                ? PurchaseOrderStatus.COMPLETED
+                : PurchaseOrderStatus.DRAFT);
         order.setSubtotal(subtotal);
         order.setTaxAmount(totalTax);
         order.setTotalAmount(subtotal.add(totalTax));
-        order.setCreatedBy(userRepository.getReferenceById(userId));
+        order.setCreatedBy(creator);
         PurchaseOrder savedOrder = purchaseOrderRepository.save(order);
 
         items.forEach(item -> item.setPurchaseOrder(savedOrder));
         List<PurchaseOrderItem> savedItems = purchaseOrderItemRepository.saveAll(items);
 
         if (order.getStatus() == PurchaseOrderStatus.COMPLETED) {
+            // tồn cũ lấy theo kkho nhận hàng (không lấy tổng toàn hệ thống),
+            // vì giá vốn bình quân phải đúng lô hàng cùng kho
             Map<Long, BigDecimal> currentStocks = productVariantRepository
-                    .findStockByVariantIds(items.stream()
-                            .map(item -> item.getVariant().getId()).toList()).stream()
+                    .findStockByVariantIdsAndWarehouse(items.stream()
+                            .map(item -> item.getVariant().getId()).toList(),
+                            warehouse.getId()).stream()
                     .collect(Collectors.toMap(
                             row -> ((Number) row[0]).longValue(),
                             row -> (BigDecimal) row[1]));
@@ -206,25 +232,30 @@ public class PurchaseOrderService {
                 movement.setWarehouse(warehouse);
                 movement.setType(StockMovementType.IN);
                 movement.setQuantity(item.getQuantity());
-                movement.setReferenceType("PURCHASE_ORDER");
+                movement.setReferenceType(StockReferenceType.PURCHASE_ORDER);
                 movement.setReferenceId(savedOrder.getId());
-                movement.setCreatedBy(userRepository.getReferenceById(userId));
+                movement.setCreatedBy(creator);
                 movements.add(movement);
             }
             stockMovementRepository.saveAll(movements);
         }
 
+        return toDetailResponse(savedOrder, savedItems);
+    }
+
+    private PurchaseOrderDetailResponse toDetailResponse(PurchaseOrder order, List<PurchaseOrderItem> items) {
         return new PurchaseOrderDetailResponse(
-                savedOrder.getId(),
-                savedOrder.getCode(),
-                supplier.getName(),
-                warehouse.getName(),
-                savedOrder.getDate(),
-                savedOrder.getStatus(),
-                savedOrder.getSubtotal(),
-                savedOrder.getTaxAmount(),
-                savedOrder.getTotalAmount(),
-                savedItems.stream()
+                order.getId(),
+                order.getCode(),
+                order.getSupplier().getName(),
+                order.getWarehouse().getName(),
+                order.getDate(),
+                order.getStatus(),
+                order.getSubtotal(),
+                order.getTaxAmount(),
+                order.getTotalAmount(),
+                order.getNote(),
+                items.stream()
                         .map(item -> new PurchaseOrderDetailResponse.PurchaseOrderItemResponse(
                                 item.getVariant().getId(),
                                 item.getVariant().getSku(),
