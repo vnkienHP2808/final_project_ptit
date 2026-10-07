@@ -16,6 +16,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
 
     Page<Invoice> findByCustomer_Id(Long customerId, Pageable pageable);
 
+    // mức thuế có đang dùng trong hóa đơn nào
+    @Query(value = "SELECT COUNT(*) > 0 FROM invoice_items WHERE tax_category_id = :id", nativeQuery = true)
+    boolean existsByItemsTaxCategoryId(@Param("id") Long id);
+
     @Query(value = """
             SELECT invoice_id, COUNT(*) FROM invoice_items
             WHERE invoice_id IN :ids
