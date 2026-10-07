@@ -13,6 +13,7 @@ import com.smallbizmanager.backend.entity.Product;
 
 public interface ProductRepository extends JpaRepository<Product, Long>{
     boolean existsByTaxCategory_Id(Long taxCategoryId);
+    boolean existsByTaxCategory_IdAndIsDeletedFalse(Long taxCategoryId);
 
     @EntityGraph(attributePaths = {"category", "taxCategory"})
     Optional<Product> findWithDetailsById(Long id);

@@ -77,10 +77,14 @@ public class TaxCategoryService {
     public void setTaxForCategories(Long id, List<Long> categoryIds){
         TaxCategory taxCategory = taxCategoryRepository.findById(id)
                 .orElseThrow(() -> new AppException("TAX_NOT_FOUND", "Không tìm thấy loại thuế", HttpStatus.NOT_FOUND));
+        if (taxCategory.getEffectiveTo() != null && taxCategory.getEffectiveTo().isBefore(LocalDate.now())) {
+            throw new AppException("TAX_EXPIRED", "Mức thuế đã hết hiệu lực, không thể gán mới", HttpStatus.BAD_REQUEST);
+        }
 
-        List<Category> categories = categoryRepository.findAllById(categoryIds);
+        List<Long> distinctIds = categoryIds.stream().distinct().toList();
+        List<Category> categories = categoryRepository.findAllById(distinctIds);
 
-        if(categories.size() != categoryIds.size()){
+        if(categories.size() != distinctIds.size()){
             throw new AppException("CATEGORY_NOT_FOUND", "Có loại sản phẩm không tồn tại", HttpStatus.NOT_FOUND);
         }
 
@@ -95,11 +99,20 @@ public class TaxCategoryService {
     public void setTaxForProducts(Long id, List<Long> productIds){
         TaxCategory taxCategory = taxCategoryRepository.findById(id)
                 .orElseThrow(() -> new AppException("TAX_NOT_FOUND", "Không tìm thấy loại thuế", HttpStatus.NOT_FOUND));
+        
+        if (taxCategory.getEffectiveTo() != null && taxCategory.getEffectiveTo().isBefore(LocalDate.now())) {
+            throw new AppException("TAX_EXPIRED", "Mức thuế đã hết hiệu lực, không thể gán mới", HttpStatus.BAD_REQUEST);
+        }
 
-        List<Product> products = productRepository.findAllById(productIds);
+        List<Long> distinctIds = productIds.stream().distinct().toList();
+        List<Product> products = productRepository.findAllById(distinctIds);
 
-        if(products.size() != productIds.size()){
+        if(products.size() != distinctIds.size()){
             throw new AppException("PRODUCT_NOT_FOUND", "Có sản phẩm không tồn tại", HttpStatus.NOT_FOUND);
+        }
+        
+        if (products.stream().anyMatch(product -> Boolean.TRUE.equals(product.getIsDeleted()))) {
+            throw new AppException("PRODUCT_NOT_FOUND", "Có sản phẩm đã ngừng kinh doanh", HttpStatus.NOT_FOUND);
         }
 
         for(Product product : products){
@@ -109,13 +122,14 @@ public class TaxCategoryService {
         productRepository.saveAll(products);
     }
 
+
     // chưa từng dùng ở đâu thì xóa cứng, đã từng dùng thì cho hết hiệu lực
     @Transactional
     public boolean deleteTaxCategory(Long id) {
         TaxCategory taxCategory = taxCategoryRepository.findById(id)
                 .orElseThrow(() -> new AppException("TAX_NOT_FOUND", "Không tìm thấy mức thuế", HttpStatus.NOT_FOUND));
 
-        boolean inUse = productRepository.existsByTaxCategory_Id(id)
+        boolean inUse = productRepository.existsByTaxCategory_IdAndIsDeletedFalse(id)
                 || categoryRepository.existsByTaxCategory_Id(id)
                 || invoiceRepository.existsByItemsTaxCategoryId(id)
                 || purchaseOrderItemRepository.existsByTaxCategoryId(id);
@@ -124,7 +138,12 @@ public class TaxCategoryService {
             return true;
         }
 
-        taxCategory.setEffectiveTo(LocalDate.now());
+        // effectiveTo không được trước effectiveFrom
+        LocalDate today = LocalDate.now();
+        taxCategory.setEffectiveTo(
+                taxCategory.getEffectiveFrom() != null && taxCategory.getEffectiveFrom().isAfter(today)
+                        ? taxCategory.getEffectiveFrom()
+                        : today);
         taxCategoryRepository.save(taxCategory);
         return false;
     }
