@@ -13,8 +13,6 @@ public record CreateStocktakeRequest(
         @NotNull(message = "Ngày kiểm kê không được để trống")
         LocalDate stocktakeDate,
 
-        Long categoryId,
-
         @Size(max = 500, message = "Ghi chú không được quá 500 ký tự")
         String note
     ) {

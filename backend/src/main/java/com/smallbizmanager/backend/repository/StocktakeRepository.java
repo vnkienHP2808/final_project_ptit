@@ -1,6 +1,5 @@
 package com.smallbizmanager.backend.repository;
 
-import java.time.LocalDate;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.Stocktake;
+import com.smallbizmanager.backend.enums.StocktakeStatus;
 
 public interface StocktakeRepository extends JpaRepository<Stocktake, Long> {
 
@@ -22,15 +22,15 @@ public interface StocktakeRepository extends JpaRepository<Stocktake, Long> {
     @Query(value = """
             SELECT st FROM Stocktake st
             WHERE st.warehouse.id = COALESCE(:warehouseId, st.warehouse.id)
-            AND st.stocktakeDate = COALESCE(:date, st.stocktakeDate)
+            AND st.status = COALESCE(:status, st.status)
             """,
         countQuery = """
             SELECT COUNT(st) FROM Stocktake st
             WHERE st.warehouse.id = COALESCE(:warehouseId, st.warehouse.id)
-            AND st.stocktakeDate = COALESCE(:date, st.stocktakeDate)
+            AND st.status = COALESCE(:status, st.status)
                 """)
     Page<Stocktake> getListStocktakes(
         @Param("warehouseId") Long warehouseId,
-        @Param("date") LocalDate date,
+        @Param("status") StocktakeStatus status,
         Pageable pageable);
 }
