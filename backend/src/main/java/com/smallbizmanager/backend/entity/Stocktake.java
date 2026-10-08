@@ -61,6 +61,9 @@ public class Stocktake {
     @Column(name = "note", length = 500)
     String note;
 
+    @Column(name = "reject_reason", length = 500)
+    String rejectReason;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)
     User createdBy;

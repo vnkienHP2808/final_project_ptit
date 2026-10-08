@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.smallbizmanager.backend.dto.request.CreateStocktakeRequest;
+import com.smallbizmanager.backend.dto.request.RejectStocktakeRequest;
 import com.smallbizmanager.backend.dto.request.UpdateStocktakeItemsRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.StocktakeDetailResponse;
@@ -104,5 +105,47 @@ public class StocktakeController {
                         .build();
     }
 
+    @PutMapping("/{id}/submit")
+    public ApiResponse<Void> submitStocktake(
+        @PathVariable(name = "id") Long id
+    ){
+
+        stocktakeService.submitStocktake(id);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Đã gửi đơn kiểm kê thành công")
+                        .data(null)
+                        .build();
+    }
+
+    @PutMapping("/{id}/approve")
+    public ApiResponse<Void> approveStocktake(
+        @PathVariable(name = "id") Long id,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+
+        stocktakeService.approveStocktake(id, me.getUserId());
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Chấp nhận phiếu kiểm kê thành công")
+                        .data(null)
+                        .build();
+    }
+
+    @PutMapping("/{id}/reject")
+    public ApiResponse<Void> rejectStocktake(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody RejectStocktakeRequest request,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+
+        stocktakeService.rejectStocktake(id, request, me.getUserId());
+
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Từ chối phiếu kiểm kê thành công")
+                        .data(null)
+                        .build();
+    }
 
 }

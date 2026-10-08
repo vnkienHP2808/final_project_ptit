@@ -21,4 +21,8 @@ public interface StocktakeItemRepository extends JpaRepository<StocktakeItem, Lo
     List<StocktakeItem> findByStocktake_Id(
             @Param("stocktakeId") Long stocktakeId,
             @Param("categoryId") Long categoryId);
+
+    boolean existsByStocktake_IdAndActualQuantityIsNotNull(Long stocktakeId);
+
+    List<StocktakeItem> findByStocktake_IdAndActualQuantityIsNotNull(Long stocktakeId);
 }

@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -16,17 +17,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.request.CreateStocktakeRequest;
+import com.smallbizmanager.backend.dto.request.RejectStocktakeRequest;
 import com.smallbizmanager.backend.dto.request.UpdateStocktakeItemsRequest;
 import com.smallbizmanager.backend.dto.response.StocktakeDetailResponse;
 import com.smallbizmanager.backend.dto.response.StocktakeResponse;
 import com.smallbizmanager.backend.entity.ProductVariant;
+import com.smallbizmanager.backend.entity.StockMovement;
 import com.smallbizmanager.backend.entity.Stocktake;
 import com.smallbizmanager.backend.entity.StocktakeItem;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.Warehouse;
+import com.smallbizmanager.backend.enums.StockMovementType;
+import com.smallbizmanager.backend.enums.StockReferenceType;
 import com.smallbizmanager.backend.enums.StocktakeStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
+import com.smallbizmanager.backend.repository.StockMovementRepository;
 import com.smallbizmanager.backend.repository.StocktakeItemRepository;
 import com.smallbizmanager.backend.repository.StocktakeRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
@@ -50,6 +56,7 @@ public class StocktakeService {
     CodeGenerator codeGenerator;
     ProductVariantRepository productVariantRepository;
     StocktakeItemRepository stocktakeItemRepository;
+    StockMovementRepository stockMovementRepository;
 
     @Transactional(readOnly = true)
     public Page<StocktakeResponse> getStocktakes(Long warehouseId, StocktakeStatus status, Pageable pageable){
@@ -179,6 +186,84 @@ public class StocktakeService {
                 toStocktakeResponse(stocktake),
                 items.stream().map(item -> toItemResponse(item)).toList());
     }
+
+    @Transactional
+    public void submitStocktake(Long stocktakeId){
+        Stocktake stocktake = stocktakeRepository.findById(stocktakeId)
+                .orElseThrow(() -> new AppException("STOCKTAKE_NOT_FOUND", "Phiếu kiểm kê không tồn tại", HttpStatus.NOT_FOUND));
+
+        if (stocktake.getStatus() != StocktakeStatus.DRAFT && stocktake.getStatus() != StocktakeStatus.REJECTED) {
+            throw new AppException("STOCKTAKE_NOT_SUBMITTABLE", "Phiếu không ở trạng thái cho phép gửi duyệt", HttpStatus.CONFLICT);
+        }
+
+        // phải có 1 item được kiểm kê 0 thì là phiếu bth 0 ý nghĩa
+        if (!stocktakeItemRepository.existsByStocktake_IdAndActualQuantityIsNotNull(stocktakeId)) {
+            throw new AppException("STOCKTAKE_EMPTY", "Phiếu chưa có sản phẩm nào được kiểm kê", HttpStatus.BAD_REQUEST);
+        }
+
+        stocktake.setStatus(StocktakeStatus.PENDING_APPROVAL);
+        stocktakeRepository.save(stocktake);
+    }
+
+    @Transactional
+    public void approveStocktake(Long stocktakeId, Long approverId){
+        Stocktake stocktake = stocktakeRepository.findById(stocktakeId)
+                .orElseThrow(() -> new AppException("STOCKTAKE_NOT_FOUND", "Phiếu kiểm kê không tồn tại", HttpStatus.NOT_FOUND));
+
+        User approver = userRepository.findById(approverId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
+
+        if(stocktake.getStatus() != StocktakeStatus.PENDING_APPROVAL){
+            throw new AppException("STATUS_NOT_PENDING_APPROVAL", "Trạng thái phiếu chưa hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+
+        stocktake.setStatus(StocktakeStatus.APPROVED);
+        stocktake.setApprovedBy(approver);
+        stocktake.setUpdatedAt(Instant.now());
+        stocktakeRepository.save(stocktake);
+
+        List<StocktakeItem> stocktakeItems = stocktakeItemRepository.findByStocktake_IdAndActualQuantityIsNotNull(stocktakeId);
+        List<StockMovement> stockMovements = new ArrayList<>();
+
+        for(StocktakeItem stocktakeItem : stocktakeItems){
+            if (stocktakeItem.getDifference() == null || stocktakeItem.getDifference().compareTo(BigDecimal.ZERO) == 0) {
+                continue;
+            }
+            StockMovement stockMovement = new StockMovement();
+            stockMovement.setVariant(stocktakeItem.getVariant());
+            stockMovement.setWarehouse(stocktake.getWarehouse());
+            stockMovement.setType(StockMovementType.ADJUSTMENT);
+            stockMovement.setQuantity(stocktakeItem.getDifference());
+            stockMovement.setReferenceType(StockReferenceType.STOCKTAKE);
+            stockMovement.setReferenceId(stocktakeId);
+            stockMovement.setCreatedAt(Instant.now());
+            stockMovement.setCreatedBy(approver);
+
+            stockMovements.add(stockMovement);
+        }
+
+        stockMovementRepository.saveAll(stockMovements);
+    }
+
+    @Transactional 
+    public void rejectStocktake(Long stocktakeId, RejectStocktakeRequest request, Long rejecterId){
+        Stocktake stocktake = stocktakeRepository.findById(stocktakeId)
+                .orElseThrow(() -> new AppException("STOCKTAKE_NOT_FOUND", "Phiếu kiểm kê không tồn tại", HttpStatus.NOT_FOUND));
+
+        if(stocktake.getStatus() != StocktakeStatus.PENDING_APPROVAL){
+            throw new AppException("STATUS_NOT_PENDING_APPROVAL", "Trạng thái phiếu chưa hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+
+        User rejecter = userRepository.findById(rejecterId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
+
+        stocktake.setStatus(StocktakeStatus.REJECTED);
+        stocktake.setRejectReason(request.reason().trim());
+        stocktake.setApprovedBy(rejecter);
+        stocktake.setUpdatedAt(Instant.now());
+        stocktakeRepository.save(stocktake);
+    }
+    
 
     private StocktakeResponse toStocktakeResponse(Stocktake stocktake){
 
