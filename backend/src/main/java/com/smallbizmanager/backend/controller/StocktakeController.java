@@ -1,0 +1,77 @@
+package com.smallbizmanager.backend.controller;
+
+import java.time.LocalDate;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.smallbizmanager.backend.dto.request.CreateStocktakeRequest;
+import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.StocktakeDetailResponse;
+import com.smallbizmanager.backend.dto.response.StocktakeResponse;
+import com.smallbizmanager.backend.security.CustomUserDetails;
+import com.smallbizmanager.backend.service.StocktakeService;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+
+@RestController 
+@RequestMapping("/api/stocktakes")
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@RequiredArgsConstructor 
+@Validated 
+@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+public class StocktakeController {
+
+    StocktakeService stocktakeService;
+
+    @GetMapping("")
+    public ApiResponse<Page<StocktakeResponse>> getStocktakes(
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(50) int size,
+        @RequestParam(name = "warehouseId", required = false) Long warehouseId,
+        @RequestParam(name = "date", required = false) LocalDate date
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        
+        Page<StocktakeResponse> data = stocktakeService.getStocktakes(warehouseId, date, pageable);
+
+        return ApiResponse.<Page<StocktakeResponse>>builder()
+                            .code(200)
+                            .message("Lấy danh sách phiếu kiểm kê thành công")
+                            .data(data)
+                            .build();
+    }
+
+    @PostMapping("")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<StocktakeDetailResponse> createStocktake(
+        @Valid @RequestBody CreateStocktakeRequest request,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+
+        StocktakeDetailResponse data = stocktakeService.createStocktake(request, me.getUserId());
+        return ApiResponse.<StocktakeDetailResponse>builder()
+                        .code(201)
+                        .message("Tạo phiếu kiểm kê thành công")
+                        .data(data)
+                        .build();
+    }
+}
