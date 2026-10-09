@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.smallbizmanager.backend.dto.response.ErrorResponse;
 
+import jakarta.validation.ConstraintViolationException;
+
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -62,6 +64,14 @@ public class GlobalExceptionHandler {
         ErrorResponse body =
                 new ErrorResponse("ACCESS_DENIED", HttpStatus.FORBIDDEN, "Không có quyền truy cập");
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolationException(ConstraintViolationException exception) {
+        ErrorResponse body =
+            new ErrorResponse("CONSTRAINT_VIOLATION", HttpStatus.BAD_REQUEST, "Dữ liệu không hợp lệ");
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
 }

@@ -15,6 +15,7 @@ import com.smallbizmanager.backend.entity.ProductVariant;
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, Long> {
 
     List<ProductVariant> findByProduct_IdAndIsDeletedFalse(Long productId);
+    List<ProductVariant> findByIsDeletedFalse();
 
     // khóa các dòng variant để 2 phiếu cùng variant không tính giá vốn trùng nhau
     // chỉ dùng khi phiếu hoàn thành

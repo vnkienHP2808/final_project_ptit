@@ -290,6 +290,32 @@ CREATE TABLE IF NOT EXISTS stock_transfers (
     CONSTRAINT ck_st_different_warehouses CHECK (from_warehouse_id <> to_warehouse_id)
 );
 
+-- 27. stocktakes — phiếu kiểm kê kho (UC6)
+CREATE TABLE IF NOT EXISTS stocktakes (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code            VARCHAR(30) NOT NULL UNIQUE,
+    warehouse_id    BIGINT NOT NULL REFERENCES warehouses (id),
+    stocktake_date  DATE NOT NULL,
+    status          VARCHAR(20) NOT NULL DEFAULT 'DRAFT'
+        CONSTRAINT ck_stocktakes_status CHECK (status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED')),
+    note            VARCHAR(500),
+    reject_reason   VARCHAR(500),
+    created_by      BIGINT NOT NULL REFERENCES users (id),
+    decided_by     BIGINT REFERENCES users (id),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- 28. stocktake_items — chi tiết chênh lệch kiểm kê (UC6)
+CREATE TABLE IF NOT EXISTS stocktake_items (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    stocktake_id        BIGINT NOT NULL REFERENCES stocktakes (id) ON DELETE CASCADE,
+    variant_id          BIGINT NOT NULL REFERENCES product_variants (id),
+    system_quantity     DECIMAL(15, 3) NOT NULL,
+    actual_quantity     DECIMAL(15, 3) CONSTRAINT ck_sti_actual CHECK (actual_quantity IS NULL OR actual_quantity >= 0),
+    difference          DECIMAL(15, 3) NOT NULL
+);
+
 -- ============================ PHẦN IV ================================
 -- 17. employees — hồ sơ nhân sự
 CREATE TABLE IF NOT EXISTS employees (
