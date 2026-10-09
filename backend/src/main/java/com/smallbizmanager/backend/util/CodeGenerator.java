@@ -1,5 +1,7 @@
 package com.smallbizmanager.backend.util;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -47,6 +49,14 @@ public class CodeGenerator {
             }
         }
         throw new AppException("CODE_GENERATION_FAILED", "Không sinh được mã, vui lòng thử lại", HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    // prefix theo ngày
+    public String nextCodeWithDatePrefix(String baseKey, String prefixPattern, Function<String, Integer> maxCodeInDb, Predicate<String> existsByCode) {
+        String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        String seqKey = baseKey + ":" + datePrefix;
+        String prefix = prefixPattern + datePrefix + "_";
+        return nextCode(seqKey, prefix, () -> maxCodeInDb.apply(prefixPattern + datePrefix + "%"), existsByCode);
     }
 
     private void syncSequence(String seqKey, Supplier<Integer> maxCodeInDb) {

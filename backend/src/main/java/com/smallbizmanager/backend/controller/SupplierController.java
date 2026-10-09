@@ -1,10 +1,14 @@
 package com.smallbizmanager.backend.controller;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,12 +17,19 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.smallbizmanager.backend.security.CustomUserDetails;
+
+import com.smallbizmanager.backend.dto.request.CreateSupplierPaymentRequest;
 import com.smallbizmanager.backend.dto.request.CreateSupplierRequest;
 import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtDetailItemResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
+import com.smallbizmanager.backend.dto.response.SupplierPaymentDetailResponse;
 import com.smallbizmanager.backend.dto.response.SupplierPaymentResponse;
 import com.smallbizmanager.backend.dto.response.SupplierResponse;
 import com.smallbizmanager.backend.enums.SupplierStatus;
@@ -142,6 +153,51 @@ public class SupplierController {
         return ApiResponse.<Page<SupplierPaymentResponse>>builder()
                         .code(200)
                         .message("Lấy lịch sử thanh toán thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PostMapping("/payments")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<SupplierPaymentDetailResponse> createSupplierPayment(
+        @Valid @RequestBody CreateSupplierPaymentRequest request,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+        SupplierPaymentDetailResponse data = supplierService.createSupplierPayment(request, me.getUserId());
+        return ApiResponse.<SupplierPaymentDetailResponse>builder()
+                        .code(201)
+                        .message("Trả tiền nhà cung cấp thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @GetMapping("/debts")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<Page<SupplierDebtSummaryResponse>> getSuppliersWithDebt(
+        @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
+        @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(50) int size,
+        @RequestParam(name = "search", required = false) String search
+    ){
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "code"));
+
+        Page<SupplierDebtSummaryResponse> data = supplierService.getSuppliersWithDebt(search, pageable);
+        return ApiResponse.<Page<SupplierDebtSummaryResponse>>builder()
+                        .code(200)
+                        .message("Danh sách công nợ phải trả lấy thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @GetMapping("/{id}/debts")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<List<SupplierDebtDetailItemResponse>> getSupplierDebtDetail(
+        @PathVariable(name = "id") Long id
+    ){
+        List<SupplierDebtDetailItemResponse> data = supplierService.getSupplierDebtDetail(id);
+        return ApiResponse.<List<SupplierDebtDetailItemResponse>>builder()
+                        .code(200)
+                        .message("Chi tiết công nợ nhà cung cấp lấy thành công")
                         .data(data)
                         .build();
     }
