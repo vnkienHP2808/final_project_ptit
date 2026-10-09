@@ -301,7 +301,7 @@ CREATE TABLE IF NOT EXISTS stocktakes (
     note            VARCHAR(500),
     reject_reason   VARCHAR(500),
     created_by      BIGINT NOT NULL REFERENCES users (id),
-    approved_by     BIGINT REFERENCES users (id),
+    decided_by     BIGINT REFERENCES users (id),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );

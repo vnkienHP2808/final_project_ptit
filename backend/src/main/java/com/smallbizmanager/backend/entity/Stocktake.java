@@ -70,7 +70,7 @@ public class Stocktake {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "approved_by")
-    User approvedBy;
+    User decidedBy;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)

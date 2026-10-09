@@ -165,13 +165,14 @@ public class StocktakeService {
             toSave.add(stocktakeItem);
         }
 
-        List<StocktakeItem> savedStocktakeItems = stocktakeItemRepository.saveAll(toSave);
+        stocktakeItemRepository.saveAll(toSave);
 
+        List<StocktakeItem> list = stocktakeItemRepository.findByStocktake_Id(stocktakeId, null);
         return new StocktakeDetailResponse(
             toStocktakeResponse(stocktake),
-            savedStocktakeItems.stream()
-                    .map(item -> toItemResponse(item))
-                    .toList()
+            list.stream()
+                .map(item -> toItemResponse(item))
+                .toList()
         );
     }
 
@@ -218,7 +219,7 @@ public class StocktakeService {
         }
 
         stocktake.setStatus(StocktakeStatus.APPROVED);
-        stocktake.setApprovedBy(approver);
+        stocktake.setDecidedBy(approver);
         stocktake.setUpdatedAt(Instant.now());
         stocktakeRepository.save(stocktake);
 
@@ -259,7 +260,7 @@ public class StocktakeService {
 
         stocktake.setStatus(StocktakeStatus.REJECTED);
         stocktake.setRejectReason(request.reason().trim());
-        stocktake.setApprovedBy(rejecter);
+        stocktake.setDecidedBy(rejecter);
         stocktake.setUpdatedAt(Instant.now());
         stocktakeRepository.save(stocktake);
     }
@@ -274,8 +275,9 @@ public class StocktakeService {
             stocktake.getStocktakeDate(),
             stocktake.getStatus(),
             stocktake.getNote(),
+            stocktake.getRejectReason(),
             stocktake.getCreatedBy().getFullName(),
-            stocktake.getApprovedBy() != null ? stocktake.getApprovedBy().getFullName() : null
+            stocktake.getDecidedBy() != null ? stocktake.getDecidedBy().getFullName() : null
         );
     }
 

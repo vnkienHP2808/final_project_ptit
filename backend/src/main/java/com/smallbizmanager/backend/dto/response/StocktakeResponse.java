@@ -11,6 +11,7 @@ public record StocktakeResponse(
     LocalDate stocktakeDate,
     StocktakeStatus status,
     String note,
+    String rejectReason,
     String createdByName,
     String approvedByname
 ) {
