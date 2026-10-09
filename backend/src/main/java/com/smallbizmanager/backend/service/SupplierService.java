@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -184,9 +185,11 @@ public class SupplierService {
         }
 
         // theo mode chọn
-        List<AllocationPlan> allocations = new ArrayList<>();
+        List<AllocationPlan> allocations;
         if (request.mode() == AllocationMode.FIFO) {
             allocations = allocateFifo(debtPos, request.amount());
+        } else {
+            allocations = allocateManual(debtPos, request.allocations(), request.amount());
         }
 
         String paymentCode = codeGenerator.nextCodeWithDatePrefix(
@@ -241,6 +244,10 @@ public class SupplierService {
             if (remaining.compareTo(BigDecimal.ZERO) <= 0) break;
 
             BigDecimal poRemaining = po.getTotalAmount().subtract(po.getPaidAmount());
+
+            // chọn số tiền để trả phiếu
+            // 1: còn lại > tiền phiếu cần -> trả đủ phiếu
+            // 2: ngược lại thì trả = còn lại (trả 1 phần, phiếu sẽ là chưa trả hết)
             BigDecimal allocAmount = remaining.min(poRemaining);
 
             plans.add(new AllocationPlan(po, allocAmount));
@@ -250,6 +257,42 @@ public class SupplierService {
         if (remaining.compareTo(BigDecimal.ZERO) > 0) {
             throw new AppException("ALLOCATION_FAILED", "Không phân bổ được đủ số tiền", HttpStatus.INTERNAL_SERVER_ERROR);
         }
+        return plans;
+    }
+
+    private List<AllocationPlan> allocateManual(List<PurchaseOrder> debtPos, List<CreateSupplierPaymentRequest.AllocationItem> manualItems, BigDecimal totalAmount) {
+        if (manualItems == null || manualItems.isEmpty()) {
+            throw new AppException("INVALID_ALLOCATION", "Phân bổ thủ công yêu cầu ít nhất 1 dòng", HttpStatus.BAD_REQUEST);
+        }
+
+        Map<Long, PurchaseOrder> poMap = debtPos.stream()
+                .collect(Collectors.toMap(
+                    PurchaseOrder::getId,
+                    Function.identity() // cái này là PurchaseOrder luoon
+                ));
+
+        BigDecimal sumAlloc = BigDecimal.ZERO;
+        List<AllocationPlan> plans = new ArrayList<>();
+
+        for (CreateSupplierPaymentRequest.AllocationItem item : manualItems) {
+            PurchaseOrder purchaseOrder = poMap.get(item.purchaseOrderId());
+            if (purchaseOrder == null) {
+                throw new AppException("INVALID_ALLOCATION", "Phiếu nhập " + item.purchaseOrderId() + " không thuộc công nợ nhà cung cấp này", HttpStatus.BAD_REQUEST);
+            }
+
+            BigDecimal poRemaining = purchaseOrder.getTotalAmount().subtract(purchaseOrder.getPaidAmount());
+            if (item.amount().compareTo(poRemaining) > 0) {
+                throw new AppException("INVALID_ALLOCATION", "Số tiền phân bổ cho phiếu " + purchaseOrder.getCode() + " vượt quá số còn lại (" + poRemaining + ")", HttpStatus.BAD_REQUEST);
+            }
+
+            plans.add(new AllocationPlan(purchaseOrder, item.amount()));
+            sumAlloc = sumAlloc.add(item.amount());
+        }
+
+        if (sumAlloc.compareTo(totalAmount) != 0) {
+            throw new AppException("INVALID_ALLOCATION", "Tổng phân bổ (" + sumAlloc + ") khác số tiền trả (" + totalAmount + ")", HttpStatus.BAD_REQUEST);
+        }
+
         return plans;
     }
 
