@@ -1,5 +1,8 @@
 package com.smallbizmanager.backend.util;
 
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -47,6 +50,21 @@ public class CodeGenerator {
             }
         }
         throw new AppException("CODE_GENERATION_FAILED", "Không sinh được mã, vui lòng thử lại", HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    // prefix theo ngày PC_YYYYMMDD_XXX
+    public String nextCodeWithDatePrefix(String baseKey, String prefixPattern, Function<String, Integer> maxCodeInDb, Predicate<String> existsByCode) {
+        String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        String seqKey = baseKey + ":" + datePrefix;
+
+        String escapedPrefixPattern = prefixPattern.replace("_", "\\_");
+        String likePattern = escapedPrefixPattern + datePrefix + "%";
+
+        // set TTL
+        stringRedisTemplate.expire(seqKey, Duration.ofHours(24));
+
+        String prefix = prefixPattern + datePrefix + "_";
+        return nextCode(seqKey, prefix, () -> maxCodeInDb.apply(likePattern), existsByCode);
     }
 
     private void syncSequence(String seqKey, Supplier<Integer> maxCodeInDb) {

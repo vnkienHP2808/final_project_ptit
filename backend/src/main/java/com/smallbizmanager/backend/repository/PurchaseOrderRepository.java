@@ -1,6 +1,8 @@
 package com.smallbizmanager.backend.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -11,6 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.PurchaseOrder;
+import com.smallbizmanager.backend.enums.PaymentStatus;
+import com.smallbizmanager.backend.enums.PurchaseOrderStatus;
 
 public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Long> {
 
@@ -40,4 +44,42 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     // đồng bộ lại Redis khi lệch DB
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 13) AS INTEGER)) FROM purchase_orders WHERE code LIKE :prefix", nativeQuery = true)
     Integer findMaxSequenceForDatePrefix(@Param("prefix") String prefixPattern);
+
+    // fifo: lấy chưa trả hết, sắp xếp ngày cũ trước
+    @EntityGraph(attributePaths = {"supplier"})
+    @Query("""
+            SELECT po FROM PurchaseOrder po
+            WHERE po.supplier.id = :supplierId
+              AND po.status = :completed
+              AND po.paymentStatus <> :paid
+              AND po.totalAmount > po.paidAmount
+            ORDER BY po.date ASC, po.id ASC
+            """)
+    List<PurchaseOrder> findDebtPosBySupplierOrderByDateAsc(
+            @Param("supplierId") Long supplierId,
+            @Param("completed") PurchaseOrderStatus completed,
+            @Param("paid") PaymentStatus paid);
+
+    @Query(value = """
+            SELECT po.id, po.code, po.date, po.due_date, po.total_amount, po.paid_amount
+            FROM purchase_orders po
+            WHERE po.supplier_id = :supplierId
+              AND po.status = :completed
+              AND po.payment_status <> :paid
+              AND po.total_amount > po.paid_amount
+            ORDER BY po.date, po.id
+            """, nativeQuery = true)
+    List<SupplierDebtPoProjection> findDebtPosBySupplier(
+            @Param("supplierId") Long supplierId,
+            @Param("completed") String completed,
+            @Param("paid") String paid);
+
+    interface SupplierDebtPoProjection {
+        Long getId();
+        String getCode();
+        LocalDate getDate();
+        LocalDate getDueDate();
+        BigDecimal getTotalAmount();
+        BigDecimal getPaidAmount();
+    }
 }
