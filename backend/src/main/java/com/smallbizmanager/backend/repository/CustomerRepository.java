@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -63,4 +64,8 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
             @Param("ids") List<Long> ids,
             @Param("paid") PaymentStatus paid,
             @Param("completed") InvoiceStatus completed);
+
+    @Modifying
+    @Query("UPDATE Customer c SET c.point = c.point + :earned WHERE c.id = :id")
+    int addPoints(@Param("id") Long id, @Param("earned") Integer earned);
 }

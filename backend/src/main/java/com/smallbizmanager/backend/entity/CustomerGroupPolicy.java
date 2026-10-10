@@ -48,7 +48,7 @@ public class CustomerGroupPolicy {
     @Column(name = "default_discount_rate", precision = 5, scale = 2, nullable = false)
     @NotNull
     @DecimalMin(value = "0", message = "Chiết khấu mặc định % không được âm")
-    @DecimalMax(value = "100", message = "Chiết khấu mặc định % tối đa 100%")
+    @DecimalMax(value = "50", message = "Chiết khấu mặc định % tối đa 50%")
     BigDecimal defaultDiscountRate = BigDecimal.ZERO;
 
     @Column(name = "default_discount_amount", precision = 15, scale = 2)
@@ -58,7 +58,7 @@ public class CustomerGroupPolicy {
     // giới hạn, null = không giới hạn thêm
     @Column(name = "max_discount_rate", precision = 5, scale = 2)
     @DecimalMin(value = "0", message = "Chiết khấu tối đa không được âm")
-    @DecimalMax(value = "100", message = "Chiết khấu tối đa 100%")
+    @DecimalMax(value = "50", message = "Chiết khấu tối đa 50%")
     BigDecimal maxDiscountRate;
 
     @CreationTimestamp

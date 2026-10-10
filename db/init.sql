@@ -52,7 +52,6 @@ CREATE TABLE IF NOT EXISTS roles (
     name        VARCHAR(100) NOT NULL,
     code        VARCHAR(50)  NOT NULL UNIQUE,
     description VARCHAR(500),
-    max_discount_rate DECIMAL(5, 2) CONSTRAINT ck_roles_max_disc CHECK (max_discount_rate IS NULL OR max_discount_rate BETWEEN 0 AND 100),
     created_at  TIMESTAMP NOT NULL DEFAULT now(),
     updated_at  TIMESTAMP NOT NULL DEFAULT now()
 );

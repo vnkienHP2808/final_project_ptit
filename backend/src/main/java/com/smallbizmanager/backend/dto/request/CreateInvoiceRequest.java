@@ -26,8 +26,7 @@ public record CreateInvoiceRequest(
     List<@Valid InvoiceItemRequest> items,
 
     @NotNull(message = "Thông tin thanh toán không được để trống")
-    @Size(min = 1, message = "Phải có ít nhất 1 phương thức thanh toán")
-    List<@Valid PaymentRequest> payments,
+    PaymentMethod paymentMethod,
 
     // chiết khấu mặc định theo nhóm khách hàng
     @DecimalMin(value = "0", message = "Chiết khấu nhóm % không được âm")
@@ -66,24 +65,9 @@ public record CreateInvoiceRequest(
         BigDecimal appliedGroupDiscountAmount
     ) {}
 
-    public record PaymentRequest(
-        @NotNull(message = "Hình thức thanh toán không được để trống")
-        PaymentMethod method,
-
-        @NotNull(message = "Số tiền thanh toán không được để trống")
-        @DecimalMin(value = "0", inclusive = false, message = "Số tiền phải lớn hơn 0")
-        BigDecimal amount,
-
-        @Size(max = 100, message = "Số tham chiếu tối đa 100 ký tự")
-        String referenceNo
-    ) {}
-
     public CreateInvoiceRequest {
         if (items == null || items.isEmpty()) {
             throw new IllegalArgumentException("Phải có ít nhất 1 sản phẩm");
-        }
-        if (payments == null || payments.isEmpty()) {
-            throw new IllegalArgumentException("Phải có ít nhất 1 phương thức thanh toán");
         }
         if (groupDiscountRate != null && groupDiscountAmount != null) {
             throw new IllegalArgumentException("Chỉ được dùng 1 trong 2: groupDiscountRate hoặc groupDiscountAmount");

@@ -28,4 +28,9 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
 
     long countByCustomer_IdAndPaymentStatusNotAndStatus(
             Long customerId, PaymentStatus paymentStatus, InvoiceStatus status);
+
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 12) AS INTEGER)) FROM invoices WHERE code LIKE :prefix", nativeQuery = true)
+    Integer findMaxCodeNumberForDatePrefix(@Param("prefix") String prefixPattern);
+
+    boolean existsByCode(String code);
 }
