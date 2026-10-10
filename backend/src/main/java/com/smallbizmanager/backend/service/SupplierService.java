@@ -122,9 +122,9 @@ public class SupplierService {
 
         return supplierRepository.findSuppliersWithDebt(
                 keyword,
-                PurchaseOrderStatus.COMPLETED,
-                PaymentStatus.PAID,
-                SupplierStatus.ACTIVE,
+                PurchaseOrderStatus.COMPLETED.name(),
+                PaymentStatus.PAID.name(),
+                SupplierStatus.ACTIVE.name(),
                 pageable)
             .map(proj -> new SupplierDebtSummaryResponse(
                     proj.getId(),
@@ -142,8 +142,8 @@ public class SupplierService {
 
         return purchaseOrderRepository.findDebtPosBySupplier(
                 supplierId,
-                PurchaseOrderStatus.COMPLETED,
-                PaymentStatus.PAID)
+                PurchaseOrderStatus.COMPLETED.name(),
+                PaymentStatus.PAID.name())
             .stream()
             .map(proj -> {
                 BigDecimal remaining = proj.getTotalAmount().subtract(proj.getPaidAmount());
@@ -178,7 +178,10 @@ public class SupplierService {
             throw new AppException("AMOUNT_EXCEEDS_DEBT", "Số tiền trả vượt quá tổng công nợ", HttpStatus.BAD_REQUEST);
         }
 
-        List<PurchaseOrder> debtPos = purchaseOrderRepository.findDebtPosBySupplierOrderByDateAsc(supplier.getId());
+        List<PurchaseOrder> debtPos = purchaseOrderRepository.findDebtPosBySupplierOrderByDateAsc(
+                supplier.getId(),
+                PurchaseOrderStatus.COMPLETED,
+                PaymentStatus.PAID);
 
         if (debtPos.isEmpty()) {
             throw new AppException("NO_DEBT_TO_PAY", "Nhà cung cấp không có phiếu nhập cần thanh toán", HttpStatus.BAD_REQUEST);
@@ -268,25 +271,37 @@ public class SupplierService {
         Map<Long, PurchaseOrder> poMap = debtPos.stream()
                 .collect(Collectors.toMap(
                     PurchaseOrder::getId,
-                    Function.identity() // cái này là PurchaseOrder luoon
-                ));
+                    Function.identity()));
+
+        // nhóm các item cùng purchaseOrderId (tránh trùng)
+        Map<Long, BigDecimal> grouped = manualItems.stream()
+                .collect(Collectors.groupingBy(
+                        CreateSupplierPaymentRequest.AllocationItem::purchaseOrderId,
+                        Collectors.reducing(BigDecimal.ZERO,
+                                CreateSupplierPaymentRequest.AllocationItem::amount,
+                                BigDecimal::add)
+                            )
+                        );
 
         BigDecimal sumAlloc = BigDecimal.ZERO;
         List<AllocationPlan> plans = new ArrayList<>();
 
-        for (CreateSupplierPaymentRequest.AllocationItem item : manualItems) {
-            PurchaseOrder purchaseOrder = poMap.get(item.purchaseOrderId());
+        for (Map.Entry<Long, BigDecimal> entry : grouped.entrySet()) {
+            Long poId = entry.getKey();
+            BigDecimal totalForPo = entry.getValue();
+
+            PurchaseOrder purchaseOrder = poMap.get(poId);
             if (purchaseOrder == null) {
-                throw new AppException("INVALID_ALLOCATION", "Phiếu nhập " + item.purchaseOrderId() + " không thuộc công nợ nhà cung cấp này", HttpStatus.BAD_REQUEST);
+                throw new AppException("INVALID_ALLOCATION", "Phiếu nhập " + poId + " không thuộc công nợ nhà cung cấp này", HttpStatus.BAD_REQUEST);
             }
 
             BigDecimal poRemaining = purchaseOrder.getTotalAmount().subtract(purchaseOrder.getPaidAmount());
-            if (item.amount().compareTo(poRemaining) > 0) {
-                throw new AppException("INVALID_ALLOCATION", "Số tiền phân bổ cho phiếu " + purchaseOrder.getCode() + " vượt quá số còn lại (" + poRemaining + ")", HttpStatus.BAD_REQUEST);
+            if (totalForPo.compareTo(poRemaining) > 0) {
+                throw new AppException("INVALID_ALLOCATION", "Tổng phân bổ cho phiếu " + purchaseOrder.getCode() + " (" + totalForPo + ") vượt quá số còn lại (" + poRemaining + ")", HttpStatus.BAD_REQUEST);
             }
 
-            plans.add(new AllocationPlan(purchaseOrder, item.amount()));
-            sumAlloc = sumAlloc.add(item.amount());
+            plans.add(new AllocationPlan(purchaseOrder, totalForPo));
+            sumAlloc = sumAlloc.add(totalForPo);
         }
 
         if (sumAlloc.compareTo(totalAmount) != 0) {

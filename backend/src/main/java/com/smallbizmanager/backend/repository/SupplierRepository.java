@@ -60,28 +60,44 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
 
     @Query(value = """
             SELECT s.id, s.code, s.name,
-                   COALESCE(SUM(po.totalAmount - po.paidAmount), 0) AS totalDebt,
-                   COALESCE(SUM(CASE WHEN po.dueDate < CURRENT_DATE
-                                 THEN po.totalAmount - po.paidAmount
+                   COALESCE(SUM(po.total_amount - po.paid_amount), 0) AS totalDebt,
+                   COALESCE(SUM(CASE WHEN po.due_date < CURRENT_DATE
+                                 THEN po.total_amount - po.paid_amount
                                  ELSE 0 END), 0) AS overdueDebt
             FROM suppliers s
             JOIN purchase_orders po ON po.supplier_id = s.id
             WHERE po.status = :completed
-              AND po.paymentStatus <> :paid
+              AND po.payment_status <> :paid
               AND s.status = :active
               AND (:search IS NULL
                    OR LOWER(s.name) LIKE :search
                    OR LOWER(s.code) LIKE :search
                    OR s.phone LIKE :search)
             GROUP BY s.id, s.code, s.name
-            HAVING COALESCE(SUM(po.totalAmount - po.paidAmount), 0) > 0
+            HAVING COALESCE(SUM(po.total_amount - po.paid_amount), 0) > 0
             ORDER BY s.code
+            """,
+        countQuery = """
+            SELECT COUNT(*) FROM (
+                SELECT s.id
+                FROM suppliers s
+                JOIN purchase_orders po ON po.supplier_id = s.id
+                WHERE po.status = :completed
+                  AND po.payment_status <> :paid
+                  AND s.status = :active
+                  AND (:search IS NULL
+                       OR LOWER(s.name) LIKE :search
+                       OR LOWER(s.code) LIKE :search
+                       OR s.phone LIKE :search)
+                GROUP BY s.id, s.code, s.name
+                HAVING COALESCE(SUM(po.total_amount - po.paid_amount), 0) > 0
+            ) t
             """, nativeQuery = true)
     Page<SupplierDebtSummaryProjection> findSuppliersWithDebt(
             @Param("search") String search,
-            @Param("completed") PurchaseOrderStatus completed,
-            @Param("paid") PaymentStatus paid,
-            @Param("active") SupplierStatus active,
+            @Param("completed") String completed,
+            @Param("paid") String paid,
+            @Param("active") String active,
             Pageable pageable);
 
     interface SupplierDebtSummaryProjection {
