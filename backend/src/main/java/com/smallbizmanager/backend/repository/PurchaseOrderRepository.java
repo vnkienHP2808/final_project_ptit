@@ -45,23 +45,34 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 13) AS INTEGER)) FROM purchase_orders WHERE code LIKE :prefix", nativeQuery = true)
     Integer findMaxSequenceForDatePrefix(@Param("prefix") String prefixPattern);
 
-    // fifo lấy entity chưa trả hết, sắp xếp ngày cũ trước
+    // fifo: lấy chưa trả hết, sắp xếp ngày cũ trước
     @EntityGraph(attributePaths = {"supplier"})
-    List<PurchaseOrder> findDebtPosBySupplierOrderByDateAsc(@Param("supplierId") Long supplierId);
-
-    @Query(value = """
-            SELECT po.id, po.code, po.date, po.dueDate, po.totalAmount, po.paidAmount
-            FROM purchase_orders po
-            WHERE po.supplier_id = :supplierId
+    @Query("""
+            SELECT po FROM PurchaseOrder po
+            WHERE po.supplier.id = :supplierId
               AND po.status = :completed
               AND po.paymentStatus <> :paid
               AND po.totalAmount > po.paidAmount
+            ORDER BY po.date ASC, po.id ASC
+            """)
+    List<PurchaseOrder> findDebtPosBySupplierOrderByDateAsc(
+            @Param("supplierId") Long supplierId,
+            @Param("completed") PurchaseOrderStatus completed,
+            @Param("paid") PaymentStatus paid);
+
+    @Query(value = """
+            SELECT po.id, po.code, po.date, po.due_date, po.total_amount, po.paid_amount
+            FROM purchase_orders po
+            WHERE po.supplier_id = :supplierId
+              AND po.status = :completed
+              AND po.payment_status <> :paid
+              AND po.total_amount > po.paid_amount
             ORDER BY po.date, po.id
             """, nativeQuery = true)
     List<SupplierDebtPoProjection> findDebtPosBySupplier(
             @Param("supplierId") Long supplierId,
-            @Param("completed") PurchaseOrderStatus completed,
-            @Param("paid") PaymentStatus paid);
+            @Param("completed") String completed,
+            @Param("paid") String paid);
 
     interface SupplierDebtPoProjection {
         Long getId();
