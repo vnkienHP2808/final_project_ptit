@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 public record VariantPosResponse(
     Long id,
     String sku,
+    String barcode,
     String variantName,
     BigDecimal salePrice,
     String unit,

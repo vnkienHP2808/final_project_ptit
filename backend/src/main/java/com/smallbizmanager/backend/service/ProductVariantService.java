@@ -6,6 +6,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.response.VariantPosResponse;
 import com.smallbizmanager.backend.entity.ProductVariant;
+import com.smallbizmanager.backend.entity.TaxCategory;
+import com.smallbizmanager.backend.entity.Product;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
 
@@ -37,14 +39,24 @@ public class ProductVariantService {
                             .orElseThrow(() -> new AppException("VARIANT_NOT_FOUND", "Sản phẩm không tồn tại", HttpStatus.NOT_FOUND))
                 );
 
+        Product product = variant.getProduct();
+        if (product == null) {
+            throw new AppException("PRODUCT_NOT_FOUND", "Sản phẩm gốc không tồn tại", HttpStatus.NOT_FOUND);
+        }
+        TaxCategory taxCategory = product.getTaxCategory();
+        if (taxCategory == null) {
+            throw new AppException("TAX_CATEGORY_NOT_FOUND", "Sản phẩm chưa cấu hình mức thuế", HttpStatus.BAD_REQUEST);
+        }
+
         return new VariantPosResponse(
                 variant.getId(),
                 variant.getSku(),
+                variant.getBarcode(),
                 variant.getVariantName(),
                 variant.getSalePrice(),
-                variant.getProduct().getUnit(),
-                variant.getProduct().getMaxDiscountRate(),
-                variant.getProduct().getTaxCategory().getRate()
+                product.getUnit(),
+                product.getMaxDiscountRate(),
+                taxCategory.getRate()
         );
     }
 }

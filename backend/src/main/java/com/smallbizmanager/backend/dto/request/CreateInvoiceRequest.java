@@ -3,7 +3,6 @@ package com.smallbizmanager.backend.dto.request;
 import java.math.BigDecimal;
 import java.util.List;
 
-import com.smallbizmanager.backend.enums.InvoiceType;
 import com.smallbizmanager.backend.enums.PaymentMethod;
 
 import jakarta.validation.Valid;
@@ -17,9 +16,6 @@ public record CreateInvoiceRequest(
 
     @NotNull(message = "Kho xuất không được để trống")
     Long warehouseId,
-
-    @NotNull(message = "Loại hóa đơn không được để trống")
-    InvoiceType type,
 
     @NotNull(message = "Giỏ hàng không được rỗng")
     @Size(min = 1, message = "Phải có ít nhất 1 sản phẩm")

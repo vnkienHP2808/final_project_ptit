@@ -19,8 +19,10 @@ import com.smallbizmanager.backend.entity.Customer;
 import com.smallbizmanager.backend.entity.CustomerGroupPolicy;
 import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.entity.InvoiceItem;
+import com.smallbizmanager.backend.entity.Product;
 import com.smallbizmanager.backend.entity.ProductVariant;
 import com.smallbizmanager.backend.entity.StockMovement;
+import com.smallbizmanager.backend.entity.TaxCategory;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.Warehouse;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
@@ -35,6 +37,7 @@ import com.smallbizmanager.backend.repository.InvoiceItemRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
 import com.smallbizmanager.backend.repository.StockMovementRepository;
+import com.smallbizmanager.backend.repository.TaxCategoryRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.WarehouseRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
@@ -59,6 +62,7 @@ public class InvoiceService {
     UserRepository userRepository;
     StockMovementRepository stockMovementRepository;
     CodeGenerator codeGenerator;
+    TaxCategoryRepository taxCategoryRepository;
 
     @Transactional
     public InvoiceDetailResponse createInvoice(CreateInvoiceRequest request, Long creatorId) {
@@ -75,7 +79,8 @@ public class InvoiceService {
                 throw new AppException("CUSTOMER_DELETED", "Khách hàng không tồn tại", HttpStatus.BAD_REQUEST);
             }
             
-            customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup());
+            customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup())
+                                .orElseThrow(() -> new AppException("POLICY_NOT_FOUND", "Chính sách khách hàng không tồn tại", HttpStatus.NOT_FOUND));;
         }
 
         User creator = userRepository.findById(creatorId)
@@ -89,6 +94,13 @@ public class InvoiceService {
         List<ProductVariant> variants = productVariantRepository.findByIdIn(variantIds);
         if (variants.size() != variantIds.size()) {
             throw new AppException("VARIANT_NOT_FOUND", "Một hoặc nhiều biến thể sản phẩm không tồn tại", HttpStatus.NOT_FOUND);
+        }
+
+        for (ProductVariant variant : variants) {
+            Product product = variant.getProduct();
+            if (product == null) {
+                throw new AppException("PRODUCT_NOT_FOUND", "Biến thể " + variant.getVariantName() + " thiếu sản phẩm gốc", HttpStatus.BAD_REQUEST);
+            }
         }
 
         Map<Long, ProductVariant> variantMap = variants.stream()
@@ -161,7 +173,7 @@ public class InvoiceService {
         invoice.setCode(invoiceCode);
         invoice.setCustomer(customer);
         invoice.setWarehouse(warehouse);
-        invoice.setType(request.type() != null ? request.type() : InvoiceType.SALE);
+        invoice.setType(InvoiceType.SALE);
         invoice.setSubtotal(subtotal);
         invoice.setDiscountAmount(totalDiscount);
         invoice.setTaxAmount(totalTax);
@@ -224,7 +236,9 @@ public class InvoiceService {
         ProductVariant variant = variantMap.get(item.variantId());
         BigDecimal unitPrice = variant.getSalePrice();
         
-        BigDecimal taxRate = variant.getProduct().getTaxCategory().getRate()
+        //  product -> category -> mặc định 0%
+        TaxCategory taxCategory = resolveTaxCategory(variant);
+        BigDecimal taxRate = taxCategory.getRate()
                 .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 
         // tìm giới hạn chiết khấu: product, category, group, 50%
@@ -272,13 +286,27 @@ public class InvoiceService {
                 unitPrice,
                 effectiveDiscountRate,
                 lineDiscount,
-                variant.getProduct().getTaxCategory().getId(),
+                taxCategory.getId(),
                 taxRate,
                 lineSubtotal,
                 lineDiscount,
                 lineTax,
                 lineTotal
         );
+    }
+
+    private TaxCategory resolveTaxCategory(ProductVariant variant) {
+        Product product = variant.getProduct();
+        if (product != null && product.getTaxCategory() != null) {
+            return product.getTaxCategory();
+        }
+        if (product != null && product.getCategory() != null && product.getCategory().getTaxCategory() != null) {
+            return product.getCategory().getTaxCategory();
+        }
+        return taxCategoryRepository.findAll().stream()
+                .filter(tc -> tc.getRate().compareTo(BigDecimal.ZERO) == 0)
+                .findFirst()
+                .orElseThrow(() -> new AppException("TAX_CATEGORY_NOT_FOUND", "Không tìm thấy mức thuế 0% mặc định", HttpStatus.INTERNAL_SERVER_ERROR));
     }
 
     private InvoiceDetailResponse toInvoiceDetailResponse(
@@ -289,17 +317,21 @@ public class InvoiceService {
             List<InvoiceDetailResponse.StockWarningResponse> stockWarnings) {
 
         List<InvoiceDetailResponse.InvoiceItemDetailResponse> itemResponses = invoiceItems.stream()
-                .map(item -> new InvoiceDetailResponse.InvoiceItemDetailResponse(
-                        item.getVariant().getId(),
-                        item.getVariant().getSku(),
-                        item.getVariant().getVariantName(),
-                        item.getQuantity(),
-                        item.getUnitPrice(),
-                        item.getDiscountRate(),
-                        item.getVariant().getProduct().getTaxCategory().getRate(),
-                        item.getTaxAmount(),
-                        item.getLineTotal()
-                ))
+                .map(item -> {
+                    TaxCategory tc = resolveTaxCategory(item.getVariant());
+                    return new InvoiceDetailResponse.InvoiceItemDetailResponse(
+                            item.getVariant().getId(),
+                            item.getVariant().getSku(),
+                            item.getVariant().getVariantName(),
+                            item.getQuantity(),
+                            item.getUnitPrice(),
+                            item.getDiscountRate(),
+                            item.getDiscountAmount(),
+                            tc.getRate(),
+                            item.getTaxAmount(),
+                            item.getLineTotal()
+                    );
+                })
                 .toList();
 
         return new InvoiceDetailResponse(

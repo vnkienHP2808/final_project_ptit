@@ -246,7 +246,9 @@ public class CustomerService {
         Customer customer = customerRepository.findByKeyword(keyword)
                 .orElseThrow(() -> new AppException("CUSTOMER_NOT_FOUND", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND));
 
-        CustomerGroupPolicy customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup());
+        CustomerGroupPolicy customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup())
+                        .orElse(null);
+        
 
         return new CustomerPosResponse(
             customer.getId(),
@@ -255,7 +257,8 @@ public class CustomerService {
             customer.getPhone(),
             customer.getCustomerGroup(),
             customer.getPoint(),
-            customerGroupPolicy.getDefaultDiscountRate() == null ? null : customerGroupPolicy.getDefaultDiscountRate()
+            customerGroupPolicy == null ? null : customerGroupPolicy.getDefaultDiscountRate(),
+            customerGroupPolicy == null ? null : customerGroupPolicy.getMaxDiscountRate()
         );
     }
 }
