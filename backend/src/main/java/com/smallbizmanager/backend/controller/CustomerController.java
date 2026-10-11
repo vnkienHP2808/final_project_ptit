@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.smallbizmanager.backend.dto.request.CreateCustomerRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCustomerRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.CustomerPosResponse;
 import com.smallbizmanager.backend.dto.response.CustomerResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetail;
 import com.smallbizmanager.backend.enums.CustomerGroup;
@@ -111,6 +112,19 @@ public class CustomerController {
                         .code(200)
                         .message("Lấy danh sách đơn hàng của khách hàng thành công")
                         .data(data)
+                        .build();
+    }
+
+    // api tìm khách khi mua hàng
+    @GetMapping("/pos")
+    public ApiResponse<CustomerPosResponse> getCustomerPos(
+        @RequestParam(name = "phone", required = true) String phone
+    ){
+
+        return ApiResponse.<CustomerPosResponse>builder()
+                        .code(200)
+                        .message("Lấy thông tin khách mua hàng thành công")
+                        .data(customerService.getCustomerPos(phone))
                         .build();
     }
 }

@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.entity;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -14,6 +15,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
@@ -54,6 +57,12 @@ public class Product {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tax_category_id", nullable = false)
     TaxCategory taxCategory;
+
+    // Giới hạn chiết khấu % tối đa cho sản phẩm, null = không giới hạn (dùng category/role)
+    @Column(name = "max_discount_rate", precision = 5, scale = 2)
+    @DecimalMin(value = "0", message = "Chiết khấu tối đa không được âm")
+    @DecimalMax(value = "100", message = "Chiết khấu tối đa 100%")
+    BigDecimal maxDiscountRate;
 
     @Column(name = "is_deleted", nullable = false)
     @NotNull

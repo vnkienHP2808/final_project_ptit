@@ -2,9 +2,11 @@ package com.smallbizmanager.backend.repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -60,4 +62,15 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             GROUP BY pv.product_id
             """, nativeQuery = true)
     List<Object[]> findStockByProductIds(@Param("ids") List<Long> ids);
+    
+    @EntityGraph(attributePaths = {"product.taxCategory", "product.category"})
+    List<ProductVariant> findByIdIn(List<Long> ids);
+
+    @EntityGraph(attributePaths = {"product", "product.taxCategory"})
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.barcode = :code AND pv.isDeleted = FALSE")
+    Optional<ProductVariant> findByBarcodeExact(@Param("code") String code);
+
+    @EntityGraph(attributePaths = {"product", "product.taxCategory"})
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.sku = :sku AND pv.isDeleted = FALSE")
+    Optional<ProductVariant> findBySkuExact(@Param("sku") String sku);
 }

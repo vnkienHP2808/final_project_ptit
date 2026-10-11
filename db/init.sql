@@ -119,11 +119,35 @@ CREATE TABLE IF NOT EXISTS customers (
 );
 CREATE INDEX IF NOT EXISTS ix_customers_phone ON customers (phone);
 
+-- customer_group_policies — cấu hình chiết khấu theo nhóm khách hàng
+CREATE TABLE IF NOT EXISTS customer_group_policies (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_group          VARCHAR(30) NOT NULL UNIQUE
+        CONSTRAINT ck_cgp_group CHECK (customer_group IN ('RETAIL', 'WHOLESALE', 'VIP')),
+    default_discount_rate   DECIMAL(5, 2) NOT NULL DEFAULT 0
+        CONSTRAINT ck_cgp_def_rate CHECK (default_discount_rate BETWEEN 0 AND 100),
+    default_discount_amount DECIMAL(15, 2)
+        CONSTRAINT ck_cgp_def_amt CHECK (default_discount_amount IS NULL OR default_discount_amount >= 0),
+    max_discount_rate       DECIMAL(5, 2)
+        CONSTRAINT ck_cgp_max_rate CHECK (max_discount_rate IS NULL OR max_discount_rate BETWEEN 0 AND 100),
+    created_at              TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at              TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- Seed default policies
+INSERT INTO customer_group_policies (customer_group, default_discount_rate, max_discount_rate)
+VALUES
+    ('RETAIL', 0, 10),
+    ('WHOLESALE', 10, 30),
+    ('VIP', 15, 50)
+ON CONFLICT (customer_group) DO NOTHING;
+
 -- 6. categories — danh mục sản phẩm (thay cho gõ tự do)
 CREATE TABLE IF NOT EXISTS categories (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name            VARCHAR(100) NOT NULL UNIQUE,
     tax_category_id BIGINT REFERENCES tax_categories (id),
+    max_discount_rate DECIMAL(5, 2) CONSTRAINT ck_categories_max_disc CHECK (max_discount_rate IS NULL OR max_discount_rate BETWEEN 0 AND 100),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );
@@ -136,6 +160,7 @@ CREATE TABLE IF NOT EXISTS products (
     category_id     BIGINT REFERENCES categories (id),
     unit            VARCHAR(50) NOT NULL,
     tax_category_id BIGINT NOT NULL REFERENCES tax_categories (id),
+    max_discount_rate DECIMAL(5, 2) CONSTRAINT ck_products_max_disc CHECK (max_discount_rate IS NULL OR max_discount_rate BETWEEN 0 AND 100),
     is_deleted      BOOLEAN NOT NULL DEFAULT false,
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
