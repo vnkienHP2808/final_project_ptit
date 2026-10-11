@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
 
@@ -64,4 +65,12 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     
     @EntityGraph(attributePaths = {"product.taxCategory", "product.category"})
     List<ProductVariant> findByIdIn(List<Long> ids);
+
+    @EntityGraph(attributePaths = {"product", "product.taxCategory"})
+    @Query(value = """
+                    SELECT pv FROM ProductVariant pv
+                    WHERE (:keyword IS NULL OR LOWER(pv.bardcode) LIKE :keyword)
+                    AND pv.isDeleted = FALSE
+                    """)
+    Optional<ProductVariant> findByKeyword(@Param("keyword") String keyword);
 }

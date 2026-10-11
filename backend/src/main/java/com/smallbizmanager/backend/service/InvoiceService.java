@@ -264,6 +264,7 @@ public class InvoiceService {
         // tính tiền theo chiếu khấu
         BigDecimal lineSubtotal = unitPrice.multiply(item.quantity());
         BigDecimal discountPercent = effectiveDiscountRate.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+        // theo % và số tiền cố định cộng chung lại thành 1 số tiền chiết khấu duy nhất cho dòng hàng.
         BigDecimal lineDiscount = lineSubtotal.multiply(discountPercent)
                 .add(effectiveDiscountAmount)
                 .setScale(0, RoundingMode.HALF_UP);

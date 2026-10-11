@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -68,4 +69,11 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
     @Modifying
     @Query("UPDATE Customer c SET c.point = c.point + :earned WHERE c.id = :id")
     int addPoints(@Param("id") Long id, @Param("earned") Integer earned);
+
+    @Query(value = """
+        SELECT c FROM Customer c
+        WHERE (:keyword IS NULL OR c.phone LIKE :keyword) 
+        AND c.isDeleted = FALSE
+        """)
+    Optional<Customer> findByKeyword(@Param("keyword") String keyword);
 }

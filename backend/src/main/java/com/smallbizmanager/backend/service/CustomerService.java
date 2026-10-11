@@ -14,14 +14,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.request.CreateCustomerRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCustomerRequest;
+import com.smallbizmanager.backend.dto.response.CustomerPosResponse;
 import com.smallbizmanager.backend.dto.response.CustomerResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetail;
 import com.smallbizmanager.backend.entity.Customer;
+import com.smallbizmanager.backend.entity.CustomerGroupPolicy;
 import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.CustomerGroup;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
 import com.smallbizmanager.backend.enums.PaymentStatus;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.repository.CustomerGroupPolicyRepository;
 import com.smallbizmanager.backend.repository.CustomerRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
@@ -40,8 +43,9 @@ public class CustomerService {
     CustomerRepository customerRepository;
     CodeGenerator codeGenerator;
     InvoiceRepository invoiceRepository;
+    CustomerGroupPolicyRepository customerGroupPolicyRepository;
 
-    // Danh sách khách hàng: tìm theo tên/mã/sđt/email, lọc theo nhóm.
+    // danh sách khách hàng: tìm theo tên/mã/sđt/email, lọc theo nhóm.
     @Transactional(readOnly = true)
     public Page<CustomerResponse> getCustomers(String search, CustomerGroup group, Pageable pageable) {
         String keyword = (search == null || search.isBlank())
@@ -230,6 +234,29 @@ public class CustomerService {
             invoicePage.getTotalElements(),
             invoicePage.getTotalPages(),
             summaries
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerPosResponse getCustomerPos(String keysearch){
+        String keyword = (keysearch == null || keysearch.isBlank())
+                ? null
+                : "%" + keysearch.trim().toLowerCase() + "%";
+        
+        Customer customer = customerRepository.findByKeyword(keyword)
+                .orElseThrow(() -> new AppException("CUSTOMER_NOT_FOUND", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND));
+
+        CustomerGroupPolicy customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup());
+
+        return new CustomerPosResponse(
+            customer.getId(),
+            customer.getCode(),
+            customer.getName(),
+            customer.getPhone(),
+            customer.getCustomerGroup(),
+            customer.getPoint(),
+            customerGroupPolicy.getDefaultDiscountAmount(),
+            customerGroupPolicy.getMaxDiscountRate()
         );
     }
 }
