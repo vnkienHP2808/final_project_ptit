@@ -241,18 +241,12 @@ public class InvoiceService {
 
         // xác định chiết khấu: nhập > nhóm > 0
         BigDecimal effectiveDiscountRate = BigDecimal.ZERO;
-        BigDecimal effectiveDiscountAmount = BigDecimal.ZERO;
 
         if (item.discountRate() != null) {
             effectiveDiscountRate = item.discountRate();
-        } else if (groupPolicy != null && groupPolicy.getDefaultDiscountRate() != null && groupPolicy.getDefaultDiscountRate().compareTo(BigDecimal.ZERO) > 0) {
+        } else if (groupPolicy != null && groupPolicy.getDefaultDiscountRate() != null 
+                && groupPolicy.getDefaultDiscountRate().compareTo(BigDecimal.ZERO) > 0) {
             effectiveDiscountRate = groupPolicy.getDefaultDiscountRate();
-        }
-        
-        if (item.discountAmount() != null) {
-            effectiveDiscountAmount = item.discountAmount();
-        } else if (groupPolicy != null && groupPolicy.getDefaultDiscountAmount() != null) {
-            effectiveDiscountAmount = groupPolicy.getDefaultDiscountAmount();
         }
 
         if (effectiveDiscountRate.compareTo(maxDiscount) > 0) {
@@ -261,12 +255,10 @@ public class InvoiceService {
                     HttpStatus.BAD_REQUEST);
         }
 
-        // tính tiền theo chiếu khấu
+        // tính tiền theo chiết khấu %
         BigDecimal lineSubtotal = unitPrice.multiply(item.quantity());
         BigDecimal discountPercent = effectiveDiscountRate.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-        // theo % và số tiền cố định cộng chung lại thành 1 số tiền chiết khấu duy nhất cho dòng hàng.
         BigDecimal lineDiscount = lineSubtotal.multiply(discountPercent)
-                .add(effectiveDiscountAmount)
                 .setScale(0, RoundingMode.HALF_UP);
 
         // tiền còn lại theo theo thuế
@@ -279,7 +271,7 @@ public class InvoiceService {
                 item.quantity(),
                 unitPrice,
                 effectiveDiscountRate,
-                effectiveDiscountAmount,
+                lineDiscount,
                 variant.getProduct().getTaxCategory().getId(),
                 taxRate,
                 lineSubtotal,
@@ -304,7 +296,6 @@ public class InvoiceService {
                         item.getQuantity(),
                         item.getUnitPrice(),
                         item.getDiscountRate(),
-                        item.getDiscountAmount(),
                         item.getVariant().getProduct().getTaxCategory().getRate(),
                         item.getTaxAmount(),
                         item.getLineTotal()

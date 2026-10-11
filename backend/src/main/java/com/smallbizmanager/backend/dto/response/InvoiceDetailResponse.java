@@ -35,7 +35,6 @@ public record InvoiceDetailResponse(
         BigDecimal quantity,
         BigDecimal unitPrice,
         BigDecimal discountRate,
-        BigDecimal discountAmount,
         BigDecimal taxRate,
         BigDecimal taxAmount,
         BigDecimal lineTotal

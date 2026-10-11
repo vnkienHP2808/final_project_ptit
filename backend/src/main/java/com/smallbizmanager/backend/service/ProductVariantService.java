@@ -23,22 +23,28 @@ public class ProductVariantService {
     ProductVariantRepository productVariantRepository;
 
     @Transactional(readOnly = true)
-    public VariantPosResponse getVariantPos(String keysearch){
-        String keyword = (keysearch == null || keysearch.isBlank())
-                ? null
-                : "%" + keysearch.trim().toLowerCase() + "%";
-        
-        ProductVariant productVariant = productVariantRepository.findByKeyword(keyword)
-                .orElseThrow(() -> new AppException("VARIANT_NOT_FOUND", "Sản phẩm không tồn tại", HttpStatus.NOT_FOUND));
-        
+    public VariantPosResponse getVariantPos(String code) {
+        if (code == null || code.isBlank()) {
+            throw new AppException("VARIANT_NOT_FOUND", "Sản phẩm không tồn tại", HttpStatus.NOT_FOUND);
+        }
+
+        String cleanCode = code.trim();
+
+        ProductVariant variant = productVariantRepository.findByBarcodeExact(cleanCode)
+                .orElseGet(() -> 
+                    // không thấy barcode → thử sku
+                    productVariantRepository.findBySkuExact(cleanCode)
+                            .orElseThrow(() -> new AppException("VARIANT_NOT_FOUND", "Sản phẩm không tồn tại", HttpStatus.NOT_FOUND))
+                );
+
         return new VariantPosResponse(
-            productVariant.getId(),
-            productVariant.getSku(),
-            productVariant.getVariantName(),
-            productVariant.getSalePrice(),
-            productVariant.getProduct().getUnit(),
-            productVariant.getProduct().getMaxDiscountRate(),
-            productVariant.getProduct().getTaxCategory().getRate()
+                variant.getId(),
+                variant.getSku(),
+                variant.getVariantName(),
+                variant.getSalePrice(),
+                variant.getProduct().getUnit(),
+                variant.getProduct().getMaxDiscountRate(),
+                variant.getProduct().getTaxCategory().getRate()
         );
     }
 }

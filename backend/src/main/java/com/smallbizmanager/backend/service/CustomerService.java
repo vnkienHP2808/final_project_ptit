@@ -255,8 +255,7 @@ public class CustomerService {
             customer.getPhone(),
             customer.getCustomerGroup(),
             customer.getPoint(),
-            customerGroupPolicy.getDefaultDiscountAmount(),
-            customerGroupPolicy.getMaxDiscountRate()
+            customerGroupPolicy.getDefaultDiscountRate() == null ? null : customerGroupPolicy.getDefaultDiscountRate()
         );
     }
 }

@@ -11,8 +11,7 @@ public record CustomerPosResponse(
     String phone,
     CustomerGroup customerGroup,
     Integer point,
-    BigDecimal defaultDiscountAmount,
-    BigDecimal maxDiscountRate
+    BigDecimal defaultDiscountRate
 ) {
 
 }

@@ -67,10 +67,10 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     List<ProductVariant> findByIdIn(List<Long> ids);
 
     @EntityGraph(attributePaths = {"product", "product.taxCategory"})
-    @Query(value = """
-                    SELECT pv FROM ProductVariant pv
-                    WHERE (:keyword IS NULL OR LOWER(pv.bardcode) LIKE :keyword)
-                    AND pv.isDeleted = FALSE
-                    """)
-    Optional<ProductVariant> findByKeyword(@Param("keyword") String keyword);
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.barcode = :code AND pv.isDeleted = FALSE")
+    Optional<ProductVariant> findByBarcodeExact(@Param("code") String code);
+
+    @EntityGraph(attributePaths = {"product", "product.taxCategory"})
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.sku = :sku AND pv.isDeleted = FALSE")
+    Optional<ProductVariant> findBySkuExact(@Param("sku") String sku);
 }
