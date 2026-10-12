@@ -37,6 +37,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
 
     boolean existsByCode(String code);
 
+    // Query native nên phải nhận String: nếu truyền enum thì Hibernate bind thành
+    // số thứ tự (smallint) làm Postgres báo lỗi (đã 500 khi test docker). Các query
+    // native khác trong repo (PurchaseOrder, Supplier) cũng dùng String; chỉ JPQL
+    // mới truyền enum được.
     // Doanh thu thuần trong kỳ: SALE cộng, RETURN trừ (chỉ hóa đơn COMPLETED)
     @Query(value = """
             SELECT COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN i.total_amount

@@ -73,11 +73,13 @@ public class DashboardService {
         };
     }
 
-    // Doanh thu + lợi nhuận theo kỳ (lợi nhuận = doanh thu - giá vốn - chi phí nhân sự)
-    // Kết quả được cache để truy vấn chậm không phải tính lại (ngoại lệ 4.2).
-    // sync = true: chống cache stampede — nhiều request cùng lúc khi cache hết hạn
-    // chỉ 1 request xuống DB. REPEATABLE_READ: các query trong cùng 1 lần tính
-    // thấy cùng 1 snapshot, hóa đơn chốt xen giữa chừng không làm lệch số.
+    // Lợi nhuận = doanh thu - giá vốn - chi phí nhân sự trong kỳ.
+    // Chi phí nhân sự tính theo ngày (lương tháng / số ngày của tháng × số ngày trong kỳ),
+    // nên ngày nào không bán được gì thì lợi nhuận âm nhẹ — lương thì vẫn phải trả mà.
+    // Cache 10 phút cho dashboard load nhanh; sync=true để khi hết hạn cache mà nhiều
+    // người F5 cùng lúc thì cũng chỉ 1 request xuống DB. Đọc ở REPEATABLE_READ để các
+    // câu query trong cùng một lần tính thấy cùng một snapshot — đơn chốt xen vào
+    // giữa chừng không làm lệch số.
     @Cacheable(cacheNames = "dashboard", key = "'revenue:' + #period", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public RevenueSummaryResponse getRevenueSummary(DashboardPeriod period) {
@@ -86,8 +88,8 @@ public class DashboardService {
         Instant from = fromDate.atStartOfDay(ZONE).toInstant();
         Instant to = today.plusDays(1).atStartOfDay(ZONE).toInstant();
         String completed = InvoiceStatus.COMPLETED.name();
-        BigDecimal revenue = nz(invoiceRepository.sumNetRevenue(from, to, completed));
-        BigDecimal cogs = nz(invoiceRepository.sumNetCogs(from, to, completed));
+        BigDecimal revenue = orZero(invoiceRepository.sumNetRevenue(from, to, completed));
+        BigDecimal cogs = orZero(invoiceRepository.sumNetCogs(from, to, completed));
         long orderCount = invoiceRepository.countCompleted(from, to, completed);
         BigDecimal staffCost = staffCostForPeriod(fromDate, today);
         BigDecimal profit = revenue.subtract(cogs).subtract(staffCost);
@@ -99,20 +101,21 @@ public class DashboardService {
     @Cacheable(cacheNames = "dashboard", key = "'inventory'", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public InventorySummaryResponse getInventorySummary() {
-        BigDecimal totalValue = nz(productVariantRepository.sumInventoryValue());
+        BigDecimal totalValue = orZero(productVariantRepository.sumInventoryValue());
         List<ProductVariantRepository.LowStockRow> rows =
                 productVariantRepository.findLowStockItems(PageRequest.of(0, LOW_STOCK_LIMIT));
 
         List<InventorySummaryResponse.LowStockItemResponse> items = rows.stream()
                 .map(r -> new InventorySummaryResponse.LowStockItemResponse(
                         r.getVariantId(), r.getSku(), r.getVariantName(),
-                        r.getProductName(), nz(r.getStock()), nz(r.getMinimumStock())))
+                        r.getProductName(), orZero(r.getStock()), orZero(r.getMinimumStock())))
                 .toList();
 
         return new InventorySummaryResponse(totalValue, items.size(), items);
     }
 
     // Công nợ: phải thu (hóa đơn SALE COMPLETED còn nợ) + phải trả (dư đầu kỳ NCC + phiếu nhập COMPLETED còn nợ)
+    // TODO(credit-policy): nếu sau này bỏ bán chịu thì phải thu luôn bằng 0 — lúc đó xem lại widget này.
     @Cacheable(cacheNames = "dashboard", key = "'debts'", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DebtSummaryResponse getDebtSummary() {
@@ -120,18 +123,18 @@ public class DashboardService {
         String paid = PaymentStatus.PAID.name();
         LocalDate today = LocalDate.now(ZONE);
 
-        BigDecimal totalReceivable = nz(invoiceRepository.sumReceivableTotal(
+        BigDecimal totalReceivable = orZero(invoiceRepository.sumReceivableTotal(
                 InvoiceType.SALE.name(), completed, paid));
         long receivableCount = invoiceRepository.countReceivable(
                 InvoiceType.SALE.name(), completed, paid);
 
-        BigDecimal poRemaining = nz(purchaseOrderRepository.sumRemainingTotal(
+        BigDecimal poRemaining = orZero(purchaseOrderRepository.sumRemainingTotal(
                 PurchaseOrderStatus.COMPLETED.name(), paid));
         long payableCount = purchaseOrderRepository.countRemaining(
                 PurchaseOrderStatus.COMPLETED.name(), paid);
-        BigDecimal payableOverdue = nz(purchaseOrderRepository.sumOverdueRemaining(
+        BigDecimal payableOverdue = orZero(purchaseOrderRepository.sumOverdueRemaining(
                 PurchaseOrderStatus.COMPLETED.name(), paid, today));
-        BigDecimal totalPayable = poRemaining.add(nz(supplierRepository.sumOpeningBalanceTotal()));
+        BigDecimal totalPayable = poRemaining.add(orZero(supplierRepository.sumOpeningBalanceTotal()));
 
         return new DebtSummaryResponse(totalReceivable, receivableCount, totalPayable, payableCount, payableOverdue);
     }
@@ -154,8 +157,8 @@ public class DashboardService {
         for (int i = 0; i < days; i++) {
             LocalDate date = fromDate.plusDays(i);
             InvoiceRepository.DailyRevenueRow row = byDay.get(date);
-            BigDecimal revenue = row == null ? BigDecimal.ZERO : nz(row.getRevenue());
-            BigDecimal cogs = row == null ? BigDecimal.ZERO : nz(row.getCogs());
+            BigDecimal revenue = row == null ? BigDecimal.ZERO : orZero(row.getRevenue());
+            BigDecimal cogs = row == null ? BigDecimal.ZERO : orZero(row.getCogs());
             long orderCount = row == null || row.getOrderCount() == null ? 0 : row.getOrderCount();
             points.add(new RevenueChartResponse.DailyPointResponse(date, revenue, revenue.subtract(cogs), orderCount));
         }
@@ -170,18 +173,39 @@ public class DashboardService {
     @Cacheable(cacheNames = "dashboard", key = "'staff:' + #month", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public StaffCostResponse getStaffCost(YearMonth month) {
-        // TODO(uc-tinh-luong): fallback tam tinh ben duoi chi de hien thi khi chua co bang luong.
-        // Khi UC Tinh luong xong, giu nguyen uutien payroll; co the xoa fallback neu muon bat buoc chot luong.
+        // TODO(uc-tinh-luong): fallback tạm tính bên dưới chỉ để hiển thị khi chưa có bảng lương.
+        // Khi UC Tính lương xong, giữ nguyên ưu tiên payroll; có thể xóa fallback nếu muốn bắt buộc chốt lương.
         long payrolled = payrollRepository.countPayrolled(month.toString(), FINAL_PAYROLL);
         if (payrolled > 0) {
-            BigDecimal total = nz(payrollRepository.sumNetSalary(month.toString(), FINAL_PAYROLL));
+            BigDecimal total = orZero(payrollRepository.sumNetSalary(month.toString(), FINAL_PAYROLL));
             return new StaffCostResponse(month, payrolled, total, false);
         }
         LocalDate firstDay = month.atDay(1);
         LocalDate lastDay = month.atEndOfMonth();
-        BigDecimal total = nz(employeeRepository.sumActiveBaseSalary(firstDay, lastDay));
+        BigDecimal total = estimateMonthlyBaseSalary(firstDay, lastDay);
         long count = employeeRepository.countActive(firstDay, lastDay);
         return new StaffCostResponse(month, count, total, true);
+    }
+
+    // Tháng chưa chốt lương thì tạm tính bằng lương cơ bản, nhưng tính đúng tới
+    // từng ngày đi làm: ai vào giữa tháng hay nghỉ giữa tháng chỉ tính phần ngày
+    // còn làm, không cộng cả tháng.
+    BigDecimal estimateMonthlyBaseSalary(LocalDate firstDay, LocalDate lastDay) {
+        int daysInMonth = firstDay.lengthOfMonth();
+        BigDecimal total = BigDecimal.ZERO;
+        for (EmployeeRepository.ActiveSalaryRow row : employeeRepository.findActiveSalaries(firstDay, lastDay)) {
+            if (row.getBaseSalary() == null) {
+                continue;
+            }
+            LocalDate start = row.getStartDate().isAfter(firstDay) ? row.getStartDate() : firstDay;
+            LocalDate end = row.getEndDate() == null || row.getEndDate().isAfter(lastDay) ? lastDay : row.getEndDate();
+            long days = ChronoUnit.DAYS.between(start, end) + 1;
+            if (days > 0) {
+                total = total.add(row.getBaseSalary().multiply(BigDecimal.valueOf(days))
+                        .divide(BigDecimal.valueOf(daysInMonth), 2, RoundingMode.HALF_UP));
+            }
+        }
+        return total;
     }
 
     // Quy đổi chi phí nhân sự cho cả kỳ: chỉ tính phần giao với tháng hiện tại
@@ -190,16 +214,16 @@ public class DashboardService {
     // theo lương cơ bản — contract ở entity Payroll.
     BigDecimal staffCostForPeriod(LocalDate fromDate, LocalDate today) {
         YearMonth month = YearMonth.from(today);
-        // TODO(uc-tinh-luong): hien chi tinh phan giao voi thang hien tai vi chua co lich su luong.
-        // Khi co lich su payroll theo thang, mo rong tinh tung thang trong ky thay vi quy doi 1 thang.
+        // TODO(uc-tinh-luong): hiện chỉ tính phần giao với tháng hiện tại vì chưa có lịch sử lương.
+        // Khi có lịch sử payroll theo tháng, mở rộng tính từng tháng trong kỳ thay vì quy đổi 1 tháng.
         LocalDate overlapStart = fromDate.isAfter(month.atDay(1)) ? fromDate : month.atDay(1);
         if (overlapStart.isAfter(today)) {
             return BigDecimal.ZERO;
         }
         long payrolled = payrollRepository.countPayrolled(month.toString(), FINAL_PAYROLL);
         BigDecimal monthlyTotal = payrolled > 0
-                ? nz(payrollRepository.sumNetSalary(month.toString(), FINAL_PAYROLL))
-                : nz(employeeRepository.sumActiveBaseSalary(month.atDay(1), month.atEndOfMonth()));
+                ? orZero(payrollRepository.sumNetSalary(month.toString(), FINAL_PAYROLL))
+                : estimateMonthlyBaseSalary(month.atDay(1), month.atEndOfMonth());
         if (monthlyTotal.signum() == 0) {
             return BigDecimal.ZERO;
         }
@@ -214,7 +238,7 @@ public class DashboardService {
         log.info("Đã xóa cache dashboard theo yêu cầu");
     }
 
-    private BigDecimal nz(BigDecimal value) {
+    private BigDecimal orZero(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
     }
 }

@@ -33,8 +33,8 @@ import lombok.experimental.FieldDefaults;
 // - status: dashboard chỉ tính DRAFT/PENDING_APPROVAL ngoài; APPROVED/PAID là số đã chốt
 // Dashboard KHÔNG tự tính lương, chỉ tiêu thụ bảng này; khi UC lương ghi số chốt,
 // widget lương + profit tự dùng số thật, cờ estimated tự chuyển false.
-// TODO(uc-tinh-luong): entity mapping san bang payrolls de dashboard doc.
-// Nguoi trien khai UC Tinh luong chi can ghi dung contract tren, khong can sua dashboard.
+// TODO(uc-tinh-luong): entity mapping sẵn bảng payrolls để dashboard đọc.
+// Người triển khai UC Tính lương chỉ cần ghi đúng contract trên, không cần sửa dashboard.
 @Getter
 @Setter
 @AllArgsConstructor

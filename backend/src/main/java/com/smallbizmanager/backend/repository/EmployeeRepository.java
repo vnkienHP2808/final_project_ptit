@@ -1,5 +1,8 @@
 package com.smallbizmanager.backend.repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -26,18 +29,25 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByIdNumberAndIsDeletedFalse(String idNumber);
 
-    // Tổng lương cơ bản của nhân viên đang làm việc trong tháng:
-    // chưa nghỉ việc/xóa, vào làm trước/ngày cuối tháng, chưa nghỉ (hoặc nghỉ sau/ngày đầu tháng)
+    // Lương từng người còn làm trong tháng. Service tự quy đổi theo đúng số ngày
+    // còn làm việc (vào giữa tháng hay nghỉ giữa tháng chỉ tính phần tương ứng,
+    // không cộng full lương tháng).
     @Query(value = """
-            SELECT COALESCE(SUM(e.base_salary), 0)
+            SELECT e.base_salary AS baseSalary, e.start_date AS startDate, e.end_date AS endDate
             FROM employees e
             WHERE e.is_deleted = FALSE
               AND e.start_date <= :lastDay
               AND (e.end_date IS NULL OR e.end_date >= :firstDay)
             """, nativeQuery = true)
-    java.math.BigDecimal sumActiveBaseSalary(
-            @Param("firstDay") java.time.LocalDate firstDay,
-            @Param("lastDay") java.time.LocalDate lastDay);
+    List<ActiveSalaryRow> findActiveSalaries(
+            @Param("firstDay") LocalDate firstDay,
+            @Param("lastDay") LocalDate lastDay);
+
+    interface ActiveSalaryRow {
+        BigDecimal getBaseSalary();
+        LocalDate getStartDate();
+        LocalDate getEndDate();
+    }
 
     @Query(value = """
             SELECT COUNT(*)

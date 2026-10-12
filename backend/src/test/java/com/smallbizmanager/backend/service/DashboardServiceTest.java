@@ -3,6 +3,7 @@ package com.smallbizmanager.backend.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,6 +51,15 @@ class DashboardServiceTest {
     @InjectMocks
     DashboardService dashboardService;
 
+    // Giả lập 1 dòng lương: lương tháng, ngày vào, ngày nghỉ (null = còn làm)
+    private static EmployeeRepository.ActiveSalaryRow salaryRow(String base, LocalDate start, LocalDate end) {
+        EmployeeRepository.ActiveSalaryRow row = mock(EmployeeRepository.ActiveSalaryRow.class);
+        when(row.getBaseSalary()).thenReturn(new BigDecimal(base));
+        when(row.getStartDate()).thenReturn(start);
+        when(row.getEndDate()).thenReturn(end);
+        return row;
+    }
+
     @Test
     void resolveFromDate_CoversAllPeriods() {
         LocalDate today = LocalDate.of(2026, 10, 12); // thứ 2
@@ -84,12 +94,14 @@ class DashboardServiceTest {
                 .thenReturn(5L);
         // Chưa chốt lương -> tạm tính theo lương cơ bản
         when(payrollRepository.countPayrolled(any(), any())).thenReturn(0L);
-        when(employeeRepository.sumActiveBaseSalary(any(), any()))
-                .thenReturn(new BigDecimal("30000000"));
+        YearMonth month = YearMonth.now();
+        List<EmployeeRepository.ActiveSalaryRow> rows =
+                List.of(salaryRow("30000000", month.atDay(1), null));
+        when(employeeRepository.findActiveSalaries(eq(month.atDay(1)), eq(month.atEndOfMonth())))
+                .thenReturn(rows);
 
         RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.TODAY);
 
-        YearMonth month = YearMonth.now();
         BigDecimal expectedStaff = new BigDecimal("30000000")
                 .multiply(BigDecimal.ONE)
                 .divide(BigDecimal.valueOf(month.lengthOfMonth()), 2, RoundingMode.HALF_UP);
@@ -117,7 +129,7 @@ class DashboardServiceTest {
         BigDecimal expectedStaff = new BigDecimal("31000000")
                 .divide(BigDecimal.valueOf(month.lengthOfMonth()), 2, RoundingMode.HALF_UP);
         assertThat(result.staffCost()).isEqualByComparingTo(expectedStaff);
-        verify(employeeRepository, never()).sumActiveBaseSalary(any(), any());
+        verify(employeeRepository, never()).findActiveSalaries(any(), any());
     }
 
     @Test
@@ -129,7 +141,7 @@ class DashboardServiceTest {
         when(invoiceRepository.countCompleted(any(), any(), eq("COMPLETED")))
                 .thenReturn(2L);
         when(payrollRepository.countPayrolled(any(), any())).thenReturn(0L);
-        when(employeeRepository.sumActiveBaseSalary(any(), any())).thenReturn(null);
+        when(employeeRepository.findActiveSalaries(any(), any())).thenReturn(List.of());
 
         RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.THIS_MONTH);
 
@@ -140,8 +152,11 @@ class DashboardServiceTest {
     @Test
     void staffCostForPeriod_ProratesByDaysInMonth() {
         when(payrollRepository.countPayrolled(any(), any())).thenReturn(0L);
-        when(employeeRepository.sumActiveBaseSalary(any(), any()))
-                .thenReturn(new BigDecimal("31000000"));
+        List<EmployeeRepository.ActiveSalaryRow> rows =
+                List.of(salaryRow("31000000", LocalDate.of(2026, 10, 1), null));
+        when(employeeRepository.findActiveSalaries(
+                eq(LocalDate.of(2026, 10, 1)), eq(LocalDate.of(2026, 10, 31))))
+                .thenReturn(rows);
 
         LocalDate today = LocalDate.of(2026, 10, 12);
         LocalDate fromDate = LocalDate.of(2026, 10, 1);
@@ -170,6 +185,22 @@ class DashboardServiceTest {
     }
 
     @Test
+    void estimateMonthlyBaseSalary_ProratesPartialMonth() {
+        // Tháng 9/2026 (30 ngày): 1 người làm cả tháng 12M, 1 người vào 15/09 lương 8M,
+        // 1 người nghỉ 20/09 lương 10M -> 12M + 8M×16/30 + 10M×20/30 = 22933333.34
+        YearMonth month = YearMonth.of(2026, 9);
+        List<EmployeeRepository.ActiveSalaryRow> rows = List.of(
+                salaryRow("12000000", LocalDate.of(2025, 1, 1), null),
+                salaryRow("8000000", LocalDate.of(2026, 9, 15), null),
+                salaryRow("10000000", LocalDate.of(2025, 6, 1), LocalDate.of(2026, 9, 20)));
+        when(employeeRepository.findActiveSalaries(month.atDay(1), month.atEndOfMonth()))
+                .thenReturn(rows);
+
+        assertThat(dashboardService.estimateMonthlyBaseSalary(month.atDay(1), month.atEndOfMonth()))
+                .isEqualByComparingTo(new BigDecimal("22933333.34"));
+    }
+
+    @Test
     void getStaffCost_ReturnsFinalPayroll() {
         YearMonth month = YearMonth.of(2026, 10);
         when(payrollRepository.countPayrolled(eq("2026-10"), eq(finalPayroll())))
@@ -187,17 +218,22 @@ class DashboardServiceTest {
 
     @Test
     void getStaffCost_FallsBackToBaseSalary() {
+        // Tháng 9 chưa chốt lương -> tạm tính theo ngày công thực tế (như test prorate trên)
         YearMonth month = YearMonth.of(2026, 9);
         when(payrollRepository.countPayrolled(eq("2026-09"), any())).thenReturn(0L);
-        when(employeeRepository.sumActiveBaseSalary(month.atDay(1), month.atEndOfMonth()))
-                .thenReturn(new BigDecimal("50000000"));
-        when(employeeRepository.countActive(month.atDay(1), month.atEndOfMonth())).thenReturn(10L);
+        List<EmployeeRepository.ActiveSalaryRow> rows = List.of(
+                salaryRow("12000000", LocalDate.of(2025, 1, 1), null),
+                salaryRow("8000000", LocalDate.of(2026, 9, 15), null),
+                salaryRow("10000000", LocalDate.of(2025, 6, 1), LocalDate.of(2026, 9, 20)));
+        when(employeeRepository.findActiveSalaries(month.atDay(1), month.atEndOfMonth()))
+                .thenReturn(rows);
+        when(employeeRepository.countActive(month.atDay(1), month.atEndOfMonth())).thenReturn(3L);
 
         StaffCostResponse result = dashboardService.getStaffCost(month);
 
         assertThat(result.month()).isEqualTo(month);
-        assertThat(result.employeeCount()).isEqualTo(10L);
-        assertThat(result.totalCost()).isEqualByComparingTo(new BigDecimal("50000000"));
+        assertThat(result.employeeCount()).isEqualTo(3L);
+        assertThat(result.totalCost()).isEqualByComparingTo(new BigDecimal("22933333.34"));
         assertThat(result.estimated()).isTrue();
     }
 

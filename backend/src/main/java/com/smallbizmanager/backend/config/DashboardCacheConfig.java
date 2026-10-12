@@ -7,8 +7,8 @@ import org.springframework.context.annotation.Configuration;
 
 import lombok.extern.slf4j.Slf4j;
 
-// Cache dashboard chỉ là tăng tốc: đọc/ghi lỗi (VD entry cũ khác shape sau khi đổi DTO)
-// thì bỏ qua và tính lại từ DB, không được 500 (ngoại lệ UC20 4.1/4.2)
+// Cache dashboard chỉ để load nhanh, không được để nó làm sập API: đọc/ghi lỗi
+// (ví dụ entry cũ khác shape sau khi đổi DTO) thì bỏ qua, tính lại từ DB cho lành.
 @Configuration
 @Slf4j
 public class DashboardCacheConfig implements CachingConfigurer {
