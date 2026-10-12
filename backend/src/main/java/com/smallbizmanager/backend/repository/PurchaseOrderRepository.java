@@ -82,4 +82,40 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
         BigDecimal getTotalAmount();
         BigDecimal getPaidAmount();
     }
+
+    // Tổng phải trả từ phiếu nhập: phiếu COMPLETED còn nợ (dư đầu kỳ NCC tính riêng ở SupplierRepository)
+    @Query(value = """
+            SELECT COALESCE(SUM(po.total_amount - po.paid_amount), 0)
+            FROM purchase_orders po
+            WHERE po.status = :completed
+              AND po.payment_status <> :paid
+              AND po.total_amount > po.paid_amount
+            """, nativeQuery = true)
+    BigDecimal sumRemainingTotal(
+            @Param("completed") String completed,
+            @Param("paid") String paid);
+
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM purchase_orders po
+            WHERE po.status = :completed
+              AND po.payment_status <> :paid
+              AND po.total_amount > po.paid_amount
+            """, nativeQuery = true)
+    long countRemaining(
+            @Param("completed") String completed,
+            @Param("paid") String paid);
+
+    // Nợ quá hạn: còn nợ + quá due_date
+    @Query(value = """
+            SELECT COALESCE(SUM(po.total_amount - po.paid_amount), 0)
+            FROM purchase_orders po
+            WHERE po.status = :completed
+              AND po.payment_status <> :paid
+              AND po.total_amount > po.paid_amount
+              AND po.due_date < CURRENT_DATE
+            """, nativeQuery = true)
+    BigDecimal sumOverdueRemaining(
+            @Param("completed") String completed,
+            @Param("paid") String paid);
 }
