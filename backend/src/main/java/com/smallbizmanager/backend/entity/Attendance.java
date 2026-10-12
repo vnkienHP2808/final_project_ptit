@@ -76,6 +76,13 @@ public class Attendance {
     @NotNull(message = "Trạng thái chấm công không được để trống")
     AttendanceStatus status;
 
+    // Suy tu dong tu log quet the: phut di muon/ve som (ghi nhan, khong tru cong)
+    @Column(name = "late_minutes", nullable = false)
+    int lateMinutes;
+
+    @Column(name = "early_leave_minutes", nullable = false)
+    int earlyLeaveMinutes;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     Instant createdAt;

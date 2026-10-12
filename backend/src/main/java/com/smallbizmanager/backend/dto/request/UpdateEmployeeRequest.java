@@ -65,7 +65,10 @@ public record UpdateEmployeeRequest(
     String personalTaxCode,
 
     @Size(max = 50, message = "Số tài khoản tối đa 50 ký tự")
-    String bankAccount
+    String bankAccount,
+
+    // null = giữ nguyên; <= 0 = gỡ ca về mặc định; > 0 = gán ca
+    Long shiftId
 ) {
 
 }

@@ -389,6 +389,10 @@ CREATE TABLE IF NOT EXISTS attendances (
 CREATE INDEX IF NOT EXISTS ix_attendances_employee_date
     ON attendances (employee_id, work_date);
 
+-- UC17 Cham cong: phut di muon/ve som ghi nhan cho quan ly (khong tru cong)
+ALTER TABLE attendances ADD COLUMN IF NOT EXISTS late_minutes INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE attendances ADD COLUMN IF NOT EXISTS early_leave_minutes INTEGER NOT NULL DEFAULT 0;
+
 -- UC17 Cham cong: khoa/chot bang cong theo thang (yyyy-MM)
 CREATE TABLE IF NOT EXISTS attendance_periods (
     period       VARCHAR(7) PRIMARY KEY,
@@ -399,6 +403,35 @@ CREATE TABLE IF NOT EXISTS attendance_periods (
     updated_at   TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT ck_att_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$')
 );
+
+-- UC17 Cham cong tu dong: ca lam viec (cong ty tu chinh; NV khong gan ca dung ca mac dinh)
+CREATE TABLE IF NOT EXISTS work_shifts (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name                VARCHAR(100) NOT NULL,
+    work_start          TIME NOT NULL,
+    work_end            TIME NOT NULL,
+    lunch_start         TIME,
+    lunch_end           TIME,
+    standard_hours      DECIMAL(4, 2) NOT NULL DEFAULT 7.5 CONSTRAINT ck_shift_std CHECK (standard_hours > 0),
+    half_day_hours      DECIMAL(4, 2) NOT NULL DEFAULT 4 CONSTRAINT ck_shift_half CHECK (half_day_hours > 0),
+    grace_late_minutes  INTEGER NOT NULL DEFAULT 10 CONSTRAINT ck_shift_grace CHECK (grace_late_minutes >= 0),
+    ot_min_minutes      INTEGER NOT NULL DEFAULT 30 CONSTRAINT ck_shift_otmin CHECK (ot_min_minutes >= 0),
+    is_default          BOOLEAN NOT NULL DEFAULT false,
+    created_at          TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_shift_times CHECK (work_end > work_start),
+    CONSTRAINT ck_shift_lunch CHECK (
+        (lunch_start IS NULL AND lunch_end IS NULL)
+        OR (lunch_start IS NOT NULL AND lunch_end IS NOT NULL AND lunch_end > lunch_start)
+    )
+);
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS shift_id BIGINT REFERENCES work_shifts (id);
+
+-- Ca mac dinh: hanh chinh 8h-17h30, nghi trua 12h-13h (7.5h chuan, nua ngay 4h)
+INSERT INTO work_shifts (name, work_start, work_end, lunch_start, lunch_end,
+    standard_hours, half_day_hours, grace_late_minutes, ot_min_minutes, is_default)
+VALUES ('Hanh chinh', '08:00', '17:30', '12:00', '13:00', 7.5, 4, 10, 30, true)
+ON CONFLICT DO NOTHING;
 
 -- 19. salary_rules — quy tắc tính lương
 CREATE TABLE IF NOT EXISTS salary_rules (

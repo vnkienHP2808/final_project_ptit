@@ -11,5 +11,18 @@ public record AttendanceUpsertItem(
         BigDecimal otHours,
         String status,
         LocalTime checkIn,
-        LocalTime checkOut) {
+        LocalTime checkOut,
+        int lateMinutes,
+        int earlyLeaveMinutes) {
+
+    public AttendanceUpsertItem(
+            String employeeCode,
+            LocalDate workDate,
+            BigDecimal workAmount,
+            BigDecimal otHours,
+            String status,
+            LocalTime checkIn,
+            LocalTime checkOut) {
+        this(employeeCode, workDate, workAmount, otHours, status, checkIn, checkOut, 0, 0);
+    }
 }

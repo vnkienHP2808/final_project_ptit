@@ -70,7 +70,10 @@ public record CreateEmployeeRequest(
     String personalTaxCode,
 
     @Size(max = 50, message = "Số tài khoản tối đa 50 ký tự")
-    String bankAccount
+    String bankAccount,
+
+    // null = dùng ca mặc định; <= 0 khi cập nhật = gỡ ca về mặc định
+    Long shiftId
 ) {
 
 }

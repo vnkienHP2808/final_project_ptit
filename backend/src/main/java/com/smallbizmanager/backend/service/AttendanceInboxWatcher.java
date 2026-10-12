@@ -57,24 +57,24 @@ public class AttendanceInboxWatcher {
         try {
             Path processedDir = inboxDir.resolve("processed");
             Path errorDir = inboxDir.resolve("error");
+            Path rawDir = inboxDir.resolve("raw");
+            Path rawProcessedDir = rawDir.resolve("processed");
+            Path rawErrorDir = rawDir.resolve("error");
             Files.createDirectories(inboxDir);
             Files.createDirectories(processedDir);
             Files.createDirectories(errorDir);
-            List<Path> files = new ArrayList<>();
-            try (DirectoryStream<Path> stream = Files.newDirectoryStream(inboxDir,
-                    p -> {
-                        if (!Files.isRegularFile(p)) {
-                            return false;
-                        }
-                        String name = p.getFileName().toString().toLowerCase();
-                        return name.endsWith(".xlsx") || name.endsWith(".xls")
-                                || name.endsWith(".csv") || name.endsWith(".txt");
-                    })) {
-                stream.forEach(files::add);
-            }
+            Files.createDirectories(rawDir);
+            Files.createDirectories(rawProcessedDir);
+            Files.createDirectories(rawErrorDir);
+            List<Path> files = listImportFiles(inboxDir);
             files.sort(Comparator.comparing(p -> p.getFileName().toString()));
             for (Path file : files) {
-                results.add(processFile(file, processedDir, errorDir));
+                results.add(processFile(file, processedDir, errorDir, false));
+            }
+            List<Path> rawFiles = listImportFiles(rawDir);
+            rawFiles.sort(Comparator.comparing(p -> p.getFileName().toString()));
+            for (Path file : rawFiles) {
+                results.add(processFile(file, rawProcessedDir, rawErrorDir, true));
             }
         } catch (IOException e) {
             log.error("Không quét được inbox chấm công {}", inboxDir, e);
@@ -82,7 +82,24 @@ public class AttendanceInboxWatcher {
         return results;
     }
 
-    private AttendanceAutoImportResponse processFile(Path file, Path processedDir, Path errorDir) {
+    private List<Path> listImportFiles(Path dir) throws IOException {
+        List<Path> files = new ArrayList<>();
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir,
+                p -> {
+                    if (!Files.isRegularFile(p)) {
+                        return false;
+                    }
+                    String name = p.getFileName().toString().toLowerCase();
+                    return name.endsWith(".xlsx") || name.endsWith(".xls")
+                            || name.endsWith(".csv") || name.endsWith(".txt");
+                })) {
+            stream.forEach(files::add);
+        }
+        return files;
+    }
+
+    private AttendanceAutoImportResponse processFile(Path file, Path processedDir, Path errorDir,
+            boolean isRaw) {
         String filename = file.getFileName().toString();
         try {
             // file đang được máy ghi dở thì để lần quét sau
@@ -98,7 +115,9 @@ public class AttendanceInboxWatcher {
         }
         AttendanceAutoImportResponse result;
         try (InputStream in = Files.newInputStream(file)) {
-            result = attendanceService.importFile(filename, in);
+            result = isRaw
+                    ? attendanceService.importRawFile(filename, in)
+                    : attendanceService.importFile(filename, in);
         } catch (IOException e) {
             result = new AttendanceAutoImportResponse(filename, null, 0, 0, "FAILED", "Không đọc được file");
         }

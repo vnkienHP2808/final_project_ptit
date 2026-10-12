@@ -129,4 +129,15 @@ public class AttendanceController {
                 .data(data)
                 .build();
     }
+
+    @PostMapping(value = "/raw-preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<AttendanceImportPreviewResponse> previewRaw(
+            @RequestParam(name = "month", required = false) String month,
+            @RequestParam(name = "file") MultipartFile file) {
+        return ApiResponse.<AttendanceImportPreviewResponse>builder()
+                .code(200)
+                .message("Đọc log quẹt thẻ thành công")
+                .data(attendanceService.previewRaw(month, file))
+                .build();
+    }
 }

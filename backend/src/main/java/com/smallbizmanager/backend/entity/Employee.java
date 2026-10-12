@@ -110,6 +110,10 @@ public class Employee {
     @Column(name = "bank_account", length = 50)
     String bankAccount;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shift_id")
+    WorkShift shift;
+
     @Column(name = "leave_balance", precision = 5, scale = 1, nullable = false)
     @NotNull
     @DecimalMin(value = "0", message = "Quỹ phép không được âm")
