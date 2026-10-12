@@ -6,6 +6,11 @@ public record SupplierDebtSummaryResponse(
     Long id,
     String code,
     String name,
-    BigDecimal totalDebt,        
-    BigDecimal overdueDebt      
+    // openingBalance + orderDebt
+    BigDecimal totalDebt,
+    // nợ quá hạn chỉ tính từ phiếu nhập quá due_date (dư đầu kỳ không có hạn trả nên không tính vào đây)
+    BigDecimal overdueDebt,
+
+    BigDecimal openingBalance,
+    BigDecimal orderDebt
 ) {}

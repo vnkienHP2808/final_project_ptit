@@ -63,7 +63,9 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
                    (s.opening_balance + COALESCE(SUM(po.total_amount - po.paid_amount), 0)) AS totalDebt,
                    COALESCE(SUM(CASE WHEN po.due_date < CURRENT_DATE
                                  THEN po.total_amount - po.paid_amount
-                                 ELSE 0 END), 0) AS overdueDebt
+                                 ELSE 0 END), 0) AS overdueDebt,
+                   s.opening_balance AS openingBalance,
+                   COALESCE(SUM(po.total_amount - po.paid_amount), 0) AS orderDebt
             FROM suppliers s
             LEFT JOIN purchase_orders po ON po.supplier_id = s.id
               AND po.status = :completed
@@ -106,5 +108,7 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
         String getName();
         BigDecimal getTotalDebt();
         BigDecimal getOverdueDebt();
+        BigDecimal getOpeningBalance();
+        BigDecimal getOrderDebt();
     }
 }

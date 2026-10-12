@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -24,6 +26,7 @@ import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
 import com.smallbizmanager.backend.dto.response.OpeningPaymentResponse;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
 import com.smallbizmanager.backend.dto.response.SupplierDebtDetailItemResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtDetailResponse;
 import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
 import com.smallbizmanager.backend.dto.response.SupplierPaymentDetailResponse;
 import com.smallbizmanager.backend.dto.response.SupplierPaymentResponse;
@@ -36,6 +39,7 @@ import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.enums.AllocationMode;
 import com.smallbizmanager.backend.enums.PaymentStatus;
 import com.smallbizmanager.backend.enums.PurchaseOrderStatus;
+import com.smallbizmanager.backend.enums.SupplierPaymentKind;
 import com.smallbizmanager.backend.enums.SupplierStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.PurchaseOrderRepository;
@@ -109,14 +113,23 @@ public class SupplierService {
             throw new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND);
         }
 
-        return supplierPaymentRepository.findBySupplier_Id(supplierId, pageable)
-                .map(payment -> new SupplierPaymentResponse(
+        Page<SupplierPayment> page = supplierPaymentRepository.findBySupplier_Id(supplierId, pageable);
+
+        List<Long> paymentIds = page.map(SupplierPayment::getId).toList();
+        Set<Long> withAllocations = paymentIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(supplierPaymentAllocationRepository.findPaymentIdsWithAllocations(paymentIds));
+
+        return page.map(payment -> new SupplierPaymentResponse(
                         payment.getId(),
                         payment.getCode(),
                         payment.getAmount(),
                         payment.getPaymentMethod(),
                         payment.getPaymentDate(),
-                        payment.getNote()));
+                        payment.getNote(),
+                        withAllocations.contains(payment.getId())
+                                ? SupplierPaymentKind.ORDER
+                                : SupplierPaymentKind.OPENING));
     }
 
     @Transactional(readOnly = true)
@@ -136,16 +149,17 @@ public class SupplierService {
                     proj.getCode(),
                     proj.getName(),
                     proj.getTotalDebt(),
-                    proj.getOverdueDebt()));
+                    proj.getOverdueDebt(),
+                    proj.getOpeningBalance(),
+                    proj.getOrderDebt()));
     }
 
     @Transactional(readOnly = true)
-    public List<SupplierDebtDetailItemResponse> getSupplierDebtDetail(Long supplierId) {
-        if (!supplierRepository.existsById(supplierId)) {
-            throw new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND);
-        }
+    public SupplierDebtDetailResponse getSupplierDebtDetail(Long supplierId) {
+        Supplier supplier = supplierRepository.findById(supplierId)
+                .orElseThrow(() -> new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND));
 
-        return purchaseOrderRepository.findDebtPosBySupplier(
+        List<SupplierDebtDetailItemResponse> items = purchaseOrderRepository.findDebtPosBySupplier(
                 supplierId,
                 PurchaseOrderStatus.COMPLETED.name(),
                 PaymentStatus.PAID.name())
@@ -162,6 +176,15 @@ public class SupplierService {
                         remaining);
             })
             .toList();
+
+        BigDecimal orderDebt = items.stream()
+                .map(SupplierDebtDetailItemResponse::remainingAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new SupplierDebtDetailResponse(
+                supplier.getOpeningBalance(),
+                items,
+                supplier.getOpeningBalance().add(orderDebt));
     }
 
     @Transactional

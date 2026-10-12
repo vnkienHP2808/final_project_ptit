@@ -1,6 +1,5 @@
 package com.smallbizmanager.backend.controller;
 
-import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,7 +28,7 @@ import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.OpeningPaymentResponse;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
-import com.smallbizmanager.backend.dto.response.SupplierDebtDetailItemResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtDetailResponse;
 import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
 import com.smallbizmanager.backend.dto.response.SupplierPaymentDetailResponse;
 import com.smallbizmanager.backend.dto.response.SupplierPaymentResponse;
@@ -193,11 +192,11 @@ public class SupplierController {
 
     @GetMapping("/{id}/debts")
     @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
-    public ApiResponse<List<SupplierDebtDetailItemResponse>> getSupplierDebtDetail(
+    public ApiResponse<SupplierDebtDetailResponse> getSupplierDebtDetail(
         @PathVariable(name = "id") Long id
     ){
-        List<SupplierDebtDetailItemResponse> data = supplierService.getSupplierDebtDetail(id);
-        return ApiResponse.<List<SupplierDebtDetailItemResponse>>builder()
+        SupplierDebtDetailResponse data = supplierService.getSupplierDebtDetail(id);
+        return ApiResponse.<SupplierDebtDetailResponse>builder()
                         .code(200)
                         .message("Chi tiết công nợ nhà cung cấp lấy thành công")
                         .data(data)
