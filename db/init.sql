@@ -223,9 +223,20 @@ CREATE TABLE IF NOT EXISTS supplier_payments (
         CONSTRAINT ck_sp_method CHECK (payment_method IN ('CASH', 'TRANSFER')),
     payment_date    DATE NOT NULL,
     note            VARCHAR(500),
+    kind            VARCHAR(20) NOT NULL
+        CONSTRAINT ck_sp_kind CHECK (kind IN ('ORDER', 'OPENING')),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     created_by      BIGINT NOT NULL REFERENCES users (id)
 );
+-- DB cũ chưa có cột kind: thêm + backfill theo allocation hiện có
+ALTER TABLE supplier_payments ADD COLUMN IF NOT EXISTS kind VARCHAR(20);
+UPDATE supplier_payments sp SET kind = CASE
+        WHEN EXISTS (SELECT 1 FROM supplier_payment_allocations a WHERE a.payment_id = sp.id)
+        THEN 'ORDER' ELSE 'OPENING' END
+WHERE sp.kind IS NULL;
+ALTER TABLE supplier_payments ALTER COLUMN kind SET NOT NULL;
+ALTER TABLE supplier_payments DROP CONSTRAINT IF EXISTS ck_sp_kind;
+ALTER TABLE supplier_payments ADD CONSTRAINT ck_sp_kind CHECK (kind IN ('ORDER', 'OPENING'));
 
 -- 26. supplier_payment_allocations — chi tiết phân bổ phiếu chi (UC10)
 CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
@@ -631,10 +642,10 @@ SELECT
 WHERE NOT EXISTS (SELECT 1 FROM purchase_orders WHERE code = 'PN-TEST-01' AND id IN (SELECT purchase_order_id FROM purchase_order_items));
 
 -- PC-TEST-01: phiếu chi 3tr phân bổ hết vào PN-TEST-01
-INSERT INTO supplier_payments (code, supplier_id, amount, payment_method, payment_date, note, created_by)
+INSERT INTO supplier_payments (code, supplier_id, amount, payment_method, payment_date, note, kind, created_by)
 VALUES ('PC-TEST-01',
     (SELECT id FROM suppliers WHERE code = 'NCC-00001'),
-    3000000, 'TRANSFER', CURRENT_DATE, 'Thanh toan dot 1',
+    3000000, 'TRANSFER', CURRENT_DATE, 'Thanh toan dot 1', 'ORDER',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 

@@ -4,10 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -113,23 +111,15 @@ public class SupplierService {
             throw new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND);
         }
 
-        Page<SupplierPayment> page = supplierPaymentRepository.findBySupplier_Id(supplierId, pageable);
-
-        List<Long> paymentIds = page.map(SupplierPayment::getId).toList();
-        Set<Long> withAllocations = paymentIds.isEmpty()
-                ? Set.of()
-                : new HashSet<>(supplierPaymentAllocationRepository.findPaymentIdsWithAllocations(paymentIds));
-
-        return page.map(payment -> new SupplierPaymentResponse(
+        return supplierPaymentRepository.findBySupplier_Id(supplierId, pageable)
+                .map(payment -> new SupplierPaymentResponse(
                         payment.getId(),
                         payment.getCode(),
                         payment.getAmount(),
                         payment.getPaymentMethod(),
                         payment.getPaymentDate(),
                         payment.getNote(),
-                        withAllocations.contains(payment.getId())
-                                ? SupplierPaymentKind.ORDER
-                                : SupplierPaymentKind.OPENING));
+                        payment.getKind()));
     }
 
     @Transactional(readOnly = true)
@@ -244,6 +234,7 @@ public class SupplierService {
         payment.setPaymentMethod(request.paymentMethod());
         payment.setPaymentDate(paymentDate);
         payment.setNote(request.note());
+        payment.setKind(SupplierPaymentKind.ORDER);
         payment.setCreatedBy(createdBy);
 
         SupplierPayment savedPayment = supplierPaymentRepository.save(payment);
@@ -346,15 +337,15 @@ public class SupplierService {
     }
 
     @Transactional
-    public OpeningPaymentResponse paidOpeningBalance(Long supplierId, PayOpeningBalanceRequest request, Long createrId){
-        Supplier supplier = supplierRepository.findById(supplierId)
+    public OpeningPaymentResponse paidOpeningBalance(Long supplierId, PayOpeningBalanceRequest request, Long creatorId){
+        Supplier supplier = supplierRepository.findByIdForUpdate(supplierId)
                     .orElseThrow(() -> new AppException("SUPPLIER_NOT_FOUND", "Nhà cung cấp không tồn tại", HttpStatus.NOT_FOUND));
 
         if (supplier.getStatus() != SupplierStatus.ACTIVE) {
             throw new AppException("SUPPLIER_LOCKED", "Nhà cung cấp đã bị khóa", HttpStatus.CONFLICT);
         }
 
-        User createdBy = userRepository.findById(createrId)
+        User createdBy = userRepository.findById(creatorId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Tài khoản người dùng không tồn tại", HttpStatus.NOT_FOUND));
 
         LocalDate paymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now();
@@ -378,6 +369,7 @@ public class SupplierService {
         supplierPayment.setPaymentMethod(request.paymentMethod());
         supplierPayment.setNote(request.note());
         supplierPayment.setPaymentDate(paymentDate);
+        supplierPayment.setKind(SupplierPaymentKind.OPENING);
         supplierPayment.setCreatedBy(createdBy);
         SupplierPayment savedPayment = supplierPaymentRepository.save(supplierPayment);
 

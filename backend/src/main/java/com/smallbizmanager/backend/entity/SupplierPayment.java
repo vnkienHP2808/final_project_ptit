@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import org.hibernate.annotations.CreationTimestamp;
 
 import com.smallbizmanager.backend.enums.PaymentMethod;
+import com.smallbizmanager.backend.enums.SupplierPaymentKind;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -66,6 +67,12 @@ public class SupplierPayment {
 
     @Column(name = "note", length = 500)
     String note;
+
+    // ORDER: trả nợ phiếu nhập / OPENING: trả nợ dư đầu kỳ
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind", length = 20, nullable = false)
+    @NotNull(message = "Loại phiếu chi không được để trống")
+    SupplierPaymentKind kind;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
