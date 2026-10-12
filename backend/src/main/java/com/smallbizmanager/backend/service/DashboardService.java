@@ -170,6 +170,8 @@ public class DashboardService {
     @Cacheable(cacheNames = "dashboard", key = "'staff:' + #month", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public StaffCostResponse getStaffCost(YearMonth month) {
+        // TODO(uc-tinh-luong): fallback tam tinh ben duoi chi de hien thi khi chua co bang luong.
+        // Khi UC Tinh luong xong, giu nguyen uutien payroll; co the xoa fallback neu muon bat buoc chot luong.
         long payrolled = payrollRepository.countPayrolled(month.toString(), FINAL_PAYROLL);
         if (payrolled > 0) {
             BigDecimal total = nz(payrollRepository.sumNetSalary(month.toString(), FINAL_PAYROLL));
@@ -188,6 +190,8 @@ public class DashboardService {
     // theo lương cơ bản — contract ở entity Payroll.
     BigDecimal staffCostForPeriod(LocalDate fromDate, LocalDate today) {
         YearMonth month = YearMonth.from(today);
+        // TODO(uc-tinh-luong): hien chi tinh phan giao voi thang hien tai vi chua co lich su luong.
+        // Khi co lich su payroll theo thang, mo rong tinh tung thang trong ky thay vi quy doi 1 thang.
         LocalDate overlapStart = fromDate.isAfter(month.atDay(1)) ? fromDate : month.atDay(1);
         if (overlapStart.isAfter(today)) {
             return BigDecimal.ZERO;
