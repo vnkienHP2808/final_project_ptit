@@ -1,0 +1,108 @@
+package com.smallbizmanager.backend.controller;
+
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.smallbizmanager.backend.dto.request.PayrollUpdateRequest;
+import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.PayrollDetailResponse;
+import com.smallbizmanager.backend.dto.response.PayrollTableResponse;
+import com.smallbizmanager.backend.security.CustomUserDetails;
+import com.smallbizmanager.backend.service.PayrollService;
+
+import jakarta.validation.Valid;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+
+@RestController
+@RequestMapping("/api/payrolls")
+@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@RequiredArgsConstructor
+public class PayrollController {
+
+    PayrollService payrollService;
+
+    // Tính / tính lại bảng lương tháng, lưu nháp (DRAFT)
+    @PostMapping("/calculate")
+    public ApiResponse<PayrollTableResponse> calculate(
+            @RequestParam(name = "month", required = false) String month) {
+        return ApiResponse.<PayrollTableResponse>builder()
+                .code(200)
+                .message("Tính lương thành công")
+                .data(payrollService.calculate(month))
+                .build();
+    }
+
+    // Xem bảng lương 1 kỳ
+    @GetMapping("")
+    public ApiResponse<PayrollTableResponse> getTable(
+            @RequestParam(name = "month", required = false) String month) {
+        return ApiResponse.<PayrollTableResponse>builder()
+                .code(200)
+                .message("Lấy bảng lương thành công")
+                .data(payrollService.getTable(month))
+                .build();
+    }
+
+    // Chi tiết 1 dòng lương kèm lịch sử sửa tay
+    @GetMapping("/{id}")
+    public ApiResponse<PayrollDetailResponse> getDetail(@PathVariable Long id) {
+        return ApiResponse.<PayrollDetailResponse>builder()
+                .code(200)
+                .message("Lấy chi tiết lương thành công")
+                .data(payrollService.getDetail(id))
+                .build();
+    }
+
+    // Sửa thủ công dòng lương nháp (bắt buộc nhập lý do, có ghi log)
+    @PutMapping("/{id}")
+    public ApiResponse<PayrollDetailResponse> updateRow(
+            @PathVariable Long id,
+            @Valid @RequestBody PayrollUpdateRequest request,
+            @AuthenticationPrincipal CustomUserDetails me) {
+        return ApiResponse.<PayrollDetailResponse>builder()
+                .code(200)
+                .message("Cập nhật lương thành công")
+                .data(payrollService.updateRow(id, request, me.getUserId()))
+                .build();
+    }
+
+    // Chốt lương cả kỳ
+    @PostMapping("/finalize")
+    public ApiResponse<PayrollTableResponse> finalizePeriod(
+            @RequestParam(name = "month", required = false) String month) {
+        return ApiResponse.<PayrollTableResponse>builder()
+                .code(200)
+                .message("Chốt lương thành công")
+                .data(payrollService.finalizePeriod(month))
+                .build();
+    }
+
+    // Xuất bảng lương Excel
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export(
+            @RequestParam(name = "month", required = false) String month) {
+        byte[] file = payrollService.exportExcel(month);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("bangluong-" + month + ".xlsx")
+                        .build().toString())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
+    }
+}

@@ -455,7 +455,7 @@ CREATE TABLE IF NOT EXISTS salary_rules (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     rule_type       VARCHAR(50) NOT NULL,
     rule_key        VARCHAR(50) NOT NULL,
-    rule_value      DECIMAL(10, 4) NOT NULL,
+    rule_value      DECIMAL(15, 2) NOT NULL,
     unit            VARCHAR(20) NOT NULL,
     effective_from  DATE NOT NULL,
     effective_to    DATE,
@@ -733,3 +733,50 @@ SELECT
     3000000
 WHERE NOT EXISTS (SELECT 1 FROM supplier_payment_allocations
     WHERE payment_id = (SELECT id FROM supplier_payments WHERE code = 'PC-TEST-01'));
+
+-- =====================================================================
+-- UC19 Tính lương: số người phụ thuộc + bảng phiếu điều chỉnh lương
+-- (ADD COLUMN / CREATE TABLE đều IF NOT EXISTS nên chạy lại an toàn)
+-- =====================================================================
+
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS dependents INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS payroll_adjustments (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    payroll_id      BIGINT NOT NULL REFERENCES payrolls (id) ON DELETE CASCADE,
+    field_name      VARCHAR(50) NOT NULL,
+    old_value       DECIMAL(15, 2),
+    new_value       DECIMAL(15, 2),
+    reason          VARCHAR(500) NOT NULL,
+    created_by      BIGINT NOT NULL REFERENCES users (id),
+    created_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- Quy tắc tính lương mẫu (dev): Nhà nước đổi luật thì sửa seed + effective_to dòng cũ
+-- rule_type / rule_key tra theo kỳ lương, lấy dòng effective_from mới nhất còn hiệu lực
+INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, description)
+VALUES
+    -- Bảo hiểm trích theo lương cơ bản (%)
+    ('INSURANCE', 'BHXH', 8, 'PERCENT', '2024-01-01', 'BHXH người lao động đóng'),
+    ('INSURANCE', 'BHYT', 1.5, 'PERCENT', '2024-01-01', 'BHYT người lao động đóng'),
+    ('INSURANCE', 'BHTN', 1, 'PERCENT', '2024-01-01', 'BHTN người lao động đóng'),
+    -- Hệ số tăng ca
+    ('OT', 'OT_MULTIPLIER', 1.5, 'MULTIPLIER', '2024-01-01', 'Hệ số lương giờ tăng ca ngày thường'),
+    -- Phụ cấp cố định hàng tháng (VND)
+    ('ALLOWANCE', 'LUNCH', 700000, 'VND', '2024-01-01', 'Phụ cấp ăn trưa'),
+    ('ALLOWANCE', 'FUEL', 500000, 'VND', '2024-01-01', 'Phụ cấp xăng xe'),
+    ('ALLOWANCE', 'PHONE', 300000, 'VND', '2024-01-01', 'Phụ cấp điện thoại'),
+    -- Giảm trừ gia cảnh (VND/tháng)
+    ('DEDUCTION', 'SELF', 11000000, 'VND', '2024-01-01', 'Giảm trừ bản thân'),
+    ('DEDUCTION', 'DEPENDENT', 4400000, 'VND', '2024-01-01', 'Giảm trừ mỗi người phụ thuộc'),
+    -- Số ngày công chuẩn của tháng
+    ('CALC', 'WORKDAYS', 26, 'DAYS', '2024-01-01', 'Số ngày công chuẩn để quy lương ngày'),
+    -- Biểu thuế TNCN lũy tiến: rule_key = thu nhập chịu thuế tối đa của bậc (VND), rule_value = thuế suất (%)
+    ('PIT_BRACKET', '5000000', 5, 'PERCENT', '2024-01-01', 'Bậc 1: đến 5tr'),
+    ('PIT_BRACKET', '10000000', 10, 'PERCENT', '2024-01-01', 'Bậc 2: trên 5-10tr'),
+    ('PIT_BRACKET', '18000000', 15, 'PERCENT', '2024-01-01', 'Bậc 3: trên 10-18tr'),
+    ('PIT_BRACKET', '32000000', 20, 'PERCENT', '2024-01-01', 'Bậc 4: trên 18-32tr'),
+    ('PIT_BRACKET', '52000000', 25, 'PERCENT', '2024-01-01', 'Bậc 5: trên 32-52tr'),
+    ('PIT_BRACKET', '80000000', 30, 'PERCENT', '2024-01-01', 'Bậc 6: trên 52-80tr'),
+    ('PIT_BRACKET', '9999999999', 35, 'PERCENT', '2024-01-01', 'Bậc 7: trên 80tr')
+ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;

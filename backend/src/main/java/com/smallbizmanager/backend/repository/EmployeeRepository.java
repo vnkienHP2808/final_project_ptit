@@ -39,6 +39,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByIdNumberAndIsDeletedFalse(String idNumber);
 
+    List<Employee> findByIsDeletedFalse();
+
     @Query(value = """
             SELECT e FROM Employee e
             WHERE e.isDeleted = false

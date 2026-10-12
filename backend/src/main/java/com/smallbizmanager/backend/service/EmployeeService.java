@@ -100,6 +100,7 @@ public class EmployeeService {
                 employee.getInsuranceNo(),
                 employee.getPersonalTaxCode(),
                 employee.getBankAccount(),
+                employee.getDependents(),
                 shiftIdOf(employee),
                 shiftNameOf(employee),
                 null));
@@ -164,6 +165,7 @@ public class EmployeeService {
         employee.setInsuranceJoinDate(request.insuranceJoinDate());
         employee.setPersonalTaxCode(request.personalTaxCode());
         employee.setBankAccount(request.bankAccount());
+        employee.setDependents(request.dependents() == null ? 0 : request.dependents());
         if (request.shiftId() != null && request.shiftId() > 0) {
             employee.setShift(getShift(request.shiftId()));
         }
@@ -241,6 +243,7 @@ public class EmployeeService {
                 savedEmployee.getInsuranceNo(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
+                savedEmployee.getDependents(),
                 shiftIdOf(savedEmployee),
                 shiftNameOf(savedEmployee),
                 contractUrl(contract != null ? contract.getFileKey() : null));
@@ -337,6 +340,7 @@ public class EmployeeService {
                 employee.getInsuranceNo(),
                 employee.getPersonalTaxCode(),
                 employee.getBankAccount(),
+                employee.getDependents(),
                 shiftIdOf(employee),
                 shiftNameOf(employee),
                 contractUrl(fresh.getFileKey()));
@@ -477,6 +481,9 @@ public class EmployeeService {
         if (request.shiftId() != null) {
             employee.setShift(request.shiftId() > 0 ? getShift(request.shiftId()) : null);
         }
+        if (request.dependents() != null) {
+            employee.setDependents(request.dependents());
+        }
 
         Employee savedEmployee = employeeRepository.save(employee);
         return new EmployeeResponse(
@@ -498,6 +505,7 @@ public class EmployeeService {
                 savedEmployee.getInsuranceNo(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
+                savedEmployee.getDependents(),
                 shiftIdOf(savedEmployee),
                 shiftNameOf(savedEmployee),
                 contractUrl(attachmentService.primaryFileKey("EMPLOYEE", savedEmployee.getId())));

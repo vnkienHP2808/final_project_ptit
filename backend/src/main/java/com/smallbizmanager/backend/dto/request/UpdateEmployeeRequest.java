@@ -8,6 +8,7 @@ import com.smallbizmanager.backend.enums.Gender;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -66,6 +67,9 @@ public record UpdateEmployeeRequest(
 
     @Size(max = 50, message = "Số tài khoản tối đa 50 ký tự")
     String bankAccount,
+
+    @Min(value = 0, message = "Số người phụ thuộc không được âm")
+    Integer dependents,
 
     // null = giữ nguyên; <= 0 = gỡ ca về mặc định; > 0 = gán ca
     Long shiftId

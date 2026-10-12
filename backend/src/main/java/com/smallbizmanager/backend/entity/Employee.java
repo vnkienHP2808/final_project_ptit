@@ -117,6 +117,12 @@ public class Employee {
     @DecimalMin(value = "0", message = "Quỹ phép không được âm")
     BigDecimal leaveBalance = new BigDecimal("12");
 
+    // Số người phụ thuộc để tính giảm trừ gia cảnh khi tính thuế TNCN
+    @Column(name = "dependents", nullable = false)
+    @NotNull
+    @DecimalMin(value = "0", message = "Số người phụ thuộc không được âm")
+    Integer dependents = 0;
+
     @Column(name = "is_deleted", nullable = false)
     @NotNull
     Boolean isDeleted = false;

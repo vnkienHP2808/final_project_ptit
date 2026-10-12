@@ -25,6 +25,7 @@ public record EmployeeResponse(
     String insuranceNo,
     String personalTaxCode,
     String bankAccount,
+    Integer dependents,
 
     // Ca làm việc riêng (null = dùng ca mặc định của công ty)
     Long shiftId,
