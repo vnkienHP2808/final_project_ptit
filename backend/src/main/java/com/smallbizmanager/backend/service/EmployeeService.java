@@ -109,7 +109,7 @@ public class EmployeeService {
 
         User newUser = null;
         List<Role> accountRoles = List.of();
-        String rawPassword = generatePassword();
+        String rawPassword = null;
         if (request.createAccount()) {
             if (request.email() == null || request.email().isBlank()) {
                 throw new AppException("EMAIL_REQUIRED", "Tạo tài khoản thì email nhân viên không được để trống", HttpStatus.BAD_REQUEST);
@@ -137,6 +137,7 @@ public class EmployeeService {
             }
             accountRoles = roles;
 
+            rawPassword = generatePassword();
             newUser = new User();
             newUser.setFullName(request.fullName().trim());
             newUser.setUsername(employeeCode);
@@ -426,8 +427,12 @@ public class EmployeeService {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
 
+        if(employee.getIsDeleted() == true){
+            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+        }
+
         if(employee.getUser() != null){
-            throw new AppException("NOT_ALLOW", "Nhân viên chưa có tài khoản mới link được", HttpStatus.BAD_REQUEST);
+            throw new AppException("NOT_ALLOW", "Nhân viên đã có tài khoản", HttpStatus.BAD_REQUEST);
         }
 
         User newUser = null;
