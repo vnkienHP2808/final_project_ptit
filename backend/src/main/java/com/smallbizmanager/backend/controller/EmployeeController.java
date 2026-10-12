@@ -93,9 +93,11 @@ public class EmployeeController {
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> deleteEmployee(@PathVariable(name = "id") Long id) {
+    public ApiResponse<Void> deleteEmployee(
+        @PathVariable(name = "id") Long id,
+        @AuthenticationPrincipal CustomUserDetails me) {
 
-        employeeService.deleteEmployee(id);
+        employeeService.deleteEmployee(id, me.getUserId());
         return ApiResponse.<Void>builder()
                         .code(200)
                         .message("Xóa nhân viên thành công")

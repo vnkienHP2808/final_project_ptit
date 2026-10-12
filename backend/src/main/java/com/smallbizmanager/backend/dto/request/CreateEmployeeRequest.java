@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.dto.request;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.Gender;
@@ -70,7 +71,12 @@ public record CreateEmployeeRequest(
     String personalTaxCode,
 
     @Size(max = 50, message = "Số tài khoản tối đa 50 ký tự")
-    String bankAccount
+    String bankAccount,
+
+    boolean createAccount,
+
+    // chỉ role nhân viên: WAREHOUSE_STAFF/SALES_STAFF/ACCOUNTANT
+    List<String> roleCodes
 ) {
 
 }

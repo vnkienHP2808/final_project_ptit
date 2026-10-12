@@ -1,25 +1,37 @@
 package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
-
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateEmployeeRequest;
 import com.smallbizmanager.backend.dto.request.UpdateEmployeeRequest;
 import com.smallbizmanager.backend.dto.response.EmployeeResponse;
 import com.smallbizmanager.backend.entity.Attachment;
 import com.smallbizmanager.backend.entity.Employee;
+import com.smallbizmanager.backend.entity.Role;
+import com.smallbizmanager.backend.entity.User;
+import com.smallbizmanager.backend.entity.UserRole;
 import com.smallbizmanager.backend.enums.ContractType;
+import com.smallbizmanager.backend.enums.UserStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
+import com.smallbizmanager.backend.repository.RoleRepository;
+import com.smallbizmanager.backend.repository.UserRepository;
+import com.smallbizmanager.backend.repository.UserRoleRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
 
 import lombok.AccessLevel;
@@ -37,10 +49,18 @@ public class EmployeeService {
     EmployeeRepository employeeRepository;
     AttachmentService attachmentService;
     CodeGenerator codeGenerator;
+    UserRepository userRepository;
+    RoleRepository roleRepository;
+    UserRoleRepository userRoleRepository;
+    PasswordEncoder passwordEncoder;
+    ApplicationEventPublisher eventPublisher;
 
     @Value("${payroll.minimum-wage:4960000}")
     @NonFinal
     BigDecimal minimumWage;
+
+    private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Transactional(readOnly = true)
     public Page<EmployeeResponse> getEmployees(String search, String department,
@@ -74,6 +94,7 @@ public class EmployeeService {
                 null));
     }
 
+    @Transactional 
     public EmployeeResponse createEmployee(CreateEmployeeRequest request, MultipartFile contractFile, Long uploaderId) {
         if (request.idNumber() != null && !request.idNumber().isBlank()
                 && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
@@ -83,8 +104,50 @@ public class EmployeeService {
             throw new AppException("SALARY_BELOW_MINIMUM", "Lương cơ bản thấp hơn mức tối thiểu", HttpStatus.BAD_REQUEST);
         }
 
+        String employeeCode = nextEmployeeCode();
+
+        User newUser = null;
+        List<Role> accountRoles = List.of();
+        String rawPassword = generatePassword();
+        if (request.createAccount()) {
+            if (request.email() == null || request.email().isBlank()) {
+                throw new AppException("EMAIL_REQUIRED", "Tạo tài khoản thì email nhân viên không được để trống", HttpStatus.BAD_REQUEST);
+            }
+            if (request.roleCodes() == null || request.roleCodes().isEmpty()) {
+                throw new AppException("ROLE_REQUIRED", "Tạo tài khoản thì vai trò không được để trống", HttpStatus.BAD_REQUEST);
+            }
+            if (userRepository.existsByEmail(request.email())) {
+                throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại khi tạo tài khoản", HttpStatus.CONFLICT);
+            }
+
+            List<String> roleCodes = request.roleCodes().stream()
+                    .map(code -> code.trim().toUpperCase())
+                    .distinct()
+                    .toList();
+            if (roleCodes.contains("ADMIN") || roleCodes.contains("OWNER")) {
+                throw new AppException("ROLE_NOT_ALLOWED", "Không được gán quyền quản trị", HttpStatus.FORBIDDEN);
+            }
+            List<Role> roles = roleRepository.findByCodeIn(roleCodes);
+            if (roles.size() != roleCodes.size()) {
+                List<String> notExists = roleCodes.stream()
+                        .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
+                        .toList();
+                throw new AppException("ROLE_NOT_FOUND", "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
+            }
+            accountRoles = roles;
+
+            newUser = new User();
+            newUser.setFullName(request.fullName().trim());
+            newUser.setUsername(employeeCode);
+            newUser.setPassword(passwordEncoder.encode(rawPassword));
+            newUser.setEmail(request.email());
+            newUser.setPhone(request.phone());
+            newUser.setStatus(UserStatus.ACTIVE);
+            newUser.setCreatedBy(userRepository.getReferenceById(uploaderId));
+        }
+
         Employee employee = new Employee();
-        employee.setCode(nextEmployeeCode());
+        employee.setCode(employeeCode);
         employee.setFullName(request.fullName().trim());
         employee.setDob(request.dob());
         employee.setGender(request.gender());
@@ -104,9 +167,49 @@ public class EmployeeService {
 
         Employee savedEmployee;
         try {
+            if (newUser != null) {
+                User savedUser = userRepository.save(newUser);
+                List<UserRole> userRoles = accountRoles.stream()
+                        .map(role -> {
+                            UserRole userRole = new UserRole();
+                            userRole.setUser(savedUser);
+                            userRole.setRole(role);
+                            return userRole;
+                        })
+                        .toList();
+                userRoleRepository.saveAll(userRoles);
+                employee.setUser(savedUser);
+            }
             savedEmployee = employeeRepository.save(employee);
         } catch (DataIntegrityViolationException ex) {
-            throw new AppException("EMPLOYEE_ALREADY_EXISTS", "Mã hoặc số CMND/CCCD nhân viên đã tồn tại", HttpStatus.CONFLICT);
+            String msg = String.valueOf(ex.getMessage()).toLowerCase();
+            if (msg.contains("users_username_key") || msg.contains("users_email_key")) {
+                throw new AppException("ACCOUNT_ALREADY_EXISTS", "Tên đăng nhập hoặc email tài khoản đã tồn tại", HttpStatus.CONFLICT);
+            }
+            throw ex;
+        }
+
+        if (newUser != null && request.email() != null && !request.email().isBlank()) {
+            String content = """
+                    Xin chào %s,
+                    Đây là thông tin tài khoản đăng nhập vào hệ thống của công ty.
+
+                    Tài khoản đăng nhập: %s
+                    Mật khẩu: %s
+
+                    Sau khi đăng nhập vào hệ thống, bạn hãy thực hiện đổi mật khẩu vì an toàn bảo mật của bạn.
+
+                    Cảm ơn bạn đã tham gia cùng chúng tôi!
+                    Trân trọng!
+                    """.formatted(
+                    savedEmployee.getFullName(),
+                    newUser.getUsername(),
+                    rawPassword);
+
+            eventPublisher.publishEvent(new SendMailEvent(
+                    request.email(),
+                    "Thông báo về tài khoản sử dụng hệ thống",
+                    content));
         }
 
         Attachment contract = null;
@@ -139,6 +242,14 @@ public class EmployeeService {
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
                 contractUrl(contract != null ? contract.getFileKey() : null));
+    }
+
+    private String generatePassword() {
+        StringBuilder sb = new StringBuilder(10);
+        for (int i = 0; i < 10; i++) {
+            sb.append(PASSWORD_CHARS.charAt(RANDOM.nextInt(PASSWORD_CHARS.length())));
+        }
+        return sb.toString();
     }
 
     private String contractUrl(String fileKey) {
@@ -193,11 +304,20 @@ public class EmployeeService {
     }
 
     @Transactional
-    public void deleteEmployee(Long id) {
+    public void deleteEmployee(Long id, Long updaterId) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
         if (Boolean.TRUE.equals(employee.getIsDeleted())) {
             return;
+        }
+
+        User user = employee.getUser();
+        if(user != null){
+            user.setStatus(UserStatus.INACTIVE);
+            user.setUpdatedAt(Instant.now());
+            user.setUpdatedBy(userRepository.getReferenceById(updaterId));
+            
+            userRepository.save(user);
         }
 
         employee.setIsDeleted(true);
