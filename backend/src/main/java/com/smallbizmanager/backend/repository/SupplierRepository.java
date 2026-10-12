@@ -53,6 +53,7 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
             WHERE po.supplier.id IN :ids
               AND po.paymentStatus <> :paid
               AND po.status = :completed
+              AND po.totalAmount > po.paidAmount
             GROUP BY po.supplier.id
             """)
     List<Object[]> findOrderDebtsBySupplierIds(
