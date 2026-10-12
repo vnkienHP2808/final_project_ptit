@@ -18,6 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateEmployeeRequest;
+import com.smallbizmanager.backend.dto.request.LinkUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateEmployeeRequest;
 import com.smallbizmanager.backend.dto.response.EmployeeResponse;
 import com.smallbizmanager.backend.entity.Attachment;
@@ -418,5 +419,99 @@ public class EmployeeService {
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
                 contractUrl(attachmentService.primaryFileKey("EMPLOYEE", savedEmployee.getId())));
+    }
+
+    @Transactional 
+    public void linkUser(Long employeeId, LinkUserRequest request, Long requesterId){
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+
+        if(employee.getUser() != null){
+            throw new AppException("NOT_ALLOW", "Nhân viên chưa có tài khoản mới link được", HttpStatus.BAD_REQUEST);
+        }
+
+        User newUser = null;
+        List<Role> accountRoles = List.of();
+        String rawPassword = generatePassword();
+        
+        if (employee.getEmail() == null || employee.getEmail().isBlank()) {
+                throw new AppException("EMAIL_REQUIRED", "Tạo tài khoản thì email nhân viên không được để trống", HttpStatus.BAD_REQUEST);
+        }
+        if (request.roleCodes() == null || request.roleCodes().isEmpty()) {
+            throw new AppException("ROLE_REQUIRED", "Tạo tài khoản thì vai trò không được để trống", HttpStatus.BAD_REQUEST);
+        }
+        if (userRepository.existsByEmail(employee.getEmail())) {
+            throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại khi tạo tài khoản", HttpStatus.CONFLICT);
+        }
+
+        List<String> roleCodes = request.roleCodes().stream()
+                .map(code -> code.trim().toUpperCase())
+                .distinct()
+                .toList();
+        if (roleCodes.contains("ADMIN") || roleCodes.contains("OWNER")) {
+            throw new AppException("ROLE_NOT_ALLOWED", "Không được gán quyền quản trị", HttpStatus.FORBIDDEN);
+        }
+        List<Role> roles = roleRepository.findByCodeIn(roleCodes);
+        if (roles.size() != roleCodes.size()) {
+            List<String> notExists = roleCodes.stream()
+                    .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
+                    .toList();
+            throw new AppException("ROLE_NOT_FOUND", "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
+        }
+        accountRoles = roles;
+
+        newUser = new User();
+        newUser.setFullName(employee.getFullName().trim());
+        newUser.setUsername(employee.getCode());
+        newUser.setPassword(passwordEncoder.encode(rawPassword));
+        newUser.setEmail(employee.getEmail());
+        newUser.setPhone(employee.getPhone());
+        newUser.setStatus(UserStatus.ACTIVE);
+        newUser.setCreatedBy(userRepository.getReferenceById(requesterId));
+
+        try {
+            User savedUser = userRepository.save(newUser);
+            List<UserRole> userRoles = accountRoles.stream()
+                    .map(role -> {
+                        UserRole userRole = new UserRole();
+                        userRole.setUser(savedUser);
+                        userRole.setRole(role);
+                        return userRole;
+                    })
+                    .toList();
+            userRoleRepository.saveAll(userRoles);
+
+            employee.setUser(savedUser);
+            employeeRepository.save(employee);
+        } catch (DataIntegrityViolationException ex) {
+            String msg = String.valueOf(ex.getMessage()).toLowerCase();
+            if (msg.contains("users_username_key") || msg.contains("users_email_key")) {
+                throw new AppException("ACCOUNT_ALREADY_EXISTS", "Tên đăng nhập hoặc email tài khoản đã tồn tại", HttpStatus.CONFLICT);
+            }
+            throw ex;
+        }
+
+        if (newUser != null && employee.getEmail() != null && !employee.getEmail().isBlank()) {
+            String content = """
+                    Xin chào %s,
+                    Đây là thông tin tài khoản đăng nhập vào hệ thống của công ty.
+
+                    Tài khoản đăng nhập: %s
+                    Mật khẩu: %s
+
+                    Sau khi đăng nhập vào hệ thống, bạn hãy thực hiện đổi mật khẩu vì an toàn bảo mật của bạn.
+
+                    Cảm ơn bạn đã tham gia cùng chúng tôi!
+                    Trân trọng!
+                    """.formatted(
+                    employee.getFullName(),
+                    newUser.getUsername(),
+                    rawPassword);
+
+            eventPublisher.publishEvent(new SendMailEvent(
+                    employee.getEmail(),
+                    "Thông báo về tài khoản sử dụng hệ thống",
+                    content));
+        }
     }
 }

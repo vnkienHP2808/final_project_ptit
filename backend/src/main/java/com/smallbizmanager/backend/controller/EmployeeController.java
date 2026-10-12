@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.smallbizmanager.backend.dto.request.CreateEmployeeRequest;
+import com.smallbizmanager.backend.dto.request.LinkUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateEmployeeRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.EmployeeResponse;
@@ -116,6 +117,20 @@ public class EmployeeController {
                         .code(200)
                         .message("Cập nhật hợp đồng lao động thành công")
                         .data(data)
+                        .build();
+    }
+
+    @PostMapping("/{id}/link-user")
+    public ApiResponse<Void> linkUser(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody LinkUserRequest request,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+        employeeService.linkUser(id, request, me.getUserId());
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Thêm tài khoản hệ thống cho nhân viên thành công")
+                        .data(null)
                         .build();
     }
 }
