@@ -24,8 +24,10 @@ import com.smallbizmanager.backend.security.CustomUserDetails;
 
 import com.smallbizmanager.backend.dto.request.CreateSupplierPaymentRequest;
 import com.smallbizmanager.backend.dto.request.CreateSupplierRequest;
+import com.smallbizmanager.backend.dto.request.PayOpeningBalanceRequest;
 import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.OpeningPaymentResponse;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
 import com.smallbizmanager.backend.dto.response.SupplierDebtDetailItemResponse;
 import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
@@ -199,6 +201,21 @@ public class SupplierController {
                         .code(200)
                         .message("Chi tiết công nợ nhà cung cấp lấy thành công")
                         .data(data)
+                        .build();
+    }
+
+    @PostMapping("/{id}/opening-payments")
+    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<OpeningPaymentResponse> paidOpeningBalance(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody PayOpeningBalanceRequest request,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+
+        return ApiResponse.<OpeningPaymentResponse>builder()
+                        .code(200)
+                        .message("Trả nợ đầu kỳ cho nhà cung cấp thành công")
+                        .data(supplierService.paidOpeningBalance(id, request, me.getUserId()))
                         .build();
     }
 }
