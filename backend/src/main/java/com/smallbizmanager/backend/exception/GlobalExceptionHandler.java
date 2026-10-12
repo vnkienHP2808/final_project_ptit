@@ -62,7 +62,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDeniedException(AccessDeniedException exception) {
         ErrorResponse body =
-                new ErrorResponse("ACCESS_DENIED", HttpStatus.FORBIDDEN, "Không có quyền truy cập");
+                new ErrorResponse("ACCESS_DENIED", HttpStatus.FORBIDDEN, "Bạn không có quyền truy cập");
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 

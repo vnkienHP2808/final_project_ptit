@@ -50,7 +50,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
     BigDecimal sumNetRevenue(
             @Param("from") Instant from,
             @Param("to") Instant to,
-            @Param("completed") InvoiceStatus status);
+            @Param("completed") String completed);
 
     @Query(value = """
             SELECT COUNT(*)
@@ -62,7 +62,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
     long countCompleted(
             @Param("from") Instant from,
             @Param("to") Instant to,
-            @Param("completed") InvoiceStatus status);
+            @Param("completed") String completed);
 
     // Giá vốn thuần trong kỳ: số lượng bán * giá vốn (RETURN trừ)
     @Query(value = """
@@ -79,7 +79,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
     BigDecimal sumNetCogs(
             @Param("from") Instant from,
             @Param("to") Instant to,
-            @Param("completed") InvoiceStatus status);
+            @Param("completed") String completed);
 
     // Tổng phải thu: hóa đơn SALE đã COMPLETED còn nợ (total_amount > paid_amount)
     @Query(value = """
@@ -109,8 +109,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
             @Param("paid") String paid);
 
     // Doanh thu + giá vốn từng ngày (đơn không có biến thể vẫn tính doanh thu, cogs = 0)
+    // created_at lưu theo UTC nên quy về ngày +07 khi group (server/DB đều chạy UTC,
+    // hệ thống chỉ phục vụ Asia/Ho_Chi_Minh) — hóa đơn 00:00-06:59 không bị lệch sang hôm trước
     @Query(value = """
-            SELECT CAST(i.created_at AS DATE) AS day,
+            SELECT CAST((i.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS DATE) AS day,
                    COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN i.total_amount
                                      WHEN i.type = 'RETURN' THEN -i.total_amount
                                      ELSE 0 END), 0) AS revenue,
@@ -124,7 +126,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
             WHERE i.status = :completed
               AND i.created_at >= :from
               AND i.created_at < :to
-            GROUP BY CAST(i.created_at AS DATE)
+            GROUP BY CAST((i.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS DATE)
             ORDER BY day
             """, nativeQuery = true)
     List<DailyRevenueRow> sumRevenueByDay(

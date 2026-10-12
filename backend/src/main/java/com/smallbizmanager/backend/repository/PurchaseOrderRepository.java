@@ -106,16 +106,18 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
             @Param("completed") String completed,
             @Param("paid") String paid);
 
-    // Nợ quá hạn: còn nợ + quá due_date
+    // Nợ quá hạn: còn nợ + quá due_date (so với ngày +07 do caller truyền vào,
+    // không dùng CURRENT_DATE vì DB chạy UTC)
     @Query(value = """
             SELECT COALESCE(SUM(po.total_amount - po.paid_amount), 0)
             FROM purchase_orders po
             WHERE po.status = :completed
               AND po.payment_status <> :paid
               AND po.total_amount > po.paid_amount
-              AND po.due_date < CURRENT_DATE
+              AND po.due_date < :today
             """, nativeQuery = true)
     BigDecimal sumOverdueRemaining(
             @Param("completed") String completed,
-            @Param("paid") String paid);
+            @Param("paid") String paid,
+            @Param("today") java.time.LocalDate today);
 }

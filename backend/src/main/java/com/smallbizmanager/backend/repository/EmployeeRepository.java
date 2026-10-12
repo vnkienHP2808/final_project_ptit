@@ -20,11 +20,35 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     Optional<Employee> findByUserId(Long userId);
 
     Optional<Employee> findByIdAndIsDeletedFalse(Long employeeId);
-    
+
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 4) AS INTEGER)) FROM employees WHERE code ~ '^NV-[0-9]+$'", nativeQuery = true)
     Integer findMaxCodeNumber();
 
     boolean existsByIdNumberAndIsDeletedFalse(String idNumber);
+
+    // Tổng lương cơ bản của nhân viên đang làm việc trong tháng:
+    // chưa nghỉ việc/xóa, vào làm trước/ngày cuối tháng, chưa nghỉ (hoặc nghỉ sau/ngày đầu tháng)
+    @Query(value = """
+            SELECT COALESCE(SUM(e.base_salary), 0)
+            FROM employees e
+            WHERE e.is_deleted = FALSE
+              AND e.start_date <= :lastDay
+              AND (e.end_date IS NULL OR e.end_date >= :firstDay)
+            """, nativeQuery = true)
+    java.math.BigDecimal sumActiveBaseSalary(
+            @Param("firstDay") java.time.LocalDate firstDay,
+            @Param("lastDay") java.time.LocalDate lastDay);
+
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM employees e
+            WHERE e.is_deleted = FALSE
+              AND e.start_date <= :lastDay
+              AND (e.end_date IS NULL OR e.end_date >= :firstDay)
+            """, nativeQuery = true)
+    long countActive(
+            @Param("firstDay") java.time.LocalDate firstDay,
+            @Param("lastDay") java.time.LocalDate lastDay);
 
     @Query(value = """
             SELECT e FROM Employee e
