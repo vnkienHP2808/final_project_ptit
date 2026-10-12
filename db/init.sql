@@ -389,6 +389,17 @@ CREATE TABLE IF NOT EXISTS attendances (
 CREATE INDEX IF NOT EXISTS ix_attendances_employee_date
     ON attendances (employee_id, work_date);
 
+-- UC17 Cham cong: khoa/chot bang cong theo thang (yyyy-MM)
+CREATE TABLE IF NOT EXISTS attendance_periods (
+    period       VARCHAR(7) PRIMARY KEY,
+    finalized    BOOLEAN NOT NULL DEFAULT false,
+    finalized_at TIMESTAMP,
+    finalized_by BIGINT REFERENCES users (id),
+    created_at   TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_att_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$')
+);
+
 -- 19. salary_rules — quy tắc tính lương
 CREATE TABLE IF NOT EXISTS salary_rules (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
