@@ -165,6 +165,8 @@ public class DashboardService {
 
     // Chi phí nhân sự: tổng lương thực nhận của tháng đã chốt lương,
     // chưa chốt thì tạm tính bằng tổng lương cơ bản (ngoại lệ 2.1: luôn có số để hiển thị)
+    // Phần TẠM TÍNH tự hết hiệu lực khi UC "Tính lương" triển khai
+    // (ghi APPROVED/PAID vào payrolls) — dashboard ưu tiên số chốt.
     @Cacheable(cacheNames = "dashboard", key = "'staff:' + #month", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public StaffCostResponse getStaffCost(YearMonth month) {
@@ -182,6 +184,8 @@ public class DashboardService {
 
     // Quy đổi chi phí nhân sự cho cả kỳ: chỉ tính phần giao với tháng hiện tại
     // (tháng cũ chưa có lịch sử lương lưu lại nên không ngoại suy; ngoại lệ 4.2: tránh truy vấn nặng)
+    // Nguồn số tháng hiện tại: lương đã chốt (UC "Tính lương"), chưa có thì TẠM TÍNH
+    // theo lương cơ bản — contract ở entity Payroll.
     BigDecimal staffCostForPeriod(LocalDate fromDate, LocalDate today) {
         YearMonth month = YearMonth.from(today);
         LocalDate overlapStart = fromDate.isAfter(month.atDay(1)) ? fromDate : month.atDay(1);

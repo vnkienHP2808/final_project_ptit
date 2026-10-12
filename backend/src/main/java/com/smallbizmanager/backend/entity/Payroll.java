@@ -27,6 +27,12 @@ import lombok.experimental.FieldDefaults;
 
 @Entity
 @Table(name = "payrolls")
+// CONTRACT với UC "Tính lương" (triển khai sau, hiện chưa có code tính/chốt lương):
+// - period: kỳ lương định dạng yyyy-MM (VD "2026-10"), khớp YearMonth.toString()
+// - net_salary: lương thực nhận = tổng thu nhập − bảo hiểm − thuế TNCN (bước 11-15 của UC lương)
+// - status: dashboard chỉ tính DRAFT/PENDING_APPROVAL ngoài; APPROVED/PAID là số đã chốt
+// Dashboard KHÔNG tự tính lương, chỉ tiêu thụ bảng này; khi UC lương ghi số chốt,
+// widget lương + profit tự dùng số thật, cờ estimated tự chuyển false.
 @Getter
 @Setter
 @AllArgsConstructor
