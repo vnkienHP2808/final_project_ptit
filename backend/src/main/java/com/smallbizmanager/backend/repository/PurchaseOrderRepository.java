@@ -9,8 +9,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 import com.smallbizmanager.backend.entity.PurchaseOrder;
 import com.smallbizmanager.backend.enums.PaymentStatus;
@@ -45,7 +48,8 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 13) AS INTEGER)) FROM purchase_orders WHERE code LIKE :prefix", nativeQuery = true)
     Integer findMaxSequenceForDatePrefix(@Param("prefix") String prefixPattern);
 
-    // fifo: lấy chưa trả hết, sắp xếp ngày cũ trước
+    // fifo: lấy chưa trả hết, sắp xếp ngày cũ trước (khóa tránh 2 phiếu chi cùng lúc -> không overpay)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = {"supplier"})
     @Query("""
             SELECT po FROM PurchaseOrder po

@@ -3,10 +3,14 @@ package com.smallbizmanager.backend.repository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,6 +21,10 @@ import com.smallbizmanager.backend.enums.SupplierStatus;
 
 public interface SupplierRepository extends JpaRepository<Supplier, Long>{
     boolean existsByCode(String code);
+
+    // khóa lại để xử lý tránh 2 request trả nợ nhà cung cấp, không overpay
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Supplier> findByIdForUpdate(Long id);
 
     @Query(value = """
         SELECT s FROM Supplier s
@@ -45,6 +53,7 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
             WHERE po.supplier.id IN :ids
               AND po.paymentStatus <> :paid
               AND po.status = :completed
+              AND po.totalAmount > po.paidAmount
             GROUP BY po.supplier.id
             """)
     List<Object[]> findOrderDebtsBySupplierIds(
@@ -60,37 +69,39 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
 
     @Query(value = """
             SELECT s.id, s.code, s.name,
-                   COALESCE(SUM(po.total_amount - po.paid_amount), 0) AS totalDebt,
+                   (s.opening_balance + COALESCE(SUM(po.total_amount - po.paid_amount), 0)) AS totalDebt,
                    COALESCE(SUM(CASE WHEN po.due_date < CURRENT_DATE
                                  THEN po.total_amount - po.paid_amount
-                                 ELSE 0 END), 0) AS overdueDebt
+                                 ELSE 0 END), 0) AS overdueDebt,
+                   s.opening_balance AS openingBalance,
+                   COALESCE(SUM(po.total_amount - po.paid_amount), 0) AS orderDebt
             FROM suppliers s
-            JOIN purchase_orders po ON po.supplier_id = s.id
-            WHERE po.status = :completed
+            LEFT JOIN purchase_orders po ON po.supplier_id = s.id
+              AND po.status = :completed
               AND po.payment_status <> :paid
-              AND s.status = :active
+            WHERE s.status = :active
               AND (:search IS NULL
                    OR LOWER(s.name) LIKE :search
                    OR LOWER(s.code) LIKE :search
                    OR s.phone LIKE :search)
-            GROUP BY s.id, s.code, s.name
-            HAVING COALESCE(SUM(po.total_amount - po.paid_amount), 0) > 0
+            GROUP BY s.id, s.code, s.name, s.opening_balance
+            HAVING (s.opening_balance + COALESCE(SUM(po.total_amount - po.paid_amount), 0)) > 0
             ORDER BY s.code
             """,
         countQuery = """
             SELECT COUNT(*) FROM (
                 SELECT s.id
                 FROM suppliers s
-                JOIN purchase_orders po ON po.supplier_id = s.id
-                WHERE po.status = :completed
+                LEFT JOIN purchase_orders po ON po.supplier_id = s.id
+                  AND po.status = :completed
                   AND po.payment_status <> :paid
-                  AND s.status = :active
+                WHERE s.status = :active
                   AND (:search IS NULL
                        OR LOWER(s.name) LIKE :search
                        OR LOWER(s.code) LIKE :search
                        OR s.phone LIKE :search)
-                GROUP BY s.id, s.code, s.name
-                HAVING COALESCE(SUM(po.total_amount - po.paid_amount), 0) > 0
+                GROUP BY s.id, s.code, s.name, s.opening_balance
+                HAVING (s.opening_balance + COALESCE(SUM(po.total_amount - po.paid_amount), 0)) > 0
             ) t
             """, nativeQuery = true)
     Page<SupplierDebtSummaryProjection> findSuppliersWithDebt(
@@ -106,5 +117,7 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
         String getName();
         BigDecimal getTotalDebt();
         BigDecimal getOverdueDebt();
+        BigDecimal getOpeningBalance();
+        BigDecimal getOrderDebt();
     }
 }
