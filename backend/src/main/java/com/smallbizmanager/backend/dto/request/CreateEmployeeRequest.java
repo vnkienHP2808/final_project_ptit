@@ -7,6 +7,7 @@ import java.util.List;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.Gender;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -75,8 +76,11 @@ public record CreateEmployeeRequest(
 
     boolean createAccount,
 
-    // chỉ role nhân viên: WAREHOUSE_STAFF/SALES_STAFF/ACCOUNTANT
-    List<String> roleCodes
+    List<@NotBlank(message = "Mã vai trò không được để trống") String> roleCodes
 ) {
 
+    @AssertTrue(message = "Không tạo tài khoản thì vai trò phải để trống")
+    public boolean isRoleCodesEmptyWhenNoAccount() {
+        return createAccount || roleCodes == null || roleCodes.isEmpty();
+    }
 }

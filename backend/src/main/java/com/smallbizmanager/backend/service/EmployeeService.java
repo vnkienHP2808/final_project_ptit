@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,6 +35,7 @@ import com.smallbizmanager.backend.repository.RoleRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.UserRoleRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
+import com.smallbizmanager.backend.util.JwtUtil;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -55,6 +57,7 @@ public class EmployeeService {
     UserRoleRepository userRoleRepository;
     PasswordEncoder passwordEncoder;
     ApplicationEventPublisher eventPublisher;
+    JwtUtil jwtUtil;
 
     @Value("${payroll.minimum-wage:4960000}")
     @NonFinal
@@ -62,6 +65,7 @@ public class EmployeeService {
 
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final Set<String> STAFF_ASSIGNABLE_ROLES = Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT");
 
     @Transactional(readOnly = true)
     public Page<EmployeeResponse> getEmployees(String search, String department,
@@ -114,28 +118,15 @@ public class EmployeeService {
             if (request.email() == null || request.email().isBlank()) {
                 throw new AppException("EMAIL_REQUIRED", "Tạo tài khoản thì email nhân viên không được để trống", HttpStatus.BAD_REQUEST);
             }
-            if (request.roleCodes() == null || request.roleCodes().isEmpty()) {
-                throw new AppException("ROLE_REQUIRED", "Tạo tài khoản thì vai trò không được để trống", HttpStatus.BAD_REQUEST);
-            }
             if (userRepository.existsByEmail(request.email())) {
                 throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại khi tạo tài khoản", HttpStatus.CONFLICT);
             }
 
-            List<String> roleCodes = request.roleCodes().stream()
-                    .map(code -> code.trim().toUpperCase())
-                    .distinct()
-                    .toList();
-            if (roleCodes.contains("ADMIN") || roleCodes.contains("OWNER")) {
-                throw new AppException("ROLE_NOT_ALLOWED", "Không được gán quyền quản trị", HttpStatus.FORBIDDEN);
+            if (userRepository.existsByUsername(employeeCode)) {
+                throw new AppException("ACCOUNT_ALREADY_EXISTS", "Mã nhân viên đã được dùng làm tài khoản, vui lòng thử lại", HttpStatus.CONFLICT);
             }
-            List<Role> roles = roleRepository.findByCodeIn(roleCodes);
-            if (roles.size() != roleCodes.size()) {
-                List<String> notExists = roleCodes.stream()
-                        .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
-                        .toList();
-                throw new AppException("ROLE_NOT_FOUND", "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
-            }
-            accountRoles = roles;
+
+            accountRoles = resolveAccountRoles(request.roleCodes());
 
             rawPassword = generatePassword();
             newUser = new User();
@@ -184,11 +175,8 @@ public class EmployeeService {
             }
             savedEmployee = employeeRepository.save(employee);
         } catch (DataIntegrityViolationException ex) {
-            String msg = String.valueOf(ex.getMessage()).toLowerCase();
-            if (msg.contains("users_username_key") || msg.contains("users_email_key")) {
-                throw new AppException("ACCOUNT_ALREADY_EXISTS", "Tên đăng nhập hoặc email tài khoản đã tồn tại", HttpStatus.CONFLICT);
-            }
-            throw ex;
+            log.warn("Tạo NV kèm tài khoản bị trùng unique: {}", ex.getMessage());
+            throw new AppException("ACCOUNT_ALREADY_EXISTS", "Tên đăng nhập hoặc email tài khoản đã tồn tại, vui lòng thử lại", HttpStatus.CONFLICT);
         }
 
         if (newUser != null && request.email() != null && !request.email().isBlank()) {
@@ -244,6 +232,33 @@ public class EmployeeService {
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
                 contractUrl(contract != null ? contract.getFileKey() : null));
+    }
+
+    private List<Role> resolveAccountRoles(List<String> roleCodes) {
+        List<String> codes = (roleCodes == null ? List.<String>of() : roleCodes).stream()
+                .filter(code -> code != null && !code.isBlank())
+                .map(code -> code.trim().toUpperCase())
+                .distinct()
+                .toList();
+        if (codes.isEmpty()) {
+            throw new AppException("ROLE_REQUIRED", "Tạo tài khoản thì vai trò không được để trống", HttpStatus.BAD_REQUEST);
+        }
+        List<String> notAllowed = codes.stream()
+                .filter(code -> !STAFF_ASSIGNABLE_ROLES.contains(code))
+                .toList();
+        if (!notAllowed.isEmpty()) {
+            throw new AppException("ROLE_NOT_ALLOWED",
+                    "Vai trò không được gán từ màn hình nhân sự: " + String.join(", ", notAllowed),
+                    HttpStatus.FORBIDDEN);
+        }
+        List<Role> roles = roleRepository.findByCodeIn(codes);
+        if (roles.size() != codes.size()) {
+            List<String> notExists = codes.stream()
+                    .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
+                    .toList();
+            throw new AppException("ROLE_NOT_FOUND", "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
+        }
+        return roles;
     }
 
     private String generatePassword() {
@@ -318,8 +333,11 @@ public class EmployeeService {
             user.setStatus(UserStatus.INACTIVE);
             user.setUpdatedAt(Instant.now());
             user.setUpdatedBy(userRepository.getReferenceById(updaterId));
-            
+
             userRepository.save(user);
+
+            // thu hồi token
+            jwtUtil.deleteAllRefreshTokens(user.getUsername());
         }
 
         employee.setIsDeleted(true);
@@ -424,10 +442,10 @@ public class EmployeeService {
 
     @Transactional 
     public void linkUser(Long employeeId, LinkUserRequest request, Long requesterId){
-        Employee employee = employeeRepository.findById(employeeId)
+        Employee employee = employeeRepository.findByIdForUpdate(employeeId)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
 
-        if(employee.getIsDeleted() == true){
+        if(Boolean.TRUE.equals(employee.getIsDeleted())){
             throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
         }
 
@@ -442,28 +460,15 @@ public class EmployeeService {
         if (employee.getEmail() == null || employee.getEmail().isBlank()) {
                 throw new AppException("EMAIL_REQUIRED", "Tạo tài khoản thì email nhân viên không được để trống", HttpStatus.BAD_REQUEST);
         }
-        if (request.roleCodes() == null || request.roleCodes().isEmpty()) {
-            throw new AppException("ROLE_REQUIRED", "Tạo tài khoản thì vai trò không được để trống", HttpStatus.BAD_REQUEST);
-        }
         if (userRepository.existsByEmail(employee.getEmail())) {
             throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại khi tạo tài khoản", HttpStatus.CONFLICT);
         }
 
-        List<String> roleCodes = request.roleCodes().stream()
-                .map(code -> code.trim().toUpperCase())
-                .distinct()
-                .toList();
-        if (roleCodes.contains("ADMIN") || roleCodes.contains("OWNER")) {
-            throw new AppException("ROLE_NOT_ALLOWED", "Không được gán quyền quản trị", HttpStatus.FORBIDDEN);
+        if (userRepository.existsByUsername(employee.getCode())) {
+            throw new AppException("ACCOUNT_ALREADY_EXISTS", "Mã nhân viên đã được dùng làm tài khoản", HttpStatus.CONFLICT);
         }
-        List<Role> roles = roleRepository.findByCodeIn(roleCodes);
-        if (roles.size() != roleCodes.size()) {
-            List<String> notExists = roleCodes.stream()
-                    .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
-                    .toList();
-            throw new AppException("ROLE_NOT_FOUND", "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
-        }
-        accountRoles = roles;
+
+        accountRoles = resolveAccountRoles(request.roleCodes());
 
         newUser = new User();
         newUser.setFullName(employee.getFullName().trim());
@@ -489,11 +494,8 @@ public class EmployeeService {
             employee.setUser(savedUser);
             employeeRepository.save(employee);
         } catch (DataIntegrityViolationException ex) {
-            String msg = String.valueOf(ex.getMessage()).toLowerCase();
-            if (msg.contains("users_username_key") || msg.contains("users_email_key")) {
-                throw new AppException("ACCOUNT_ALREADY_EXISTS", "Tên đăng nhập hoặc email tài khoản đã tồn tại", HttpStatus.CONFLICT);
-            }
-            throw ex;
+            log.warn("Link tài khoản cho NV bị trùng unique: {}", ex.getMessage());
+            throw new AppException("ACCOUNT_ALREADY_EXISTS", "Tên đăng nhập hoặc email tài khoản đã tồn tại, vui lòng thử lại", HttpStatus.CONFLICT);
         }
 
         if (newUser != null && employee.getEmail() != null && !employee.getEmail().isBlank()) {
