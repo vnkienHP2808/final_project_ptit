@@ -1,14 +1,21 @@
 package com.smallbizmanager.backend.repository;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.Invoice;
+import com.smallbizmanager.backend.enums.InvoiceStatus;
+import com.smallbizmanager.backend.enums.PaymentMethod;
+
+import jakarta.persistence.LockModeType;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
 
@@ -28,4 +35,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
     Integer findMaxCodeNumberForDatePrefix(@Param("prefix") String prefixPattern);
 
     boolean existsByCode(String code);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Invoice> findByIdForUpdate(Long id);
+
+    // DRAFT quá hạn (dọn định kỳ)
+    List<Invoice> findByStatusAndPaymentMethodAndCreatedAtBefore(
+            InvoiceStatus status,
+            PaymentMethod paymentMethod,
+            Instant before);
 }

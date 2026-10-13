@@ -77,7 +77,6 @@ public class Invoice {
     @NotNull
     BigDecimal totalAmount = BigDecimal.ZERO;
 
-    // Khách hàng trả đủ 100% khi mua nên hóa đơn không có công nợ, không lưu payment_status nữa
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", length = 20)
     PaymentMethod paymentMethod;

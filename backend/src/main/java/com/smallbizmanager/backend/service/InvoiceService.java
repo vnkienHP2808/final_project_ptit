@@ -2,6 +2,8 @@ package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -61,7 +63,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class InvoiceService {
     
-    static int TRANSFER_QR_TIMEOUT_MINUTES = 10;
+    public static final int TRANSFER_QR_TIMEOUT_MINUTES = 10;
 
     InvoiceRepository invoiceRepository;
     InvoiceItemRepository invoiceItemRepository;
@@ -187,9 +189,72 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceDetailResponse confirmInvoiceTransfer(Long invoiceId, Long userId){
+        Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
+                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
+        
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
 
+        if(invoice.getPaymentMethod() != PaymentMethod.TRANSFER){
+            throw new AppException("INVOICE_BAD_REQUEST", "Hóa đơn không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
 
-        return toInvoiceDetailResponse(null, null, null, null, null);
+        if(invoice.getStatus() != InvoiceStatus.DRAFT){
+            throw new AppException("STATUS_NOT_CORRECT", "Hóa đơn đã được xử lý trước đó", HttpStatus.CONFLICT);
+        }
+
+        Instant expiresAt = invoice.getCreatedAt().plus(Duration.ofMinutes(TRANSFER_QR_TIMEOUT_MINUTES));
+        if(Instant.now().isAfter(expiresAt)){
+            throw new AppException("INVOICE_EXPIRED", "QR đã hết hạn, vui lòng tạo đơn mới", HttpStatus.BAD_REQUEST);
+        }
+
+        invoice.setStatus(InvoiceStatus.COMPLETED);
+        invoiceRepository.save(invoice);
+
+        List<InvoiceItem> items = invoiceItemRepository.findByInvoice_Id(invoiceId);
+
+        List<StockMovement> stockMovements = new ArrayList<>();
+        for (InvoiceItem item : items) {
+            StockMovement movement = new StockMovement();
+            movement.setVariant(item.getVariant());
+            movement.setWarehouse(invoice.getWarehouse());
+            movement.setType(StockMovementType.OUT);
+            movement.setQuantity(item.getQuantity().negate());
+            movement.setReferenceType(StockReferenceType.INVOICE);
+            movement.setReferenceId(invoice.getId());
+            movement.setNote("Bán hàng: " + invoice.getCode());
+            movement.setCreatedBy(user);
+            stockMovements.add(movement);
+        }
+        stockMovementRepository.saveAll(stockMovements);
+
+        Integer earnedPoints = 0;
+        if (invoice.getCustomer() != null) {
+            earnedPoints = invoice.getTotalAmount().divide(BigDecimal.valueOf(10000), 0, RoundingMode.DOWN).intValue();
+            if (earnedPoints > 0) {
+                customerRepository.addPoints(invoice.getCustomer().getId(), earnedPoints);
+            }
+        }
+
+        return toInvoiceDetailResponse(
+            invoice,
+            items,
+            user.getFullName(),
+            earnedPoints,
+            List.of());
+    }
+
+    @Transactional 
+    public void cancelInvoiceTransfer(Long invoiceId){
+        Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
+                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
+        
+        if(invoice.getStatus() != InvoiceStatus.DRAFT){
+            throw new AppException("STATUS_NOT_CORRECT", "Hóa đơn đã được hủy trước đó", HttpStatus.CONFLICT);
+        }
+
+        invoice.setStatus(InvoiceStatus.CANCELLED);
+        invoiceRepository.save(invoice);
     }
 
     // tách logic validate (kho, k.hàng, biến thể, số lượng), tính tiền + cảnh báo tồn

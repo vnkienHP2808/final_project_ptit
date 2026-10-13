@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.smallbizmanager.backend.dto.request.CreateInvoiceRequest;
 import com.smallbizmanager.backend.dto.request.InitTransferRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.InitTransferResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetailResponse;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.InvoiceService;
@@ -24,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 @RestController 
-@RequestMapping("/api/invoice-orders")
+@RequestMapping("/api/invoices")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor 
 @Validated 
@@ -48,15 +49,16 @@ public class InvoiceController {
     }
 
     @PostMapping("/transfer/init")
-    public ApiResponse<InvoiceDetailResponse> initInvoiceTransfer(
+    public ApiResponse<InitTransferResponse> initInvoiceTransfer(
         @Valid @RequestBody InitTransferRequest request,
         @AuthenticationPrincipal CustomUserDetails me
     ){
-
-        return ApiResponse.<InvoiceDetailResponse>builder()
+        
+        InitTransferResponse data = invoiceService.initInvoiceTransfer(request, me.getUserId());
+        return ApiResponse.<InitTransferResponse>builder()
                         .code(200)
-                        .message("Tạo phiếu đơn hàng thành công")
-                        .data(null)
+                        .message("Lưu hóa đơn nháp và tạo QR thanh toán thành công")
+                        .data(data)
                         .build();
     }
 
@@ -66,10 +68,22 @@ public class InvoiceController {
         @PathVariable(name = "id") Long id,
         @AuthenticationPrincipal CustomUserDetails me
     ){
-
+        InvoiceDetailResponse data = invoiceService.confirmInvoiceTransfer(id, me.getUserId());
         return ApiResponse.<InvoiceDetailResponse>builder()
                         .code(201)
                         .message("Tạo phiếu đơn hàng thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PostMapping("/transfer/{id}/cancel")
+    public ApiResponse<Void> cancelInvoiceTransfer(
+        @PathVariable(name = "id") Long id
+    ){
+        invoiceService.cancelInvoiceTransfer(id);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Hủy đơn thành công")
                         .data(null)
                         .build();
     }
