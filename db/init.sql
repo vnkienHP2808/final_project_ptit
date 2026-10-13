@@ -502,7 +502,10 @@ CREATE INDEX IF NOT EXISTS ix_attachments_entity
 INSERT INTO roles (name, code, description)
 VALUES
     (N'Quản trị viên', 'ADMIN', N'Toàn quyền hệ thống'),
-    (N'Chủ doanh nghiệp', 'OWNER', N'Chủ sở hữu, toàn quyền cao nhất')
+    (N'Chủ doanh nghiệp', 'OWNER', N'Chủ sở hữu, toàn quyền cao nhất'),
+    (N'Nhân viên kho', 'WAREHOUSE_STAFF', N'Quản lý nhập/xuất/kiểm kê kho'),
+    (N'Nhân viên bán hàng', 'SALES_STAFF', N'Bán hàng tại quầy'),
+    (N'Kế toán', 'ACCOUNTANT', N'Quản lý công nợ, thu chi')
 ON CONFLICT (code) DO NOTHING;
 
 -- 2 tài khoản mẫu: created_by NULL vì là tài khoản khởi tạo đầu tiên

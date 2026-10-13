@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.exception;
 
 import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -74,4 +75,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolationException(DataIntegrityViolationException exception) {
+        ErrorResponse body =
+            new ErrorResponse("DATA_INTEGRITY_VIOLATION", HttpStatus.CONFLICT, "Dữ liệu vi phạm ràng buộc hệ thống");
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
 }

@@ -21,11 +21,13 @@ import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateUserRequest;
 import com.smallbizmanager.backend.dto.response.AdminUserResponse;
+import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Role;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.UserRole;
 import com.smallbizmanager.backend.enums.UserStatus;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.RoleRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.UserRoleRepository;
@@ -43,6 +45,7 @@ public class AdminUserService {
     UserRepository userRepository;
     RoleRepository roleRepository;
     UserRoleRepository userRoleRepository;
+    EmployeeRepository employeeRepository;
     PasswordEncoder passwordEncoder;
     ApplicationEventPublisher eventPublisher;
     JwtUtil jwtUtil;
@@ -86,19 +89,44 @@ public class AdminUserService {
             throw new AppException("USERNAME_ALREADY_EXISTS",
                     "Tên đăng nhập đã tồn tại", HttpStatus.CONFLICT);
         }
-        if (request.email() != null && !request.email().isBlank()
-                && userRepository.existsByEmail(request.email())) {
+
+        String email = request.email().trim();
+        if (userRepository.existsByEmail(email)) {
             throw new AppException("EMAIL_ALREADY_EXISTS",
                     "Email đã tồn tại", HttpStatus.CONFLICT);
         }
 
         List<Role> roles = checkRoles(request.roles());
 
+        // link với hồ sơ NV có sẵn (optional)
+        // chống user tạo ra 0 có nv dùng / employee không account
+        Employee linkedEmployee = null;
+        if (request.employeeId() != null) {
+            linkedEmployee = employeeRepository.findByIdForUpdate(request.employeeId())
+                    .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+            
+            if (Boolean.TRUE.equals(linkedEmployee.getIsDeleted())) {
+                throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+            }
+
+            if (linkedEmployee.getUser() != null) {
+                throw new AppException("EMPLOYEE_ALREADY_LINKED", "Nhân viên đã có tài khoản", HttpStatus.CONFLICT);
+            }
+            if (linkedEmployee.getEmail() != null && !linkedEmployee.getEmail().isBlank()
+                    && !linkedEmployee.getEmail().equalsIgnoreCase(email)) {
+                throw new AppException("EMAIL_MISMATCH", "Email tài khoản phải trùng email hồ sơ nhân viên", HttpStatus.BAD_REQUEST);
+            }
+            if (linkedEmployee.getEmail() == null || linkedEmployee.getEmail().isBlank()) {
+                // employee chưa có email -> lấy email tài khoản sang
+                linkedEmployee.setEmail(email);
+            }
+        }
+
         User user = new User();
         user.setFullName(request.fullname().trim());
         user.setUsername(request.username().trim());
         user.setPassword(passwordEncoder.encode(request.password()));
-        user.setEmail(request.email());
+        user.setEmail(email);
         user.setPhone(request.phone());
         user.setStatus(UserStatus.ACTIVE);
         user.setCreatedBy(userRepository.getReferenceById(creatorId));
@@ -116,6 +144,11 @@ public class AdminUserService {
                     })
                     .toList();
             userRoleRepository.saveAll(userRoles);
+
+            if (linkedEmployee != null) {
+                linkedEmployee.setUser(savedUser);
+                employeeRepository.save(linkedEmployee);
+            }
         } catch (DataIntegrityViolationException ex) {
             String msg = String.valueOf(ex.getMessage()).toLowerCase();
             if (msg.contains("users_email_key")) {
@@ -126,7 +159,7 @@ public class AdminUserService {
                     "Tên đăng nhập đã tồn tại", HttpStatus.CONFLICT);
         }
 
-        if (request.email() != null && !request.email().isBlank()) {
+        {
             String content = """
                     Xin chào %s,
                     Đây là thông tin tài khoản đăng nhập vào hệ thống của công ty.
@@ -144,7 +177,7 @@ public class AdminUserService {
                     request.password());
 
             eventPublisher.publishEvent(new SendMailEvent(
-                    request.email(),
+                    email,
                     "Thông báo về tài khoản sử dụng hệ thống",
                     content)
                 );
