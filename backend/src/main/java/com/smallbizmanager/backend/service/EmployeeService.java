@@ -521,4 +521,30 @@ public class EmployeeService {
                     content));
         }
     }
+
+    // gỡ link tài khoản, dùng khi gán nhầm, 0 dùng để sa thải
+    @Transactional
+    public void unlinkUser(Long employeeId, Long requesterId) {
+        Employee employee = employeeRepository.findByIdForUpdate(employeeId)
+                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+
+        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
+            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+        }
+
+        User user = employee.getUser();
+        if (user == null) {
+            throw new AppException("NOT_LINKED", "Nhân viên chưa có tài khoản để gỡ", HttpStatus.BAD_REQUEST);
+        }
+
+        employee.setUser(null);
+        employeeRepository.save(employee);
+
+        user.setStatus(UserStatus.INACTIVE);
+        user.setUpdatedAt(Instant.now());
+        user.setUpdatedBy(userRepository.getReferenceById(requesterId));
+        userRepository.save(user);
+
+        jwtUtil.deleteAllRefreshTokens(user.getUsername());
+    }
 }

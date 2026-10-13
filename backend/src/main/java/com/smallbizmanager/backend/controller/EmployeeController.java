@@ -133,4 +133,18 @@ public class EmployeeController {
                         .data(null)
                         .build();
     }
+
+    // gỡ link khi gán nhầm (user cũ bị vô hiệu hóa)
+    @PostMapping("/{id}/unlink")
+    public ApiResponse<Void> unlinkUser(
+        @PathVariable(name = "id") Long id,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+        employeeService.unlinkUser(id, me.getUserId());
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Gỡ tài khoản khỏi nhân viên thành công")
+                        .data(null)
+                        .build();
+    }
 }
