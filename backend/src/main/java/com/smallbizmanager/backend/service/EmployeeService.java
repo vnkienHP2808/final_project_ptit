@@ -356,6 +356,10 @@ public class EmployeeService {
 
         if (request.fullName() != null && !request.fullName().isBlank()) {
             employee.setFullName(request.fullName().trim());
+            if (employee.getUser() != null) {
+                employee.getUser().setFullName(request.fullName().trim());
+                userRepository.save(employee.getUser());
+            }
         }
         if (request.dob() != null) {
             employee.setDob(request.dob());
@@ -375,7 +379,15 @@ public class EmployeeService {
             employee.setAddress(request.address().isBlank() ? null : request.address());
         }
         if (request.phone() != null) {
-            employee.setPhone(request.phone().isBlank() ? null : request.phone());
+            String phone = request.phone().trim();
+            String newPhone = phone.isBlank() ? null : phone;
+            if (!Objects.equals(newPhone, employee.getPhone())) {
+                employee.setPhone(newPhone);
+                if (employee.getUser() != null) {
+                    employee.getUser().setPhone(newPhone);
+                    userRepository.save(employee.getUser());
+                }
+            }
         }
         if (request.email() != null) {
             String email = request.email().trim();
