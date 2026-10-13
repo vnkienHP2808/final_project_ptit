@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 public class InvoiceCleanupSchedule {
 InvoiceRepository invoiceRepository;
 
-    @Scheduled(fixedDelay = 10 * 60 * 1000)
+    @Scheduled(fixedDelay = 5 * 60 * 1000)
     @Transactional
     public void cancelExpiredTransferDrafts() {
         Instant cutoff = Instant.now().minus(Duration.ofMinutes(InvoiceService.TRANSFER_QR_TIMEOUT_MINUTES));

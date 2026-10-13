@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.util;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 
 import org.springframework.http.HttpStatus;
 
@@ -10,7 +11,7 @@ import com.smallbizmanager.backend.exception.AppException;
 import lombok.experimental.UtilityClass;
 
 // Build chuỗi VietQR động (chuẩn EMVCo/NAPAS) offline, không gọi API ngoài
-// FE nhận chuỗi này rồi render thành ảnh QR bằng thư viện
+// FE render QR bằng thư viện
 // Cấu trúc: 00=01, 01=12 (động), 38=TK thụ hưởng (GUID A000000727 + BIN + số TK),
 // 53=704 (VND), 54=số tiền, 58=VN, 62={08=nội dung}, 63=CRC16
 @UtilityClass
@@ -34,10 +35,8 @@ public class VietQrUtil {
         }
 
         String amountStr = amount.setScale(0, RoundingMode.HALF_UP).toPlainString();
-        String cleanMessage = message.trim().replaceAll("\\s+", " ");
-        if (cleanMessage.length() > 80) {
-            cleanMessage = cleanMessage.substring(0, 80);
-        }
+        // Cắt theo byte UTF-8 vì độ dài field EMVCo tính bằng byte
+        String cleanMessage = truncateByBytes(message.trim().replaceAll("\\s+", " "), 80);
 
         String beneficiary = field("00", bankBin) + field("01", accountNo);
         String merchantAccount = field("00", "A000000727") + field("01", beneficiary) + field("02", SERVICE_CODE_PERSONAL);
@@ -55,13 +54,34 @@ public class VietQrUtil {
     }
 
     private String field(String id, String value) {
-        return id + String.format("%02d", value.length()) + value;
+        int byteLen = value.getBytes(StandardCharsets.UTF_8).length;
+        return id + String.format("%02d", byteLen) + value;
+    }
+
+    private String truncateByBytes(String value, int maxBytes) {
+        byte[] all = value.getBytes(StandardCharsets.UTF_8);
+        if (all.length <= maxBytes) {
+            return value;
+        }
+        StringBuilder sb = new StringBuilder();
+        int used = 0;
+        for (int i = 0; i < value.length();) {
+            int cp = value.codePointAt(i);
+            int cpBytes = new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8).length;
+            if (used + cpBytes > maxBytes) {
+                break;
+            }
+            sb.appendCodePoint(cp);
+            used += cpBytes;
+            i += Character.charCount(cp);
+        }
+        return sb.toString();
     }
 
     // CRC16-CCITT-FALSE (poly 0x1021, init 0xFFFF)
     private String crc16Hex(String data) {
         int crc = 0xFFFF;
-        for (byte b : data.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+        for (byte b : data.getBytes(StandardCharsets.UTF_8)) {
             crc ^= (b & 0xFF) << 8;
             for (int i = 0; i < 8; i++) {
                 crc = (crc & 0x8000) != 0 ? ((crc << 1) ^ 0x1021) : (crc << 1);

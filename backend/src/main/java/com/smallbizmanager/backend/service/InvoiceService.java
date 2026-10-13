@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -175,9 +174,9 @@ public class InvoiceService {
             throw new AppException("BANK_NOT_CONFIGURED", "Chưa cấu hình tài khoản nhận chuyển khoản", HttpStatus.CONFLICT);
         }
         String qrPayload = VietQrUtil.buildDynamicQr(company.getBankBin(), company.getBankAccountNo(), cart.grandTotal(), invoiceCode);
-        LocalDateTime expiresAt = savedInvoice.getCreatedAt()
-                .atZone(ZoneId.systemDefault()).toLocalDateTime()
-                .plusMinutes(TRANSFER_QR_TIMEOUT_MINUTES);
+
+        Instant createdAt = savedInvoice.getCreatedAt() != null ? savedInvoice.getCreatedAt() : Instant.now();
+        Instant expiresAt = createdAt.plus(Duration.ofMinutes(TRANSFER_QR_TIMEOUT_MINUTES));
 
         return new InitTransferResponse(
             savedInvoice.getId(),
@@ -249,6 +248,10 @@ public class InvoiceService {
         Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
                 .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
         
+        if(invoice.getPaymentMethod() != PaymentMethod.TRANSFER){
+            throw new AppException("INVOICE_BAD_REQUEST", "Hóa đơn không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+
         if(invoice.getStatus() != InvoiceStatus.DRAFT){
             throw new AppException("STATUS_NOT_CORRECT", "Hóa đơn đã được hủy trước đó", HttpStatus.CONFLICT);
         }
