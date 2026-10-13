@@ -6,7 +6,6 @@ import java.util.List;
 
 import com.smallbizmanager.backend.enums.InvoiceType;
 import com.smallbizmanager.backend.enums.PaymentMethod;
-import com.smallbizmanager.backend.enums.PaymentStatus;
 
 public record InvoiceDetailResponse(
     Long id,
@@ -20,8 +19,6 @@ public record InvoiceDetailResponse(
     BigDecimal taxAmount,
     BigDecimal totalAmount,
     PaymentMethod paymentMethod,
-    BigDecimal paidAmount,
-    PaymentStatus paymentStatus,
     String status,
     LocalDateTime createdAt,
     String createdByName,

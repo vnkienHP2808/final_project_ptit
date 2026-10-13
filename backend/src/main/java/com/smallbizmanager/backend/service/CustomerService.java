@@ -1,6 +1,5 @@
 package com.smallbizmanager.backend.service;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -21,8 +20,6 @@ import com.smallbizmanager.backend.entity.Customer;
 import com.smallbizmanager.backend.entity.CustomerGroupPolicy;
 import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.CustomerGroup;
-import com.smallbizmanager.backend.enums.InvoiceStatus;
-import com.smallbizmanager.backend.enums.PaymentStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.CustomerGroupPolicyRepository;
 import com.smallbizmanager.backend.repository.CustomerRepository;
@@ -54,17 +51,7 @@ public class CustomerService {
 
         Page<Customer> page = customerRepository.searchCustomers(keyword, group, pageable);
 
-        List<Long> ids = page.map(Customer::getId).toList();
-        Map<Long, BigDecimal> debtsByCustomer = ids.isEmpty()
-                ? Map.of()
-                : customerRepository.findDebtsByCustomerIds(ids, PaymentStatus.PAID, InvoiceStatus.COMPLETED).stream()
-                        .collect(Collectors.toMap(
-                                row -> ((Number) row[0]).longValue(),
-                                row -> (BigDecimal) row[1]));
-
-        return page.map(customer -> toResponse(
-                customer,
-                debtsByCustomer.getOrDefault(customer.getId(), BigDecimal.ZERO)));
+        return page.map(this::toResponse);
     }
 
     @Transactional
@@ -85,7 +72,6 @@ public class CustomerService {
         customer.setEmail(request.email());
         customer.setAddress(request.address());
         customer.setCustomerGroup(group);
-        customer.setCreditLimit(group == CustomerGroup.WHOLESALE ? request.creditLimit() : null);
         customer.setNote(request.note());
         customer.setPoint(0);
 
@@ -96,7 +82,7 @@ public class CustomerService {
             throw new AppException("CUSTOMER_ALREADY_EXISTS", "Mã hoặc số điện thoại khách hàng đã tồn tại", HttpStatus.CONFLICT);
         }
 
-        return toResponse(savedCustomer, BigDecimal.ZERO);
+        return toResponse(savedCustomer);
     }
 
     private String nextCustomerCode() {
@@ -135,22 +121,12 @@ public class CustomerService {
             customer.setCustomerGroup(request.customerGroup());
         }
 
-        if (customer.getCustomerGroup() != CustomerGroup.WHOLESALE) {
-            customer.setCreditLimit(null);
-        } else if (request.creditLimit() != null) {
-            customer.setCreditLimit(request.creditLimit());
-        }
         if (request.note() != null) {
             customer.setNote(request.note().isBlank() ? null : request.note());
         }
 
         Customer savedCustomer = customerRepository.save(customer);
-        BigDecimal debt = customerRepository.findDebtsByCustomerIds(List.of(savedCustomer.getId()), PaymentStatus.PAID, InvoiceStatus.COMPLETED)
-                .stream()
-                .findFirst()
-                .map(row -> (BigDecimal) row[1])
-                .orElse(BigDecimal.ZERO);
-        return toResponse(savedCustomer, debt);
+        return toResponse(savedCustomer);
     }
 
     @Transactional
@@ -161,15 +137,12 @@ public class CustomerService {
         if (Boolean.TRUE.equals(customer.getIsDeleted())) {
             return;
         }
-        if (invoiceRepository.countByCustomer_IdAndPaymentStatusNotAndStatus(id, PaymentStatus.PAID, InvoiceStatus.COMPLETED) > 0) {
-            throw new AppException("CUSTOMER_HAS_DEBT", "Khách hàng đang có công nợ, yêu cầu xử lý công nợ trước", HttpStatus.CONFLICT);
-        }
 
         customer.setIsDeleted(true);
         customerRepository.save(customer);
     }
 
-    private CustomerResponse toResponse(Customer customer, BigDecimal debt) {
+    private CustomerResponse toResponse(Customer customer) {
         return new CustomerResponse(
                 customer.getId(),
                 customer.getCode(),
@@ -178,9 +151,7 @@ public class CustomerService {
                 customer.getEmail(),
                 customer.getAddress(),
                 customer.getCustomerGroup(),
-                customer.getCreditLimit(),
-                customer.getPoint(),
-                debt);
+                customer.getPoint());
     }
 
     @Transactional(readOnly = true)
@@ -190,11 +161,6 @@ public class CustomerService {
         if (Boolean.TRUE.equals(customer.getIsDeleted())) {
             throw new AppException("CUSTOMER_NOT_FOUND", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND);
         }
-
-        BigDecimal debt = customerRepository.findDebtsByCustomerIds(List.of(customerId), PaymentStatus.PAID, InvoiceStatus.COMPLETED).stream()
-                                            .findFirst()
-                                            .map(row -> (BigDecimal) row[1])
-                                            .orElse(BigDecimal.ZERO);
 
         Page<Invoice> invoicePage = invoiceRepository.findByCustomer_Id(customerId, pageable);
         List<Long> ids = invoicePage.map(Invoice::getId).toList();
@@ -218,9 +184,6 @@ public class CustomerService {
                         inv.getDiscountAmount(),
                         inv.getTaxAmount(),
                         inv.getTotalAmount(),
-                        inv.getPaidAmount(),
-                        inv.getTotalAmount().subtract(inv.getPaidAmount()),
-                        inv.getPaymentStatus(),
                         inv.getStatus(),
                         countItems.getOrDefault(inv.getId(), 0L)))
                 .toList();
@@ -230,7 +193,6 @@ public class CustomerService {
             customer.getName(),
             customer.getPhone(),
             customer.getEmail(),
-            debt,
             invoicePage.getTotalElements(),
             invoicePage.getTotalPages(),
             summaries

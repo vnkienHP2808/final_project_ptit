@@ -1,7 +1,5 @@
 package com.smallbizmanager.backend.dto.response;
 
-import java.math.BigDecimal;
-
 import com.smallbizmanager.backend.enums.CustomerGroup;
 
 public record CustomerResponse(
@@ -12,9 +10,7 @@ public record CustomerResponse(
     String email,
     String address,
     CustomerGroup customerGroup,
-    BigDecimal creditLimit,
-    Integer point,
-    BigDecimal debt
+    Integer point
 
 ) {
 
