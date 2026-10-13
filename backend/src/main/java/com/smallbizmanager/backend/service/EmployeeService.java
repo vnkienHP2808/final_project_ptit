@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -110,15 +111,16 @@ public class EmployeeService {
         }
 
         String employeeCode = nextEmployeeCode();
+        String email = request.email() == null ? null : request.email().trim();
 
         User newUser = null;
         List<Role> accountRoles = List.of();
         String rawPassword = null;
         if (request.createAccount()) {
-            if (request.email() == null || request.email().isBlank()) {
+            if (email == null || email.isBlank()) {
                 throw new AppException("EMAIL_REQUIRED", "Tạo tài khoản thì email nhân viên không được để trống", HttpStatus.BAD_REQUEST);
             }
-            if (userRepository.existsByEmail(request.email())) {
+            if (userRepository.existsByEmail(email)) {
                 throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại khi tạo tài khoản", HttpStatus.CONFLICT);
             }
 
@@ -133,7 +135,7 @@ public class EmployeeService {
             newUser.setFullName(request.fullName().trim());
             newUser.setUsername(employeeCode);
             newUser.setPassword(passwordEncoder.encode(rawPassword));
-            newUser.setEmail(request.email());
+            newUser.setEmail(email);
             newUser.setPhone(request.phone());
             newUser.setStatus(UserStatus.ACTIVE);
             newUser.setCreatedBy(userRepository.getReferenceById(uploaderId));
@@ -147,7 +149,7 @@ public class EmployeeService {
         employee.setIdNumber(request.idNumber());
         employee.setAddress(request.address());
         employee.setPhone(request.phone());
-        employee.setEmail(request.email());
+        employee.setEmail(email);
         employee.setDepartment(request.department());
         employee.setPosition(request.position());
         employee.setStartDate(request.startDate());
@@ -179,7 +181,7 @@ public class EmployeeService {
             throw new AppException("ACCOUNT_ALREADY_EXISTS", "Tên đăng nhập hoặc email tài khoản đã tồn tại, vui lòng thử lại", HttpStatus.CONFLICT);
         }
 
-        if (newUser != null && request.email() != null && !request.email().isBlank()) {
+        if (newUser != null) {
             String content = """
                     Xin chào %s,
                     Đây là thông tin tài khoản đăng nhập vào hệ thống của công ty.
@@ -197,7 +199,7 @@ public class EmployeeService {
                     rawPassword);
 
             eventPublisher.publishEvent(new SendMailEvent(
-                    request.email(),
+                    email,
                     "Thông báo về tài khoản sử dụng hệ thống",
                     content));
         }
@@ -376,7 +378,25 @@ public class EmployeeService {
             employee.setPhone(request.phone().isBlank() ? null : request.phone());
         }
         if (request.email() != null) {
-            employee.setEmail(request.email().isBlank() ? null : request.email());
+            String email = request.email().trim();
+            String newEmail = email.isBlank() ? null : email;
+            if (!Objects.equals(newEmail, employee.getEmail())) {
+                User linkedUser = employee.getUser();
+                if (linkedUser != null) {
+                    // đổi email NV thì email tài khoản đi theo trong cùng transaction
+                    if (newEmail == null) {
+                        throw new AppException("EMAIL_REQUIRED", "Không thể xóa email khi nhân viên đã có tài khoản", HttpStatus.BAD_REQUEST);
+                    }
+                    userRepository.findByEmail(newEmail).ifPresent(conflict -> {
+                        if (!conflict.getId().equals(linkedUser.getId())) {
+                            throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại", HttpStatus.CONFLICT);
+                        }
+                    });
+                    linkedUser.setEmail(newEmail);
+                    userRepository.save(linkedUser);
+                }
+                employee.setEmail(newEmail);
+            }
         }
         if (request.department() != null) {
             employee.setDepartment(request.department().isBlank() ? null : request.department());
@@ -453,34 +473,51 @@ public class EmployeeService {
             throw new AppException("NOT_ALLOW", "Nhân viên đã có tài khoản", HttpStatus.BAD_REQUEST);
         }
 
-        User newUser = null;
-        List<Role> accountRoles = List.of();
-        String rawPassword = generatePassword();
-        
         if (employee.getEmail() == null || employee.getEmail().isBlank()) {
                 throw new AppException("EMAIL_REQUIRED", "Tạo tài khoản thì email nhân viên không được để trống", HttpStatus.BAD_REQUEST);
         }
-        if (userRepository.existsByEmail(employee.getEmail())) {
-            throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại khi tạo tài khoản", HttpStatus.CONFLICT);
+
+        List<Role> accountRoles = resolveAccountRoles(request.roleCodes());
+        String rawPassword = generatePassword();
+
+        // email đã tồn tại: chỉ tái dùng khi là user INACTIVE + 0 có user trỏ tới
+        User targetUser = userRepository.findByEmail(employee.getEmail())
+                .map(candidate -> {
+                    boolean reusable = candidate.getStatus() == UserStatus.INACTIVE
+                            && employeeRepository.findByUserId(candidate.getId()).isEmpty();
+                    if (!reusable) {
+                        throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại khi tạo tài khoản", HttpStatus.CONFLICT);
+                    }
+                    return candidate;
+                })
+                .orElse(null);
+
+        boolean reused = targetUser != null;
+        if (!reused) {
+            if (userRepository.existsByUsername(employee.getCode())) {
+                throw new AppException("ACCOUNT_ALREADY_EXISTS", "Mã nhân viên đã được dùng làm tài khoản", HttpStatus.CONFLICT);
+            }
+            targetUser = new User();
+            targetUser.setFullName(employee.getFullName().trim());
+            targetUser.setUsername(employee.getCode());
+            targetUser.setEmail(employee.getEmail());
+            targetUser.setPhone(employee.getPhone());
+            targetUser.setStatus(UserStatus.ACTIVE);
+            targetUser.setCreatedBy(userRepository.getReferenceById(requesterId));
+        } else {
+            targetUser.setFullName(employee.getFullName().trim());
+            targetUser.setPhone(employee.getPhone());
+            targetUser.setStatus(UserStatus.ACTIVE);
+            targetUser.setUpdatedBy(userRepository.getReferenceById(requesterId));
         }
-
-        if (userRepository.existsByUsername(employee.getCode())) {
-            throw new AppException("ACCOUNT_ALREADY_EXISTS", "Mã nhân viên đã được dùng làm tài khoản", HttpStatus.CONFLICT);
-        }
-
-        accountRoles = resolveAccountRoles(request.roleCodes());
-
-        newUser = new User();
-        newUser.setFullName(employee.getFullName().trim());
-        newUser.setUsername(employee.getCode());
-        newUser.setPassword(passwordEncoder.encode(rawPassword));
-        newUser.setEmail(employee.getEmail());
-        newUser.setPhone(employee.getPhone());
-        newUser.setStatus(UserStatus.ACTIVE);
-        newUser.setCreatedBy(userRepository.getReferenceById(requesterId));
+        targetUser.setPassword(passwordEncoder.encode(rawPassword));
 
         try {
-            User savedUser = userRepository.save(newUser);
+            User savedUser = userRepository.save(targetUser);
+            if (reused) {
+                // xóa role cũ rồi gán lại theo request hiện tại
+                userRoleRepository.deleteAllByUser_Id(savedUser.getId());
+            }
             List<UserRole> userRoles = accountRoles.stream()
                     .map(role -> {
                         UserRole userRole = new UserRole();
@@ -498,28 +535,26 @@ public class EmployeeService {
             throw new AppException("ACCOUNT_ALREADY_EXISTS", "Tên đăng nhập hoặc email tài khoản đã tồn tại, vui lòng thử lại", HttpStatus.CONFLICT);
         }
 
-        if (newUser != null && employee.getEmail() != null && !employee.getEmail().isBlank()) {
-            String content = """
-                    Xin chào %s,
-                    Đây là thông tin tài khoản đăng nhập vào hệ thống của công ty.
+        String content = """
+                Xin chào %s,
+                Đây là thông tin tài khoản đăng nhập vào hệ thống của công ty.
 
-                    Tài khoản đăng nhập: %s
-                    Mật khẩu: %s
+                Tài khoản đăng nhập: %s
+                Mật khẩu: %s
 
-                    Sau khi đăng nhập vào hệ thống, bạn hãy thực hiện đổi mật khẩu vì an toàn bảo mật của bạn.
+                Sau khi đăng nhập vào hệ thống, bạn hãy thực hiện đổi mật khẩu vì an toàn bảo mật của bạn.
 
-                    Cảm ơn bạn đã tham gia cùng chúng tôi!
-                    Trân trọng!
-                    """.formatted(
-                    employee.getFullName(),
-                    newUser.getUsername(),
-                    rawPassword);
+                Cảm ơn bạn đã tham gia cùng chúng tôi!
+                Trân trọng!
+                """.formatted(
+                employee.getFullName(),
+                targetUser.getUsername(),
+                rawPassword);
 
-            eventPublisher.publishEvent(new SendMailEvent(
-                    employee.getEmail(),
-                    "Thông báo về tài khoản sử dụng hệ thống",
-                    content));
-        }
+        eventPublisher.publishEvent(new SendMailEvent(
+                employee.getEmail(),
+                "Thông báo về tài khoản sử dụng hệ thống",
+                content));
     }
 
     // gỡ link tài khoản, dùng khi gán nhầm, 0 dùng để sa thải

@@ -7,6 +7,8 @@ import java.util.List;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.Gender;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
@@ -80,6 +82,7 @@ public record CreateEmployeeRequest(
 ) {
 
     @AssertTrue(message = "Không tạo tài khoản thì vai trò phải để trống")
+    @JsonIgnore
     public boolean isRoleCodesEmptyWhenNoAccount() {
         return createAccount || roleCodes == null || roleCodes.isEmpty();
     }

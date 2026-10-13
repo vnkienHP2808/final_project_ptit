@@ -89,8 +89,9 @@ public class AdminUserService {
             throw new AppException("USERNAME_ALREADY_EXISTS",
                     "Tên đăng nhập đã tồn tại", HttpStatus.CONFLICT);
         }
-        if (request.email() != null && !request.email().isBlank()
-                && userRepository.existsByEmail(request.email())) {
+
+        String email = request.email().trim();
+        if (userRepository.existsByEmail(email)) {
             throw new AppException("EMAIL_ALREADY_EXISTS",
                     "Email đã tồn tại", HttpStatus.CONFLICT);
         }
@@ -112,12 +113,12 @@ public class AdminUserService {
                 throw new AppException("EMPLOYEE_ALREADY_LINKED", "Nhân viên đã có tài khoản", HttpStatus.CONFLICT);
             }
             if (linkedEmployee.getEmail() != null && !linkedEmployee.getEmail().isBlank()
-                    && !linkedEmployee.getEmail().equalsIgnoreCase(request.email().trim())) {
+                    && !linkedEmployee.getEmail().equalsIgnoreCase(email)) {
                 throw new AppException("EMAIL_MISMATCH", "Email tài khoản phải trùng email hồ sơ nhân viên", HttpStatus.BAD_REQUEST);
             }
             if (linkedEmployee.getEmail() == null || linkedEmployee.getEmail().isBlank()) {
                 // employee chưa có email -> lấy email tài khoản sang
-                linkedEmployee.setEmail(request.email().trim());
+                linkedEmployee.setEmail(email);
             }
         }
 
@@ -125,7 +126,7 @@ public class AdminUserService {
         user.setFullName(request.fullname().trim());
         user.setUsername(request.username().trim());
         user.setPassword(passwordEncoder.encode(request.password()));
-        user.setEmail(request.email());
+        user.setEmail(email);
         user.setPhone(request.phone());
         user.setStatus(UserStatus.ACTIVE);
         user.setCreatedBy(userRepository.getReferenceById(creatorId));
@@ -158,7 +159,7 @@ public class AdminUserService {
                     "Tên đăng nhập đã tồn tại", HttpStatus.CONFLICT);
         }
 
-        if (request.email() != null && !request.email().isBlank()) {
+        {
             String content = """
                     Xin chào %s,
                     Đây là thông tin tài khoản đăng nhập vào hệ thống của công ty.
@@ -176,7 +177,7 @@ public class AdminUserService {
                     request.password());
 
             eventPublisher.publishEvent(new SendMailEvent(
-                    request.email(),
+                    email,
                     "Thông báo về tài khoản sử dụng hệ thống",
                     content)
                 );
