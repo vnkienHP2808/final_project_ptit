@@ -230,7 +230,16 @@ CREATE TABLE IF NOT EXISTS supplier_payments (
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     created_by      BIGINT NOT NULL REFERENCES users (id)
 );
+-- 26. supplier_payment_allocations — chi tiết phân bổ phiếu chi (UC10)
+CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    payment_id          BIGINT NOT NULL REFERENCES supplier_payments (id) ON DELETE CASCADE,
+    purchase_order_id   BIGINT NOT NULL REFERENCES purchase_orders (id),
+    amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_spa_amount CHECK (amount > 0)
+);
+
 -- DB cũ chưa có cột kind: thêm + backfill theo allocation hiện có
+-- (đặt SAU khi cả 2 bảng đã tồn tại)
 ALTER TABLE supplier_payments ADD COLUMN IF NOT EXISTS kind VARCHAR(20);
 UPDATE supplier_payments sp SET kind = CASE
         WHEN EXISTS (SELECT 1 FROM supplier_payment_allocations a WHERE a.payment_id = sp.id)
@@ -239,14 +248,6 @@ WHERE sp.kind IS NULL;
 ALTER TABLE supplier_payments ALTER COLUMN kind SET NOT NULL;
 ALTER TABLE supplier_payments DROP CONSTRAINT IF EXISTS ck_sp_kind;
 ALTER TABLE supplier_payments ADD CONSTRAINT ck_sp_kind CHECK (kind IN ('ORDER', 'OPENING'));
-
--- 26. supplier_payment_allocations — chi tiết phân bổ phiếu chi (UC10)
-CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
-    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    payment_id          BIGINT NOT NULL REFERENCES supplier_payments (id) ON DELETE CASCADE,
-    purchase_order_id   BIGINT NOT NULL REFERENCES purchase_orders (id),
-    amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_spa_amount CHECK (amount > 0)
-);
 
 -- 10. purchase_order_items — chi tiết hóa đơn nhập
 CREATE TABLE IF NOT EXISTS purchase_order_items (
@@ -336,7 +337,7 @@ CREATE TABLE IF NOT EXISTS stocktakes (
     note            VARCHAR(500),
     reject_reason   VARCHAR(500),
     created_by      BIGINT NOT NULL REFERENCES users (id),
-    decided_by     BIGINT REFERENCES users (id),
+    approved_by     BIGINT REFERENCES users (id),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );

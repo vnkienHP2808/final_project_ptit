@@ -24,7 +24,8 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
 
     // khóa lại để xử lý tránh 2 request trả nợ nhà cung cấp, không overpay
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Supplier> findByIdForUpdate(Long id);
+    @Query("SELECT s FROM Supplier s WHERE s.id = :id")
+    Optional<Supplier> findByIdForUpdate(@Param("id") Long id);
 
     @Query(value = """
         SELECT s FROM Supplier s

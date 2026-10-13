@@ -18,7 +18,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByCode(String code);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Employee> findByIdForUpdate(Long id);
+    @Query("SELECT e FROM Employee e WHERE e.id = :id")
+    Optional<Employee> findByIdForUpdate(@Param("id") Long id);
 
     boolean existsByIdNumber(String idNumber);
 

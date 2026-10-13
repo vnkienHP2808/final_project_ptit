@@ -253,7 +253,7 @@ public class InvoiceService {
         }
 
         if(invoice.getStatus() != InvoiceStatus.DRAFT){
-            throw new AppException("STATUS_NOT_CORRECT", "Hóa đơn đã được hủy trước đó", HttpStatus.CONFLICT);
+            throw new AppException("STATUS_NOT_CORRECT", "Chỉ được hủy đơn đang chờ thanh toán", HttpStatus.CONFLICT);
         }
 
         invoice.setStatus(InvoiceStatus.CANCELLED);
