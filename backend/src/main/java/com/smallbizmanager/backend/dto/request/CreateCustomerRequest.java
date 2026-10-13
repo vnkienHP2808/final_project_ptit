@@ -1,10 +1,7 @@
 package com.smallbizmanager.backend.dto.request;
 
-import java.math.BigDecimal;
-
 import com.smallbizmanager.backend.enums.CustomerGroup;
 
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -30,9 +27,6 @@ public record CreateCustomerRequest(
     String address,
 
     CustomerGroup customerGroup,
-
-    @DecimalMin(value = "0", message = "Hạn mức công nợ không được âm")
-    BigDecimal creditLimit,
 
     @Size(max = 500, message = "Ghi chú tối đa 500 ký tự")
     String note

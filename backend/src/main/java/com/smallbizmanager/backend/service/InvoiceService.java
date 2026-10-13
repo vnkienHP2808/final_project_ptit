@@ -27,7 +27,6 @@ import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.Warehouse;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
 import com.smallbizmanager.backend.enums.InvoiceType;
-import com.smallbizmanager.backend.enums.PaymentStatus;
 import com.smallbizmanager.backend.enums.StockMovementType;
 import com.smallbizmanager.backend.enums.StockReferenceType;
 import com.smallbizmanager.backend.exception.AppException;
@@ -179,8 +178,6 @@ public class InvoiceService {
         invoice.setTaxAmount(totalTax);
         invoice.setTotalAmount(grandTotal);
         invoice.setPaymentMethod(request.paymentMethod());
-        invoice.setPaidAmount(grandTotal);
-        invoice.setPaymentStatus(PaymentStatus.PAID);
         invoice.setStatus(InvoiceStatus.COMPLETED);
         invoice.setCreatedBy(creator);
 
@@ -346,8 +343,6 @@ public class InvoiceService {
                 invoice.getTaxAmount(),
                 invoice.getTotalAmount(),
                 invoice.getPaymentMethod(),
-                invoice.getPaidAmount(),
-                invoice.getPaymentStatus(),
                 invoice.getStatus().name(),
                 invoice.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime(),
                 creatorName,

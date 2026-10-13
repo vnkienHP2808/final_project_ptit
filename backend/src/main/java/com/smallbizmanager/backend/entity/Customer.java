@@ -1,6 +1,5 @@
 package com.smallbizmanager.backend.entity;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -16,7 +15,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
@@ -39,7 +37,6 @@ public class Customer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
 
-    // KH-00001, hệ thống tự sinh
     @Column(name = "code", length = 20, nullable = false, unique = true)
     @NotBlank(message = "Mã khách hàng không được để trống")
     String code;
@@ -63,11 +60,6 @@ public class Customer {
     @Column(name = "customer_group", length = 30, nullable = false)
     @NotNull
     CustomerGroup customerGroup = CustomerGroup.RETAIL;
-
-    // Hạn mức công nợ, chỉ áp dụng khách sỉ; NULL nghĩa là không giới hạn
-    @Column(name = "credit_limit", precision = 15, scale = 2)
-    @DecimalMin(value = "0", message = "Hạn mức công nợ không được âm")
-    BigDecimal creditLimit;
 
     @Column(name = "point", nullable = false)
     @NotNull
