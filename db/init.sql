@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS company_info (
     address     VARCHAR(500),
     phone       VARCHAR(20),
     email       VARCHAR(100),
+    bank_bin         VARCHAR(10),
+    bank_account_no  VARCHAR(30),
+    bank_account_name VARCHAR(100),
     created_at  TIMESTAMP NOT NULL DEFAULT now(),
     updated_at  TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT ck_company_info_single_row CHECK (id = 1)
@@ -518,6 +521,12 @@ FROM users u CROSS JOIN roles r
 WHERE (u.username = 'admin' AND r.code = 'ADMIN')
    OR (u.username = 'nhankien' AND r.code = 'OWNER')
 ON CONFLICT DO NOTHING;
+
+-- Hồ sơ công ty mặc định (id = 1): ADMIN sửa lại tên/mã số thuế + TK nhận QR ở màn hình cài đặt
+INSERT INTO company_info (id, name, tax_code, bank_bin, bank_account_no, bank_account_name)
+    OVERRIDING SYSTEM VALUE
+VALUES (1, 'SmallBiz', '0000000000', NULL, NULL, NULL)
+ON CONFLICT (id) DO NOTHING;
 
 -- =====================================================================
 -- SEED PHỤC VỤ TEST API KHÁCH HÀNG (dev only)

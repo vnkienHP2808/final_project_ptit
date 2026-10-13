@@ -3,7 +3,6 @@ package com.smallbizmanager.backend.dto.request;
 import java.math.BigDecimal;
 import java.util.List;
 
-import com.smallbizmanager.backend.enums.PaymentMethod;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -19,10 +18,7 @@ public record CreateInvoiceRequest(
 
     @NotNull(message = "Giỏ hàng không được rỗng")
     @Size(min = 1, message = "Phải có ít nhất 1 sản phẩm")
-    List<@Valid InvoiceItemRequest> items,
-
-    @NotNull(message = "Thông tin thanh toán không được để trống")
-    PaymentMethod paymentMethod
+    List<@Valid InvoiceItemRequest> items
 ) {
     public record InvoiceItemRequest(
         @NotNull(message = "Biến thể sản phẩm không được để trống")
