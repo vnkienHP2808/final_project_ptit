@@ -1,12 +1,50 @@
+// Mã vai trò theo bảng roles trong db/init.sql
+type RoleCode = 'ADMIN' | 'OWNER' | 'WAREHOUSE_STAFF' | 'SALES_STAFF' | 'ACCOUNTANT'
+
 interface LoginRequest {
   username: string
   password: string
 }
 
+// Khớp với record LoginResponse của backend (POST /auth/login)
 interface LoginResponse {
-  access_token: string
-  refresh_token: string
-  login_at: string
+  accessToken: string
+  refreshToken: string
+  tokenType: string
+  expiresIn: number
+  userId: number
+  username: string
+  fullName: string
+  phone: string
+  email: string
+  roles: RoleCode[]
 }
 
-export type { LoginRequest, LoginResponse }
+interface RefreshRequest {
+  refreshToken: string
+}
+
+interface RefreshResponse {
+  accessToken: string
+  refreshToken: string
+}
+
+interface LogoutRequest {
+  refreshToken: string
+}
+
+interface ChangePasswordRequest {
+  oldPassword: string
+  newPassword: string
+  confirmPassword: string
+}
+
+export type {
+  RoleCode,
+  LoginRequest,
+  LoginResponse,
+  RefreshRequest,
+  RefreshResponse,
+  LogoutRequest,
+  ChangePasswordRequest
+}
