@@ -165,7 +165,8 @@ public class EmployeeService {
         return employee.getShift() == null ? null : employee.getShift().getName();
     }
 
-    private String contractUrl(String fileKey) {        if (fileKey == null) {
+    private String contractUrl(String fileKey) {
+        if (fileKey == null) {
             return null;
         }
         try {

@@ -425,13 +425,16 @@ CREATE TABLE IF NOT EXISTS work_shifts (
         OR (lunch_start IS NOT NULL AND lunch_end IS NOT NULL AND lunch_end > lunch_start)
     )
 );
+-- Chi 1 ca mac dinh ton tai tai 1 thoi diem (seed chay lai van an toan)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_work_shifts_single_default
+    ON work_shifts (is_default) WHERE is_default;
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS shift_id BIGINT REFERENCES work_shifts (id);
 
 -- Ca mac dinh: hanh chinh 8h-17h30, nghi trua 12h-13h (7.5h chuan, nua ngay 4h)
 INSERT INTO work_shifts (name, work_start, work_end, lunch_start, lunch_end,
     standard_hours, half_day_hours, grace_late_minutes, ot_min_minutes, is_default)
 VALUES ('Hanh chinh', '08:00', '17:30', '12:00', '13:00', 7.5, 4, 10, 30, true)
-ON CONFLICT DO NOTHING;
+ON CONFLICT (is_default) WHERE is_default DO NOTHING;
 
 -- 19. salary_rules — quy tắc tính lương
 CREATE TABLE IF NOT EXISTS salary_rules (
