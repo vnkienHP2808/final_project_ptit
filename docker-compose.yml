@@ -76,7 +76,8 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}      
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}  
       MINIO_BUCKET: ${MINIO_BUCKET}
-      ATTENDANCE_INBOX: /data/attendance-inbox
+      ATTENDANCE_INBOX: /data/attendance-inbox          
+      SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET}
     ports:
       - "8080:8080"
     volumes:

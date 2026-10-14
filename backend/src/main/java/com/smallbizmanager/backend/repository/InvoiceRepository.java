@@ -31,7 +31,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
             GROUP BY invoice_id""", nativeQuery = true)
     List<Object[]> findCountItemsByInvoiceIds(@Param("ids") List<Long> ids);
 
-    @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 12) AS INTEGER)) FROM invoices WHERE code LIKE :prefix", nativeQuery = true)
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 11) AS INTEGER)) FROM invoices WHERE code LIKE :prefix", nativeQuery = true)
     Integer findMaxCodeNumberForDatePrefix(@Param("prefix") String prefixPattern);
 
     boolean existsByCode(String code);
@@ -39,6 +39,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT i FROM Invoice i WHERE i.id = :id")
     Optional<Invoice> findByIdForUpdate(@Param("id") Long id);
+    
+    Optional<Invoice> findByCode(String code);
 
     // DRAFT quá hạn (dọn định kỳ)
     List<Invoice> findByStatusAndPaymentMethodAndCreatedAtBefore(
