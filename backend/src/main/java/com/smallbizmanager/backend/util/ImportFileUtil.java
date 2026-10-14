@@ -160,6 +160,21 @@ public final class ImportFileUtil {
         }
     }
 
+    public static String parseDirection(String text, int rowNumber) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String dir = text.trim().toUpperCase();
+        if (dir.equals("IN") || dir.equals("I") || dir.equals("VAO") || dir.equals("VÀO")) {
+            return "IN";
+        }
+        if (dir.equals("OUT") || dir.equals("O") || dir.equals("RA")) {
+            return "OUT";
+        }
+        throw new AppException("INVALID_DIRECTION",
+                "Dòng %d: kiểu quẹt không hợp lệ (IN/OUT)".formatted(rowNumber), HttpStatus.BAD_REQUEST);
+    }
+
     // khung đọc sheet đầu của file excel: bỏ dòng tiêu đề + dòng trống,
     // mapper biến (dòng, số dòng) thành object của bên gọi
     public static <T> List<T> readExcel(InputStream in, BiFunction<Row, Integer, T> mapper) {
