@@ -52,18 +52,17 @@ public class CodeGenerator {
         throw new AppException("CODE_GENERATION_FAILED", "Không sinh được mã, vui lòng thử lại", HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
-    // prefix theo ngày PC_YYYYMMDD_XXX
+    // prefix theo ngày PCYYYYMMDDXXX
     public String nextCodeWithDatePrefix(String baseKey, String prefixPattern, Function<String, Integer> maxCodeInDb, Predicate<String> existsByCode) {
         String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
         String seqKey = baseKey + ":" + datePrefix;
 
-        String escapedPrefixPattern = prefixPattern.replace("_", "\\_");
-        String likePattern = escapedPrefixPattern + datePrefix + "%";
+        String cleanPrefix = prefixPattern.replace("_", "");
+        String likePattern = cleanPrefix + datePrefix + "%";
 
-        // set TTL
         stringRedisTemplate.expire(seqKey, Duration.ofHours(24));
 
-        String prefix = prefixPattern + datePrefix + "_";
+        String prefix = cleanPrefix + datePrefix;
         return nextCode(seqKey, prefix, () -> maxCodeInDb.apply(likePattern), existsByCode);
     }
 

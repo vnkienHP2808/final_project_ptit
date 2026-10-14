@@ -42,6 +42,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_URLS = {
             "/api/v1/auth/**",
             "/api/auth/**",
+            "/api/webhooks/**",
             "/actuator/health",
             "/actuator/info",
             "/v3/api-docs/**",

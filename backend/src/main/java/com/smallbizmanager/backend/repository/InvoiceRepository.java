@@ -39,6 +39,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT i FROM Invoice i WHERE i.id = :id")
     Optional<Invoice> findByIdForUpdate(@Param("id") Long id);
+    
+    Optional<Invoice> findByCode(String code);
 
     // DRAFT quá hạn (dọn định kỳ)
     List<Invoice> findByStatusAndPaymentMethodAndCreatedAtBefore(

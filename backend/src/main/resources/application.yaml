@@ -66,3 +66,8 @@ jwt:
   secret: ${JWT_SECRET:toilavunhankientoilavunhankienhehe}
   access-token-expiration-ms: 900000       # 15 phút
   refresh-token-expiration-ms: 604800000   # 7 ngày
+
+# Webhook SePay: secret HMAC do SePay cấp khi tạo webhook, tên header chứa chữ ký
+sepay:
+  webhook-secret: ${SEPAY_WEBHOOK_SECRET:whsec_ZRVcHAJl2rtwMpOmqzPSNhViRAnpPcFt}
+  signature-header: X-SePay-Signature
