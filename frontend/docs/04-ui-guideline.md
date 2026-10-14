@@ -58,12 +58,12 @@ Quy tắc:
 
 Dùng hàm chung trong `shared/utils/`, **không format rải rác**:
 
-| Loại | Định dạng | Hàm |
-|---|---|---|
-| Tiền | `1.250.000 đ` | `number.util.ts` |
-| Ngày | `DD/MM/YYYY` | `date.util.ts` (dayjs) |
-| Ngày giờ | `DD/MM/YYYY HH:mm` | `date.util.ts` |
-| Số lượng | phân cách hàng nghìn | `number.util.ts` |
+| Loại | Định dạng | Hàm | Hiện trạng |
+|---|---|---|---|
+| Tiền | `1.250.000 đ` | `formatCurrency` trong `number.util.ts` | **Chưa có**, cần viết |
+| Ngày | `DD/MM/YYYY` | `formatDate` trong `date.util.ts` (dayjs) | Có, truyền định dạng vào |
+| Ngày giờ | `DD/MM/YYYY HH:mm` | `formatDate` trong `date.util.ts` | Có |
+| Số lượng | phân cách hàng nghìn | `formatNumber` trong `number.util.ts` | Có, nhưng chưa truyền `'vi-VN'` nên kết quả phụ thuộc máy |
 
 Backend trả thời gian dạng ISO-8601. Parse bằng `dayjs`, không dùng `new Date()` tự chế.
 

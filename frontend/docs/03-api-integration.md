@@ -7,6 +7,10 @@
 - Component **không** tự ghép URL. Component gọi service, service gọi `http`.
 - FE **không gọi AI Service**. Các tính năng AI đi qua endpoint của Spring Boot.
 
+## Tra cứu API
+
+Khi backend đang chạy, xem toàn bộ API tại Swagger UI: `http://localhost:8080/swagger-ui.html`. Kiểu dữ liệu chính xác nằm trong `backend/.../dto/`; khi hai nơi nói khác nhau, tin code backend.
+
 ## Hợp đồng dữ liệu (theo backend thật)
 
 Backend trả về `ApiResponse<T>`:

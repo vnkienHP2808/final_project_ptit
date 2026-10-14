@@ -1,6 +1,6 @@
 # FE_CONVENTIONS: Quy ước Frontend
 
-Đây là trang tổng hợp. Mỗi mục có link tới tài liệu chi tiết. Người mới vào dự án đọc trang này trước.
+Đây là trang tổng hợp. Mỗi mục có link tới tài liệu chi tiết. Người mới vào dự án đọc trang này trước, rồi làm theo [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 1. Phạm vi
 
@@ -64,6 +64,27 @@
 
 - Tạo `.env` từ `.env.example`. Biến bắt buộc: `VITE_BACKEND_URL=http://localhost:8080/api`.
 
+### Route và phân quyền → [09-routing-and-permission.md](09-routing-and-permission.md)
+
+- Đường dẫn `kebab-case`, số nhiều, trùng tên tài nguyên backend: `/purchase-orders`.
+- Chặn route bằng `<Navigate />`, kiểm tra cả đăng nhập lẫn vai trò.
+- Một nguồn cấu hình vai trò cho cả route và menu. Ẩn nút không phải là bảo mật.
+
+### Component → [10-component-guideline.md](10-component-guideline.md)
+
+- Dùng ở 2 màn hình trở lên mới đưa vào `shared/components/`.
+- Bọc AntD thì đặt tiền tố `App` và kế thừa kiểu props của AntD.
+- Trang lấy dữ liệu; component hiển thị chỉ nhận props, không tự gọi API.
+
+### Kiểm thử và triển khai → [11-testing.md](11-testing.md), [12-deployment.md](12-deployment.md)
+
+- Chưa có test tự động; trước khi mở PR đi hết danh sách kiểm tra thủ công ở 11.
+- Biến `VITE_*` bị đóng gói lúc build: đổi giá trị phải build lại.
+
+### Ghi nhận thay đổi → [CHANGELOG.md](CHANGELOG.md)
+
+- Thay đổi đáng chú ý ghi vào mục "Chưa phát hành", kèm số PR.
+
 ## 4. Trước khi mở PR
 
 ```bash
@@ -89,5 +110,9 @@ Sửa khi đụng tới, đừng sao chép sang chỗ khác.
 
 - `src/shared/services/http.service.ts`: comment ghi base URL `/api/v1/`, backend thật là `/api`. Đoạn gắn token vào request đang bị comment.
 - `src/shared/hook/useAuthenHook.ts`: đang gán cứng `isLogin = true`.
+- `src/shared/components/protected-routes/index.tsx`: **không chặn được ai** (kiểm tra cả object thay vì giá trị `isLogin`), gọi `navigate` trong lúc render, tên gõ nhầm `ProtectedRotes`. Xem [09](09-routing-and-permission.md).
+- `src/shared/services/storage.service.ts`: hàm `get()` thiếu `return`, luôn trả về `undefined`.
+- `src/shared/utils/number.util.ts`: chưa có hàm định dạng tiền; `formatNumber` chưa truyền `'vi-VN'` nên kết quả phụ thuộc máy.
+- `index.html`: vẫn là `lang="en"`, tiêu đề `Vite + React + TS` và icon của template.
 - `frontend/.env` từng bị commit (commit `init`) kèm mật khẩu HiveMQ thật. Đã ngừng theo dõi trên git, nhưng mật khẩu **vẫn nằm trong lịch sử git**, phải đổi hoặc xoá tài khoản đó. Xem [08-environment.md](08-environment.md).
 - Gói `mqtt` trong `package.json` là đồ thừa của base template, không có code nào dùng. Gỡ khi nhóm đồng ý.

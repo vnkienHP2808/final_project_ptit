@@ -13,6 +13,12 @@ Bộ quy ước cho phần `frontend/`. Đọc [FE_CONVENTIONS.md](FE_CONVENTION
 | [06-git-workflow.md](06-git-workflow.md) | Nhánh, commit, pull request | Trước khi commit |
 | [07-code-review-checklist.md](07-code-review-checklist.md) | Danh sách tự kiểm trước khi mở PR | Trước khi mở PR |
 | [08-environment.md](08-environment.md) | Biến môi trường, chạy local, build | Khi dựng môi trường |
+| [09-routing-and-permission.md](09-routing-and-permission.md) | Route, chặn route, vai trò, bảng quyền API | Khi thêm màn hình |
+| [10-component-guideline.md](10-component-guideline.md) | Viết component, component đang có | Khi tạo component |
+| [11-testing.md](11-testing.md) | Kiểm thử: hiện trạng, công cụ đề xuất, kiểm tra thủ công | Khi viết test |
+| [12-deployment.md](12-deployment.md) | Build, Docker, nginx, CORS | Khi triển khai |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Các bước cho thành viên mới | Ngày đầu vào dự án |
+| [CHANGELOG.md](CHANGELOG.md) | Nhật ký thay đổi | Mỗi khi mở PR |
 
 Quy tắc bắt buộc nằm ở [FE_CONVENTIONS.md](FE_CONVENTIONS.md#2-quy-tắc-bắt-buộc).
 
