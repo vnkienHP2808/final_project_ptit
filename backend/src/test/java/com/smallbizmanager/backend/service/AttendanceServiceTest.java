@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -22,19 +23,18 @@ import org.springframework.mock.web.MockMultipartFile;
 import com.smallbizmanager.backend.dto.request.AttendanceImportConfirmRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceSaveRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceUpsertItem;
+import com.smallbizmanager.backend.dto.response.AttendanceImportErrorRow;
 import com.smallbizmanager.backend.dto.response.AttendanceImportPreviewResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceTableResponse;
 import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.AttendancePeriod;
 import com.smallbizmanager.backend.entity.Employee;
-import com.smallbizmanager.backend.entity.WorkShift;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendancePeriodRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
-import com.smallbizmanager.backend.repository.WorkShiftRepository;
 
 @ExtendWith(MockitoExtension.class)
 class AttendanceServiceTest {
@@ -48,7 +48,7 @@ class AttendanceServiceTest {
     @Mock
     UserRepository userRepository;
     @Mock
-    WorkShiftRepository workShiftRepository;
+    AttendanceDeriveService attendanceDeriveService;
 
     @InjectMocks
     AttendanceService attendanceService;
@@ -275,192 +275,29 @@ class AttendanceServiceTest {
         assertTrue(resp.message().contains("kỳ công"));
     }
 
-    private WorkShift defaultShift() {
-        WorkShift s = new WorkShift();
-        s.setId(1L);
-        s.setName("Hanh chinh");
-        s.setWorkStart(java.time.LocalTime.of(8, 0));
-        s.setWorkEnd(java.time.LocalTime.of(17, 30));
-        s.setLunchStart(java.time.LocalTime.of(12, 0));
-        s.setLunchEnd(java.time.LocalTime.of(13, 0));
-        s.setStandardHours(new BigDecimal("7.5"));
-        s.setHalfDayHours(new BigDecimal("4"));
-        s.setGraceLateMinutes(10);
-        s.setOtMinMinutes(30);
-        s.setDefaultShift(true);
-        return s;
-    }
-
-    private AttendanceService.RawPunchRow punch(int row, String code, String time) {
-        return punch(row, code, time, null);
-    }
-
-    private AttendanceService.RawPunchRow punch(int row, String code, String time, String dir) {
-        java.time.LocalDateTime ts = time == null ? null : java.time.LocalDateTime.parse(time,
-                java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        return new AttendanceService.RawPunchRow(row, code, ts, dir);
-    }
-
-    private void mockDeriveDeps(WorkShift shift) {
-        when(workShiftRepository.findByDefaultShiftTrue()).thenReturn(Optional.of(shift));
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(employee()));
-    }
-
-    @Test
-    void derive_ngayDu_ca1CongKhongOt() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 08:00:00"),
-                punch(3, "NV-00001", "2026-09-01 12:00:00"),
-                punch(4, "NV-00001", "2026-09-01 13:00:00"),
-                punch(5, "NV-00001", "2026-09-01 17:30:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        assertTrue(result.errors().isEmpty());
-        assertEquals(1, result.items().size());
-        var item = result.items().get(0);
-        assertEquals(0, BigDecimal.ONE.compareTo(item.workAmount()));
-        assertEquals(0, BigDecimal.ZERO.compareTo(item.otHours()));
-        assertEquals(0, item.lateMinutes());
-        assertEquals(java.time.LocalTime.of(8, 0), item.checkIn());
-        assertEquals(java.time.LocalTime.of(17, 30), item.checkOut());
-    }
-
-    @Test
-    void derive_nuaNgay_05Cong() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 08:00:00"),
-                punch(3, "NV-00001", "2026-09-01 12:00:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        assertEquals(0, new BigDecimal("0.5").compareTo(result.items().get(0).workAmount()));
-    }
-
-    @Test
-    void derive_duoiNuaNgay_0Cong() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 08:00:00"),
-                punch(3, "NV-00001", "2026-09-01 10:30:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        assertEquals(0, BigDecimal.ZERO.compareTo(result.items().get(0).workAmount()));
-    }
-
-    @Test
-    void derive_somMuon_tinhOtLamTron() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 07:00:00"),
-                punch(3, "NV-00001", "2026-09-01 18:30:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        // sớm 60 + muộn 60 = 120p -> 2.0h OT; công đủ 7.5h+ -> 1
-        assertEquals(0, new BigDecimal("2.0").compareTo(result.items().get(0).otHours()));
-        assertEquals(0, BigDecimal.ONE.compareTo(result.items().get(0).workAmount()));
-    }
-
-    @Test
-    void derive_otDuoiNguong_khongTinh() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 07:50:00"),
-                punch(3, "NV-00001", "2026-09-01 17:40:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        assertEquals(0, BigDecimal.ZERO.compareTo(result.items().get(0).otHours()));
-    }
-
-    @Test
-    void derive_muonTrongGrace_khongGhiMuon() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 08:05:00"),
-                punch(3, "NV-00001", "2026-09-01 17:30:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        assertEquals(0, result.items().get(0).lateMinutes());
-    }
-
-    @Test
-    void derive_muonQuaGrace_ghiPhutMuon() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 08:15:00"),
-                punch(3, "NV-00001", "2026-09-01 17:30:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        assertEquals(5, result.items().get(0).lateMinutes());
-    }
-
-    @Test
-    void derive_1LanQuet_cong0TrinhDien() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(punch(2, "NV-00001", "2026-09-01 08:00:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        assertEquals(1, result.singlePunchDays());
-        var item = result.items().get(0);
-        assertEquals(0, BigDecimal.ZERO.compareTo(item.workAmount()));
-        assertEquals("PRESENT", item.status());
-    }
-
-    @Test
-    void derive_uuTienInOut() {
-        mockDeriveDeps(defaultShift());
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 07:30:00", "OUT"),
-                punch(3, "NV-00001", "2026-09-01 08:00:00", "IN"),
-                punch(4, "NV-00001", "2026-09-01 17:30:00", "OUT"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        // vào lấy 08:00 (IN), không tính OT sớm từ lần quẹt OUT lúc 07:30
-        assertEquals(java.time.LocalTime.of(8, 0), result.items().get(0).checkIn());
-        assertEquals(0, BigDecimal.ZERO.compareTo(result.items().get(0).otHours()));
-    }
-
-    @Test
-    void derive_caRiengNhanVien_duocDung() {
-        WorkShift custom = defaultShift();
-        custom.setWorkStart(java.time.LocalTime.of(13, 0));
-        custom.setWorkEnd(java.time.LocalTime.of(21, 0));
-        Employee emp = employee();
-        emp.setShift(custom);
-        when(workShiftRepository.findByDefaultShiftTrue()).thenReturn(Optional.of(defaultShift()));
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
-        var punches = List.of(
-                punch(2, "NV-00001", "2026-09-01 13:00:00"),
-                punch(3, "NV-00001", "2026-09-01 21:00:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        // ca tối không nghỉ trưa: 8h -> 1 công, không muộn, không OT
-        assertEquals(0, BigDecimal.ONE.compareTo(result.items().get(0).workAmount()));
-        assertEquals(0, result.items().get(0).lateMinutes());
-    }
-
-    @Test
-    void derive_loiMaLaNgayKhacThang() {
-        mockDeriveDeps(defaultShift());
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-XXX")).thenReturn(Optional.empty());
-        var punches = List.of(
-                punch(2, "NV-XXX", "2026-09-01 08:00:00"),
-                punch(3, "NV-00001", "2026-10-01 08:00:00"),
-                punch(4, "NV-00001", "2026-09-02 08:00:00"),
-                punch(5, "NV-00001", "2026-09-02 17:30:00"));
-        var result = attendanceService.derive(java.time.YearMonth.of(2026, 9), punches);
-        assertEquals(2, result.errors().size());
-        assertEquals(1, result.items().size());
-    }
-
     @Test
     void importRawFile_tronDungSai_traPartial() {
-        mockDeriveDeps(defaultShift());
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-XXX")).thenReturn(Optional.empty());
+        AttendanceUpsertItem ok = new AttendanceUpsertItem("NV-00001",
+                java.time.LocalDate.of(2026, 9, 5), BigDecimal.ONE, BigDecimal.ZERO,
+                "PRESENT", java.time.LocalTime.of(8, 0), java.time.LocalTime.of(17, 30));
+        AttendanceUpsertItem single = new AttendanceUpsertItem("NV-00001",
+                java.time.LocalDate.of(2026, 9, 7), BigDecimal.ZERO, BigDecimal.ZERO,
+                "PRESENT", java.time.LocalTime.of(8, 0), null);
+        AttendanceImportErrorRow err = new AttendanceImportErrorRow(4, "NV-XXX",
+                java.time.LocalDate.of(2026, 9, 6), "Mã nhân viên NV-XXX không tồn tại");
+        when(attendanceDeriveService.deriveFile(
+                eq(java.time.YearMonth.of(2026, 9)), eq(false), any()))
+                .thenReturn(new AttendanceDeriveService.DerivedResult(
+                        List.of(ok, single), List.of(err), 1));
+        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001"))
+                .thenReturn(Optional.of(employee()));
         when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
-        String csv = """
-                Mã NV;Thời gian;Kiểu
-                NV-00001;2026-09-05 08:00:00;IN
-                NV-00001;2026-09-05 17:30:00;OUT
-                NV-XXX;2026-09-06 08:00:00;IN
-                NV-XXX;2026-09-06 17:30:00;OUT
-                NV-00001;2026-09-07 08:00:00;
-                """;
+        String csv = "Ma NV;Thoi gian;Kieu\nNV-00001;2026-09-05 08:00:00;IN\n";
         var resp = attendanceService.importRawFile("raw_2026-09.csv",
                 new java.io.ByteArrayInputStream(csv.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         assertEquals("PARTIAL", resp.status());
         assertEquals(2, resp.importedCount());
-        assertEquals(2, resp.skippedCount());
+        assertEquals(1, resp.skippedCount());
         assertTrue(resp.message().contains("thiếu giờ ra"));
     }
 

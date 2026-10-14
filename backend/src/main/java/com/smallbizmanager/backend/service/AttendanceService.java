@@ -4,12 +4,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,30 +36,24 @@ import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.AttendancePeriod;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.User;
-import com.smallbizmanager.backend.entity.WorkShift;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendancePeriodRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
-import com.smallbizmanager.backend.repository.WorkShiftRepository;
 
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellDate;
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellDateTime;
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellDecimal;
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellString;
 import static com.smallbizmanager.backend.util.ImportFileUtil.col;
-import static com.smallbizmanager.backend.util.ImportFileUtil.detectDelimiter;
 import static com.smallbizmanager.backend.util.ImportFileUtil.emptyToNull;
-import static com.smallbizmanager.backend.util.ImportFileUtil.isBlankRow;
-import static com.smallbizmanager.backend.util.ImportFileUtil.isBlankTextRow;
 import static com.smallbizmanager.backend.util.ImportFileUtil.parseDate;
 import static com.smallbizmanager.backend.util.ImportFileUtil.parseDateTime;
 import static com.smallbizmanager.backend.util.ImportFileUtil.parseDecimal;
 import static com.smallbizmanager.backend.util.ImportFileUtil.readExcel;
 import static com.smallbizmanager.backend.util.ImportFileUtil.readText;
-import static com.smallbizmanager.backend.util.ImportFileUtil.stripBom;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -77,7 +68,7 @@ public class AttendanceService {
     AttendancePeriodRepository attendancePeriodRepository;
     EmployeeRepository employeeRepository;
     UserRepository userRepository;
-    WorkShiftRepository workShiftRepository;
+    AttendanceDeriveService attendanceDeriveService;
 
     // lấy bảng công của tháng, kèm tổng công/OT/nghỉ
     @Transactional(readOnly = true)
@@ -160,21 +151,6 @@ public class AttendanceService {
                 throw new AppException("EMPTY_FILE", emptyMessage, HttpStatus.BAD_REQUEST);
             }
             return rawRows;
-        } catch (IOException e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
-        }
-    }
-
-    private List<RawPunchRow> readPunchUpload(MultipartFile file, ImportFormat format, String emptyMessage) {
-        try {
-            List<RawPunchRow> punches = format == ImportFormat.EXCEL
-                    ? readPunchExcelRows(file.getInputStream())
-                    : readPunchTextRows(file.getInputStream());
-            if (punches.isEmpty()) {
-                throw new AppException("EMPTY_FILE", emptyMessage, HttpStatus.BAD_REQUEST);
-            }
-            return punches;
         } catch (IOException e) {
             throw new AppException("INVALID_FILE_FORMAT",
                     "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
@@ -498,20 +474,21 @@ public class AttendanceService {
         } catch (AppException e) {
             return failed(filename, null, 0, e.getMessage());
         }
-        List<RawPunchRow> punches;
+        AttendanceDeriveService.DerivedResult derived;
         try {
             ImportFormat format = requireImportFile(filename, false);
-            punches = format == ImportFormat.EXCEL ? readPunchExcelRows(in) : readPunchTextRows(in);
+            derived = attendanceDeriveService.deriveFile(ym, format == ImportFormat.EXCEL, in);
         } catch (AppException e) {
             return failed(filename, ym.toString(), 0, e.getMessage());
         }
-        if (punches.isEmpty()) {
+        if (derived.items().isEmpty() && derived.errors().isEmpty()) {
             return failed(filename, ym.toString(), 0, "File không có dữ liệu quẹt thẻ");
         }
         if (isFinalized(ym.toString())) {
-            return failed(filename, ym.toString(), punches.size(), "Bảng công tháng %s đã chốt".formatted(ym));
+            return failed(filename, ym.toString(),
+                    derived.items().size() + derived.errors().size(),
+                    "Bảng công tháng %s đã chốt".formatted(ym));
         }
-        DerivedResult derived = derive(ym, punches);
         List<AttendanceImportErrorRow> errors = new ArrayList<>(derived.errors());
         int imported = importItems(ym, derived.items(), zeros(derived.items().size()), errors);
         return importResult(filename, ym, imported, errors, "ngày công", derived.singlePunchDays());
@@ -522,173 +499,18 @@ public class AttendanceService {
     public AttendanceImportPreviewResponse previewRaw(String month, MultipartFile file) {
         YearMonth ym = parseMonth(month);
         ImportFormat format = requireImportFile(file.getOriginalFilename(), file.isEmpty());
-        List<RawPunchRow> punches = readPunchUpload(file, format, "File không có dữ liệu quẹt thẻ");
-        DerivedResult derived = derive(ym, punches);
+        AttendanceDeriveService.DerivedResult derived;
+        try {
+            derived = attendanceDeriveService.deriveFile(ym, format == ImportFormat.EXCEL, file.getInputStream());
+        } catch (IOException e) {
+            throw new AppException("INVALID_FILE_FORMAT",
+                    "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
+        }
+        if (derived.items().isEmpty() && derived.errors().isEmpty()) {
+            throw new AppException("EMPTY_FILE", "File không có dữ liệu quẹt thẻ", HttpStatus.BAD_REQUEST);
+        }
         // check lại mã NV với tháng cho chắc
         return toPreview(ym, derived.items(), zeros(derived.items().size()), derived.errors());
-    }
-
-    record RawPunchRow(int rowNumber, String employeeCode, LocalDateTime timestamp, String direction) {
-    }
-
-    record DerivedResult(List<AttendanceUpsertItem> items,
-            List<AttendanceImportErrorRow> errors, int singlePunchDays) {
-    }
-
-    // gom quẹt theo từng người từng ngày, giờ vào lấy sớm nhất, giờ ra lấy muộn nhất
-    DerivedResult derive(YearMonth ym, List<RawPunchRow> punches) {
-        Map<String, Employee> employees = new java.util.HashMap<>();
-        Map<String, List<RawPunchRow>> byDay = new java.util.TreeMap<>();
-        List<AttendanceImportErrorRow> errors = new ArrayList<>();
-        for (RawPunchRow p : punches) {
-            if (p.employeeCode() == null || p.employeeCode().isBlank()) {
-                errors.add(new AttendanceImportErrorRow(p.rowNumber(), null,
-                        p.timestamp() == null ? null : p.timestamp().toLocalDate(),
-                        "Mã nhân viên không được để trống"));
-                continue;
-            }
-            if (p.timestamp() == null) {
-                errors.add(new AttendanceImportErrorRow(p.rowNumber(), p.employeeCode(), null,
-                        "Thiếu thời gian quẹt thẻ"));
-                continue;
-            }
-            if (!YearMonth.from(p.timestamp().toLocalDate()).equals(ym)) {
-                errors.add(new AttendanceImportErrorRow(p.rowNumber(), p.employeeCode(),
-                        p.timestamp().toLocalDate(),
-                        "Ngày %s không thuộc tháng %s".formatted(p.timestamp().toLocalDate(), ym)));
-                continue;
-            }
-            String code = p.employeeCode().trim();
-            Employee employee = employees.computeIfAbsent(code, c -> employeeRepository
-                    .findByCodeAndIsDeletedFalse(c).orElse(null));
-            if (employee == null) {
-                errors.add(new AttendanceImportErrorRow(p.rowNumber(), code,
-                        p.timestamp().toLocalDate(),
-                        "Mã nhân viên %s không tồn tại, yêu cầu thêm hồ sơ trước".formatted(code)));
-                continue;
-            }
-            byDay.computeIfAbsent(employee.getId() + "|" + p.timestamp().toLocalDate(),
-                    k -> new ArrayList<>()).add(p);
-        }
-        List<AttendanceUpsertItem> items = new ArrayList<>();
-        int singlePunchDays = 0;
-        WorkShift defaultShift = defaultShift();
-        for (List<RawPunchRow> day : byDay.values()) {
-            String code = day.get(0).employeeCode().trim();
-            Employee employee = employees.get(code);
-            WorkShift shift = shiftOf(employee);
-            List<LocalDateTime> ins = day.stream()
-                    .filter(p -> "IN".equals(p.direction()))
-                    .map(RawPunchRow::timestamp).sorted().toList();
-            List<LocalDateTime> outs = day.stream()
-                    .filter(p -> "OUT".equals(p.direction()))
-                    .map(RawPunchRow::timestamp).sorted().toList();
-            List<LocalDateTime> all = day.stream().map(RawPunchRow::timestamp).sorted().toList();
-            LocalDateTime in = ins.isEmpty() ? all.get(0) : ins.get(0);
-            LocalDateTime out = outs.isEmpty()
-                    ? (all.size() > 1 ? all.get(all.size() - 1) : null)
-                    : outs.get(outs.size() - 1);
-            if (out != null && !out.isAfter(in)) {
-                out = null;
-            }
-            items.add(deriveDay(code, in, out, shift));
-            if (out == null) {
-                singlePunchDays++;
-            }
-        }
-        return new DerivedResult(items, errors, singlePunchDays);
-    }
-
-    private AttendanceUpsertItem deriveDay(String code, LocalDateTime in, LocalDateTime out, WorkShift shift) {
-        LocalTime start = shift.getWorkStart();
-        LocalTime end = shift.getWorkEnd();
-        long workedMinutes = 0;
-        long earlyMinutes = 0;
-        long lateOutMinutes = 0;
-        if (out != null) {
-            workedMinutes = ChronoUnit.MINUTES.between(in, out) - lunchOverlap(in, out, shift);
-            workedMinutes = Math.max(workedMinutes, 0);
-            earlyMinutes = Math.max(ChronoUnit.MINUTES.between(in.toLocalTime(), start), 0);
-            lateOutMinutes = Math.max(ChronoUnit.MINUTES.between(end, out.toLocalTime()), 0);
-        }
-        BigDecimal standardMinutes = shift.getStandardHours().multiply(BigDecimal.valueOf(60));
-        BigDecimal halfMinutes = shift.getHalfDayHours().multiply(BigDecimal.valueOf(60));
-        BigDecimal workAmount;
-        if (BigDecimal.valueOf(workedMinutes).compareTo(standardMinutes) >= 0) {
-            workAmount = BigDecimal.ONE;
-        } else if (BigDecimal.valueOf(workedMinutes).compareTo(halfMinutes) >= 0) {
-            workAmount = new BigDecimal("0.5");
-        } else {
-            workAmount = BigDecimal.ZERO;
-        }
-        long otRaw = earlyMinutes + lateOutMinutes;
-        BigDecimal otHours = otRaw >= shift.getOtMinMinutes()
-                ? BigDecimal.valueOf((otRaw / 30) * 0.5)
-                : BigDecimal.ZERO;
-        int grace = shift.getGraceLateMinutes();
-        int lateMinutes = (int) Math.max(
-                ChronoUnit.MINUTES.between(start, in.toLocalTime()) - grace, 0);
-        int earlyLeaveMinutes = out == null ? 0 : (int) Math.max(
-                ChronoUnit.MINUTES.between(out.toLocalTime(), end) - grace, 0);
-        return new AttendanceUpsertItem(code, in.toLocalDate(), workAmount, otHours,
-                AttendanceStatus.PRESENT.name(), in.toLocalTime(),
-                out == null ? null : out.toLocalTime(), lateMinutes, earlyLeaveMinutes);
-    }
-
-    private long lunchOverlap(LocalDateTime in, LocalDateTime out, WorkShift shift) {
-        if (shift.getLunchStart() == null || shift.getLunchEnd() == null) {
-            return 0;
-        }
-        LocalDateTime lunchStart = LocalDateTime.of(in.toLocalDate(), shift.getLunchStart());
-        LocalDateTime lunchEnd = LocalDateTime.of(in.toLocalDate(), shift.getLunchEnd());
-        LocalDateTime overlapStart = in.isAfter(lunchStart) ? in : lunchStart;
-        LocalDateTime overlapEnd = out.isBefore(lunchEnd) ? out : lunchEnd;
-        return Math.max(ChronoUnit.MINUTES.between(overlapStart, overlapEnd), 0);
-    }
-
-    private WorkShift shiftOf(Employee employee) {
-        if (employee.getShift() != null) {
-            return employee.getShift();
-        }
-        return defaultShift();
-    }
-
-    private WorkShift defaultShift() {
-        return workShiftRepository.findByDefaultShiftTrue()
-                .orElseThrow(() -> new AppException("SHIFT_NOT_CONFIGURED",
-                        "Chưa cấu hình ca làm việc mặc định", HttpStatus.CONFLICT));
-    }
-
-    private List<RawPunchRow> readPunchExcelRows(InputStream in) {
-        return readExcel(in, (row, n) -> new RawPunchRow(n,
-                emptyToNull(cellString(row.getCell(0))),
-                cellDateTime(row.getCell(1), n),
-                parseDirection(cellString(row.getCell(2)), n)));
-    }
-
-    private List<RawPunchRow> readPunchTextRows(InputStream in) {
-        return readText(in, (cols, n) -> {
-            String timeText = col(cols, 1);
-            return new RawPunchRow(n,
-                    emptyToNull(col(cols, 0)),
-                    timeText.isBlank() ? null : parseDateTime(timeText, n),
-                    parseDirection(col(cols, 2), n));
-        });
-    }
-
-    private String parseDirection(String text, int rowNumber) {
-        if (text == null || text.isBlank()) {
-            return null;
-        }
-        String dir = text.trim().toUpperCase();
-        if (dir.equals("IN") || dir.equals("I") || dir.equals("VAO") || dir.equals("VÀO")) {
-            return "IN";
-        }
-        if (dir.equals("OUT") || dir.equals("O") || dir.equals("RA")) {
-            return "OUT";
-        }
-        throw new AppException("INVALID_DIRECTION",
-                "Dòng %d: kiểu quẹt không hợp lệ (IN/OUT)".formatted(rowNumber), HttpStatus.BAD_REQUEST);
     }
 
     // moi kỳ công từ tên file, vd ZKT0_2026-09.csv
