@@ -1,14 +1,25 @@
 package com.smallbizmanager.backend.util;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.regex.Pattern;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.http.HttpStatus;
 
 import com.smallbizmanager.backend.exception.AppException;
@@ -100,6 +111,10 @@ public final class ImportFileUtil {
         return index < cols.length ? cols[index].trim() : "";
     }
 
+    public static String emptyToNull(String text) {
+        return text == null || text.isBlank() ? null : text.trim();
+    }
+
     public static boolean isBlankTextRow(String[] cols) {
         for (int i = 0; i <= 5; i++) {
             if (!col(cols, i).isBlank()) {
@@ -143,5 +158,59 @@ public final class ImportFileUtil {
             throw new AppException("INVALID_NUMBER",
                     "Dòng %d: %s không phải số".formatted(rowNumber, fieldName), HttpStatus.BAD_REQUEST);
         }
+    }
+
+    // khung đọc sheet đầu của file excel: bỏ dòng tiêu đề + dòng trống,
+    // mapper biến (dòng, số dòng) thành object của bên gọi
+    public static <T> List<T> readExcel(InputStream in, BiFunction<Row, Integer, T> mapper) {
+        List<T> rows = new ArrayList<>();
+        try (Workbook wb = WorkbookFactory.create(in)) {
+            Sheet sheet = wb.getSheetAt(0);
+            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+                Row row = sheet.getRow(i);
+                if (row == null || isBlankRow(row)) {
+                    continue;
+                }
+                rows.add(mapper.apply(row, i + 1));
+            }
+        } catch (AppException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new AppException("INVALID_FILE_FORMAT",
+                    "File Excel không đọc được, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
+        }
+        return rows;
+    }
+
+    // khung đọc csv/txt: tự nhận dấu phân cách ở dòng tiêu đề,
+    // mapper biến (mảng cột, số dòng) thành object của bên gọi
+    public static <T> List<T> readText(InputStream in, BiFunction<String[], Integer, T> mapper) {
+        List<T> rows = new ArrayList<>();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String header = br.readLine();
+            if (header == null) {
+                return rows;
+            }
+            char delimiter = detectDelimiter(stripBom(header));
+            String line;
+            int rowNumber = 1;
+            while ((line = br.readLine()) != null) {
+                rowNumber++;
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] cols = line.split(Pattern.quote(String.valueOf(delimiter)), -1);
+                if (isBlankTextRow(cols)) {
+                    continue;
+                }
+                rows.add(mapper.apply(cols, rowNumber));
+            }
+        } catch (AppException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new AppException("INVALID_FILE_FORMAT",
+                    "Vui lòng upload file Excel (.xlsx, .xls) hoặc CSV (.csv, .txt)", HttpStatus.BAD_REQUEST);
+        }
+        return rows;
     }
 }

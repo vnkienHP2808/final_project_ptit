@@ -16,13 +16,9 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -58,11 +54,14 @@ import static com.smallbizmanager.backend.util.ImportFileUtil.cellDecimal;
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellString;
 import static com.smallbizmanager.backend.util.ImportFileUtil.col;
 import static com.smallbizmanager.backend.util.ImportFileUtil.detectDelimiter;
+import static com.smallbizmanager.backend.util.ImportFileUtil.emptyToNull;
 import static com.smallbizmanager.backend.util.ImportFileUtil.isBlankRow;
 import static com.smallbizmanager.backend.util.ImportFileUtil.isBlankTextRow;
 import static com.smallbizmanager.backend.util.ImportFileUtil.parseDate;
 import static com.smallbizmanager.backend.util.ImportFileUtil.parseDateTime;
 import static com.smallbizmanager.backend.util.ImportFileUtil.parseDecimal;
+import static com.smallbizmanager.backend.util.ImportFileUtil.readExcel;
+import static com.smallbizmanager.backend.util.ImportFileUtil.readText;
 import static com.smallbizmanager.backend.util.ImportFileUtil.stripBom;
 
 import lombok.AccessLevel;
@@ -141,30 +140,108 @@ public class AttendanceService {
     public AttendanceImportPreviewResponse previewImport(String month, MultipartFile file) {
         YearMonth ym = parseMonth(month);
         ImportFormat format = requireImportFile(file.getOriginalFilename(), file.isEmpty());
-        List<AttendanceUpsertItem> validRows = new ArrayList<>();
-        List<AttendanceImportErrorRow> errorRows = new ArrayList<>();
-        List<RawRow> rawRows;
+        List<RawRow> rawRows = readUpload(file, format, "File không có dữ liệu chấm công");
+        List<AttendanceUpsertItem> items = new ArrayList<>();
+        List<Integer> numbers = new ArrayList<>();
+        for (RawRow raw : rawRows) {
+            items.add(new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
+                    raw.otHours(), raw.status(), null, null));
+            numbers.add(raw.rowNumber());
+        }
+        return toPreview(ym, items, numbers, List.of());
+    }
+
+    private List<RawRow> readUpload(MultipartFile file, ImportFormat format, String emptyMessage) {
         try {
-            rawRows = format == ImportFormat.EXCEL
+            List<RawRow> rawRows = format == ImportFormat.EXCEL
                     ? readExcelRows(file.getInputStream())
                     : readTextRows(file.getInputStream());
+            if (rawRows.isEmpty()) {
+                throw new AppException("EMPTY_FILE", emptyMessage, HttpStatus.BAD_REQUEST);
+            }
+            return rawRows;
         } catch (IOException e) {
             throw new AppException("INVALID_FILE_FORMAT",
                     "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
         }
-        if (rawRows.isEmpty()) {
-            throw new AppException("EMPTY_FILE", "File không có dữ liệu chấm công", HttpStatus.BAD_REQUEST);
+    }
+
+    private List<RawPunchRow> readPunchUpload(MultipartFile file, ImportFormat format, String emptyMessage) {
+        try {
+            List<RawPunchRow> punches = format == ImportFormat.EXCEL
+                    ? readPunchExcelRows(file.getInputStream())
+                    : readPunchTextRows(file.getInputStream());
+            if (punches.isEmpty()) {
+                throw new AppException("EMPTY_FILE", emptyMessage, HttpStatus.BAD_REQUEST);
+            }
+            return punches;
+        } catch (IOException e) {
+            throw new AppException("INVALID_FILE_FORMAT",
+                    "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
         }
-        for (RawRow raw : rawRows) {
+    }
+
+    // validate từng dòng đã có (mã NV, ngày thuộc tháng), giữ số dòng để báo lỗi
+    private AttendanceImportPreviewResponse toPreview(YearMonth ym, List<AttendanceUpsertItem> items,
+            List<Integer> numbers, List<AttendanceImportErrorRow> errors) {
+        List<AttendanceUpsertItem> validRows = new ArrayList<>();
+        List<AttendanceImportErrorRow> errorRows = new ArrayList<>(errors);
+        for (int i = 0; i < items.size(); i++) {
+            AttendanceUpsertItem item = items.get(i);
             try {
-                AttendanceUpsertItem item = toItem(raw);
                 resolve(item, ym);
                 validRows.add(item);
             } catch (AppException e) {
-                errorRows.add(new AttendanceImportErrorRow(raw.rowNumber(), raw.employeeCode(), raw.workDate(), e.getMessage()));
+                errorRows.add(new AttendanceImportErrorRow(numbers.get(i),
+                        item.employeeCode(), item.workDate(), e.getMessage()));
             }
         }
         return new AttendanceImportPreviewResponse(validRows, errorRows, validRows.size(), errorRows.size());
+    }
+
+    // lưu từng dòng đã có, dòng lỗi gom lại chứ không rollback dòng đúng
+    private int importItems(YearMonth ym, List<AttendanceUpsertItem> items,
+            List<Integer> numbers, List<AttendanceImportErrorRow> errors) {
+        int imported = 0;
+        for (int i = 0; i < items.size(); i++) {
+            AttendanceUpsertItem item = items.get(i);
+            try {
+                upsert(resolve(item, ym));
+                imported++;
+            } catch (AppException e) {
+                errors.add(new AttendanceImportErrorRow(numbers.get(i),
+                        item.employeeCode(), item.workDate(), e.getMessage()));
+            }
+        }
+        return imported;
+    }
+
+    private List<Integer> zeros(int n) {
+        return java.util.Collections.nCopies(n, 0);
+    }
+
+    private List<Integer> sequences(int n) {
+        List<Integer> numbers = new ArrayList<>();
+        for (int i = 1; i <= n; i++) {
+            numbers.add(i);
+        }
+        return numbers;
+    }
+
+    private AttendanceAutoImportResponse failed(String filename, String month, int skipped, String message) {
+        return new AttendanceAutoImportResponse(filename, month, 0, skipped, "FAILED", message);
+    }
+
+    private AttendanceAutoImportResponse importResult(String filename, YearMonth ym, int imported,
+            List<AttendanceImportErrorRow> errors, String unit, int singlePunchDays) {
+        String status = errors.isEmpty() ? "IMPORTED" : "PARTIAL";
+        String message = errors.isEmpty()
+                ? "Nhập %d %s thành công".formatted(imported, unit)
+                : "Nhập %d %s thành công, %d dòng lỗi".formatted(imported, unit, errors.size());
+        if (singlePunchDays > 0) {
+            message += " (%d ngày thiếu giờ ra, công = 0)".formatted(singlePunchDays);
+        }
+        return new AttendanceAutoImportResponse(filename, ym.toString(), imported, errors.size(), status, message);
     }
 
     // bấm xác nhận: dòng nào hợp lệ thì lưu, dòng lỗi trả về để sửa
@@ -175,18 +252,8 @@ public class AttendanceService {
         if (request.rows() == null || request.rows().isEmpty()) {
             throw new AppException("EMPTY_ITEMS", "Danh sách dòng hợp lệ không được để trống", HttpStatus.BAD_REQUEST);
         }
-        int imported = 0;
         List<AttendanceImportErrorRow> errors = new ArrayList<>();
-        int i = 0;
-        for (AttendanceUpsertItem item : request.rows()) {
-            i++;
-            try {
-                upsert(resolve(item, ym));
-                imported++;
-            } catch (AppException e) {
-                errors.add(new AttendanceImportErrorRow(i, item.employeeCode(), item.workDate(), e.getMessage()));
-            }
-        }
+        int imported = importItems(ym, request.rows(), sequences(request.rows().size()), errors);
         return new AttendanceImportResultResponse(imported, errors.size(), errors);
     }
 
@@ -394,39 +461,31 @@ public class AttendanceService {
         try {
             ym = extractMonthFromFilename(filename);
         } catch (AppException e) {
-            return new AttendanceAutoImportResponse(filename, null, 0, 0, "FAILED", e.getMessage());
+            return failed(filename, null, 0, e.getMessage());
         }
         List<RawRow> rawRows;
         try {
             ImportFormat format = requireImportFile(filename, false);
             rawRows = format == ImportFormat.EXCEL ? readExcelRows(in) : readTextRows(in);
         } catch (AppException e) {
-            return new AttendanceAutoImportResponse(filename, ym.toString(), 0, 0, "FAILED", e.getMessage());
+            return failed(filename, ym.toString(), 0, e.getMessage());
         }
         if (rawRows.isEmpty()) {
-            return new AttendanceAutoImportResponse(filename, ym.toString(), 0, 0,
-                    "FAILED", "File không có dữ liệu chấm công");
+            return failed(filename, ym.toString(), 0, "File không có dữ liệu chấm công");
         }
         if (isFinalized(ym.toString())) {
-            return new AttendanceAutoImportResponse(filename, ym.toString(), 0, rawRows.size(),
-                    "FAILED", "Bảng công tháng %s đã chốt".formatted(ym));
+            return failed(filename, ym.toString(), rawRows.size(), "Bảng công tháng %s đã chốt".formatted(ym));
         }
-        int imported = 0;
-        List<AttendanceImportErrorRow> errors = new ArrayList<>();
+        List<AttendanceUpsertItem> items = new ArrayList<>();
+        List<Integer> numbers = new ArrayList<>();
         for (RawRow raw : rawRows) {
-            try {
-                upsert(resolve(toItem(raw), ym));
-                imported++;
-            } catch (AppException e) {
-                errors.add(new AttendanceImportErrorRow(raw.rowNumber(), raw.employeeCode(),
-                        raw.workDate(), e.getMessage()));
-            }
+            items.add(new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
+                    raw.otHours(), raw.status(), null, null));
+            numbers.add(raw.rowNumber());
         }
-        String status = errors.isEmpty() ? "IMPORTED" : "PARTIAL";
-        String message = errors.isEmpty()
-                ? "Nhập %d dòng thành công".formatted(imported)
-                : "Nhập %d dòng thành công, %d dòng lỗi".formatted(imported, errors.size());
-        return new AttendanceAutoImportResponse(filename, ym.toString(), imported, errors.size(), status, message);
+        List<AttendanceImportErrorRow> errors = new ArrayList<>();
+        int imported = importItems(ym, items, numbers, errors);
+        return importResult(filename, ym, imported, errors, "dòng", 0);
     }
 
     // file quẹt thẻ thô trong thư mục raw/: mã NV + giờ + IN/OUT,
@@ -437,42 +496,25 @@ public class AttendanceService {
         try {
             ym = extractMonthFromFilename(filename);
         } catch (AppException e) {
-            return new AttendanceAutoImportResponse(filename, null, 0, 0, "FAILED", e.getMessage());
+            return failed(filename, null, 0, e.getMessage());
         }
         List<RawPunchRow> punches;
         try {
             ImportFormat format = requireImportFile(filename, false);
             punches = format == ImportFormat.EXCEL ? readPunchExcelRows(in) : readPunchTextRows(in);
         } catch (AppException e) {
-            return new AttendanceAutoImportResponse(filename, ym.toString(), 0, 0, "FAILED", e.getMessage());
+            return failed(filename, ym.toString(), 0, e.getMessage());
         }
         if (punches.isEmpty()) {
-            return new AttendanceAutoImportResponse(filename, ym.toString(), 0, 0,
-                    "FAILED", "File không có dữ liệu quẹt thẻ");
+            return failed(filename, ym.toString(), 0, "File không có dữ liệu quẹt thẻ");
         }
         if (isFinalized(ym.toString())) {
-            return new AttendanceAutoImportResponse(filename, ym.toString(), 0, punches.size(),
-                    "FAILED", "Bảng công tháng %s đã chốt".formatted(ym));
+            return failed(filename, ym.toString(), punches.size(), "Bảng công tháng %s đã chốt".formatted(ym));
         }
         DerivedResult derived = derive(ym, punches);
-        int imported = 0;
         List<AttendanceImportErrorRow> errors = new ArrayList<>(derived.errors());
-        for (AttendanceUpsertItem item : derived.items()) {
-            try {
-                upsert(resolve(item, ym));
-                imported++;
-            } catch (AppException e) {
-                errors.add(new AttendanceImportErrorRow(0, item.employeeCode(), item.workDate(), e.getMessage()));
-            }
-        }
-        String status = errors.isEmpty() ? "IMPORTED" : "PARTIAL";
-        String message = errors.isEmpty()
-                ? "Nhập %d ngày công thành công".formatted(imported)
-                : "Nhập %d ngày công thành công, %d dòng lỗi".formatted(imported, errors.size());
-        if (derived.singlePunchDays() > 0) {
-            message += " (%d ngày thiếu giờ ra, công = 0)".formatted(derived.singlePunchDays());
-        }
-        return new AttendanceAutoImportResponse(filename, ym.toString(), imported, errors.size(), status, message);
+        int imported = importItems(ym, derived.items(), zeros(derived.items().size()), errors);
+        return importResult(filename, ym, imported, errors, "ngày công", derived.singlePunchDays());
     }
 
     // coi trước file quẹt thẻ up tay: đọc + suy công, chưa lưu
@@ -480,31 +522,10 @@ public class AttendanceService {
     public AttendanceImportPreviewResponse previewRaw(String month, MultipartFile file) {
         YearMonth ym = parseMonth(month);
         ImportFormat format = requireImportFile(file.getOriginalFilename(), file.isEmpty());
-        List<RawPunchRow> punches;
-        try {
-            punches = format == ImportFormat.EXCEL
-                    ? readPunchExcelRows(file.getInputStream())
-                    : readPunchTextRows(file.getInputStream());
-        } catch (IOException e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
-        }
-        if (punches.isEmpty()) {
-            throw new AppException("EMPTY_FILE", "File không có dữ liệu quẹt thẻ", HttpStatus.BAD_REQUEST);
-        }
+        List<RawPunchRow> punches = readPunchUpload(file, format, "File không có dữ liệu quẹt thẻ");
         DerivedResult derived = derive(ym, punches);
         // check lại mã NV với tháng cho chắc
-        List<AttendanceUpsertItem> validRows = new ArrayList<>();
-        List<AttendanceImportErrorRow> errorRows = new ArrayList<>(derived.errors());
-        for (AttendanceUpsertItem item : derived.items()) {
-            try {
-                resolve(item, ym);
-                validRows.add(item);
-            } catch (AppException e) {
-                errorRows.add(new AttendanceImportErrorRow(0, item.employeeCode(), item.workDate(), e.getMessage()));
-            }
-        }
-        return new AttendanceImportPreviewResponse(validRows, errorRows, validRows.size(), errorRows.size());
+        return toPreview(ym, derived.items(), zeros(derived.items().size()), derived.errors());
     }
 
     record RawPunchRow(int rowNumber, String employeeCode, LocalDateTime timestamp, String direction) {
@@ -639,64 +660,20 @@ public class AttendanceService {
     }
 
     private List<RawPunchRow> readPunchExcelRows(InputStream in) {
-        List<RawPunchRow> rows = new ArrayList<>();
-        try (Workbook wb = WorkbookFactory.create(in)) {
-            Sheet sheet = wb.getSheetAt(0);
-            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
-                Row row = sheet.getRow(i);
-                if (row == null || isBlankRow(row)) {
-                    continue;
-                }
-                int rowNumber = i + 1;
-                String code = cellString(row.getCell(0));
-                LocalDateTime time = cellDateTime(row.getCell(1), rowNumber);
-                String direction = parseDirection(cellString(row.getCell(2)), rowNumber);
-                rows.add(new RawPunchRow(rowNumber,
-                        code == null || code.isBlank() ? null : code.trim(), time, direction));
-            }
-        } catch (AppException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "File Excel không đọc được, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
-        }
-        return rows;
+        return readExcel(in, (row, n) -> new RawPunchRow(n,
+                emptyToNull(cellString(row.getCell(0))),
+                cellDateTime(row.getCell(1), n),
+                parseDirection(cellString(row.getCell(2)), n)));
     }
 
     private List<RawPunchRow> readPunchTextRows(InputStream in) {
-        List<RawPunchRow> rows = new ArrayList<>();
-        try (java.io.BufferedReader br = new java.io.BufferedReader(
-                new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
-            String header = br.readLine();
-            if (header == null) {
-                throw new AppException("EMPTY_FILE", "File không có dữ liệu quẹt thẻ", HttpStatus.BAD_REQUEST);
-            }
-            char delimiter = detectDelimiter(stripBom(header));
-            String line;
-            int rowNumber = 1;
-            while ((line = br.readLine()) != null) {
-                rowNumber++;
-                if (line.isBlank()) {
-                    continue;
-                }
-                String[] cols = line.split(java.util.regex.Pattern.quote(String.valueOf(delimiter)), -1);
-                if (isBlankTextRow(cols)) {
-                    continue;
-                }
-                String code = col(cols, 0);
-                String timeText = col(cols, 1);
-                LocalDateTime time = timeText.isBlank() ? null : parseDateTime(timeText, rowNumber);
-                String direction = parseDirection(col(cols, 2), rowNumber);
-                rows.add(new RawPunchRow(rowNumber,
-                        code.isBlank() ? null : code.trim(), time, direction));
-            }
-        } catch (AppException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "Vui lòng upload file Excel (.xlsx, .xls) hoặc CSV (.csv, .txt)", HttpStatus.BAD_REQUEST);
-        }
-        return rows;
+        return readText(in, (cols, n) -> {
+            String timeText = col(cols, 1);
+            return new RawPunchRow(n,
+                    emptyToNull(col(cols, 0)),
+                    timeText.isBlank() ? null : parseDateTime(timeText, n),
+                    parseDirection(col(cols, 2), n));
+        });
     }
 
     private String parseDirection(String text, int rowNumber) {
@@ -733,83 +710,28 @@ public class AttendanceService {
     }
 
     private List<RawRow> readExcelRows(InputStream in) {
-        List<RawRow> rows = new ArrayList<>();
-        try (Workbook wb = WorkbookFactory.create(in)) {
-            Sheet sheet = wb.getSheetAt(0);
-            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
-                Row row = sheet.getRow(i);
-                if (row == null || isBlankRow(row)) {
-                    continue;
-                }
-                int rowNumber = i + 1;
-                String code = cellString(row.getCell(0));
-                LocalDate date = cellDate(row.getCell(2), rowNumber);
-                BigDecimal workAmount = cellDecimal(row.getCell(3), "Số công", rowNumber);
-                BigDecimal otHours = cellDecimal(row.getCell(4), "Giờ OT", rowNumber);
-                String status = cellString(row.getCell(5));
-                rows.add(new RawRow(rowNumber,
-                        code == null ? null : code.trim(),
-                        date,
-                        workAmount, otHours,
-                        status == null || status.isBlank() ? null : status.trim()));
-            }
-        } catch (AppException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "File Excel không đọc được, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
-        }
-        return rows;
-    }
-
-    private AttendanceUpsertItem toItem(RawRow raw) {
-        return new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
-                raw.otHours(), raw.status(), null, null);
+        return readExcel(in, (row, n) -> new RawRow(n,
+                emptyToNull(cellString(row.getCell(0))),
+                cellDate(row.getCell(2), n),
+                cellDecimal(row.getCell(3), "Số công", n),
+                cellDecimal(row.getCell(4), "Giờ OT", n),
+                emptyToNull(cellString(row.getCell(5)))));
     }
 
     // csv/txt của máy chấm công: 6 cột y như template excel,
     // tab, chấm phẩy hay phẩy thì nhìn dòng đầu là biết
     private List<RawRow> readTextRows(InputStream in) {
-        List<RawRow> rows = new ArrayList<>();
-        try (java.io.BufferedReader br = new java.io.BufferedReader(
-                new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
-            String header = br.readLine();
-            if (header == null) {
-                throw new AppException("EMPTY_FILE", "File không có dữ liệu chấm công", HttpStatus.BAD_REQUEST);
-            }
-            header = stripBom(header);
-            char delimiter = detectDelimiter(header);
-            String line;
-            int rowNumber = 1;
-            while ((line = br.readLine()) != null) {
-                rowNumber++;
-                if (line.isBlank()) {
-                    continue;
-                }
-                String[] cols = line.split(java.util.regex.Pattern.quote(String.valueOf(delimiter)), -1);
-                if (isBlankTextRow(cols)) {
-                    continue;
-                }
-                String code = col(cols, 0);
-                String dateText = col(cols, 2);
-                LocalDate date = dateText.isBlank() ? null : parseDate(dateText, rowNumber);
-                BigDecimal workAmount = col(cols, 3).isBlank() ? null
-                        : parseDecimal(col(cols, 3), "Số công", rowNumber);
-                BigDecimal otHours = col(cols, 4).isBlank() ? null
-                        : parseDecimal(col(cols, 4), "Giờ OT", rowNumber);
-                String status = col(cols, 5);
-                rows.add(new RawRow(rowNumber,
-                        code.isBlank() ? null : code.trim(),
-                        date, workAmount, otHours,
-                        status.isBlank() ? null : status.trim()));
-            }
-        } catch (AppException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "Vui lòng upload file Excel (.xlsx, .xls) hoặc CSV (.csv, .txt)", HttpStatus.BAD_REQUEST);
-        }
-        return rows;
+        return readText(in, (cols, n) -> {
+            String dateText = col(cols, 2);
+            String workText = col(cols, 3);
+            String otText = col(cols, 4);
+            return new RawRow(n,
+                    emptyToNull(col(cols, 0)),
+                    dateText.isBlank() ? null : parseDate(dateText, n),
+                    workText.isBlank() ? null : parseDecimal(workText, "Số công", n),
+                    otText.isBlank() ? null : parseDecimal(otText, "Giờ OT", n),
+                    emptyToNull(col(cols, 5)));
+        });
     }
 
 
