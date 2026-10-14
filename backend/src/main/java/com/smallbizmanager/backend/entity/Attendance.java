@@ -76,6 +76,13 @@ public class Attendance {
     @NotNull(message = "Trạng thái chấm công không được để trống")
     AttendanceStatus status;
 
+    // phút đi muộn/về sớm suy từ log quẹt (chỉ ghi nhận, không trừ công)
+    @Column(name = "late_minutes", nullable = false)
+    int lateMinutes;
+
+    @Column(name = "early_leave_minutes", nullable = false)
+    int earlyLeaveMinutes;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     Instant createdAt;

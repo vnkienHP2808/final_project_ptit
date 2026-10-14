@@ -76,6 +76,9 @@ public record CreateEmployeeRequest(
     @Size(max = 50, message = "Số tài khoản tối đa 50 ký tự")
     String bankAccount,
 
+    // null = dùng ca mặc định; <= 0 khi cập nhật = gỡ ca về mặc định
+    Long shiftId,
+
     boolean createAccount,
 
     List<@NotBlank(message = "Mã vai trò không được để trống") String> roleCodes

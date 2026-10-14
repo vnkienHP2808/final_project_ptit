@@ -230,7 +230,16 @@ CREATE TABLE IF NOT EXISTS supplier_payments (
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     created_by      BIGINT NOT NULL REFERENCES users (id)
 );
+-- 26. supplier_payment_allocations — chi tiết phân bổ phiếu chi (UC10)
+CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    payment_id          BIGINT NOT NULL REFERENCES supplier_payments (id) ON DELETE CASCADE,
+    purchase_order_id   BIGINT NOT NULL REFERENCES purchase_orders (id),
+    amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_spa_amount CHECK (amount > 0)
+);
 -- DB cũ chưa có cột kind: thêm + backfill theo allocation hiện có
+-- (đặt sau khi tạo bảng allocations vì UPDATE tham chiếu tới nó;
+-- DB mới bảng rỗng nên UPDATE là no-op)
 ALTER TABLE supplier_payments ADD COLUMN IF NOT EXISTS kind VARCHAR(20);
 UPDATE supplier_payments sp SET kind = CASE
         WHEN EXISTS (SELECT 1 FROM supplier_payment_allocations a WHERE a.payment_id = sp.id)
@@ -239,14 +248,6 @@ WHERE sp.kind IS NULL;
 ALTER TABLE supplier_payments ALTER COLUMN kind SET NOT NULL;
 ALTER TABLE supplier_payments DROP CONSTRAINT IF EXISTS ck_sp_kind;
 ALTER TABLE supplier_payments ADD CONSTRAINT ck_sp_kind CHECK (kind IN ('ORDER', 'OPENING'));
-
--- 26. supplier_payment_allocations — chi tiết phân bổ phiếu chi (UC10)
-CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
-    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    payment_id          BIGINT NOT NULL REFERENCES supplier_payments (id) ON DELETE CASCADE,
-    purchase_order_id   BIGINT NOT NULL REFERENCES purchase_orders (id),
-    amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_spa_amount CHECK (amount > 0)
-);
 
 -- 10. purchase_order_items — chi tiết hóa đơn nhập
 CREATE TABLE IF NOT EXISTS purchase_order_items (
@@ -336,10 +337,13 @@ CREATE TABLE IF NOT EXISTS stocktakes (
     note            VARCHAR(500),
     reject_reason   VARCHAR(500),
     created_by      BIGINT NOT NULL REFERENCES users (id),
-    decided_by     BIGINT REFERENCES users (id),
+    approved_by     BIGINT REFERENCES users (id),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );
+
+-- DB cũ tạo từ init.sql trước đây có cột decided_by: đảm bảo approved_by tồn tại
+ALTER TABLE stocktakes ADD COLUMN IF NOT EXISTS approved_by BIGINT REFERENCES users (id);
 
 -- 28. stocktake_items — chi tiết chênh lệch kiểm kê (UC6)
 CREATE TABLE IF NOT EXISTS stocktake_items (
@@ -398,6 +402,53 @@ CREATE TABLE IF NOT EXISTS attendances (
 );
 CREATE INDEX IF NOT EXISTS ix_attendances_employee_date
     ON attendances (employee_id, work_date);
+
+-- UC17 chấm công: phút muộn/sớm chỉ ghi nhận cho quản lý xem, không trừ công
+ALTER TABLE attendances ADD COLUMN IF NOT EXISTS late_minutes INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE attendances ADD COLUMN IF NOT EXISTS early_leave_minutes INTEGER NOT NULL DEFAULT 0;
+
+-- UC17 chấm công: chốt/khóa bảng công theo tháng (yyyy-MM)
+CREATE TABLE IF NOT EXISTS attendance_periods (
+    period       VARCHAR(7) PRIMARY KEY,
+    finalized    BOOLEAN NOT NULL DEFAULT false,
+    finalized_at TIMESTAMP,
+    finalized_by BIGINT REFERENCES users (id),
+    created_at   TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_att_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$')
+);
+
+-- UC17 chấm công tự động: ca làm việc công ty tự chỉnh, NV nào không gán thì ăn theo ca mặc định
+CREATE TABLE IF NOT EXISTS work_shifts (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name                VARCHAR(100) NOT NULL,
+    work_start          TIME NOT NULL,
+    work_end            TIME NOT NULL,
+    lunch_start         TIME,
+    lunch_end           TIME,
+    standard_hours      DECIMAL(4, 2) NOT NULL DEFAULT 7.5 CONSTRAINT ck_shift_std CHECK (standard_hours > 0),
+    half_day_hours      DECIMAL(4, 2) NOT NULL DEFAULT 4 CONSTRAINT ck_shift_half CHECK (half_day_hours > 0),
+    grace_late_minutes  INTEGER NOT NULL DEFAULT 10 CONSTRAINT ck_shift_grace CHECK (grace_late_minutes >= 0),
+    ot_min_minutes      INTEGER NOT NULL DEFAULT 30 CONSTRAINT ck_shift_otmin CHECK (ot_min_minutes >= 0),
+    is_default          BOOLEAN NOT NULL DEFAULT false,
+    created_at          TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_shift_times CHECK (work_end > work_start),
+    CONSTRAINT ck_shift_lunch CHECK (
+        (lunch_start IS NULL AND lunch_end IS NULL)
+        OR (lunch_start IS NOT NULL AND lunch_end IS NOT NULL AND lunch_end > lunch_start)
+    )
+);
+-- chỉ 1 ca mặc định tại 1 thời điểm, seed chạy lại cũng không đẻ thêm
+CREATE UNIQUE INDEX IF NOT EXISTS uq_work_shifts_single_default
+    ON work_shifts (is_default) WHERE is_default;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS shift_id BIGINT REFERENCES work_shifts (id);
+
+-- ca mặc định: hành chính 8h-17h30, nghỉ trưa 12h-13h (chuẩn 7.5h, nửa ngày 4h)
+INSERT INTO work_shifts (name, work_start, work_end, lunch_start, lunch_end,
+    standard_hours, half_day_hours, grace_late_minutes, ot_min_minutes, is_default)
+VALUES ('Hanh chinh', '08:00', '17:30', '12:00', '13:00', 7.5, 4, 10, 30, true)
+ON CONFLICT (is_default) WHERE is_default DO NOTHING;
 
 -- 19. salary_rules — quy tắc tính lương
 CREATE TABLE IF NOT EXISTS salary_rules (

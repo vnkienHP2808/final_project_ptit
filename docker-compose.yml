@@ -75,9 +75,12 @@ services:
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}      
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}  
-      MINIO_BUCKET: ${MINIO_BUCKET}             
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      ATTENDANCE_INBOX: /data/attendance-inbox
     ports:
       - "8080:8080"
+    volumes:
+      - ./attendance-inbox:/data/attendance-inbox
 
   # --- Bật lên khi frontend đã có code + Dockerfile ---
   # frontend:
