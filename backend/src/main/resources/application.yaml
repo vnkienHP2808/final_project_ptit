@@ -44,7 +44,30 @@ spring:
 server:
   port: 8080
 
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  public-endpoint: ${MINIO_PUBLIC_ENDPOINT:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  bucket: ${MINIO_BUCKET:smallbiz-attachments}
+
+# Lương tối thiểu vùng I (áp từ 01/07/2024) — Nhà nước điều chỉnh thì đổi env là xong
+payroll:
+  minimum-wage: ${MINIMUM_WAGE:4960000}
+
+# UC17 chấm công tự động: máy/phần mềm chấm công nhả file (.xlsx/.xls/.csv/.txt,
+# tên chứa kỳ yyyy-MM, ví dụ maychamcong_2026-09.csv) vào inbox, job tự quét + nhập
+attendance:
+  inbox: ${ATTENDANCE_INBOX:./attendance-inbox}
+  poll-interval-ms: ${ATTENDANCE_POLL_INTERVAL_MS:300000}
+  enabled: ${ATTENDANCE_AUTO_IMPORT:true}
+
 jwt:
   secret: ${JWT_SECRET:toilavunhankientoilavunhankienhehe}
   access-token-expiration-ms: 900000       # 15 phút
   refresh-token-expiration-ms: 604800000   # 7 ngày
+
+# Webhook SePay: secret HMAC do SePay cấp khi tạo webhook, tên header chứa chữ ký
+sepay:
+  webhook-secret: ${SEPAY_WEBHOOK_SECRET:}
+  signature-header: X-SePay-Signature

@@ -28,6 +28,25 @@ services:
       - redis_data:/data
     command: ["redis-server", "--appendonly", "yes"]
 
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: smallbiz-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "9000:9000"   # API (SDK/backend gọi vào cổng này)
+      - "9001:9001"   # Console web UI
+    volumes:
+      - minio_data:/data
+    command: ["server", "/data", "--console-address", ":9001"]
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+    #   interval: 5s
+    #   timeout: 5s
+    #   retries: 5
+
   backend:
     build:
       context: ./backend
@@ -39,6 +58,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      minio:                              
+        condition: service_started       
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
@@ -50,8 +71,17 @@ services:
       MAIL_PORT: ${MAIL_PORT}
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MINIO_ENDPOINT: http://minio:9000 
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}      
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}  
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      ATTENDANCE_INBOX: /data/attendance-inbox          
+      SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET}
     ports:
       - "8080:8080"
+    volumes:
+      - ./attendance-inbox:/data/attendance-inbox
 
   # --- Bật lên khi frontend đã có code + Dockerfile ---
   # frontend:
@@ -68,3 +98,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  minio_data: 

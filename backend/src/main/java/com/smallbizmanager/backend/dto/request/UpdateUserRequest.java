@@ -2,7 +2,6 @@ package com.smallbizmanager.backend.dto.request;
 
 import java.util.List;
 
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 public record UpdateUserRequest(

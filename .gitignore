@@ -15,6 +15,18 @@ frontend/build/
 *.iml
 .vscode/
 
+Đồ án.md
+GiaiThich_CoSoDuLieu_Full_v3.md
+# UC17: file may cham cong tu nhan (chi giu cau truc thu muc)
+attendance-inbox/*
+!attendance-inbox/.gitkeep
+!attendance-inbox/processed/
+!attendance-inbox/error/
+attendance-inbox/processed/*
+!attendance-inbox/processed/.gitkeep
+attendance-inbox/error/*
+!attendance-inbox/error/.gitkeep
+
 # ---------------------------------------------------------------- AI Service (AI_service/)
 # Bí mật: khóa OpenRouter, khóa JWT dùng chung, mật khẩu DB (chỉ đẩy AI_service/.env.example)
 AI_service/.env.test

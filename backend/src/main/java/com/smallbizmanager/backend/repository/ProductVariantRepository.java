@@ -1,0 +1,76 @@
+package com.smallbizmanager.backend.repository;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
+
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.smallbizmanager.backend.entity.ProductVariant;
+
+public interface ProductVariantRepository extends JpaRepository<ProductVariant, Long> {
+
+    List<ProductVariant> findByProduct_IdAndIsDeletedFalse(Long productId);
+    List<ProductVariant> findByIsDeletedFalse();
+
+    // khóa các dòng variant để 2 phiếu cùng variant không tính giá vốn trùng nhau
+    // chỉ dùng khi phiếu hoàn thành
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM ProductVariant v WHERE v.id IN :ids")
+    List<ProductVariant> findByIdInForUpdate(@Param("ids") Collection<Long> ids);
+
+    List<ProductVariant> findBySkuIn(Collection<String> skus);
+    List<ProductVariant> findByBarcodeIn(Collection<String> barcodes);
+    
+    @Query(value = """
+            SELECT product_id, COUNT(*)
+            FROM product_variants
+            WHERE product_id IN :ids AND is_deleted = false
+            GROUP BY product_id
+            """, nativeQuery = true)
+    List<Object[]> countVariantsByProductIds(@Param("ids") List<Long> ids);
+
+    @Query(value = """
+            SELECT variant_id, SUM(quantity)
+            FROM stock_movements
+            WHERE variant_id IN :ids
+            GROUP BY variant_id
+            """, nativeQuery = true)
+    List<Object[]> findStockByVariantIds(@Param("ids") List<Long> ids);
+
+    // tồn theo kho
+    @Query(value = """
+            SELECT variant_id, SUM(quantity)
+            FROM stock_movements
+            WHERE variant_id IN :ids AND warehouse_id = :warehouseId
+            GROUP BY variant_id
+            """, nativeQuery = true)
+    List<Object[]> findStockByVariantIdsAndWarehouse(
+            @Param("ids") List<Long> ids,
+            @Param("warehouseId") Long warehouseId);
+
+    @Query(value = """
+            SELECT pv.product_id, SUM(sm.quantity)
+            FROM stock_movements sm JOIN product_variants pv ON pv.id = sm.variant_id
+            WHERE pv.product_id IN :ids
+            GROUP BY pv.product_id
+            """, nativeQuery = true)
+    List<Object[]> findStockByProductIds(@Param("ids") List<Long> ids);
+    
+    @EntityGraph(attributePaths = {"product.taxCategory", "product.category"})
+    List<ProductVariant> findByIdIn(List<Long> ids);
+
+    @EntityGraph(attributePaths = {"product", "product.taxCategory"})
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.barcode = :code AND pv.isDeleted = FALSE")
+    Optional<ProductVariant> findByBarcodeExact(@Param("code") String code);
+
+    @EntityGraph(attributePaths = {"product", "product.taxCategory"})
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.sku = :sku AND pv.isDeleted = FALSE")
+    Optional<ProductVariant> findBySkuExact(@Param("sku") String sku);
+}
