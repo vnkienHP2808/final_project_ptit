@@ -31,7 +31,10 @@ public record CreateUserRequest(
     String phone,
 
     @NotEmpty(message = "Vai trò không được để trống")
-    List<String> roles
+    List<String> roles,
+
+    // link tài khoản mới với nv có sẵn (optional)
+    Long employeeId
 ) {
 
 }

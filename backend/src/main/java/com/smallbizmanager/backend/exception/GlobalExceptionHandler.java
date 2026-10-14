@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.exception;
 
 import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.smallbizmanager.backend.dto.response.ErrorResponse;
+
+import jakarta.validation.ConstraintViolationException;
 
 
 @RestControllerAdvice
@@ -64,4 +67,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolationException(ConstraintViolationException exception) {
+        ErrorResponse body =
+            new ErrorResponse("CONSTRAINT_VIOLATION", HttpStatus.BAD_REQUEST, "Dữ liệu không hợp lệ");
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolationException(DataIntegrityViolationException exception) {
+        ErrorResponse body =
+            new ErrorResponse("DATA_INTEGRITY_VIOLATION", HttpStatus.CONFLICT, "Dữ liệu vi phạm ràng buộc hệ thống");
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
 }
