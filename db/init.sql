@@ -775,6 +775,8 @@ VALUES
     ('DEDUCTION', 'DEPENDENT', 4400000, 'VND', '2024-01-01', 'Giảm trừ mỗi người phụ thuộc'),
     -- Số ngày công chuẩn của tháng
     ('CALC', 'WORKDAYS', 26, 'DAYS', '2024-01-01', 'Số ngày công chuẩn để quy lương ngày'),
+    -- Trần lương đóng bảo hiểm: 20 lần lương cơ sở (2.340.000 từ 01/07/2024)
+    ('CALC', 'INSURANCE_CAP', 46800000, 'VND', '2024-01-01', 'Trần lương đóng bảo hiểm'),
     -- Biểu thuế TNCN lũy tiến: rule_key = thu nhập chịu thuế tối đa của bậc (VND), rule_value = thuế suất (%)
     ('PIT_BRACKET', '5000000', 5, 'PERCENT', '2024-01-01', 'Bậc 1: đến 5tr'),
     ('PIT_BRACKET', '10000000', 10, 'PERCENT', '2024-01-01', 'Bậc 2: trên 5-10tr'),

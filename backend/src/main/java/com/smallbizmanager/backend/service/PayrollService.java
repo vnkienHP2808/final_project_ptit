@@ -75,6 +75,7 @@ public class PayrollService {
         BigDecimal bhxhRate,
         BigDecimal bhytRate,
         BigDecimal bhtnRate,
+        BigDecimal insuranceCap,
         BigDecimal allowanceTotal,
         BigDecimal selfDeduction,
         BigDecimal dependentDeduction,
@@ -315,7 +316,9 @@ public class PayrollService {
             insurance = BigDecimal.ZERO;
             warnings.add("Nghỉ không lương quá 14 ngày nên tháng này không đóng bảo hiểm");
         } else {
-            insurance = base.multiply(rules.bhxhRate().add(rules.bhytRate()).add(rules.bhtnRate()))
+            // trần 20 lần lương cơ sở: lương cao hơn trần chỉ đóng tới trần
+            BigDecimal insBase = base.min(rules.insuranceCap());
+            insurance = insBase.multiply(rules.bhxhRate().add(rules.bhytRate()).add(rules.bhtnRate()))
                     .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP);
         }
 
@@ -376,6 +379,7 @@ public class PayrollService {
         BigDecimal bhxh = ruleValue(byType, "INSURANCE", "BHXH");
         BigDecimal bhyt = ruleValue(byType, "INSURANCE", "BHYT");
         BigDecimal bhtn = ruleValue(byType, "INSURANCE", "BHTN");
+        BigDecimal insCap = ruleValue(byType, "CALC", "INSURANCE_CAP");
         BigDecimal self = ruleValue(byType, "DEDUCTION", "SELF");
         BigDecimal dependent = ruleValue(byType, "DEDUCTION", "DEPENDENT");
         BigDecimal allowance = byType.getOrDefault("ALLOWANCE", List.of()).stream()
@@ -389,7 +393,7 @@ public class PayrollService {
             throw new AppException("SALARY_RULE_MISSING",
                     "Thiếu biểu thuế TNCN, liên hệ quản trị viên", HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        return new Rules(workdays, otMult, bhxh, bhyt, bhtn, allowance, self, dependent, brackets);
+        return new Rules(workdays, otMult, bhxh, bhyt, bhtn, insCap, allowance, self, dependent, brackets);
     }
 
     BigDecimal ruleValue(Map<String, List<SalaryRule>> byType, String type, String key) {

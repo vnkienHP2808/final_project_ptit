@@ -69,6 +69,7 @@ class PayrollServiceTest {
                 rule("INSURANCE", "BHXH", "8"),
                 rule("INSURANCE", "BHYT", "1.5"),
                 rule("INSURANCE", "BHTN", "1"),
+                rule("CALC", "INSURANCE_CAP", "46800000"),
                 rule("ALLOWANCE", "LUNCH", "700000"),
                 rule("ALLOWANCE", "FUEL", "500000"),
                 rule("ALLOWANCE", "PHONE", "300000"),
@@ -169,6 +170,24 @@ class PayrollServiceTest {
         payrollService.settle(payroll, emp, rules, 15, new java.util.ArrayList<>());
 
         assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void settle_InsuranceCappedAt20xBaseSalary() {
+        when(salaryRuleRepository.findAll()).thenReturn(standardRules());
+        PayrollService.Rules rules = payrollService.loadRules(LocalDate.now());
+        Payroll payroll = new Payroll();
+        payroll.setBaseSalary(new BigDecimal("60000000"));
+        payroll.setAttendanceSalary(new BigDecimal("60000000"));
+        payroll.setOtAmount(BigDecimal.ZERO);
+        payroll.setAllowance(BigDecimal.ZERO);
+        payroll.setOtherDeduction(BigDecimal.ZERO);
+        Employee emp = employee("60000000", 0);
+
+        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+
+        // trần 46.8M: bảo hiểm = 46800000 * 10.5% = 4914000 (không phải 6300000)
+        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("4914000"));
     }
 
     @Test
