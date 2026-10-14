@@ -54,16 +54,44 @@ class PayrollServiceTest {
     PayrollService payrollService;
 
     private static SalaryRule rule(String type, String key, String value) {
+        return rule(type, key, value, LocalDate.of(2024, 1, 1), null);
+    }
+
+    private static SalaryRule rule(String type, String key, String value, LocalDate from, LocalDate to) {
         SalaryRule rule = new SalaryRule();
         rule.setRuleType(type);
         rule.setRuleKey(key);
         rule.setRuleValue(new BigDecimal(value));
         rule.setUnit("TEST");
-        rule.setEffectiveFrom(LocalDate.of(2024, 1, 1));
+        rule.setEffectiveFrom(from);
+        rule.setEffectiveTo(to);
         return rule;
     }
 
+    // Bộ rule hiệu lực năm 2026 (sau migration luật mới trong db/init.sql)
     private static List<SalaryRule> standardRules() {
+        return List.of(
+                rule("CALC", "WORKDAYS", "26"),
+                rule("OT", "OT_MULTIPLIER", "1.5"),
+                rule("INSURANCE", "BHXH", "8"),
+                rule("INSURANCE", "BHYT", "1.5"),
+                rule("INSURANCE", "BHTN", "1"),
+                rule("CALC", "INSURANCE_CAP", "50600000", LocalDate.of(2026, 7, 1), null),
+                rule("CALC", "BHTN_CAP", "106200000", LocalDate.of(2026, 1, 1), null),
+                rule("ALLOWANCE", "LUNCH", "700000"),
+                rule("ALLOWANCE", "FUEL", "500000"),
+                rule("ALLOWANCE", "PHONE", "300000"),
+                rule("DEDUCTION", "SELF", "15500000", LocalDate.of(2026, 1, 1), null),
+                rule("DEDUCTION", "DEPENDENT", "6200000", LocalDate.of(2026, 1, 1), null),
+                rule("PIT_BRACKET", "10000000", "5", LocalDate.of(2026, 1, 1), null),
+                rule("PIT_BRACKET", "30000000", "10", LocalDate.of(2026, 1, 1), null),
+                rule("PIT_BRACKET", "60000000", "20", LocalDate.of(2026, 1, 1), null),
+                rule("PIT_BRACKET", "100000000", "30", LocalDate.of(2026, 1, 1), null),
+                rule("PIT_BRACKET", "9999999999", "35", LocalDate.of(2026, 1, 1), null));
+    }
+
+    // Bộ rule cũ 2024 (trước migration) để test tra cứu theo kỳ
+    private static List<SalaryRule> oldRules2024() {
         return List.of(
                 rule("CALC", "WORKDAYS", "26"),
                 rule("OT", "OT_MULTIPLIER", "1.5"),
@@ -72,9 +100,6 @@ class PayrollServiceTest {
                 rule("INSURANCE", "BHTN", "1"),
                 rule("CALC", "INSURANCE_CAP", "46800000"),
                 rule("CALC", "BHTN_CAP", "99200000"),
-                rule("ALLOWANCE", "LUNCH", "700000"),
-                rule("ALLOWANCE", "FUEL", "500000"),
-                rule("ALLOWANCE", "PHONE", "300000"),
                 rule("DEDUCTION", "SELF", "11000000"),
                 rule("DEDUCTION", "DEPENDENT", "4400000"),
                 rule("PIT_BRACKET", "5000000", "5"),
@@ -83,7 +108,7 @@ class PayrollServiceTest {
                 rule("PIT_BRACKET", "32000000", "20"),
                 rule("PIT_BRACKET", "52000000", "25"),
                 rule("PIT_BRACKET", "80000000", "30"),
-                rule("PIT_BRACKET", "999999999999", "35"));
+                rule("PIT_BRACKET", "9999999999", "35"));
     }
 
     private static Employee employee(String base, int dependents) {
@@ -113,7 +138,7 @@ class PayrollServiceTest {
     void calculate_FullHappyPath() {
         // Lương 12M, đủ 26 công, OT 4h, 1 người phụ thuộc:
         // chính 12M + OT 346154 + phụ cấp 1.5M = 13846154;
-        // bảo hiểm 10.5% = 1260000; chịu thuế = 13846154-1260000-15400000 < 0 -> thuế 0;
+        // bảo hiểm 10.5% = 1260000; chịu thuế = 13846154-1260000-21700000 < 0 -> thuế 0;
         // thực nhận = 13846154-1260000 = 12586154
         YearMonth month = YearMonth.now().minusMonths(1);
         Employee emp = employee("12000000", 1);
@@ -189,8 +214,8 @@ class PayrollServiceTest {
 
         payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
 
-        // BHXH+BHYT trần 46.8M (4446000) + BHTN trên 60M (600000) = 5046000
-        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5046000"));
+        // BHXH+BHYT trần 50.6M (4807000) + BHTN trên 60M (600000) = 5407000
+        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5407000"));
     }
 
     @Test
@@ -207,8 +232,8 @@ class PayrollServiceTest {
 
         payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
 
-        // BHXH+BHYT trần 46.8M (4446000) + BHTN trần 99.2M (992000) = 5438000
-        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5438000"));
+        // BHXH+BHYT trần 50.6M (4807000) + BHTN trần 106.2M (1062000) = 5869000
+        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5869000"));
     }
 
     @Test
@@ -233,6 +258,45 @@ class PayrollServiceTest {
     }
 
     @Test
+    void loadRules_2025UsesOldLaw() {
+        when(salaryRuleRepository.findAll()).thenReturn(oldRules2024());
+        PayrollService.Rules rules = payrollService.loadRules(LocalDate.of(2025, 6, 30));
+
+        assertThat(rules.selfDeduction()).isEqualByComparingTo(new BigDecimal("11000000"));
+        assertThat(rules.dependentDeduction()).isEqualByComparingTo(new BigDecimal("4400000"));
+        assertThat(rules.insuranceCap()).isEqualByComparingTo(new BigDecimal("46800000"));
+        assertThat(rules.bhtnCap()).isEqualByComparingTo(new BigDecimal("99200000"));
+        assertThat(rules.pitBrackets()).hasSize(7);
+    }
+
+    @Test
+    void loadRules_2026UsesNewLaw() {
+        // DB sau migration: dòng cũ đã đóng effective_to + dòng mới 2026
+        java.util.List<SalaryRule> migrated = new java.util.ArrayList<>(oldRules2024().stream()
+                .map(r -> {
+                    if ((r.getRuleType().equals("DEDUCTION") && (r.getRuleKey().equals("SELF") || r.getRuleKey().equals("DEPENDENT")))
+                            || (r.getRuleType().equals("CALC") && (r.getRuleKey().equals("BHTN_CAP") || r.getRuleKey().equals("INSURANCE_CAP")))
+                            || r.getRuleType().equals("PIT_BRACKET")) {
+                        r.setEffectiveTo(r.getRuleKey().equals("INSURANCE_CAP")
+                                ? LocalDate.of(2026, 6, 30) : LocalDate.of(2025, 12, 31));
+                    }
+                    return r;
+                }).toList());
+        migrated.addAll(standardRules());
+        when(salaryRuleRepository.findAll()).thenReturn(migrated);
+        PayrollService.Rules rules = payrollService.loadRules(LocalDate.of(2026, 9, 30));
+
+        assertThat(rules.selfDeduction()).isEqualByComparingTo(new BigDecimal("15500000"));
+        assertThat(rules.dependentDeduction()).isEqualByComparingTo(new BigDecimal("6200000"));
+        assertThat(rules.insuranceCap()).isEqualByComparingTo(new BigDecimal("50600000"));
+        assertThat(rules.bhtnCap()).isEqualByComparingTo(new BigDecimal("106200000"));
+        assertThat(rules.pitBrackets()).hasSize(5);
+        // 40M chịu thuế = 10M×5% + 20M×10% + 10M×20% = 4500000
+        assertThat(payrollService.progressivePit(new BigDecimal("40000000"), rules.pitBrackets()))
+                .isEqualByComparingTo(new BigDecimal("4500000"));
+    }
+
+    @Test
     void settle_NoTaxCodeSkipsPitWithWarning() {
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         PayrollService.Rules rules = payrollService.loadRules(LocalDate.now());
@@ -248,7 +312,7 @@ class PayrollServiceTest {
 
         payrollService.settle(payroll, emp, rules, 0, warnings);
 
-        // Tổng 30M - bảo hiểm 3150000 - giảm trừ 11M = 15850000 vẫn chịu thuế nhưng thiếu MST -> thuế 0 + cảnh báo
+        // Tổng 30M - bảo hiểm 3150000 - giảm trừ 15.5M = 11350000 vẫn chịu thuế nhưng thiếu MST -> thuế 0 + cảnh báo
         assertThat(payroll.getNetSalary())
                 .isEqualByComparingTo(new BigDecimal("30000000")
                         .subtract(new BigDecimal("3150000")));

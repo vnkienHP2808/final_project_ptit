@@ -392,8 +392,8 @@ public class PayrollService {
         BigDecimal bhyt = ruleValue(byType, "INSURANCE", "BHYT");
         BigDecimal bhtn = ruleValue(byType, "INSURANCE", "BHTN");
         BigDecimal insCap = ruleValue(byType, "CALC", "INSURANCE_CAP");
-        // DB cũ chưa seed BHTN_CAP thì dùng mặc định 20 lần lương tối thiểu vùng I
-        BigDecimal bhtnCap = ruleValueOrDefault(byType, "CALC", "BHTN_CAP", new BigDecimal("99200000"));
+        // DB cũ chưa seed BHTN_CAP thì dùng mặc định 20 lần lương tối thiểu vùng I 2026
+        BigDecimal bhtnCap = ruleValueOrDefault(byType, "CALC", "BHTN_CAP", new BigDecimal("106200000"));
         BigDecimal self = ruleValue(byType, "DEDUCTION", "SELF");
         BigDecimal dependent = ruleValue(byType, "DEDUCTION", "DEPENDENT");
         BigDecimal allowance = byType.getOrDefault("ALLOWANCE", List.of()).stream()

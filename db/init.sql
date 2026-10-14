@@ -788,3 +788,33 @@ VALUES
     ('PIT_BRACKET', '80000000', 30, 'PERCENT', '2024-01-01', 'Bậc 6: trên 52-80tr'),
     ('PIT_BRACKET', '9999999999', 35, 'PERCENT', '2024-01-01', 'Bậc 7: trên 80tr')
 ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
+
+-- Luật 2026: đóng dòng cũ (chạy lại an toàn nhờ điều kiện effective_to IS NULL),
+-- thêm dòng mới. Kỳ lương tra theo ngày cuối tháng nên 2 bộ không lẫn nhau.
+-- Trần BHXH/BHYT: 20 x lương cơ sở 2.530.000 từ 01/07/2026 (NĐ 161/2026/NĐ-CP)
+UPDATE salary_rules SET effective_to = DATE '2026-06-30'
+WHERE rule_type = 'CALC' AND rule_key = 'INSURANCE_CAP'
+  AND effective_from = DATE '2024-01-01' AND effective_to IS NULL;
+
+-- Giảm trừ gia cảnh + trần BHTN + biểu thuế mới áp dụng từ kỳ thuế 2026
+-- (NQ 110/2025/UBTVQH15; NĐ 293/2025/NĐ-CP; Luật Thuế TNCN 2025)
+UPDATE salary_rules SET effective_to = DATE '2025-12-31'
+WHERE effective_to IS NULL AND effective_from = DATE '2024-01-01' AND (
+    (rule_type = 'DEDUCTION' AND rule_key IN ('SELF', 'DEPENDENT'))
+    OR (rule_type = 'CALC' AND rule_key = 'BHTN_CAP')
+    OR (rule_type = 'PIT_BRACKET' AND rule_key IN
+        ('5000000', '10000000', '18000000', '32000000', '52000000', '80000000', '9999999999'))
+);
+
+INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, description)
+VALUES
+    ('CALC', 'INSURANCE_CAP', 50600000, 'VND', '2026-07-01', 'Trần lương đóng BHXH, BHYT (20 x 2.530.000)'),
+    ('CALC', 'BHTN_CAP', 106200000, 'VND', '2026-01-01', 'Trần lương đóng BHTN vùng I (20 x 5.310.000)'),
+    ('DEDUCTION', 'SELF', 15500000, 'VND', '2026-01-01', 'Giảm trừ bản thân từ kỳ thuế 2026'),
+    ('DEDUCTION', 'DEPENDENT', 6200000, 'VND', '2026-01-01', 'Giảm trừ mỗi người phụ thuộc từ kỳ thuế 2026'),
+    ('PIT_BRACKET', '10000000', 5, 'PERCENT', '2026-01-01', 'Bậc 1: đến 10tr'),
+    ('PIT_BRACKET', '30000000', 10, 'PERCENT', '2026-01-01', 'Bậc 2: trên 10-30tr'),
+    ('PIT_BRACKET', '60000000', 20, 'PERCENT', '2026-01-01', 'Bậc 3: trên 30-60tr'),
+    ('PIT_BRACKET', '100000000', 30, 'PERCENT', '2026-01-01', 'Bậc 4: trên 60-100tr'),
+    ('PIT_BRACKET', '9999999999', 35, 'PERCENT', '2026-01-01', 'Bậc 5: trên 100tr')
+ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
