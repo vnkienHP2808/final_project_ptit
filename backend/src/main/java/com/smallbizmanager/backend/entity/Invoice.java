@@ -8,7 +8,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
 import com.smallbizmanager.backend.enums.InvoiceType;
 import com.smallbizmanager.backend.enums.PaymentMethod;
-import com.smallbizmanager.backend.enums.PaymentStatus;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -81,16 +80,6 @@ public class Invoice {
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", length = 20)
     PaymentMethod paymentMethod;
-
-    @Column(name = "paid_amount", precision = 15, scale = 2, nullable = false)
-    @NotNull
-    @DecimalMin(value = "0", message = "Tiền đã thu không được âm")
-    BigDecimal paidAmount = BigDecimal.ZERO;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "payment_status", length = 20, nullable = false)
-    @NotNull
-    PaymentStatus paymentStatus = PaymentStatus.UNPAID;
 
     // DRAFT, COMPLETED, CANCELLED
     @Enumerated(EnumType.STRING)

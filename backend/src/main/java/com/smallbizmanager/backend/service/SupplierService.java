@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,9 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 import com.smallbizmanager.backend.dto.AllocationPlan;
 import com.smallbizmanager.backend.dto.request.CreateSupplierPaymentRequest;
 import com.smallbizmanager.backend.dto.request.CreateSupplierRequest;
+import com.smallbizmanager.backend.dto.request.PayOpeningBalanceRequest;
 import com.smallbizmanager.backend.dto.request.UpdateSupplierRequest;
+import com.smallbizmanager.backend.dto.response.OpeningPaymentResponse;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderSummaryResponse;
 import com.smallbizmanager.backend.dto.response.SupplierDebtDetailItemResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtDetailResponse;
 import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
 import com.smallbizmanager.backend.dto.response.SupplierPaymentDetailResponse;
 import com.smallbizmanager.backend.dto.response.SupplierPaymentResponse;
@@ -33,12 +37,14 @@ import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.enums.AllocationMode;
 import com.smallbizmanager.backend.enums.PaymentStatus;
 import com.smallbizmanager.backend.enums.PurchaseOrderStatus;
+import com.smallbizmanager.backend.enums.SupplierPaymentKind;
 import com.smallbizmanager.backend.enums.SupplierStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.PurchaseOrderRepository;
 import com.smallbizmanager.backend.repository.SupplierPaymentAllocationRepository;
 import com.smallbizmanager.backend.repository.SupplierPaymentRepository;
 import com.smallbizmanager.backend.repository.SupplierRepository;
+import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
 
 import lombok.AccessLevel;
@@ -57,6 +63,7 @@ public class SupplierService {
     SupplierPaymentRepository supplierPaymentRepository;
     SupplierPaymentAllocationRepository supplierPaymentAllocationRepository;
     CodeGenerator codeGenerator;
+    UserRepository userRepository;
 
     @Transactional(readOnly = true)
     public Page<SupplierResponse> getSuppliers(String search, SupplierStatus status, Pageable pageable){
@@ -111,7 +118,8 @@ public class SupplierService {
                         payment.getAmount(),
                         payment.getPaymentMethod(),
                         payment.getPaymentDate(),
-                        payment.getNote()));
+                        payment.getNote(),
+                        payment.getKind()));
     }
 
     @Transactional(readOnly = true)
@@ -131,16 +139,17 @@ public class SupplierService {
                     proj.getCode(),
                     proj.getName(),
                     proj.getTotalDebt(),
-                    proj.getOverdueDebt()));
+                    proj.getOverdueDebt(),
+                    proj.getOpeningBalance(),
+                    proj.getOrderDebt()));
     }
 
     @Transactional(readOnly = true)
-    public List<SupplierDebtDetailItemResponse> getSupplierDebtDetail(Long supplierId) {
-        if (!supplierRepository.existsById(supplierId)) {
-            throw new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND);
-        }
+    public SupplierDebtDetailResponse getSupplierDebtDetail(Long supplierId) {
+        Supplier supplier = supplierRepository.findById(supplierId)
+                .orElseThrow(() -> new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND));
 
-        return purchaseOrderRepository.findDebtPosBySupplier(
+        List<SupplierDebtDetailItemResponse> items = purchaseOrderRepository.findDebtPosBySupplier(
                 supplierId,
                 PurchaseOrderStatus.COMPLETED.name(),
                 PaymentStatus.PAID.name())
@@ -157,6 +166,15 @@ public class SupplierService {
                         remaining);
             })
             .toList();
+
+        BigDecimal orderDebt = items.stream()
+                .map(SupplierDebtDetailItemResponse::remainingAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new SupplierDebtDetailResponse(
+                supplier.getOpeningBalance(),
+                items,
+                supplier.getOpeningBalance().add(orderDebt));
     }
 
     @Transactional
@@ -168,14 +186,23 @@ public class SupplierService {
             throw new AppException("SUPPLIER_LOCKED", "Nhà cung cấp đã bị khóa", HttpStatus.CONFLICT);
         }
 
+        User createdBy = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Tài khoản người dùng không tồn tại", HttpStatus.NOT_FOUND));
+
         LocalDate paymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now();
         if (paymentDate.isAfter(LocalDate.now())) {
             throw new AppException("INVALID_DATE", "Ngày trả không được là ngày tương lai", HttpStatus.BAD_REQUEST);
         }
 
-        BigDecimal totalDebt = computeDebt(supplier);
-        if (request.amount().compareTo(totalDebt) > 0) {
-            throw new AppException("AMOUNT_EXCEEDS_DEBT", "Số tiền trả vượt quá tổng công nợ", HttpStatus.BAD_REQUEST);
+        // api này chỉ trả nợ phiếu nhập — dư đầu kỳ trả ở api khác
+        BigDecimal orderDebt = supplierRepository.findOrderDebtsBySupplierIds(
+                        List.of(supplier.getId()), PaymentStatus.PAID, PurchaseOrderStatus.COMPLETED)
+                .stream()
+                .findFirst()
+                .map(row -> (BigDecimal) row[1])
+                .orElse(BigDecimal.ZERO);
+        if (request.amount().compareTo(orderDebt) > 0) {
+            throw new AppException("AMOUNT_EXCEEDS_DEBT", "Số tiền trả vượt quá công nợ phiếu nhập, phần dư đầu kỳ vui lòng trả ở mục trả nợ đầu kỳ", HttpStatus.BAD_REQUEST);
         }
 
         List<PurchaseOrder> debtPos = purchaseOrderRepository.findDebtPosBySupplierOrderByDateAsc(
@@ -200,9 +227,6 @@ public class SupplierService {
                 prefix -> supplierPaymentRepository.findMaxCodeNumberForDatePrefix(prefix),
                 supplierPaymentRepository::existsByCode);
 
-        User createdBy = new User();
-        createdBy.setId(userId);
-
         SupplierPayment payment = new SupplierPayment();
         payment.setCode(paymentCode);
         payment.setSupplier(supplier);
@@ -210,6 +234,7 @@ public class SupplierService {
         payment.setPaymentMethod(request.paymentMethod());
         payment.setPaymentDate(paymentDate);
         payment.setNote(request.note());
+        payment.setKind(SupplierPaymentKind.ORDER);
         payment.setCreatedBy(createdBy);
 
         SupplierPayment savedPayment = supplierPaymentRepository.save(payment);
@@ -258,7 +283,7 @@ public class SupplierService {
         }
 
         if (remaining.compareTo(BigDecimal.ZERO) > 0) {
-            throw new AppException("ALLOCATION_FAILED", "Không phân bổ được đủ số tiền", HttpStatus.INTERNAL_SERVER_ERROR);
+            throw new AppException("ALLOCATION_FAILED", "Không phân bổ được đủ số tiền", HttpStatus.BAD_REQUEST);
         }
         return plans;
     }
@@ -311,6 +336,65 @@ public class SupplierService {
         return plans;
     }
 
+    @Transactional
+    public OpeningPaymentResponse paidOpeningBalance(Long supplierId, PayOpeningBalanceRequest request, Long creatorId){
+        Supplier supplier = supplierRepository.findByIdForUpdate(supplierId)
+                    .orElseThrow(() -> new AppException("SUPPLIER_NOT_FOUND", "Nhà cung cấp không tồn tại", HttpStatus.NOT_FOUND));
+
+        if (supplier.getStatus() != SupplierStatus.ACTIVE) {
+            throw new AppException("SUPPLIER_LOCKED", "Nhà cung cấp đã bị khóa", HttpStatus.CONFLICT);
+        }
+
+        User createdBy = userRepository.findById(creatorId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Tài khoản người dùng không tồn tại", HttpStatus.NOT_FOUND));
+
+        LocalDate paymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now();
+        if (paymentDate.isAfter(LocalDate.now())) {
+            throw new AppException("INVALID_DATE", "Ngày trả không được là ngày tương lai", HttpStatus.BAD_REQUEST);
+        }
+
+        if(request.amount().compareTo(supplier.getOpeningBalance()) > 0){
+            throw new AppException("AMOUNT_TOO_MUCH", "Số tiền trả nhiều hơn so với công nợ ban đầu của nhà cung cấp", HttpStatus.BAD_REQUEST);
+        }
+
+        String paymentCode = codeGenerator.nextCodeWithDatePrefix(
+                "supplier_payment:seq", "PC_",
+                prefix -> supplierPaymentRepository.findMaxCodeNumberForDatePrefix(prefix),
+                supplierPaymentRepository::existsByCode);
+
+        SupplierPayment supplierPayment = new SupplierPayment();
+        supplierPayment.setCode(paymentCode);
+        supplierPayment.setSupplier(supplier);
+        supplierPayment.setAmount(request.amount());
+        supplierPayment.setPaymentMethod(request.paymentMethod());
+        supplierPayment.setNote(request.note());
+        supplierPayment.setPaymentDate(paymentDate);
+        supplierPayment.setKind(SupplierPaymentKind.OPENING);
+        supplierPayment.setCreatedBy(createdBy);
+        SupplierPayment savedPayment = supplierPaymentRepository.save(supplierPayment);
+
+        supplier.setOpeningBalance(supplier.getOpeningBalance().subtract(request.amount()));
+        supplier.setUpdatedAt(Instant.now());
+        Supplier savedSupplier =  supplierRepository.save(supplier);
+
+        BigDecimal orderDebt = supplierRepository.findOrderDebtsBySupplierIds(
+                        List.of(supplierId), PaymentStatus.PAID, PurchaseOrderStatus.COMPLETED)
+                .stream()
+                .findFirst()
+                .map(row -> (BigDecimal) row[1])
+                .orElse(BigDecimal.ZERO);
+        BigDecimal remainingOpening = savedSupplier.getOpeningBalance();
+
+        return new OpeningPaymentResponse(
+                savedPayment.getId(),
+                savedPayment.getCode(),
+                savedPayment.getAmount(),
+                savedPayment.getPaymentMethod(),
+                savedPayment.getPaymentDate(),
+                remainingOpening,
+                orderDebt,
+                remainingOpening.add(orderDebt));
+    }
 
     private SupplierPaymentDetailResponse toPaymentDetailResponse(SupplierPayment payment, List<SupplierPaymentAllocation> allocations) {
         List<SupplierPaymentDetailResponse.AllocationDetail> allocDetails = allocations.stream()

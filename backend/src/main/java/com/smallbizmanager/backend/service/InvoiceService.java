@@ -2,6 +2,8 @@ package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,9 +14,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.dto.CartLine;
 import com.smallbizmanager.backend.dto.InvoiceItemCalc;
+import com.smallbizmanager.backend.dto.ValidatedCart;
 import com.smallbizmanager.backend.dto.request.CreateInvoiceRequest;
+import com.smallbizmanager.backend.dto.request.InitTransferRequest;
+import com.smallbizmanager.backend.dto.response.InitTransferResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetailResponse;
+import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.entity.Customer;
 import com.smallbizmanager.backend.entity.CustomerGroupPolicy;
 import com.smallbizmanager.backend.entity.Invoice;
@@ -27,10 +34,11 @@ import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.Warehouse;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
 import com.smallbizmanager.backend.enums.InvoiceType;
-import com.smallbizmanager.backend.enums.PaymentStatus;
+import com.smallbizmanager.backend.enums.PaymentMethod;
 import com.smallbizmanager.backend.enums.StockMovementType;
 import com.smallbizmanager.backend.enums.StockReferenceType;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.repository.CompanyInfoRepository;
 import com.smallbizmanager.backend.repository.CustomerGroupPolicyRepository;
 import com.smallbizmanager.backend.repository.CustomerRepository;
 import com.smallbizmanager.backend.repository.InvoiceItemRepository;
@@ -41,6 +49,7 @@ import com.smallbizmanager.backend.repository.TaxCategoryRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.WarehouseRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
+import com.smallbizmanager.backend.util.VietQrUtil;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -53,41 +62,225 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class InvoiceService {
     
+    public static final int TRANSFER_QR_TIMEOUT_MINUTES = 10;
+
     InvoiceRepository invoiceRepository;
     InvoiceItemRepository invoiceItemRepository;
     CustomerRepository customerRepository;
     ProductVariantRepository productVariantRepository;
     WarehouseRepository warehouseRepository;
     CustomerGroupPolicyRepository customerGroupPolicyRepository;
+    CompanyInfoRepository companyInfoRepository;
     UserRepository userRepository;
     StockMovementRepository stockMovementRepository;
     CodeGenerator codeGenerator;
     TaxCategoryRepository taxCategoryRepository;
 
     @Transactional
-    public InvoiceDetailResponse createInvoice(CreateInvoiceRequest request, Long creatorId) {
-        Warehouse warehouse = warehouseRepository.findById(request.warehouseId())
-                .orElseThrow(() -> new AppException("WAREHOUSE_NOT_FOUND", "Kho không tồn tại", HttpStatus.NOT_FOUND));
+    public InvoiceDetailResponse createInvoiceCash(CreateInvoiceRequest request, Long creatorId) {
 
-        Customer customer = null;
-        CustomerGroupPolicy customerGroupPolicy = null;
-        if (request.customerId() != null) {
-            customer = customerRepository.findById(request.customerId())
-                    .orElseThrow(() -> new AppException("CUSTOMER_NOT_FOUND", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND));
-            
-            if (Boolean.TRUE.equals(customer.getIsDeleted())) {
-                throw new AppException("CUSTOMER_DELETED", "Khách hàng không tồn tại", HttpStatus.BAD_REQUEST);
-            }
-            
-            customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup())
-                                .orElseThrow(() -> new AppException("POLICY_NOT_FOUND", "Chính sách khách hàng không tồn tại", HttpStatus.NOT_FOUND));;
-        }
+        List<CartLine> lines = request.items().stream()
+                .map(item -> new CartLine(item.variantId(), item.quantity(), item.discountRate()))
+                .toList();
+        ValidatedCart cart = validateAndCalculate(request.warehouseId(), request.customerId(), lines);
 
         User creator = userRepository.findById(creatorId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
 
-        List<Long> variantIds = request.items().stream()
-                .map(CreateInvoiceRequest.InvoiceItemRequest::variantId)
+        String invoiceCode = codeGenerator.nextCodeWithDatePrefix(
+                "invoice:seq", "HD_",
+                prefix -> invoiceRepository.findMaxCodeNumberForDatePrefix(prefix),
+                invoiceRepository::existsByCode);
+
+        Invoice invoice = new Invoice();
+        invoice.setCode(invoiceCode);
+        invoice.setCustomer(cart.customer());
+        invoice.setWarehouse(cart.warehouse());
+        invoice.setType(InvoiceType.SALE);
+        invoice.setSubtotal(cart.subtotal());
+        invoice.setDiscountAmount(cart.totalDiscount());
+        invoice.setTaxAmount(cart.totalTax());
+        invoice.setTotalAmount(cart.grandTotal());
+        invoice.setPaymentMethod(PaymentMethod.CASH);
+        invoice.setStatus(InvoiceStatus.COMPLETED);
+        invoice.setCreatedBy(creator);
+
+        Invoice savedInvoice = invoiceRepository.save(invoice);
+
+        List<InvoiceItem> invoiceItems = buildInvoiceItems(savedInvoice, cart.itemCalcs());
+
+        List<StockMovement> stockMovements = new ArrayList<>();
+        for (InvoiceItemCalc calc : cart.itemCalcs()) {
+            StockMovement movement = new StockMovement();
+            movement.setVariant(calc.variant());
+            movement.setWarehouse(cart.warehouse());
+            movement.setType(StockMovementType.OUT);
+            movement.setQuantity(calc.quantity().negate());
+            movement.setReferenceType(StockReferenceType.INVOICE);
+            movement.setReferenceId(savedInvoice.getId());
+            movement.setNote("Bán hàng: " + savedInvoice.getCode());
+            movement.setCreatedBy(creator);
+            stockMovements.add(movement);
+        }
+        stockMovementRepository.saveAll(stockMovements);
+
+        Integer earnedPoints = 0;
+        if (cart.customer() != null) {
+            earnedPoints = cart.grandTotal().divide(BigDecimal.valueOf(10000), 0, RoundingMode.DOWN).intValue();
+            if (earnedPoints > 0) {
+                customerRepository.addPoints(cart.customer().getId(), earnedPoints);
+            }
+        }
+
+        return toInvoiceDetailResponse(savedInvoice, invoiceItems, creator.getFullName(), earnedPoints, cart.stockWarnings());
+    }
+
+    @Transactional
+    public InitTransferResponse initInvoiceTransfer(InitTransferRequest request, Long creatorId){
+        List<CartLine> lines = request.items().stream()
+                .map(item -> new CartLine(item.variantId(), item.quantity(), item.discountRate()))
+                .toList();
+        ValidatedCart cart = validateAndCalculate(request.warehouseId(), request.customerId(), lines);
+
+        User creator = userRepository.findById(creatorId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
+
+        String invoiceCode = codeGenerator.nextCodeWithDatePrefix(
+                "invoice:seq", "HD_",
+                prefix -> invoiceRepository.findMaxCodeNumberForDatePrefix(prefix),
+                invoiceRepository::existsByCode);
+
+        Invoice invoice = new Invoice();
+        invoice.setCode(invoiceCode);
+        invoice.setCustomer(cart.customer());
+        invoice.setWarehouse(cart.warehouse());
+        invoice.setType(InvoiceType.SALE);
+        invoice.setSubtotal(cart.subtotal());
+        invoice.setDiscountAmount(cart.totalDiscount());
+        invoice.setTaxAmount(cart.totalTax());
+        invoice.setTotalAmount(cart.grandTotal());
+        invoice.setPaymentMethod(PaymentMethod.TRANSFER);
+        invoice.setStatus(InvoiceStatus.DRAFT);
+        invoice.setCreatedBy(creator);
+
+        Invoice savedInvoice = invoiceRepository.save(invoice);
+
+        buildInvoiceItems(savedInvoice, cart.itemCalcs());
+
+        // tạo QR
+        CompanyInfo company = companyInfoRepository.findById(1L)
+                .orElseThrow(() -> new AppException("COMPANY_NOT_FOUND", "Thông tin công ty không tồn tại", HttpStatus.NOT_FOUND));
+        if (company.getBankBin() == null || company.getBankAccountNo() == null) {
+            throw new AppException("BANK_NOT_CONFIGURED", "Chưa cấu hình tài khoản nhận chuyển khoản", HttpStatus.CONFLICT);
+        }
+        String qrPayload = VietQrUtil.buildDynamicQr(company.getBankBin(), company.getBankAccountNo(), cart.grandTotal(), invoiceCode);
+
+        Instant createdAt = savedInvoice.getCreatedAt() != null ? savedInvoice.getCreatedAt() : Instant.now();
+        Instant expiresAt = createdAt.plus(Duration.ofMinutes(TRANSFER_QR_TIMEOUT_MINUTES));
+
+        return new InitTransferResponse(
+            savedInvoice.getId(),
+            invoiceCode,
+            qrPayload,
+            cart.grandTotal(),
+            expiresAt);
+    }
+
+    @Transactional
+    public InvoiceDetailResponse confirmInvoiceTransfer(Long invoiceId, Long userId){
+        Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
+                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
+        
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
+
+        if(invoice.getPaymentMethod() != PaymentMethod.TRANSFER){
+            throw new AppException("INVOICE_BAD_REQUEST", "Hóa đơn không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+
+        if(invoice.getStatus() != InvoiceStatus.DRAFT){
+            throw new AppException("STATUS_NOT_CORRECT", "Hóa đơn đã được xử lý trước đó", HttpStatus.CONFLICT);
+        }
+
+        Instant expiresAt = invoice.getCreatedAt().plus(Duration.ofMinutes(TRANSFER_QR_TIMEOUT_MINUTES));
+        if(Instant.now().isAfter(expiresAt)){
+            throw new AppException("INVOICE_EXPIRED", "QR đã hết hạn, vui lòng tạo đơn mới", HttpStatus.BAD_REQUEST);
+        }
+
+        invoice.setStatus(InvoiceStatus.COMPLETED);
+        invoiceRepository.save(invoice);
+
+        List<InvoiceItem> items = invoiceItemRepository.findByInvoice_Id(invoiceId);
+
+        List<StockMovement> stockMovements = new ArrayList<>();
+        for (InvoiceItem item : items) {
+            StockMovement movement = new StockMovement();
+            movement.setVariant(item.getVariant());
+            movement.setWarehouse(invoice.getWarehouse());
+            movement.setType(StockMovementType.OUT);
+            movement.setQuantity(item.getQuantity().negate());
+            movement.setReferenceType(StockReferenceType.INVOICE);
+            movement.setReferenceId(invoice.getId());
+            movement.setNote("Bán hàng: " + invoice.getCode());
+            movement.setCreatedBy(user);
+            stockMovements.add(movement);
+        }
+        stockMovementRepository.saveAll(stockMovements);
+
+        Integer earnedPoints = 0;
+        if (invoice.getCustomer() != null) {
+            earnedPoints = invoice.getTotalAmount().divide(BigDecimal.valueOf(10000), 0, RoundingMode.DOWN).intValue();
+            if (earnedPoints > 0) {
+                customerRepository.addPoints(invoice.getCustomer().getId(), earnedPoints);
+            }
+        }
+
+        return toInvoiceDetailResponse(
+            invoice,
+            items,
+            user.getFullName(),
+            earnedPoints,
+            List.of());
+    }
+
+    @Transactional 
+    public void cancelInvoiceTransfer(Long invoiceId){
+        Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
+                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
+        
+        if(invoice.getPaymentMethod() != PaymentMethod.TRANSFER){
+            throw new AppException("INVOICE_BAD_REQUEST", "Hóa đơn không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+
+        if(invoice.getStatus() != InvoiceStatus.DRAFT){
+            throw new AppException("STATUS_NOT_CORRECT", "Hóa đơn đã được hủy trước đó", HttpStatus.CONFLICT);
+        }
+
+        invoice.setStatus(InvoiceStatus.CANCELLED);
+        invoiceRepository.save(invoice);
+    }
+
+    // tách logic validate (kho, k.hàng, biến thể, số lượng), tính tiền + cảnh báo tồn
+    private ValidatedCart validateAndCalculate(Long warehouseId, Long customerId, List<CartLine> lines) {
+        Warehouse warehouse = warehouseRepository.findById(warehouseId)
+                .orElseThrow(() -> new AppException("WAREHOUSE_NOT_FOUND", "Kho không tồn tại", HttpStatus.NOT_FOUND));
+
+        Customer customer = null;
+        CustomerGroupPolicy customerGroupPolicy = null;
+        if (customerId != null) {
+            customer = customerRepository.findById(customerId)
+                    .orElseThrow(() -> new AppException("CUSTOMER_NOT_FOUND", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND));
+
+            if (Boolean.TRUE.equals(customer.getIsDeleted())) {
+                throw new AppException("CUSTOMER_DELETED", "Khách hàng không tồn tại", HttpStatus.BAD_REQUEST);
+            }
+
+            customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup())
+                                .orElse(null);
+        }
+
+        List<Long> variantIds = lines.stream()
+                .map(CartLine::variantId)
                 .distinct()
                 .toList();
 
@@ -108,9 +301,9 @@ public class InvoiceService {
                     ProductVariant::getId,
                      v -> v));
 
-        for (CreateInvoiceRequest.InvoiceItemRequest item : request.items()) {
-            ProductVariant variant = variantMap.get(item.variantId());
-            
+        for (CartLine line : lines) {
+            ProductVariant variant = variantMap.get(line.variantId());
+
             if (Boolean.TRUE.equals(variant.getIsDeleted())) {
                 throw new AppException("VARIANT_DELETED", "Sản phẩm " + variant.getVariantName() + " đã ngừng bán", HttpStatus.BAD_REQUEST);
             }
@@ -119,7 +312,7 @@ public class InvoiceService {
                 throw new AppException("PRODUCT_DELETED", "Sản phẩm " + variant.getProduct().getName() + " đã ngừng bán", HttpStatus.BAD_REQUEST);
             }
             
-            if (item.quantity() == null || item.quantity().compareTo(BigDecimal.ZERO) <= 0) {
+            if (line.quantity() == null || line.quantity().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new AppException("INVALID_QUANTITY", "Số lượng phải lớn hơn 0", HttpStatus.BAD_REQUEST);
             }
         }
@@ -134,15 +327,15 @@ public class InvoiceService {
                 ));
 
         List<InvoiceDetailResponse.StockWarningResponse> stockWarnings = new ArrayList<>();
-        for (CreateInvoiceRequest.InvoiceItemRequest item : request.items()) {
-            BigDecimal availableStock = stockMap.getOrDefault(item.variantId(), BigDecimal.ZERO);
-            if (item.quantity().compareTo(availableStock) > 0) {
-                ProductVariant variant = variantMap.get(item.variantId());
+        for (CartLine line : lines) {
+            BigDecimal availableStock = stockMap.getOrDefault(line.variantId(), BigDecimal.ZERO);
+            if (line.quantity().compareTo(availableStock) > 0) {
+                ProductVariant variant = variantMap.get(line.variantId());
                 stockWarnings.add(new InvoiceDetailResponse.StockWarningResponse(
                         variant.getId(),
                         variant.getSku(),
                         variant.getVariantName(),
-                        item.quantity(),
+                        line.quantity(),
                         availableStock
                 ));
             }
@@ -154,8 +347,8 @@ public class InvoiceService {
         BigDecimal totalDiscount = BigDecimal.ZERO;
         BigDecimal totalTax = BigDecimal.ZERO;
 
-        for (CreateInvoiceRequest.InvoiceItemRequest item : request.items()) {
-            InvoiceItemCalc calc = calculateLineItem(item, variantMap, customerGroupPolicy);
+        for (CartLine line : lines) {
+            InvoiceItemCalc calc = calculateLineItem(line.variantId(), line.quantity(), line.discountRate(), variantMap, customerGroupPolicy);
             itemCalcs.add(calc);
             subtotal = subtotal.add(calc.lineSubtotal());
             totalDiscount = totalDiscount.add(calc.lineDiscount());
@@ -164,32 +357,15 @@ public class InvoiceService {
 
         BigDecimal grandTotal = subtotal.subtract(totalDiscount).add(totalTax);
 
-        String invoiceCode = codeGenerator.nextCodeWithDatePrefix(
-                "invoice:seq", "HD_",
-                prefix -> invoiceRepository.findMaxCodeNumberForDatePrefix(prefix),
-                invoiceRepository::existsByCode);
+        return new ValidatedCart(warehouse, customer, variantMap, itemCalcs,
+                subtotal, totalDiscount, totalTax, grandTotal, stockWarnings);
+    }
 
-        Invoice invoice = new Invoice();
-        invoice.setCode(invoiceCode);
-        invoice.setCustomer(customer);
-        invoice.setWarehouse(warehouse);
-        invoice.setType(InvoiceType.SALE);
-        invoice.setSubtotal(subtotal);
-        invoice.setDiscountAmount(totalDiscount);
-        invoice.setTaxAmount(totalTax);
-        invoice.setTotalAmount(grandTotal);
-        invoice.setPaymentMethod(request.paymentMethod());
-        invoice.setPaidAmount(grandTotal);
-        invoice.setPaymentStatus(PaymentStatus.PAID);
-        invoice.setStatus(InvoiceStatus.COMPLETED);
-        invoice.setCreatedBy(creator);
-
-        Invoice savedInvoice = invoiceRepository.save(invoice);
-
+    private List<InvoiceItem> buildInvoiceItems(Invoice invoice, List<InvoiceItemCalc> itemCalcs) {
         List<InvoiceItem> invoiceItems = new ArrayList<>();
         for (InvoiceItemCalc calc : itemCalcs) {
             InvoiceItem item = new InvoiceItem();
-            item.setInvoice(savedInvoice);
+            item.setInvoice(invoice);
             item.setVariant(calc.variant());
             item.setQuantity(calc.quantity());
             item.setUnitPrice(calc.unitPrice());
@@ -200,40 +376,17 @@ public class InvoiceService {
             item.setLineTotal(calc.lineTotal());
             invoiceItems.add(item);
         }
-        invoiceItemRepository.saveAll(invoiceItems);
-
-        List<StockMovement> stockMovements = new ArrayList<>();
-        for (InvoiceItemCalc calc : itemCalcs) {
-            StockMovement movement = new StockMovement();
-            movement.setVariant(calc.variant());
-            movement.setWarehouse(warehouse);
-            movement.setType(StockMovementType.OUT);
-            movement.setQuantity(calc.quantity().negate());
-            movement.setReferenceType(StockReferenceType.INVOICE);
-            movement.setReferenceId(savedInvoice.getId());
-            movement.setNote("Bán hàng: " + savedInvoice.getCode());
-            movement.setCreatedBy(creator);
-            stockMovements.add(movement);
-        }
-        stockMovementRepository.saveAll(stockMovements);
-
-        Integer earnedPoints = 0;
-        if (customer != null) {
-            earnedPoints = grandTotal.divide(BigDecimal.valueOf(10000), 0, RoundingMode.DOWN).intValue();
-            if (earnedPoints > 0) {
-                customerRepository.addPoints(customer.getId(), earnedPoints);
-            }
-        }
-
-        return toInvoiceDetailResponse(savedInvoice, invoiceItems, creator.getFullName(), earnedPoints, stockWarnings);
+        return invoiceItemRepository.saveAll(invoiceItems);
     }
 
     private InvoiceItemCalc calculateLineItem(
-            CreateInvoiceRequest.InvoiceItemRequest item,
+            Long variantId,
+            BigDecimal quantity,
+            BigDecimal discountRate,
             Map<Long, ProductVariant> variantMap,
             CustomerGroupPolicy groupPolicy) {
 
-        ProductVariant variant = variantMap.get(item.variantId());
+        ProductVariant variant = variantMap.get(variantId);
         BigDecimal unitPrice = variant.getSalePrice();
         
         //  product -> category -> mặc định 0%
@@ -256,9 +409,9 @@ public class InvoiceService {
         // xác định chiết khấu: nhập > nhóm > 0
         BigDecimal effectiveDiscountRate = BigDecimal.ZERO;
 
-        if (item.discountRate() != null) {
-            effectiveDiscountRate = item.discountRate();
-        } else if (groupPolicy != null && groupPolicy.getDefaultDiscountRate() != null 
+        if (discountRate != null) {
+            effectiveDiscountRate = discountRate;
+        } else if (groupPolicy != null && groupPolicy.getDefaultDiscountRate() != null
                 && groupPolicy.getDefaultDiscountRate().compareTo(BigDecimal.ZERO) > 0) {
             effectiveDiscountRate = groupPolicy.getDefaultDiscountRate();
         }
@@ -270,7 +423,7 @@ public class InvoiceService {
         }
 
         // tính tiền theo chiết khấu %
-        BigDecimal lineSubtotal = unitPrice.multiply(item.quantity());
+        BigDecimal lineSubtotal = unitPrice.multiply(quantity);
         BigDecimal discountPercent = effectiveDiscountRate.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
         BigDecimal lineDiscount = lineSubtotal.multiply(discountPercent)
                 .setScale(0, RoundingMode.HALF_UP);
@@ -282,7 +435,7 @@ public class InvoiceService {
 
         return new InvoiceItemCalc(
                 variant,
-                item.quantity(),
+                quantity,
                 unitPrice,
                 effectiveDiscountRate,
                 lineDiscount,
@@ -346,8 +499,6 @@ public class InvoiceService {
                 invoice.getTaxAmount(),
                 invoice.getTotalAmount(),
                 invoice.getPaymentMethod(),
-                invoice.getPaidAmount(),
-                invoice.getPaymentStatus(),
                 invoice.getStatus().name(),
                 invoice.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime(),
                 creatorName,

@@ -2,10 +2,14 @@ package com.smallbizmanager.backend.dto.request;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.Gender;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -73,7 +77,16 @@ public record CreateEmployeeRequest(
     String bankAccount,
 
     // null = dùng ca mặc định; <= 0 khi cập nhật = gỡ ca về mặc định
-    Long shiftId
+    Long shiftId,
+
+    boolean createAccount,
+
+    List<@NotBlank(message = "Mã vai trò không được để trống") String> roleCodes
 ) {
 
+    @AssertTrue(message = "Không tạo tài khoản thì vai trò phải để trống")
+    @JsonIgnore
+    public boolean isRoleCodesEmptyWhenNoAccount() {
+        return createAccount || roleCodes == null || roleCodes.isEmpty();
+    }
 }

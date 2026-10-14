@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS company_info (
     address     VARCHAR(500),
     phone       VARCHAR(20),
     email       VARCHAR(100),
+    bank_bin         VARCHAR(10),
+    bank_account_no  VARCHAR(30),
+    bank_account_name VARCHAR(100),
     created_at  TIMESTAMP NOT NULL DEFAULT now(),
     updated_at  TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT ck_company_info_single_row CHECK (id = 1)
@@ -110,7 +113,6 @@ CREATE TABLE IF NOT EXISTS customers (
     address         VARCHAR(500),
     customer_group  VARCHAR(30) NOT NULL DEFAULT 'RETAIL'
         CONSTRAINT ck_customers_group CHECK (customer_group IN ('RETAIL', 'WHOLESALE', 'VIP')),
-    credit_limit    DECIMAL(15, 2) CONSTRAINT ck_customers_credit CHECK (credit_limit IS NULL OR credit_limit >= 0),
     point           INTEGER NOT NULL DEFAULT 0 CONSTRAINT ck_customers_point CHECK (point >= 0),
     note            VARCHAR(500),
     is_deleted      BOOLEAN NOT NULL DEFAULT false,
@@ -223,9 +225,20 @@ CREATE TABLE IF NOT EXISTS supplier_payments (
         CONSTRAINT ck_sp_method CHECK (payment_method IN ('CASH', 'TRANSFER')),
     payment_date    DATE NOT NULL,
     note            VARCHAR(500),
+    kind            VARCHAR(20) NOT NULL
+        CONSTRAINT ck_sp_kind CHECK (kind IN ('ORDER', 'OPENING')),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     created_by      BIGINT NOT NULL REFERENCES users (id)
 );
+-- DB cũ chưa có cột kind: thêm + backfill theo allocation hiện có
+ALTER TABLE supplier_payments ADD COLUMN IF NOT EXISTS kind VARCHAR(20);
+UPDATE supplier_payments sp SET kind = CASE
+        WHEN EXISTS (SELECT 1 FROM supplier_payment_allocations a WHERE a.payment_id = sp.id)
+        THEN 'ORDER' ELSE 'OPENING' END
+WHERE sp.kind IS NULL;
+ALTER TABLE supplier_payments ALTER COLUMN kind SET NOT NULL;
+ALTER TABLE supplier_payments DROP CONSTRAINT IF EXISTS ck_sp_kind;
+ALTER TABLE supplier_payments ADD CONSTRAINT ck_sp_kind CHECK (kind IN ('ORDER', 'OPENING'));
 
 -- 26. supplier_payment_allocations — chi tiết phân bổ phiếu chi (UC10)
 CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
@@ -260,9 +273,6 @@ CREATE TABLE IF NOT EXISTS invoices (
     tax_amount      DECIMAL(15, 2) NOT NULL DEFAULT 0,
     total_amount    DECIMAL(15, 2) NOT NULL DEFAULT 0,
     payment_method  VARCHAR(20) CONSTRAINT ck_invoices_pay_method CHECK (payment_method IS NULL OR payment_method IN ('CASH', 'TRANSFER')),
-    paid_amount     DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_invoices_paid CHECK (paid_amount >= 0),
-    payment_status  VARCHAR(20) NOT NULL DEFAULT 'UNPAID'
-        CONSTRAINT ck_invoices_pay_status CHECK (payment_status IN ('UNPAID', 'PARTIAL', 'PAID')),
     status          VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
         CONSTRAINT ck_invoices_status CHECK (status IN ('DRAFT', 'COMPLETED', 'CANCELLED')),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
@@ -538,7 +548,10 @@ CREATE INDEX IF NOT EXISTS ix_attachments_entity
 INSERT INTO roles (name, code, description)
 VALUES
     (N'Quản trị viên', 'ADMIN', N'Toàn quyền hệ thống'),
-    (N'Chủ doanh nghiệp', 'OWNER', N'Chủ sở hữu, toàn quyền cao nhất')
+    (N'Chủ doanh nghiệp', 'OWNER', N'Chủ sở hữu, toàn quyền cao nhất'),
+    (N'Nhân viên kho', 'WAREHOUSE_STAFF', N'Quản lý nhập/xuất/kiểm kê kho'),
+    (N'Nhân viên bán hàng', 'SALES_STAFF', N'Bán hàng tại quầy'),
+    (N'Kế toán', 'ACCOUNTANT', N'Quản lý công nợ, thu chi')
 ON CONFLICT (code) DO NOTHING;
 
 -- 2 tài khoản mẫu: created_by NULL vì là tài khoản khởi tạo đầu tiên
@@ -555,6 +568,12 @@ FROM users u CROSS JOIN roles r
 WHERE (u.username = 'admin' AND r.code = 'ADMIN')
    OR (u.username = 'nhankien' AND r.code = 'OWNER')
 ON CONFLICT DO NOTHING;
+
+-- Hồ sơ công ty mặc định (id = 1): ADMIN sửa lại tên/mã số thuế + TK nhận QR ở màn hình cài đặt
+INSERT INTO company_info (id, name, tax_code, bank_bin, bank_account_no, bank_account_name)
+    OVERRIDING SYSTEM VALUE
+VALUES (1, 'SmallBiz', '0000000000', NULL, NULL, NULL)
+ON CONFLICT (id) DO NOTHING;
 
 -- =====================================================================
 -- SEED PHỤC VỤ TEST API KHÁCH HÀNG (dev only)
@@ -584,21 +603,21 @@ VALUES (
 ON CONFLICT (sku) DO NOTHING;
 
 -- KH-00001: khách lẻ, chưa mua gì -> test xóa thành công
--- KH-00002: khách sỉ, đang nợ 14.500.000 -> test công nợ + chặn xóa
--- KH-00003: khách sỉ, đã trả hết -> test xóa mềm dù có lịch sử
-INSERT INTO customers (code, name, phone, email, customer_group, credit_limit)
+-- KH-00002: khách sỉ, đã mua hàng (trả đủ, không công nợ)
+-- KH-00003: khách sỉ, đã mua hàng -> test xóa mềm dù có lịch sử
+INSERT INTO customers (code, name, phone, email, customer_group)
 VALUES
-    ('KH-00001', 'Nguyen Van An', '0900000001', 'an@smallbiz.local', 'RETAIL', NULL),
-    ('KH-00002', 'Tran Thi Bich', '0900000002', 'bich@smallbiz.local', 'WHOLESALE', 50000000),
-    ('KH-00003', 'Le Van Cuong', '0900000003', 'cuong@smallbiz.local', 'WHOLESALE', 20000000)
+    ('KH-00001', 'Nguyen Van An', '0900000001', 'an@smallbiz.local', 'RETAIL'),
+    ('KH-00002', 'Tran Thi Bich', '0900000002', 'bich@smallbiz.local', 'WHOLESALE'),
+    ('KH-00003', 'Le Van Cuong', '0900000003', 'cuong@smallbiz.local', 'WHOLESALE')
 ON CONFLICT (code) DO NOTHING;
 
--- HD-TEST-01: KH-00002, chưa trả (nợ 11.000.000)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
+-- HD-TEST-01: KH-00002 (trả đủ, không công nợ)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
 VALUES ('HD-TEST-01',
     (SELECT id FROM customers WHERE code = 'KH-00002'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    10000000, 1000000, 11000000, 0, 'UNPAID', 'COMPLETED',
+    10000000, 1000000, 11000000, 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 
@@ -611,12 +630,12 @@ SELECT
     1000000, 11000000
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-01' AND id IN (SELECT invoice_id FROM invoice_items));
 
--- HD-TEST-02: KH-00002, trả một phần (còn nợ 3.500.000)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
+-- HD-TEST-02: KH-00002 (trả đủ, không công nợ)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
 VALUES ('HD-TEST-02',
     (SELECT id FROM customers WHERE code = 'KH-00002'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    5000000, 500000, 5500000, 2000000, 'PARTIAL', 'COMPLETED',
+    5000000, 500000, 5500000, 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 
@@ -629,12 +648,12 @@ SELECT
     500000, 5500000
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-02' AND id IN (SELECT invoice_id FROM invoice_items));
 
--- HD-TEST-03: KH-00003, đã trả hết (xóa mềm vẫn được)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
+-- HD-TEST-03: KH-00003 (trả đủ, xóa mềm vẫn được)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
 VALUES ('HD-TEST-03',
     (SELECT id FROM customers WHERE code = 'KH-00003'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    2000000, 200000, 2200000, 2200000, 'PAID', 'COMPLETED',
+    2000000, 200000, 2200000, 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 
@@ -678,10 +697,10 @@ SELECT
 WHERE NOT EXISTS (SELECT 1 FROM purchase_orders WHERE code = 'PN-TEST-01' AND id IN (SELECT purchase_order_id FROM purchase_order_items));
 
 -- PC-TEST-01: phiếu chi 3tr phân bổ hết vào PN-TEST-01
-INSERT INTO supplier_payments (code, supplier_id, amount, payment_method, payment_date, note, created_by)
+INSERT INTO supplier_payments (code, supplier_id, amount, payment_method, payment_date, note, kind, created_by)
 VALUES ('PC-TEST-01',
     (SELECT id FROM suppliers WHERE code = 'NCC-00001'),
-    3000000, 'TRANSFER', CURRENT_DATE, 'Thanh toan dot 1',
+    3000000, 'TRANSFER', CURRENT_DATE, 'Thanh toan dot 1', 'ORDER',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 

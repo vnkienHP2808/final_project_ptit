@@ -3,9 +3,12 @@ package com.smallbizmanager.backend.repository;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -15,6 +18,8 @@ import com.smallbizmanager.backend.enums.ContractType;
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByCode(String code);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Employee> findByIdForUpdate(Long id);
 
     boolean existsByIdNumber(String idNumber);
 
