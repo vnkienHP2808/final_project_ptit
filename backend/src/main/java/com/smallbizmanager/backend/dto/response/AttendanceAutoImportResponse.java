@@ -5,7 +5,7 @@ public record AttendanceAutoImportResponse(
         String month,
         int importedCount,
         int skippedCount,
-        // IMPORTED: nhập hết; PARTIAL: nhập một phần; FAILED: không nhập được; SKIPPED: bỏ qua
+        // IMPORTED: vô hết; PARTIAL: rớt vài dòng; FAILED: khỏi nhập; SKIPPED: bỏ qua
         String status,
         String message) {
 }

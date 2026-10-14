@@ -20,8 +20,8 @@ import com.smallbizmanager.backend.dto.response.AttendanceAutoImportResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
-// Job tự động: máy/phần mềm chấm công nhả file vào inbox là hệ thống tự quét
-// + nhập, không cần ai bấm upload. Upsert theo (NV, ngày) nên quét trùng an toàn.
+// job tự hốt file máy chấm công nhả vào inbox, khỏi bấm upload
+// upsert theo (NV, ngày) nên quét trùng cũng không sao
 @Component
 @Slf4j
 public class AttendanceInboxWatcher {
@@ -102,7 +102,7 @@ public class AttendanceInboxWatcher {
             boolean isRaw) {
         String filename = file.getFileName().toString();
         try {
-            // file đang được máy ghi dở thì để lần quét sau
+            // máy đang ghi dở thì bỏ qua, lần sau quét tiếp
             long size1 = Files.size(file);
             Thread.sleep(2000);
             if (Files.size(file) != size1) {

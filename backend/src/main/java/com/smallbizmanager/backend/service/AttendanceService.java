@@ -9,7 +9,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,14 +67,14 @@ public class AttendanceService {
     UserRepository userRepository;
     WorkShiftRepository workShiftRepository;
 
-    // 1.4 + 5.1: load bảng chấm công của tháng đã chọn (kèm tổng công/OT/nghỉ)
+    // lấy bảng công của tháng, kèm tổng công/OT/nghỉ
     @Transactional(readOnly = true)
     public AttendanceTableResponse getTable(String month) {
         YearMonth ym = parseMonth(month);
         return buildTable(ym);
     }
 
-    // 2.7-2.8: lưu chấm công nhập thủ công
+    // lưu chấm công nhập tay
     @Transactional
     public AttendanceTableResponse saveManual(AttendanceSaveRequest request) {
         YearMonth ym = parseMonth(request.month());
@@ -89,7 +88,7 @@ public class AttendanceService {
         return buildTable(ym);
     }
 
-    // 3.2: template Excel mẫu (1 dòng / NV / ngày, mặc định 1 công)
+    // file excel mẫu: mỗi NV mỗi ngày 1 dòng, để sẵn 1 công
     @Transactional(readOnly = true)
     public byte[] buildTemplate(String month) {
         YearMonth ym = parseMonth(month);
@@ -123,9 +122,8 @@ public class AttendanceService {
         }
     }
 
-    // 3.4-3.5: parse + validate từng dòng, trả preview (chưa ghi DB)
-    // Chấp nhận Excel (.xlsx, .xls) và text (csv/txt cùng layout cột) vì máy
-    // chấm công thực tế thường xuất CSV/TXT chứ không xuất Excel
+    // đọc file rồi trả preview, chưa ghi db
+    // máy chấm công hay nhả csv/txt nên nhận luôn cho tiện
     @Transactional(readOnly = true)
     public AttendanceImportPreviewResponse previewImport(String month, MultipartFile file) {
         YearMonth ym = parseMonth(month);
@@ -156,7 +154,7 @@ public class AttendanceService {
         return new AttendanceImportPreviewResponse(validRows, errorRows, validRows.size(), errorRows.size());
     }
 
-    // 3.6-3.8: xác nhận nhập — tạo bản ghi hợp lệ, báo cáo thành công/lỗi
+    // bấm xác nhận: dòng nào hợp lệ thì lưu, dòng lỗi trả về để sửa
     @Transactional
     public AttendanceImportResultResponse confirmImport(AttendanceImportConfirmRequest request) {
         YearMonth ym = parseMonth(request.month());
@@ -179,7 +177,7 @@ public class AttendanceService {
         return new AttendanceImportResultResponse(imported, errors.size(), errors);
     }
 
-    // 5.3-5.5: chốt công — khóa bảng công tháng đó
+    // chốt công là khóa luôn tháng đó
     @Transactional
     public void finalizeMonth(String month, Long userId) {
         YearMonth ym = parseMonth(month);
@@ -200,7 +198,7 @@ public class AttendanceService {
         attendancePeriodRepository.save(period);
     }
 
-    // 5.3.1: mở khóa để sửa (chỉ quản trị viên — chặn ở controller)
+    // mở khóa để sửa lại, quyền admin chặn ở controller
     @Transactional
     public void unlockMonth(String month) {
         YearMonth ym = parseMonth(month);
@@ -263,7 +261,7 @@ public class AttendanceService {
                             a.getLateMinutes(), a.getEarlyLeaveMinutes()));
                 }
             }
-            // 4.1.1: cảnh báo tổng công vượt số ngày trong tháng
+            // công mà nhiều hơn số ngày trong tháng thì báo
             if (totalWork.compareTo(BigDecimal.valueOf(ym.lengthOfMonth())) > 0) {
                 warnings.add("NV %s (%s): Tổng công vượt quá số ngày trong tháng"
                         .formatted(emp.getCode(), emp.getFullName()));
@@ -374,9 +372,9 @@ public class AttendanceService {
                 "Vui lòng upload file Excel (.xlsx, .xls) hoặc CSV (.csv, .txt)", HttpStatus.BAD_REQUEST);
     }
 
-    // Job quét inbox dùng chung: tự nhận kỳ công từ tên file
-    // (ví dụ maychamcong_2026-09.csv), đọc + nhập, không ném lỗi file
-    // để watcher chuyển file sang thư mục lỗi kèm lý do
+    // job quét inbox xài chung: tự moi kỳ công từ tên file
+    // vd maychamcong_2026-09.csv; file lỗi thì trả FAILED
+    // để watcher quăng sang thư mục lỗi
     @Transactional
     public AttendanceAutoImportResponse importFile(String filename, InputStream in) {
         YearMonth ym;
@@ -418,8 +416,8 @@ public class AttendanceService {
         return new AttendanceAutoImportResponse(filename, ym.toString(), imported, errors.size(), status, message);
     }
 
-    // File log quet the tho (thư mục raw/): Mã NV + thời gian + kiểu IN/OUT,
-    // hệ thống tự suy công/OT theo ca làm việc rồi nhập như file tổng hợp
+    // file quẹt thẻ thô trong thư mục raw/: mã NV + giờ + IN/OUT,
+    // suy ra công/OT theo ca rồi nhập như file thường
     @Transactional
     public AttendanceAutoImportResponse importRawFile(String filename, InputStream in) {
         YearMonth ym;
@@ -464,7 +462,7 @@ public class AttendanceService {
         return new AttendanceAutoImportResponse(filename, ym.toString(), imported, errors.size(), status, message);
     }
 
-    // Preview log quẹt thẻ upload tay: parse + suy công/OT, chưa ghi DB
+    // coi trước file quẹt thẻ up tay: đọc + suy công, chưa lưu
     @Transactional(readOnly = true)
     public AttendanceImportPreviewResponse previewRaw(String month, MultipartFile file) {
         YearMonth ym = parseMonth(month);
@@ -482,7 +480,7 @@ public class AttendanceService {
             throw new AppException("EMPTY_FILE", "File không có dữ liệu quẹt thẻ", HttpStatus.BAD_REQUEST);
         }
         DerivedResult derived = derive(ym, punches);
-        // validate lại từng dòng đã suy (mã NV, ngày thuộc tháng)
+        // check lại mã NV với tháng cho chắc
         List<AttendanceUpsertItem> validRows = new ArrayList<>();
         List<AttendanceImportErrorRow> errorRows = new ArrayList<>(derived.errors());
         for (AttendanceUpsertItem item : derived.items()) {
@@ -503,7 +501,7 @@ public class AttendanceService {
             List<AttendanceImportErrorRow> errors, int singlePunchDays) {
     }
 
-    // Gom các lần quẹt theo (NV, ngày): vào = sớm nhất (ưu tiên IN), ra = muộn nhất (ưu tiên OUT)
+    // gom quẹt theo từng người từng ngày, giờ vào lấy sớm nhất, giờ ra lấy muộn nhất
     DerivedResult derive(YearMonth ym, List<RawPunchRow> punches) {
         Map<String, Employee> employees = new java.util.HashMap<>();
         Map<String, List<RawPunchRow>> byDay = new java.util.TreeMap<>();
@@ -727,7 +725,7 @@ public class AttendanceService {
                 HttpStatus.BAD_REQUEST);
     }
 
-    // Kỳ công nằm trong tên file máy chấm công nhả ra (ví dụ ZKT0_2026-09.csv)
+    // moi kỳ công từ tên file, vd ZKT0_2026-09.csv
     YearMonth extractMonthFromFilename(String filename) {
         if (filename != null) {
             java.util.regex.Matcher m = java.util.regex.Pattern
@@ -780,8 +778,8 @@ public class AttendanceService {
                 raw.otHours(), raw.status(), null, null);
     }
 
-    // Máy chấm công xuất CSV/TXT: cùng layout 6 cột như template Excel,
-    // phân cách bằng tab/chấm phẩy/phẩy (tự nhận diện ở dòng tiêu đề)
+    // csv/txt của máy chấm công: 6 cột y như template excel,
+    // tab, chấm phẩy hay phẩy thì nhìn dòng đầu là biết
     private List<RawRow> readTextRows(InputStream in) {
         List<RawRow> rows = new ArrayList<>();
         try (java.io.BufferedReader br = new java.io.BufferedReader(

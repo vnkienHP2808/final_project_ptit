@@ -399,11 +399,11 @@ CREATE TABLE IF NOT EXISTS attendances (
 CREATE INDEX IF NOT EXISTS ix_attendances_employee_date
     ON attendances (employee_id, work_date);
 
--- UC17 Cham cong: phut di muon/ve som ghi nhan cho quan ly (khong tru cong)
+-- UC17 chấm công: phút muộn/sớm chỉ ghi nhận cho quản lý xem, không trừ công
 ALTER TABLE attendances ADD COLUMN IF NOT EXISTS late_minutes INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE attendances ADD COLUMN IF NOT EXISTS early_leave_minutes INTEGER NOT NULL DEFAULT 0;
 
--- UC17 Cham cong: khoa/chot bang cong theo thang (yyyy-MM)
+-- UC17 chấm công: chốt/khóa bảng công theo tháng (yyyy-MM)
 CREATE TABLE IF NOT EXISTS attendance_periods (
     period       VARCHAR(7) PRIMARY KEY,
     finalized    BOOLEAN NOT NULL DEFAULT false,
@@ -414,7 +414,7 @@ CREATE TABLE IF NOT EXISTS attendance_periods (
     CONSTRAINT ck_att_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$')
 );
 
--- UC17 Cham cong tu dong: ca lam viec (cong ty tu chinh; NV khong gan ca dung ca mac dinh)
+-- UC17 chấm công tự động: ca làm việc công ty tự chỉnh, NV nào không gán thì ăn theo ca mặc định
 CREATE TABLE IF NOT EXISTS work_shifts (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name                VARCHAR(100) NOT NULL,
@@ -435,12 +435,12 @@ CREATE TABLE IF NOT EXISTS work_shifts (
         OR (lunch_start IS NOT NULL AND lunch_end IS NOT NULL AND lunch_end > lunch_start)
     )
 );
--- Chi 1 ca mac dinh ton tai tai 1 thoi diem (seed chay lai van an toan)
+-- chỉ 1 ca mặc định tại 1 thời điểm, seed chạy lại cũng không đẻ thêm
 CREATE UNIQUE INDEX IF NOT EXISTS uq_work_shifts_single_default
     ON work_shifts (is_default) WHERE is_default;
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS shift_id BIGINT REFERENCES work_shifts (id);
 
--- Ca mac dinh: hanh chinh 8h-17h30, nghi trua 12h-13h (7.5h chuan, nua ngay 4h)
+-- ca mặc định: hành chính 8h-17h30, nghỉ trưa 12h-13h (chuẩn 7.5h, nửa ngày 4h)
 INSERT INTO work_shifts (name, work_start, work_end, lunch_start, lunch_end,
     standard_hours, half_day_hours, grace_late_minutes, ot_min_minutes, is_default)
 VALUES ('Hanh chinh', '08:00', '17:30', '12:00', '13:00', 7.5, 4, 10, 30, true)

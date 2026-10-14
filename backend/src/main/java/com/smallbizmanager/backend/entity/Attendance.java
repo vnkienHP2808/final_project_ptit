@@ -76,7 +76,7 @@ public class Attendance {
     @NotNull(message = "Trạng thái chấm công không được để trống")
     AttendanceStatus status;
 
-    // Suy tu dong tu log quet the: phut di muon/ve som (ghi nhan, khong tru cong)
+    // phút đi muộn/về sớm suy từ log quẹt (chỉ ghi nhận, không trừ công)
     @Column(name = "late_minutes", nullable = false)
     int lateMinutes;
 
