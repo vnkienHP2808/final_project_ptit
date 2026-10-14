@@ -52,6 +52,19 @@ import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.WorkShiftRepository;
 
+import static com.smallbizmanager.backend.util.ImportFileUtil.cellDate;
+import static com.smallbizmanager.backend.util.ImportFileUtil.cellDateTime;
+import static com.smallbizmanager.backend.util.ImportFileUtil.cellDecimal;
+import static com.smallbizmanager.backend.util.ImportFileUtil.cellString;
+import static com.smallbizmanager.backend.util.ImportFileUtil.col;
+import static com.smallbizmanager.backend.util.ImportFileUtil.detectDelimiter;
+import static com.smallbizmanager.backend.util.ImportFileUtil.isBlankRow;
+import static com.smallbizmanager.backend.util.ImportFileUtil.isBlankTextRow;
+import static com.smallbizmanager.backend.util.ImportFileUtil.parseDate;
+import static com.smallbizmanager.backend.util.ImportFileUtil.parseDateTime;
+import static com.smallbizmanager.backend.util.ImportFileUtil.parseDecimal;
+import static com.smallbizmanager.backend.util.ImportFileUtil.stripBom;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -672,7 +685,7 @@ public class AttendanceService {
                 }
                 String code = col(cols, 0);
                 String timeText = col(cols, 1);
-                LocalDateTime time = timeText.isBlank() ? null : parsePunchTime(timeText, rowNumber);
+                LocalDateTime time = timeText.isBlank() ? null : parseDateTime(timeText, rowNumber);
                 String direction = parseDirection(col(cols, 2), rowNumber);
                 rows.add(new RawPunchRow(rowNumber,
                         code.isBlank() ? null : code.trim(), time, direction));
@@ -699,30 +712,6 @@ public class AttendanceService {
         }
         throw new AppException("INVALID_DIRECTION",
                 "Dòng %d: kiểu quẹt không hợp lệ (IN/OUT)".formatted(rowNumber), HttpStatus.BAD_REQUEST);
-    }
-
-    private LocalDateTime cellDateTime(Cell cell, int rowNumber) {
-        if (cell == null || cell.getCellType() == CellType.BLANK || cellString(cell).isBlank()) {
-            return null;
-        }
-        if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-            return cell.getLocalDateTimeCellValue();
-        }
-        return parsePunchTime(cellString(cell), rowNumber);
-    }
-
-    private LocalDateTime parsePunchTime(String text, int rowNumber) {
-        for (String pattern : new String[]{"yyyy-MM-dd HH:mm:ss", "dd/MM/yyyy HH:mm:ss",
-                "yyyy-MM-dd HH:mm", "dd/MM/yyyy HH:mm"}) {
-            try {
-                return LocalDateTime.parse(text,
-                        java.time.format.DateTimeFormatter.ofPattern(pattern));
-            } catch (Exception ignored) {
-            }
-        }
-        throw new AppException("INVALID_DATETIME",
-                "Dòng %d: thời gian không hợp lệ (dùng yyyy-MM-dd HH:mm:ss)".formatted(rowNumber),
-                HttpStatus.BAD_REQUEST);
     }
 
     // moi kỳ công từ tên file, vd ZKT0_2026-09.csv
@@ -803,11 +792,11 @@ public class AttendanceService {
                 }
                 String code = col(cols, 0);
                 String dateText = col(cols, 2);
-                LocalDate date = dateText.isBlank() ? null : parseTextDate(dateText, rowNumber);
+                LocalDate date = dateText.isBlank() ? null : parseDate(dateText, rowNumber);
                 BigDecimal workAmount = col(cols, 3).isBlank() ? null
-                        : parseTextDecimal(col(cols, 3), "Số công", rowNumber);
+                        : parseDecimal(col(cols, 3), "Số công", rowNumber);
                 BigDecimal otHours = col(cols, 4).isBlank() ? null
-                        : parseTextDecimal(col(cols, 4), "Giờ OT", rowNumber);
+                        : parseDecimal(col(cols, 4), "Giờ OT", rowNumber);
                 String status = col(cols, 5);
                 rows.add(new RawRow(rowNumber,
                         code.isBlank() ? null : code.trim(),
@@ -823,120 +812,6 @@ public class AttendanceService {
         return rows;
     }
 
-    private String stripBom(String text) {
-        return text.startsWith("\uFEFF") ? text.substring(1) : text;
-    }
-
-    private char detectDelimiter(String header) {
-        int tabs = header.length() - header.replace("\t", "").length();
-        int semis = header.length() - header.replace(";", "").length();
-        int commas = header.length() - header.replace(",", "").length();
-        if (tabs >= semis && tabs >= commas && tabs > 0) {
-            return '\t';
-        }
-        if (semis >= commas && semis > 0) {
-            return ';';
-        }
-        return ',';
-    }
-
-    private String col(String[] cols, int index) {
-        return index < cols.length ? cols[index].trim() : "";
-    }
-
-    private boolean isBlankTextRow(String[] cols) {
-        for (int i = 0; i <= 5; i++) {
-            if (!col(cols, i).isBlank()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private LocalDate parseTextDate(String text, int rowNumber) {
-        try {
-            return LocalDate.parse(text);
-        } catch (Exception e) {
-            try {
-                return LocalDate.parse(text,
-                        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            } catch (Exception ex) {
-                throw new AppException("INVALID_DATE",
-                        "Dòng %d: ngày không hợp lệ (dùng yyyy-MM-dd)".formatted(rowNumber),
-                        HttpStatus.BAD_REQUEST);
-            }
-        }
-    }
-
-    private BigDecimal parseTextDecimal(String text, String fieldName, int rowNumber) {
-        try {
-            return new BigDecimal(text.replace(",", "."));
-        } catch (NumberFormatException e) {
-            throw new AppException("INVALID_NUMBER",
-                    "Dòng %d: %s không phải số".formatted(rowNumber, fieldName), HttpStatus.BAD_REQUEST);
-        }
-    }
-
-    private boolean isBlankRow(Row row) {
-        for (int c = 0; c <= 5; c++) {
-            Cell cell = row.getCell(c);
-            if (cell != null && cell.getCellType() != CellType.BLANK && !cellString(cell).isBlank()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private String cellString(Cell cell) {
-        if (cell == null || cell.getCellType() == CellType.BLANK) {
-            return "";
-        }
-        if (cell.getCellType() == CellType.NUMERIC) {
-            if (DateUtil.isCellDateFormatted(cell)) {
-                return cell.getLocalDateTimeCellValue().toLocalDate().toString();
-            }
-            double d = cell.getNumericCellValue();
-            return d == Math.floor(d) ? String.valueOf((long) d) : String.valueOf(d);
-        }
-        return cell.toString().trim();
-    }
-
-    private LocalDate cellDate(Cell cell, int rowNumber) {
-        if (cell == null || cell.getCellType() == CellType.BLANK || cellString(cell).isBlank()) {
-            return null;
-        }
-        if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-            return cell.getLocalDateTimeCellValue().toLocalDate();
-        }
-        String text = cellString(cell);
-        try {
-            return LocalDate.parse(text);
-        } catch (Exception e) {
-            try {
-                return LocalDate.parse(text,
-                        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            } catch (Exception ex) {
-                throw new AppException("INVALID_DATE",
-                        "Dòng %d: ngày không hợp lệ (dùng yyyy-MM-dd)".formatted(rowNumber),
-                        HttpStatus.BAD_REQUEST);
-            }
-        }
-    }
-
-    private BigDecimal cellDecimal(Cell cell, String fieldName, int rowNumber) {
-        if (cell == null || cell.getCellType() == CellType.BLANK || cellString(cell).isBlank()) {
-            return null;
-        }
-        try {
-            if (cell.getCellType() == CellType.NUMERIC && !DateUtil.isCellDateFormatted(cell)) {
-                return BigDecimal.valueOf(cell.getNumericCellValue());
-            }
-            return new BigDecimal(cellString(cell).replace(",", "."));
-        } catch (NumberFormatException e) {
-            throw new AppException("INVALID_NUMBER",
-                    "Dòng %d: %s không phải số".formatted(rowNumber, fieldName), HttpStatus.BAD_REQUEST);
-        }
-    }
 
     private BigDecimal orZero(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
