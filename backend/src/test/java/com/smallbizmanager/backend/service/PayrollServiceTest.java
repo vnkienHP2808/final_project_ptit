@@ -22,6 +22,7 @@ import com.smallbizmanager.backend.dto.response.PayrollTableResponse;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Payroll;
 import com.smallbizmanager.backend.entity.SalaryRule;
+import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
@@ -70,6 +71,7 @@ class PayrollServiceTest {
                 rule("INSURANCE", "BHYT", "1.5"),
                 rule("INSURANCE", "BHTN", "1"),
                 rule("CALC", "INSURANCE_CAP", "46800000"),
+                rule("CALC", "BHTN_CAP", "99200000"),
                 rule("ALLOWANCE", "LUNCH", "700000"),
                 rule("ALLOWANCE", "FUEL", "500000"),
                 rule("ALLOWANCE", "PHONE", "300000"),
@@ -91,6 +93,7 @@ class PayrollServiceTest {
         employee.setFullName("Nguyen Van Test");
         employee.setBaseSalary(new BigDecimal(base));
         employee.setStartDate(LocalDate.of(2024, 1, 1));
+        employee.setContractType(ContractType.FIXED_TERM);
         employee.setInsuranceNo("1234567890");
         employee.setPersonalTaxCode("1234567890");
         employee.setDependents(dependents);
@@ -186,8 +189,47 @@ class PayrollServiceTest {
 
         payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
 
-        // trần 46.8M: bảo hiểm = 46800000 * 10.5% = 4914000 (không phải 6300000)
-        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("4914000"));
+        // BHXH+BHYT trần 46.8M (4446000) + BHTN trên 60M (600000) = 5046000
+        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5046000"));
+    }
+
+    @Test
+    void settle_BhtnCappedSeparately() {
+        when(salaryRuleRepository.findAll()).thenReturn(standardRules());
+        PayrollService.Rules rules = payrollService.loadRules(LocalDate.now());
+        Payroll payroll = new Payroll();
+        payroll.setBaseSalary(new BigDecimal("120000000"));
+        payroll.setAttendanceSalary(new BigDecimal("120000000"));
+        payroll.setOtAmount(BigDecimal.ZERO);
+        payroll.setAllowance(BigDecimal.ZERO);
+        payroll.setOtherDeduction(BigDecimal.ZERO);
+        Employee emp = employee("120000000", 0);
+
+        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+
+        // BHXH+BHYT trần 46.8M (4446000) + BHTN trần 99.2M (992000) = 5438000
+        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5438000"));
+    }
+
+    @Test
+    void settle_ProbationSkipsBhtn() {
+        when(salaryRuleRepository.findAll()).thenReturn(standardRules());
+        PayrollService.Rules rules = payrollService.loadRules(LocalDate.now());
+        Payroll payroll = new Payroll();
+        payroll.setBaseSalary(new BigDecimal("12000000"));
+        payroll.setAttendanceSalary(new BigDecimal("12000000"));
+        payroll.setOtAmount(BigDecimal.ZERO);
+        payroll.setAllowance(BigDecimal.ZERO);
+        payroll.setOtherDeduction(BigDecimal.ZERO);
+        Employee emp = employee("12000000", 0);
+        emp.setContractType(ContractType.PROBATION);
+        List<String> warnings = new java.util.ArrayList<>();
+
+        payrollService.settle(payroll, emp, rules, 0, warnings);
+
+        // chỉ BHXH+BHYT 12M * 9.5% = 1140000, không trừ BHTN
+        assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("1140000"));
+        assertThat(warnings).anyMatch(w -> w.contains("thử việc"));
     }
 
     @Test

@@ -34,6 +34,7 @@ import com.smallbizmanager.backend.entity.Payroll;
 import com.smallbizmanager.backend.entity.PayrollAdjustment;
 import com.smallbizmanager.backend.entity.SalaryRule;
 import com.smallbizmanager.backend.entity.User;
+import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.LeaveStatus;
 import com.smallbizmanager.backend.enums.LeaveType;
 import com.smallbizmanager.backend.enums.PayrollStatus;
@@ -76,6 +77,7 @@ public class PayrollService {
         BigDecimal bhytRate,
         BigDecimal bhtnRate,
         BigDecimal insuranceCap,
+        BigDecimal bhtnCap,
         BigDecimal allowanceTotal,
         BigDecimal selfDeduction,
         BigDecimal dependentDeduction,
@@ -316,10 +318,20 @@ public class PayrollService {
             insurance = BigDecimal.ZERO;
             warnings.add("Nghỉ không lương quá 14 ngày nên tháng này không đóng bảo hiểm");
         } else {
-            // trần 20 lần lương cơ sở: lương cao hơn trần chỉ đóng tới trần
-            BigDecimal insBase = base.min(rules.insuranceCap());
-            insurance = insBase.multiply(rules.bhxhRate().add(rules.bhytRate()).add(rules.bhtnRate()))
+            // BHXH + BHYT trần 20 lần lương cơ sở; BHTN trần riêng 20 lần lương tối thiểu vùng
+            BigDecimal socialBase = base.min(rules.insuranceCap());
+            BigDecimal social = socialBase.multiply(rules.bhxhRate().add(rules.bhytRate()))
                     .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP);
+            BigDecimal unemployment;
+            if (ContractType.PROBATION.equals(employee.getContractType())) {
+                unemployment = BigDecimal.ZERO;
+                warnings.add("Hợp đồng thử việc nên không đóng bảo hiểm thất nghiệp");
+            } else {
+                BigDecimal bhtnBase = base.min(rules.bhtnCap());
+                unemployment = bhtnBase.multiply(rules.bhtnRate())
+                        .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP);
+            }
+            insurance = social.add(unemployment);
         }
 
         int dependents = employee.getDependents() == null ? 0 : employee.getDependents();
@@ -380,6 +392,8 @@ public class PayrollService {
         BigDecimal bhyt = ruleValue(byType, "INSURANCE", "BHYT");
         BigDecimal bhtn = ruleValue(byType, "INSURANCE", "BHTN");
         BigDecimal insCap = ruleValue(byType, "CALC", "INSURANCE_CAP");
+        // DB cũ chưa seed BHTN_CAP thì dùng mặc định 20 lần lương tối thiểu vùng I
+        BigDecimal bhtnCap = ruleValueOrDefault(byType, "CALC", "BHTN_CAP", new BigDecimal("99200000"));
         BigDecimal self = ruleValue(byType, "DEDUCTION", "SELF");
         BigDecimal dependent = ruleValue(byType, "DEDUCTION", "DEPENDENT");
         BigDecimal allowance = byType.getOrDefault("ALLOWANCE", List.of()).stream()
@@ -393,7 +407,15 @@ public class PayrollService {
             throw new AppException("SALARY_RULE_MISSING",
                     "Thiếu biểu thuế TNCN, liên hệ quản trị viên", HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        return new Rules(workdays, otMult, bhxh, bhyt, bhtn, insCap, allowance, self, dependent, brackets);
+        return new Rules(workdays, otMult, bhxh, bhyt, bhtn, insCap, bhtnCap, allowance, self, dependent, brackets);
+    }
+
+    BigDecimal ruleValueOrDefault(Map<String, List<SalaryRule>> byType, String type, String key, BigDecimal fallback) {
+        return byType.getOrDefault(type, List.of()).stream()
+                .filter(r -> r.getRuleKey().equals(key))
+                .max(Comparator.comparing(SalaryRule::getEffectiveFrom))
+                .map(SalaryRule::getRuleValue)
+                .orElse(fallback);
     }
 
     BigDecimal ruleValue(Map<String, List<SalaryRule>> byType, String type, String key) {

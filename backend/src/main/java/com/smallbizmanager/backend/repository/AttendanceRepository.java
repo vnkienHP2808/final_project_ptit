@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +32,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
     interface MonthlyAttendanceRow {
         Long getEmployeeId();
-        java.math.BigDecimal getWorkDays();
-        java.math.BigDecimal getOtHours();
+        BigDecimal getWorkDays();
+        BigDecimal getOtHours();
     }
 }
