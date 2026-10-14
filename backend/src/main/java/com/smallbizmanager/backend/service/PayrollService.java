@@ -117,12 +117,10 @@ public class PayrollService {
                         created.setOtherDeduction(BigDecimal.ZERO);
                         return created;
                     });
-            if (payroll.getStatus() != PayrollStatus.DRAFT
-                    && payroll.getStatus() != PayrollStatus.PENDING_APPROVAL) {
+            if (payroll.getStatus() != PayrollStatus.DRAFT) {
                 throw new AppException("PAYROLL_ALREADY_FINALIZED",
                         "Bảng lương kỳ này đã chốt, muốn sửa hãy tạo phiếu điều chỉnh", HttpStatus.CONFLICT);
             }
-            payroll.setStatus(PayrollStatus.DRAFT);
 
             // Lương chính = lương cơ bản / ngày công chuẩn × công thực tế (bước 8)
             payroll.setBaseSalary(vnd(employee.getBaseSalary()));
@@ -452,6 +450,10 @@ public class PayrollService {
         List<PayrollRowResponse> items = new ArrayList<>();
         BigDecimal totalNet = BigDecimal.ZERO;
         Map<Long, BigDecimal[]> attendance = attendanceMap(month.atDay(1), month.atEndOfMonth());
+        // tính 1 lần cho cả bảng, tránh query đơn nghỉ lặp lại theo từng NV
+        Map<Long, Long> unpaidMap = finalized
+                ? Map.of()
+                : unpaidDaysMap(month.atDay(1), month.atEndOfMonth());
         for (Payroll payroll : rows) {
             List<String> rowWarnings = new ArrayList<>();
             BigDecimal[] att = new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO};
@@ -459,7 +461,7 @@ public class PayrollService {
                 att = attendance.getOrDefault(payroll.getEmployee().getId(), att);
             }
             if (!finalized && payroll.getEmployee() != null) {
-                long unpaid = unpaidDaysOf(payroll.getEmployee().getId(), month.atDay(1), month.atEndOfMonth());
+                long unpaid = unpaidMap.getOrDefault(payroll.getEmployee().getId(), 0L);
                 settleDryRun(payroll, payroll.getEmployee(), rules, unpaid, rowWarnings);
             }
             items.add(toRow(payroll, rules, rowWarnings, att[0], att[1]));

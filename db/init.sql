@@ -752,6 +752,10 @@ CREATE TABLE IF NOT EXISTS payroll_adjustments (
     created_at      TIMESTAMP NOT NULL DEFAULT now()
 );
 
+-- DB cũ (dev trước UC19) đang để DECIMAL(10,4) không chứa nổi 11.000.000:
+-- đổi kiểu để seed giảm trừ gia cảnh bên dưới insert được (DB mới tạo đúng kiểu từ đầu nên lệnh này no-op)
+ALTER TABLE salary_rules ALTER COLUMN rule_value TYPE DECIMAL(15, 2);
+
 -- Quy tắc tính lương mẫu (dev): Nhà nước đổi luật thì sửa seed + effective_to dòng cũ
 -- rule_type / rule_key tra theo kỳ lương, lấy dòng effective_from mới nhất còn hiệu lực
 INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, description)
