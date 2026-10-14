@@ -32,7 +32,7 @@ public class WebhookController {
     @PostMapping("/payments")
     public ResponseEntity<SePayResponse> handlePayments(
             @RequestBody(required = false) String rawBody,
-            @RequestHeader(value = "${sepay.signature-header:X-SePay-Signature}", required = false) String signature,
+            @RequestHeader(value = "X-SePay-Signature", required = false) String signature,
             @RequestHeader(value = "X-SePay-Timestamp", required = false) String timestamp
         ){
 

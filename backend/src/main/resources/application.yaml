@@ -69,5 +69,5 @@ jwt:
 
 # Webhook SePay: secret HMAC do SePay cấp khi tạo webhook, tên header chứa chữ ký
 sepay:
-  webhook-secret: ${SEPAY_WEBHOOK_SECRET:whsec_ZRVcHAJl2rtwMpOmqzPSNhViRAnpPcFt}
+  webhook-secret: ${SEPAY_WEBHOOK_SECRET:}
   signature-header: X-SePay-Signature

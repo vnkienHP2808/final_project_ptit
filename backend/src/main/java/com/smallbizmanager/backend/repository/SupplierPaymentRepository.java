@@ -14,6 +14,6 @@ public interface SupplierPaymentRepository extends JpaRepository<SupplierPayment
 
     boolean existsByCode(String code);
 
-    @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 12) AS INTEGER)) FROM supplier_payments WHERE code LIKE :prefix", nativeQuery = true)
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 11) AS INTEGER)) FROM supplier_payments WHERE code LIKE :prefix", nativeQuery = true)
     Integer findMaxCodeNumberForDatePrefix(@Param("prefix") String prefixPattern);
 }

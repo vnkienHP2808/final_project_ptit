@@ -75,13 +75,9 @@ services:
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}      
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}  
-<<<<<<< Updated upstream
       MINIO_BUCKET: ${MINIO_BUCKET}
-      ATTENDANCE_INBOX: /data/attendance-inbox
-=======
-      MINIO_BUCKET: ${MINIO_BUCKET}             
+      ATTENDANCE_INBOX: /data/attendance-inbox          
       SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET}
->>>>>>> Stashed changes
     ports:
       - "8080:8080"
     volumes:
