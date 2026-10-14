@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
@@ -26,6 +27,12 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     Optional<Employee> findByUserId(Long userId);
 
     Optional<Employee> findByIdAndIsDeletedFalse(Long employeeId);
+
+    Optional<Employee> findByCodeAndIsDeletedFalse(String code);
+
+    List<Employee> findByIsDeletedFalseOrderByCodeAsc();
+
+    long countByShift_IdAndIsDeletedFalse(Long shiftId);
     
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 4) AS INTEGER)) FROM employees WHERE code ~ '^NV-[0-9]+$'", nativeQuery = true)
     Integer findMaxCodeNumber();

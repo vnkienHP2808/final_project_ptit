@@ -55,6 +55,13 @@ minio:
 payroll:
   minimum-wage: ${MINIMUM_WAGE:4960000}
 
+# UC17 chấm công tự động: máy/phần mềm chấm công nhả file (.xlsx/.xls/.csv/.txt,
+# tên chứa kỳ yyyy-MM, ví dụ maychamcong_2026-09.csv) vào inbox, job tự quét + nhập
+attendance:
+  inbox: ${ATTENDANCE_INBOX:./attendance-inbox}
+  poll-interval-ms: ${ATTENDANCE_POLL_INTERVAL_MS:300000}
+  enabled: ${ATTENDANCE_AUTO_IMPORT:true}
+
 jwt:
   secret: ${JWT_SECRET:toilavunhankientoilavunhankienhehe}
   access-token-expiration-ms: 900000       # 15 phút

@@ -119,6 +119,12 @@
 			<artifactId>minio</artifactId>
 			<version>8.6.0</version>
 		</dependency>
+		<!-- Excel: template + import chấm công -->
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml</artifactId>
+			<version>5.4.1</version>
+		</dependency>
 		<!-- MinIO cần okhttp3.HttpUrl nhưng jar okhttp thường trên Central rỗng (class thật nằm ở okhttp-jvm) -->
 		<dependency>
 			<groupId>com.squareup.okhttp3</groupId>

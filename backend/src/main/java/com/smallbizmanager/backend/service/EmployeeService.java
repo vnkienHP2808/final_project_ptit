@@ -28,6 +28,7 @@ import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Role;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.UserRole;
+import com.smallbizmanager.backend.entity.WorkShift;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.UserStatus;
 import com.smallbizmanager.backend.exception.AppException;
@@ -35,6 +36,7 @@ import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.RoleRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.UserRoleRepository;
+import com.smallbizmanager.backend.repository.WorkShiftRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
 import com.smallbizmanager.backend.util.JwtUtil;
 
@@ -51,6 +53,7 @@ import lombok.extern.slf4j.Slf4j;
 public class EmployeeService {
 
     EmployeeRepository employeeRepository;
+    WorkShiftRepository workShiftRepository;
     AttachmentService attachmentService;
     CodeGenerator codeGenerator;
     UserRepository userRepository;
@@ -97,6 +100,8 @@ public class EmployeeService {
                 employee.getInsuranceNo(),
                 employee.getPersonalTaxCode(),
                 employee.getBankAccount(),
+                shiftIdOf(employee),
+                shiftNameOf(employee),
                 null));
     }
 
@@ -159,6 +164,9 @@ public class EmployeeService {
         employee.setInsuranceJoinDate(request.insuranceJoinDate());
         employee.setPersonalTaxCode(request.personalTaxCode());
         employee.setBankAccount(request.bankAccount());
+        if (request.shiftId() != null && request.shiftId() > 0) {
+            employee.setShift(getShift(request.shiftId()));
+        }
 
         Employee savedEmployee;
         try {
@@ -233,7 +241,23 @@ public class EmployeeService {
                 savedEmployee.getInsuranceNo(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
+                shiftIdOf(savedEmployee),
+                shiftNameOf(savedEmployee),
                 contractUrl(contract != null ? contract.getFileKey() : null));
+    }
+
+    private WorkShift getShift(Long shiftId) {
+        return workShiftRepository.findById(shiftId)
+                .orElseThrow(() -> new AppException("SHIFT_NOT_FOUND", "Không tìm thấy ca làm việc",
+                        HttpStatus.NOT_FOUND));
+    }
+
+    private Long shiftIdOf(Employee employee) {
+        return employee.getShift() == null ? null : employee.getShift().getId();
+    }
+
+    private String shiftNameOf(Employee employee) {
+        return employee.getShift() == null ? null : employee.getShift().getName();
     }
 
     private List<Role> resolveAccountRoles(List<String> roleCodes) {
@@ -313,6 +337,8 @@ public class EmployeeService {
                 employee.getInsuranceNo(),
                 employee.getPersonalTaxCode(),
                 employee.getBankAccount(),
+                shiftIdOf(employee),
+                shiftNameOf(employee),
                 contractUrl(fresh.getFileKey()));
     }
 
@@ -448,6 +474,9 @@ public class EmployeeService {
         if (request.bankAccount() != null) {
             employee.setBankAccount(request.bankAccount().isBlank() ? null : request.bankAccount());
         }
+        if (request.shiftId() != null) {
+            employee.setShift(request.shiftId() > 0 ? getShift(request.shiftId()) : null);
+        }
 
         Employee savedEmployee = employeeRepository.save(employee);
         return new EmployeeResponse(
@@ -469,6 +498,8 @@ public class EmployeeService {
                 savedEmployee.getInsuranceNo(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
+                shiftIdOf(savedEmployee),
+                shiftNameOf(savedEmployee),
                 contractUrl(attachmentService.primaryFileKey("EMPLOYEE", savedEmployee.getId())));
     }
 
