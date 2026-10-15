@@ -236,14 +236,14 @@ def test_quoted_appendix_heading_inside_an_amendment_is_text() -> None:
 
 
 def test_missing_article_heading_does_not_drop_the_following_articles() -> None:
-    """NĐ 125/2020 prints "Điều 29 Xử phạt..." without the period: Điều 29 is merged, Điều 30 onwards is kept."""
+    """NĐ 125/2020 prints "Điều 29 Xử phạt..." without the period: it is still read as Điều 29."""
     text = (
         "Điều 28. Xử phạt hành vi sử dụng hóa đơn không hợp pháp\n1. Phạt tiền.\n"
         "Điều 29 Xử phạt hành vi vi phạm quy định về lập, gửi thông báo\n1. Phạt cảnh cáo.\n"
         "Điều 30. Xử phạt hành vi vi phạm quy định về chuyển dữ liệu\n1. Phạt tiền.\n"
         "Điều 31. Thẩm quyền\n1. Cục trưởng."
     )
-    assert _numbers(text) == ["28", "30", "31"]
+    assert _numbers(text) == ["28", "29", "30", "31"]
 
 
 def test_isolated_out_of_sequence_article_is_still_rejected() -> None:
@@ -301,3 +301,118 @@ def test_form_chunks_are_stored_but_not_retrievable() -> None:
     tables = [c for c in chunks if c.structure_path.startswith("Phụ lục I") and c.level != "dieu"]
     assert forms and {c.level for c in forms} == {"dieu", "bieu_mau"}
     assert tables and {c.level for c in tables if not c.structure_path.startswith("Phụ lục III")} == {"khoan"}
+
+
+# ----------------------------------------------------------------------------- article heading variants
+
+
+def test_bare_article_heading_takes_its_title_from_the_next_line() -> None:
+    """Luật 71/2014, 106/2016: "Điều 1" alone on a line, the title below it."""
+    text = (
+        "LUẬT\nSỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA CÁC LUẬT VỀ THUẾ\nĐiều 1\n"
+        "Sửa đổi, bổ sung một số điều của Luật thuế thu nhập doanh nghiệp.\n"
+        "1. Khoản 2 Điều 3 được sửa đổi, bổ sung như sau:\n“2. Thu nhập khác bao gồm thu nhập từ chuyển nhượng vốn.”\n"
+        "2. Khoản 1 Điều 4 được sửa đổi như sau:\n“1. Thu nhập từ thực hiện hợp đồng nghiên cứu khoa học.”\n"
+        "Điều 2\nSửa đổi, bổ sung một số điều của Luật thuế giá trị gia tăng.\n1. Khoản 1 Điều 5 được sửa đổi.\n"
+        "Điều 6\nHiệu lực thi hành\n1. Luật này có hiệu lực từ ngày 01 tháng 01 năm 2015."
+    )
+    doc = parse_structure(text)
+    assert [a.number for a in doc.articles] == ["1", "2"]
+    assert doc.articles[0].title == "Sửa đổi, bổ sung một số điều của Luật thuế thu nhập doanh nghiệp."
+    assert [c.number for c in doc.articles[0].clauses] == ["1", "2"]
+
+
+def test_quoted_article_is_not_taken_as_the_first_article() -> None:
+    text = (
+        "Quốc hội ban hành Luật sửa đổi.\n“Điều 61. Quy định chuyển tiếp\nNội dung.”\nĐiều 1\nSửa đổi Luật.\n1. Khoản."
+    )
+    assert [a.number for a in parse_structure(text).articles] == ["1"]
+
+
+def test_article_heading_without_period_is_accepted_in_sequence() -> None:
+    text = (
+        "Điều 28. Xử phạt hành vi sử dụng hóa đơn\n1. Phạt tiền.\n"
+        "Điều 29 Xử phạt hành vi vi phạm quy định về lập, gửi thông báo\n1. Phạt cảnh cáo.\n"
+        "Điều 30. Xử phạt hành vi vi phạm quy định về chuyển dữ liệu\n1. Phạt tiền.\n"
+    )
+    doc = parse_structure(text)
+    assert [a.number for a in doc.articles] == ["28", "29", "30"]
+    assert doc.articles[1].title == "Xử phạt hành vi vi phạm quy định về lập, gửi thông báo"
+
+
+def test_wrapped_reference_line_is_not_an_article() -> None:
+    """NĐ 70/2025: a sentence broken before "Điều 2 Nghị định này..." must stay text."""
+    text = (
+        "Điều 1. Sửa đổi\n1. Hóa đơn lập theo quy định tại\nĐiều 2 Nghị định này. Hóa đơn phải ghi đầy đủ nội dung.\n"
+        "2. Khoản hai.\nĐiều 2. Hiệu lực\n1. Có hiệu lực."
+    )
+    assert [a.number for a in parse_structure(text).articles] == ["1", "2"]
+
+
+def test_article_whose_label_was_lost_in_extraction_is_inferred() -> None:
+    """VBHN 111 (Word auto-numbering) and NĐ 126/2020 (PDF) keep only the title line of one article."""
+    text = (
+        "Điều 4. Người nộp thuế\n1. Tổ chức sản xuất.\n2. Tổ chức xuất khẩu.\n"
+        "Chương II\nCĂN CỨ TÍNH THUẾ\nCăn cứ và phương pháp tính thuế\n1. Căn cứ tính thuế:\na) Giá tính thuế.\n"
+        "2. Phương pháp tính thuế.\nĐiều 6. Giá tính thuế\n1. Giá bán ra.\nĐiều 7. Thời điểm\n1. Khi bán."
+    )
+    doc = parse_structure(text)
+    assert [a.number for a in doc.articles] == ["4", "5", "6", "7"]
+    inferred = doc.articles[1]
+    assert inferred.title == "Căn cứ và phương pháp tính thuế"
+    assert inferred.inferred
+    assert inferred.chapter == "Chương II. CĂN CỨ TÍNH THUẾ"
+    assert [c.number for c in inferred.clauses] == ["1", "2"]
+    assert [c.number for c in doc.articles[0].clauses] == ["1", "2"]
+
+
+def test_official_letter_stops_at_its_recipients_list() -> None:
+    text = (
+        "Kính gửi: Công ty A.\nCục Thuế trả lời như sau: doanh nghiệp được khấu trừ thuế.\n"
+        "Nơi nhận:\n- Như trên;\n- Lưu: VT, QLDN.\nKT. TRƯỞNG THUẾ CƠ SỞ\nChu Văn A"
+    )
+    doc = parse_structure(text)
+    assert doc.articles == []
+    assert doc.preamble.endswith("được khấu trừ thuế.")
+
+
+# ----------------------------------------------------------------------------- HTML extraction
+
+
+def test_html_inline_links_stay_inside_their_sentence(tmp_path) -> None:
+    """TT 89/2026 (HTML): every hyperlinked reference became its own line, producing fake "Điều 42" headings."""
+    from app.services.ingestion.extract import extract_text
+
+    path = tmp_path / "tt.html"
+    path.write_text(
+        "<html><body><p>Điều 5. Nhiệm vụ của cơ quan thuế</p>\n<p>1. Thực hiện theo\n quy định tại "
+        '<a href="#d42">Điều 42</a> và <a href="#d43"><b>Điều 43 Thông tư này</b></a>.</p>'
+        "<p>Dòng một<br>Dòng hai</p><table><tr><td>Mã</td><td>Tên</td></tr><tr><td>01</td><td>Gạo</td></tr></table>"
+        "</body></html>",
+        encoding="utf-8",
+    )
+    lines = extract_text(path).splitlines()
+    assert "1. Thực hiện theo quy định tại Điều 42 và Điều 43 Thông tư này." in lines
+    assert "Dòng một" in lines and "Dòng hai" in lines
+    assert "01 | Gạo" in lines
+
+
+def test_letter_quoting_a_law_article_has_no_articles() -> None:
+    text = "Kính gửi: Công ty A.\nCăn cứ quy định:\nĐiều 23. Khấu trừ thuế\n1. Thuế đầu vào được khấu trừ.\nCục Thuế trả lời."
+    assert parse_structure(text).articles == []
+
+
+def test_undecodable_pdf_glyphs_are_removed() -> None:
+    assert clean_legal_text("Hộ chiếu (cid:13) Khác (cid:0)") == "Hộ chiếu Khác"
+
+
+def test_saved_page_noise_and_rule_lines_are_dropped() -> None:
+    raw = (
+        "html\nCông văn 3514/CT-CS - Về hóa đơn\n"
+        "Toan van cong van lay tu trang toan van cua luatvietnam.vn (nguon tham khao).\n"
+        "BỘ TÀI CHÍNH\n_______\nSố: 3514/CT-CS\nCục Thuế trả lời như sau.\nĐang theo dõi\nNơi nhận:\n- Như trên;"
+    )
+    cleaned = clean_legal_text(raw).splitlines()
+    assert "html" not in cleaned and "Đang theo dõi" not in cleaned and "_______" not in cleaned
+    assert not any(line.lower().startswith("toan van") for line in cleaned)
+    assert "Số: 3514/CT-CS" in cleaned and "Cục Thuế trả lời như sau." in cleaned
