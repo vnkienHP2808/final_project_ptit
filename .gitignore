@@ -45,3 +45,6 @@ htmlcov/
 .superpowers/
 .claude/
 .markdown-collab/
+# Database backups and transient integration-test artifacts
+AI_service/backups/
+AI_service/.test-tmp*/
