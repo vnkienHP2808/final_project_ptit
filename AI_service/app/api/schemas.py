@@ -74,6 +74,14 @@ class DocumentIngestRequest(BaseModel):
     replaces: list[str] = Field(default_factory=list)
     uploaded_by: int | None = Field(default=None, gt=0)  # Spring Boot users.id
 
+    @model_validator(mode="after")
+    def validate_effectivity(self):
+        if self.effective_from and self.effective_to and self.effective_to <= self.effective_from:
+            raise ValueError("effective_to must be after effective_from (exclusive end date)")
+        if self.document_id and str(self.document_id) in self.replaces:
+            raise ValueError("A document cannot replace itself")
+        return self
+
 
 class DocumentJobCreated(BaseModel):
     document_id: str

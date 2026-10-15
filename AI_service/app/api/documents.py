@@ -29,12 +29,17 @@ async def _register(session: AsyncSession, redis: Redis, request: DocumentIngest
     else:
         # Re-ingestion (new file or corrected metadata): the current chunks stay searchable until the pipeline
         # commits the new ones, so the status is left untouched here.
-        for key, value in fields.items():
-            setattr(document, key, value)
         document.error = None
     await session.flush()
     job = await create_job(
-        session, redis, "document_ingestion", {"document_id": document_id, "replaces": request.replaces}
+        session,
+        redis,
+        "document_ingestion",
+        {
+            "document_id": document_id,
+            "replaces": request.replaces,
+            "metadata": request.model_dump(mode="json", exclude={"document_id", "replaces"}),
+        },
     )
     return DocumentJobCreated(document_id=document_id, job_id=job.id)
 

@@ -32,7 +32,9 @@ async def document_ingestion(job: AIJob) -> dict:
     scope = job.scope or {}
     trace = TraceContext(trace_id=job.trace_id, flow="ingestion", job_id=job.id)
     try:
-        return await get_ingestion_pipeline().run(scope["document_id"], scope.get("replaces") or [], trace)
+        return await get_ingestion_pipeline().run(
+            scope["document_id"], scope.get("replaces") or [], trace, metadata=scope.get("metadata")
+        )
     finally:
         if trace.events:
             async with get_session_factory()() as session:
