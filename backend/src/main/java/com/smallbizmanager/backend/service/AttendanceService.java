@@ -2,10 +2,8 @@ package com.smallbizmanager.backend.service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,31 +24,24 @@ import com.smallbizmanager.backend.dto.request.AttendanceImportConfirmRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceSaveRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceUpsertItem;
 import com.smallbizmanager.backend.dto.response.AttendanceCellResponse;
-import com.smallbizmanager.backend.dto.response.AttendanceAutoImportResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceImportErrorRow;
 import com.smallbizmanager.backend.dto.response.AttendanceImportPreviewResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceImportResultResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceRowResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceTableResponse;
 import com.smallbizmanager.backend.entity.Attendance;
-import com.smallbizmanager.backend.entity.AttendancePeriod;
 import com.smallbizmanager.backend.entity.Employee;
-import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.exception.AppException;
-import com.smallbizmanager.backend.repository.AttendancePeriodRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
-import com.smallbizmanager.backend.repository.UserRepository;
 
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellDate;
-import static com.smallbizmanager.backend.util.ImportFileUtil.cellDateTime;
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellDecimal;
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellString;
 import static com.smallbizmanager.backend.util.ImportFileUtil.col;
 import static com.smallbizmanager.backend.util.ImportFileUtil.emptyToNull;
 import static com.smallbizmanager.backend.util.ImportFileUtil.parseDate;
-import static com.smallbizmanager.backend.util.ImportFileUtil.parseDateTime;
 import static com.smallbizmanager.backend.util.ImportFileUtil.parseDecimal;
 import static com.smallbizmanager.backend.util.ImportFileUtil.readExcel;
 import static com.smallbizmanager.backend.util.ImportFileUtil.readText;
@@ -59,16 +50,18 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
+// UC17 rút gọn: bảng công tháng + nhập tay + nhập Excel đơn giản.
+// Mỗi ngày 1 dòng (công 0-1, giờ OT, trạng thái); loại OT suy từ ngày khi tính
+// lương (Chủ nhật x2, lễ x3, còn lại x1.5) nên không cần cột riêng.
+// Khóa công suy từ bảng lương: tháng đã có lương APPROVED/PAID thì không sửa.
 @Service
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 public class AttendanceService {
 
     AttendanceRepository attendanceRepository;
-    AttendancePeriodRepository attendancePeriodRepository;
     EmployeeRepository employeeRepository;
-    UserRepository userRepository;
-    AttendanceDeriveService attendanceDeriveService;
+    PayrollLockChecker payrollLockChecker;
 
     // lấy bảng công của tháng, kèm tổng công/OT/nghỉ
     @Transactional(readOnly = true)
@@ -81,7 +74,7 @@ public class AttendanceService {
     @Transactional
     public AttendanceTableResponse saveManual(AttendanceSaveRequest request) {
         YearMonth ym = parseMonth(request.month());
-        requireNotFinalized(ym.toString());
+        requireEditable(ym);
         if (request.items() == null || request.items().isEmpty()) {
             throw new AppException("EMPTY_ITEMS", "Danh sách chấm công không được để trống", HttpStatus.BAD_REQUEST);
         }
@@ -126,7 +119,6 @@ public class AttendanceService {
     }
 
     // đọc file rồi trả preview, chưa ghi db
-    // máy chấm công hay nhả csv/txt nên nhận luôn cho tiện
     @Transactional(readOnly = true)
     public AttendanceImportPreviewResponse previewImport(String month, MultipartFile file) {
         YearMonth ym = parseMonth(month);
@@ -136,10 +128,32 @@ public class AttendanceService {
         List<Integer> numbers = new ArrayList<>();
         for (RawRow raw : rawRows) {
             items.add(new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
-                    raw.otHours(), raw.status(), null, null));
+                    raw.otHours(), raw.status()));
             numbers.add(raw.rowNumber());
         }
         return toPreview(ym, items, numbers, List.of());
+    }
+
+    // bấm xác nhận: dòng nào hợp lệ thì lưu, dòng lỗi trả về để sửa
+    @Transactional
+    public AttendanceImportResultResponse confirmImport(AttendanceImportConfirmRequest request) {
+        YearMonth ym = parseMonth(request.month());
+        requireEditable(ym);
+        if (request.rows() == null || request.rows().isEmpty()) {
+            throw new AppException("EMPTY_ITEMS", "Danh sách dòng hợp lệ không được để trống", HttpStatus.BAD_REQUEST);
+        }
+        List<AttendanceImportErrorRow> errors = new ArrayList<>();
+        int imported = importItems(ym, request.rows(), sequences(request.rows().size()), errors);
+        return new AttendanceImportResultResponse(imported, errors.size(), errors);
+    }
+
+    // tháng đã có bảng lương duyệt/chốt thì khóa, không cho sửa công
+    private void requireEditable(YearMonth ym) {
+        if (payrollLockChecker.isLocked(ym.toString())) {
+            throw new AppException("PAYROLL_LOCKED",
+                    "Tháng %s đã có bảng lương duyệt/chốt, không được sửa chấm công".formatted(ym),
+                    HttpStatus.CONFLICT);
+        }
     }
 
     private List<RawRow> readUpload(MultipartFile file, ImportFormat format, String emptyMessage) {
@@ -192,93 +206,12 @@ public class AttendanceService {
         return imported;
     }
 
-    private List<Integer> zeros(int n) {
-        return java.util.Collections.nCopies(n, 0);
-    }
-
     private List<Integer> sequences(int n) {
         List<Integer> numbers = new ArrayList<>();
         for (int i = 1; i <= n; i++) {
             numbers.add(i);
         }
         return numbers;
-    }
-
-    private AttendanceAutoImportResponse failed(String filename, String month, int skipped, String message) {
-        return new AttendanceAutoImportResponse(filename, month, 0, skipped, "FAILED", message);
-    }
-
-    private AttendanceAutoImportResponse importResult(String filename, YearMonth ym, int imported,
-            List<AttendanceImportErrorRow> errors, String unit, int singlePunchDays) {
-        String status = errors.isEmpty() ? "IMPORTED" : "PARTIAL";
-        String message = errors.isEmpty()
-                ? "Nhập %d %s thành công".formatted(imported, unit)
-                : "Nhập %d %s thành công, %d dòng lỗi".formatted(imported, unit, errors.size());
-        if (singlePunchDays > 0) {
-            message += " (%d ngày thiếu giờ ra, công = 0)".formatted(singlePunchDays);
-        }
-        return new AttendanceAutoImportResponse(filename, ym.toString(), imported, errors.size(), status, message);
-    }
-
-    // bấm xác nhận: dòng nào hợp lệ thì lưu, dòng lỗi trả về để sửa
-    @Transactional
-    public AttendanceImportResultResponse confirmImport(AttendanceImportConfirmRequest request) {
-        YearMonth ym = parseMonth(request.month());
-        requireNotFinalized(ym.toString());
-        if (request.rows() == null || request.rows().isEmpty()) {
-            throw new AppException("EMPTY_ITEMS", "Danh sách dòng hợp lệ không được để trống", HttpStatus.BAD_REQUEST);
-        }
-        List<AttendanceImportErrorRow> errors = new ArrayList<>();
-        int imported = importItems(ym, request.rows(), sequences(request.rows().size()), errors);
-        return new AttendanceImportResultResponse(imported, errors.size(), errors);
-    }
-
-    // chốt công là khóa luôn tháng đó
-    @Transactional
-    public void finalizeMonth(String month, Long userId) {
-        YearMonth ym = parseMonth(month);
-        AttendancePeriod period = attendancePeriodRepository.findById(ym.toString()).orElse(null);
-        if (period != null && period.isFinalized()) {
-            throw new AppException("ATTENDANCE_ALREADY_FINALIZED",
-                    "Bảng công tháng %s đã chốt".formatted(ym), HttpStatus.CONFLICT);
-        }
-        if (period == null) {
-            period = new AttendancePeriod();
-            period.setPeriod(ym.toString());
-        }
-        User me = userRepository.findById(userId)
-                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
-        period.setFinalized(true);
-        period.setFinalizedAt(java.time.Instant.now());
-        period.setFinalizedBy(me);
-        attendancePeriodRepository.save(period);
-    }
-
-    // mở khóa để sửa lại, quyền admin chặn ở controller
-    @Transactional
-    public void unlockMonth(String month) {
-        YearMonth ym = parseMonth(month);
-        AttendancePeriod period = attendancePeriodRepository.findById(ym.toString()).orElse(null);
-        if (period == null || !period.isFinalized()) {
-            throw new AppException("ATTENDANCE_NOT_FINALIZED",
-                    "Bảng công tháng %s chưa chốt".formatted(ym), HttpStatus.CONFLICT);
-        }
-        period.setFinalized(false);
-        period.setFinalizedAt(null);
-        period.setFinalizedBy(null);
-        attendancePeriodRepository.save(period);
-    }
-
-    boolean isFinalized(String period) {
-        return attendancePeriodRepository.findById(period)
-                .map(AttendancePeriod::isFinalized).orElse(false);
-    }
-
-    private void requireNotFinalized(String period) {
-        if (isFinalized(period)) {
-            throw new AppException("ATTENDANCE_FINALIZED",
-                    "Bảng công tháng %s đã chốt, cần Mở khóa để sửa".formatted(period), HttpStatus.CONFLICT);
-        }
     }
 
     private AttendanceTableResponse buildTable(YearMonth ym) {
@@ -325,12 +258,12 @@ public class AttendanceService {
             rows.add(new AttendanceRowResponse(emp.getId(), emp.getCode(), emp.getFullName(),
                     cells, totalWork, totalOt, leaveDays, absentDays));
         }
-        return new AttendanceTableResponse(ym.toString(), ym.lengthOfMonth(), isFinalized(ym.toString()), rows, warnings);
+        return new AttendanceTableResponse(ym.toString(), ym.lengthOfMonth(),
+                payrollLockChecker.isLocked(ym.toString()), rows, warnings);
     }
 
     private record ResolvedItem(Employee employee, LocalDate workDate, BigDecimal workAmount,
-            BigDecimal otHours, AttendanceStatus status, java.time.LocalTime checkIn,
-            java.time.LocalTime checkOut, int lateMinutes, int earlyLeaveMinutes) {
+            BigDecimal otHours, AttendanceStatus status) {
     }
 
     private ResolvedItem resolve(AttendanceUpsertItem item, YearMonth ym) {
@@ -362,8 +295,7 @@ public class AttendanceService {
         if (status == null) {
             status = workAmount.compareTo(BigDecimal.ZERO) == 0 ? AttendanceStatus.ABSENT : AttendanceStatus.PRESENT;
         }
-        return new ResolvedItem(employee, item.workDate(), workAmount, otHours, status,
-                item.checkIn(), item.checkOut(), item.lateMinutes(), item.earlyLeaveMinutes());
+        return new ResolvedItem(employee, item.workDate(), workAmount, otHours, status);
     }
 
     private void upsert(ResolvedItem r) {
@@ -378,10 +310,6 @@ public class AttendanceService {
         attendance.setWorkAmount(r.workAmount());
         attendance.setOtHours(r.otHours());
         attendance.setStatus(r.status());
-        attendance.setCheckIn(r.checkIn());
-        attendance.setCheckOut(r.checkOut());
-        attendance.setLateMinutes(r.lateMinutes());
-        attendance.setEarlyLeaveMinutes(r.earlyLeaveMinutes());
         attendanceRepository.save(attendance);
     }
 
@@ -428,110 +356,11 @@ public class AttendanceService {
                 "Vui lòng upload file Excel (.xlsx, .xls) hoặc CSV (.csv, .txt)", HttpStatus.BAD_REQUEST);
     }
 
-    // job quét inbox xài chung: tự moi kỳ công từ tên file
-    // vd maychamcong_2026-09.csv; file lỗi thì trả FAILED
-    // để watcher quăng sang thư mục lỗi
-    @Transactional
-    public AttendanceAutoImportResponse importFile(String filename, InputStream in) {
-        YearMonth ym;
-        try {
-            ym = extractMonthFromFilename(filename);
-        } catch (AppException e) {
-            return failed(filename, null, 0, e.getMessage());
-        }
-        List<RawRow> rawRows;
-        try {
-            ImportFormat format = requireImportFile(filename, false);
-            rawRows = format == ImportFormat.EXCEL ? readExcelRows(in) : readTextRows(in);
-        } catch (AppException e) {
-            return failed(filename, ym.toString(), 0, e.getMessage());
-        }
-        if (rawRows.isEmpty()) {
-            return failed(filename, ym.toString(), 0, "File không có dữ liệu chấm công");
-        }
-        if (isFinalized(ym.toString())) {
-            return failed(filename, ym.toString(), rawRows.size(), "Bảng công tháng %s đã chốt".formatted(ym));
-        }
-        List<AttendanceUpsertItem> items = new ArrayList<>();
-        List<Integer> numbers = new ArrayList<>();
-        for (RawRow raw : rawRows) {
-            items.add(new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
-                    raw.otHours(), raw.status(), null, null));
-            numbers.add(raw.rowNumber());
-        }
-        List<AttendanceImportErrorRow> errors = new ArrayList<>();
-        int imported = importItems(ym, items, numbers, errors);
-        return importResult(filename, ym, imported, errors, "dòng", 0);
-    }
-
-    // file quẹt thẻ thô trong thư mục raw/: mã NV + giờ + IN/OUT,
-    // suy ra công/OT theo ca rồi nhập như file thường
-    @Transactional
-    public AttendanceAutoImportResponse importRawFile(String filename, InputStream in) {
-        YearMonth ym;
-        try {
-            ym = extractMonthFromFilename(filename);
-        } catch (AppException e) {
-            return failed(filename, null, 0, e.getMessage());
-        }
-        AttendanceDeriveService.DerivedResult derived;
-        try {
-            ImportFormat format = requireImportFile(filename, false);
-            derived = attendanceDeriveService.deriveFile(ym, format == ImportFormat.EXCEL, in);
-        } catch (AppException e) {
-            return failed(filename, ym.toString(), 0, e.getMessage());
-        }
-        if (derived.items().isEmpty() && derived.errors().isEmpty()) {
-            return failed(filename, ym.toString(), 0, "File không có dữ liệu quẹt thẻ");
-        }
-        if (isFinalized(ym.toString())) {
-            return failed(filename, ym.toString(),
-                    derived.items().size() + derived.errors().size(),
-                    "Bảng công tháng %s đã chốt".formatted(ym));
-        }
-        List<AttendanceImportErrorRow> errors = new ArrayList<>(derived.errors());
-        int imported = importItems(ym, derived.items(), zeros(derived.items().size()), errors);
-        return importResult(filename, ym, imported, errors, "ngày công", derived.singlePunchDays());
-    }
-
-    // coi trước file quẹt thẻ up tay: đọc + suy công, chưa lưu
-    @Transactional(readOnly = true)
-    public AttendanceImportPreviewResponse previewRaw(String month, MultipartFile file) {
-        YearMonth ym = parseMonth(month);
-        ImportFormat format = requireImportFile(file.getOriginalFilename(), file.isEmpty());
-        AttendanceDeriveService.DerivedResult derived;
-        try {
-            derived = attendanceDeriveService.deriveFile(ym, format == ImportFormat.EXCEL, file.getInputStream());
-        } catch (IOException e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
-        }
-        if (derived.items().isEmpty() && derived.errors().isEmpty()) {
-            throw new AppException("EMPTY_FILE", "File không có dữ liệu quẹt thẻ", HttpStatus.BAD_REQUEST);
-        }
-        // check lại mã NV với tháng cho chắc
-        return toPreview(ym, derived.items(), zeros(derived.items().size()), derived.errors());
-    }
-
-    // moi kỳ công từ tên file, vd ZKT0_2026-09.csv
-    YearMonth extractMonthFromFilename(String filename) {
-        if (filename != null) {
-            java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile("(20\\d{2})-(0[1-9]|1[0-2])").matcher(filename);
-            if (m.find()) {
-                return YearMonth.parse(m.group(0));
-            }
-        }
-        throw new AppException("INVALID_FILENAME",
-                "Tên file phải chứa kỳ công yyyy-MM (ví dụ maychamcong_2026-09.csv)",
-                HttpStatus.BAD_REQUEST);
-    }
-
     private record RawRow(int rowNumber, String employeeCode, LocalDate workDate,
             BigDecimal workAmount, BigDecimal otHours, String status) {
     }
 
-    private List<RawRow> readExcelRows(InputStream in) {
+    private List<RawRow> readExcelRows(java.io.InputStream in) {
         return readExcel(in, (row, n) -> new RawRow(n,
                 emptyToNull(cellString(row.getCell(0))),
                 cellDate(row.getCell(2), n),
@@ -540,9 +369,9 @@ public class AttendanceService {
                 emptyToNull(cellString(row.getCell(5)))));
     }
 
-    // csv/txt của máy chấm công: 6 cột y như template excel,
+    // csv/txt: 6 cột y như template excel,
     // tab, chấm phẩy hay phẩy thì nhìn dòng đầu là biết
-    private List<RawRow> readTextRows(InputStream in) {
+    private List<RawRow> readTextRows(java.io.InputStream in) {
         return readText(in, (cols, n) -> {
             String dateText = col(cols, 2);
             String workText = col(cols, 3);
@@ -555,7 +384,6 @@ public class AttendanceService {
                     emptyToNull(col(cols, 5)));
         });
     }
-
 
     private BigDecimal orZero(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;

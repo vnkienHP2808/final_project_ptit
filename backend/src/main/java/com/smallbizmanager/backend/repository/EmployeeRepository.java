@@ -32,8 +32,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     List<Employee> findByIsDeletedFalseOrderByCodeAsc();
 
-    long countByShift_IdAndIsDeletedFalse(Long shiftId);
-    
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 4) AS INTEGER)) FROM employees WHERE code ~ '^NV-[0-9]+$'", nativeQuery = true)
     Integer findMaxCodeNumber();
 

@@ -403,52 +403,14 @@ CREATE TABLE IF NOT EXISTS attendances (
 CREATE INDEX IF NOT EXISTS ix_attendances_employee_date
     ON attendances (employee_id, work_date);
 
--- UC17 chấm công: phút muộn/sớm chỉ ghi nhận cho quản lý xem, không trừ công
+-- UC17 chấm công: phút muộn/sớm giữ cột cho tương thích dữ liệu cũ
+-- (bản rút gọn không suy từ máy quẹt nên luôn 0, chỉ xem)
 ALTER TABLE attendances ADD COLUMN IF NOT EXISTS late_minutes INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE attendances ADD COLUMN IF NOT EXISTS early_leave_minutes INTEGER NOT NULL DEFAULT 0;
 
--- UC17 chấm công: chốt/khóa bảng công theo tháng (yyyy-MM)
-CREATE TABLE IF NOT EXISTS attendance_periods (
-    period       VARCHAR(7) PRIMARY KEY,
-    finalized    BOOLEAN NOT NULL DEFAULT false,
-    finalized_at TIMESTAMP,
-    finalized_by BIGINT REFERENCES users (id),
-    created_at   TIMESTAMP NOT NULL DEFAULT now(),
-    updated_at   TIMESTAMP NOT NULL DEFAULT now(),
-    CONSTRAINT ck_att_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$')
-);
-
--- UC17 chấm công tự động: ca làm việc công ty tự chỉnh, NV nào không gán thì ăn theo ca mặc định
-CREATE TABLE IF NOT EXISTS work_shifts (
-    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name                VARCHAR(100) NOT NULL,
-    work_start          TIME NOT NULL,
-    work_end            TIME NOT NULL,
-    lunch_start         TIME,
-    lunch_end           TIME,
-    standard_hours      DECIMAL(4, 2) NOT NULL DEFAULT 7.5 CONSTRAINT ck_shift_std CHECK (standard_hours > 0),
-    half_day_hours      DECIMAL(4, 2) NOT NULL DEFAULT 4 CONSTRAINT ck_shift_half CHECK (half_day_hours > 0),
-    grace_late_minutes  INTEGER NOT NULL DEFAULT 10 CONSTRAINT ck_shift_grace CHECK (grace_late_minutes >= 0),
-    ot_min_minutes      INTEGER NOT NULL DEFAULT 30 CONSTRAINT ck_shift_otmin CHECK (ot_min_minutes >= 0),
-    is_default          BOOLEAN NOT NULL DEFAULT false,
-    created_at          TIMESTAMP NOT NULL DEFAULT now(),
-    updated_at          TIMESTAMP NOT NULL DEFAULT now(),
-    CONSTRAINT ck_shift_times CHECK (work_end > work_start),
-    CONSTRAINT ck_shift_lunch CHECK (
-        (lunch_start IS NULL AND lunch_end IS NULL)
-        OR (lunch_start IS NOT NULL AND lunch_end IS NOT NULL AND lunch_end > lunch_start)
-    )
-);
--- chỉ 1 ca mặc định tại 1 thời điểm, seed chạy lại cũng không đẻ thêm
-CREATE UNIQUE INDEX IF NOT EXISTS uq_work_shifts_single_default
-    ON work_shifts (is_default) WHERE is_default;
-ALTER TABLE employees ADD COLUMN IF NOT EXISTS shift_id BIGINT REFERENCES work_shifts (id);
-
--- ca mặc định: hành chính 8h-17h30, nghỉ trưa 12h-13h (chuẩn 7.5h, nửa ngày 4h)
-INSERT INTO work_shifts (name, work_start, work_end, lunch_start, lunch_end,
-    standard_hours, half_day_hours, grace_late_minutes, ot_min_minutes, is_default)
-VALUES ('Hanh chinh', '08:00', '17:30', '12:00', '13:00', 7.5, 4, 10, 30, true)
-ON CONFLICT (is_default) WHERE is_default DO NOTHING;
+-- UC17 rút gọn: khóa công suy từ bảng lương (tháng có lương APPROVED/PAID
+-- thì không sửa công), không dùng bảng chốt riêng attendance_periods.
+-- UC19 rút gọn: chỉ lương tháng, không ca làm việc (bỏ work_shifts/shift_id).
 
 -- 19. salary_rules — quy tắc tính lương
 CREATE TABLE IF NOT EXISTS salary_rules (

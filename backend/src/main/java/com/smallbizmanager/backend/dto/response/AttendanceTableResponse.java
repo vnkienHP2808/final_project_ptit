@@ -5,7 +5,8 @@ import java.util.List;
 public record AttendanceTableResponse(
         String month,
         int daysInMonth,
-        boolean finalized,
+        // true khi tháng đã có bảng lương APPROVED/PAID (khóa, không sửa công)
+        boolean locked,
         List<AttendanceRowResponse> rows,
         List<String> warnings) {
 }
