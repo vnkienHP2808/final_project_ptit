@@ -112,7 +112,9 @@ class IngestionPipeline:
         replaces: list[str] | None = None,
         trace: TraceContext | None = None,
         metadata: dict | None = None,
+        tax_types: list[str] | None = None,
     ) -> dict:
+        """Ingest one stored document. `tax_types` given (e.g. from the corpus catalog) skips LLM tagging."""
         async with self.session_factory() as session:
             document = await legal_repo.get_document(session, document_id)
             if document is None:
@@ -145,7 +147,8 @@ class IngestionPipeline:
                 if not children:
                     raise IngestionError("empty_document", "no text could be chunked from the document")
 
-                tax_types = await tag_tax_types(self.gateway, document.title, prepared.headings, trace)
+                if tax_types is None:
+                    tax_types = await tag_tax_types(self.gateway, document.title, prepared.headings, trace)
                 vectors = await self.embedder.embed_batch([c.content for c in children])
                 vector_by_key = {c.key: v for c, v in zip(children, vectors, strict=True)}
 
