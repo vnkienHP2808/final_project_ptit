@@ -201,7 +201,9 @@ class TaxRule(Base):
     product_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
     tax_category_id: Mapped[int | None] = mapped_column(BigInteger)
     allowed_rates: Mapped[list[float] | None] = mapped_column(ARRAY(Float))
-    legal_document_id: Mapped[str | None] = mapped_column(ForeignKey("legal_documents.id", ondelete="SET NULL"), index=True)
+    legal_document_id: Mapped[str | None] = mapped_column(
+        ForeignKey("legal_documents.id", ondelete="SET NULL"), index=True
+    )
     structure_path: Mapped[str | None] = mapped_column(String(512))
     legal_version_id: Mapped[str | None] = mapped_column(
         ForeignKey("legal_document_versions.id", ondelete="RESTRICT"), index=True
@@ -369,7 +371,9 @@ class ChatReview(Base):
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
     message_id: Mapped[str] = mapped_column(ForeignKey("chat_messages.id", ondelete="CASCADE"), index=True)
-    corrected_message_id: Mapped[str | None] = mapped_column(ForeignKey("chat_messages.id", ondelete="SET NULL"), index=True)
+    corrected_message_id: Mapped[str | None] = mapped_column(
+        ForeignKey("chat_messages.id", ondelete="SET NULL"), index=True
+    )
     reviewer_id: Mapped[int] = mapped_column(BigInteger)
     decision: Mapped[str] = mapped_column(String(20))
     reason: Mapped[str | None] = mapped_column(Text)
