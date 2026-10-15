@@ -1,6 +1,6 @@
 # AI database contract
 
-The AI database has 19 application tables at Alembic revision `0004`.
+The AI database has 19 application tables at Alembic revision `0005`.
 The standalone bootstrap SQL is `../db/ai_schema.sql`; it is for empty databases only.
 `erp` and `ai` are separate databases. Each deployment serves one company.
 User/product/variant/supplier IDs are BIGINT logical references to ERP, not physical
@@ -42,6 +42,13 @@ An unspecified boundary is open-ended. Chunk dates allow narrower clause effecti
 than the document. Relations can store affected structure paths and their effective date.
 The pipeline currently applies full-document replacement; clause-specific amendment
 management must populate those fields explicitly. Retrieval filters both document and chunk dates.
+
+Chunk columns (`legal_chunks`): `level` is `dieu` (whole Article, parent context, no embedding),
+`khoan` (clause, the searchable and cited unit, embedded) or `bieu_mau` (form text, not embedded).
+`status` is `active`/`superseded`/`archived`; `document_version_id` ties each chunk to the source
+version it came from; `effective_from`/`effective_to` are the chunk-level validity window.
+Revision `0005` only adds indexes on foreign keys (`ai_traces.job_id`, `chat_reviews.corrected_message_id`,
+`legal_chunks.parent_chunk_id`, `tax_alerts.job_id`, `tax_rules.legal_document_id`); it changes no data.
 
 Re-ingestion computes a SHA-256 fingerprint of source metadata and chunk content/model tags.
 Identical ingestion reuses the existing chunks. Changed ingestion creates a new version,
@@ -94,7 +101,7 @@ notifications and the tax/forecast worker handlers remain separate implementatio
    Supply a verified ERP mapping first. A product ID is not a variant ID.
 3. Check existing effectivity windows, confidence/progress and duplicate document relations.
    Invalid existing records cause migration failure and a transaction rollback.
-4. Run `uv run alembic upgrade head` from `AI_service`. Never edit revisions `0001`–`0003`.
+4. Run `uv run alembic upgrade head` from `AI_service`. Never edit revisions `0001`–`0005`.
 5. Run tests and `alembic check`, and inspect PostgreSQL CHECK constraints. Backups should
    restore with `pg_restore` into a separate database before replacing the active database.
 
