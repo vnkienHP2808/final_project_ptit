@@ -28,7 +28,7 @@ Architecture spec: `Kien_truc_luong_AI.md` (chương 4 + phụ lục A).
 - `app/models` / `migrations` — AI-owned tables (Alembic) in the AI Service's own database `ai`. Business tables
   live in Spring Boot's separate database (`erp`) and are only read through `ERP_READ_DATABASE_URL` with a read-only
   account. Spring Boot never connects to `ai`; it reads and writes AI data through the `/ai/*` API.
-- The schema now contains 19 AI tables at revision `0004`. See `SCHEMA.md` for the ERD,
+- The schema now contains 19 AI tables at revision `0005`. See `SCHEMA.md` for the ERD,
   effectivity/versioning conventions, legacy-data checks and backup/upgrade procedure.
 - `app/prompts` — versioned prompts (`<name>.v1.md`, `### SYSTEM` / `### USER`, `{{variables}}`).
 
