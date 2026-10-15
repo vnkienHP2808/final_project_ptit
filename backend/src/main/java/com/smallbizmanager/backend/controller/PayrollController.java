@@ -19,6 +19,7 @@ import com.smallbizmanager.backend.dto.request.PayrollUpdateRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.PayrollDetailResponse;
 import com.smallbizmanager.backend.dto.response.PayrollTableResponse;
+import com.smallbizmanager.backend.dto.response.PayslipResponse;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.PayrollService;
 
@@ -92,6 +93,27 @@ public class PayrollController {
                 .build();
     }
 
+    // Đánh dấu đã chi trả cả kỳ (APPROVED -> PAID)
+    @PostMapping("/mark-paid")
+    public ApiResponse<PayrollTableResponse> markPaid(
+            @RequestParam(name = "month", required = false) String month) {
+        return ApiResponse.<PayrollTableResponse>builder()
+                .code(200)
+                .message("Chi trả lương thành công")
+                .data(payrollService.markPaid(month))
+                .build();
+    }
+
+    // Phiếu lương 1 nhân viên 1 kỳ (kèm kỳ hạn trả + lãi chậm trả)
+    @GetMapping("/{id}/payslip")
+    public ApiResponse<PayslipResponse> payslip(@PathVariable Long id) {
+        return ApiResponse.<PayslipResponse>builder()
+                .code(200)
+                .message("Lấy phiếu lương thành công")
+                .data(payrollService.payslip(id))
+                .build();
+    }
+
     // Xuất bảng lương Excel
     @GetMapping("/export")
     public ResponseEntity<byte[]> export(
@@ -100,6 +122,34 @@ public class PayrollController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename("bangluong-" + month + ".xlsx")
+                        .build().toString())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
+    }
+
+    // Xuất bút toán hạch toán chi phí lương (622/641/642 – 334/338/3335/141/111-112)
+    @GetMapping("/export-accounting")
+    public ResponseEntity<byte[]> exportAccounting(
+            @RequestParam(name = "month", required = false) String month) {
+        byte[] file = payrollService.exportAccounting(month);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("hachtoan-luong-" + month + ".xlsx")
+                        .build().toString())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
+    }
+
+    // Xuất tờ khai thuế TNCN kỳ
+    @GetMapping("/export-tax")
+    public ResponseEntity<byte[]> exportTax(
+            @RequestParam(name = "month", required = false) String month) {
+        byte[] file = payrollService.exportTax(month);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("tokhai-tncn-" + month + ".xlsx")
                         .build().toString())
                 .contentType(MediaType.parseMediaType(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

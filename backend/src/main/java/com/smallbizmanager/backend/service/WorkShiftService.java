@@ -95,8 +95,8 @@ public class WorkShiftService {
             shift.setOtMinMinutes(request.otMinMinutes());
         }
         if (shift.getWorkStart() != null && shift.getWorkEnd() != null
-                && !shift.getWorkEnd().isAfter(shift.getWorkStart())) {
-            throw new AppException("INVALID_SHIFT_TIME", "Giờ kết thúc ca phải sau giờ bắt đầu",
+                && shift.getWorkEnd().equals(shift.getWorkStart())) {
+            throw new AppException("INVALID_SHIFT_TIME", "Giờ kết thúc ca không được trùng giờ bắt đầu",
                     HttpStatus.BAD_REQUEST);
         }
         boolean lunchHalf = (shift.getLunchStart() == null) != (shift.getLunchEnd() == null);

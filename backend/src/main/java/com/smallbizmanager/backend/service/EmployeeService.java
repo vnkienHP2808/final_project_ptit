@@ -3,11 +3,13 @@ package com.smallbizmanager.backend.service;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -26,14 +28,19 @@ import com.smallbizmanager.backend.dto.response.EmployeeResponse;
 import com.smallbizmanager.backend.entity.Attachment;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Role;
+import com.smallbizmanager.backend.entity.SalaryRule;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.UserRole;
 import com.smallbizmanager.backend.entity.WorkShift;
 import com.smallbizmanager.backend.enums.ContractType;
+import com.smallbizmanager.backend.enums.EducationLevel;
+import com.smallbizmanager.backend.enums.PayBasis;
+import com.smallbizmanager.backend.enums.Region;
 import com.smallbizmanager.backend.enums.UserStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.RoleRepository;
+import com.smallbizmanager.backend.repository.SalaryRuleRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.UserRoleRepository;
 import com.smallbizmanager.backend.repository.WorkShiftRepository;
@@ -43,7 +50,6 @@ import com.smallbizmanager.backend.util.JwtUtil;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -58,14 +64,25 @@ public class EmployeeService {
     CodeGenerator codeGenerator;
     UserRepository userRepository;
     RoleRepository roleRepository;
+    SalaryRuleRepository salaryRuleRepository;
     UserRoleRepository userRoleRepository;
     PasswordEncoder passwordEncoder;
     ApplicationEventPublisher eventPublisher;
     JwtUtil jwtUtil;
 
-    @Value("${payroll.minimum-wage:4960000}")
-    @NonFinal
-    BigDecimal minimumWage;
+    // Lương tối thiểu vùng I–IV từ 01/01/2026 (NĐ 293/2025), dùng khi DB chưa seed
+    private static final Map<Region, BigDecimal> FALLBACK_MIN_WAGES = Map.of(
+            Region.VUNG_I, new BigDecimal("5310000"),
+            Region.VUNG_II, new BigDecimal("4730000"),
+            Region.VUNG_III, new BigDecimal("4140000"),
+            Region.VUNG_IV, new BigDecimal("3700000"));
+
+    // Lương tối thiểu giờ I–IV từ 01/01/2026 (NĐ 293/2025), dùng khi DB chưa seed
+    private static final Map<Region, BigDecimal> FALLBACK_MIN_WAGE_HOURS = Map.of(
+            Region.VUNG_I, new BigDecimal("25500"),
+            Region.VUNG_II, new BigDecimal("22700"),
+            Region.VUNG_III, new BigDecimal("20000"),
+            Region.VUNG_IV, new BigDecimal("17800"));
 
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -94,6 +111,11 @@ public class EmployeeService {
                 employee.getDepartment(),
                 employee.getPosition(),
                 employee.getContractType(),
+                employee.getRegion(),
+                employee.getResident(),
+                employee.getPayBasis(),
+                employee.getPayRate(),
+                employee.getOfficialSalary(),
                 employee.getStartDate(),
                 employee.getEndDate(),
                 employee.getBaseSalary(),
@@ -103,7 +125,13 @@ public class EmployeeService {
                 employee.getDependents(),
                 shiftIdOf(employee),
                 shiftNameOf(employee),
-                null));
+                null,
+                employee.getEducationLevel(),
+                employee.getManager(),
+                employee.getSpecialOt(),
+                employee.getCommissionRate(),
+                employee.getRevenueTarget(),
+                employee.getInsurableAllowance()));
     }
 
     @Transactional 
@@ -112,9 +140,10 @@ public class EmployeeService {
                 && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
             throw new AppException("ID_NUMBER_ALREADY_EXISTS", "Số CMND/CCCD đã được đăng ký cho nhân viên khác", HttpStatus.CONFLICT);
         }
-        if (request.baseSalary().compareTo(minimumWage) < 0) {
-            throw new AppException("SALARY_BELOW_MINIMUM", "Lương cơ bản thấp hơn mức tối thiểu", HttpStatus.BAD_REQUEST);
-        }
+        requireAboveMinWage(request.region(), request.baseSalary());
+        PayBasis payBasis = request.payBasis() == null ? PayBasis.MONTHLY : request.payBasis();
+        requireValidPayRate(payBasis, request.payRate(), request.region(), request.commissionRate());
+        requireProbationWage(request.contractType(), request.baseSalary(), request.officialSalary());
 
         String employeeCode = nextEmployeeCode();
         String email = request.email() == null ? null : request.email().trim();
@@ -160,12 +189,26 @@ public class EmployeeService {
         employee.setPosition(request.position());
         employee.setStartDate(request.startDate());
         employee.setContractType(request.contractType());
+        employee.setRegion(request.region() == null ? Region.VUNG_I : request.region());
+        employee.setResident(request.resident() == null ? true : request.resident());
+        employee.setPayBasis(payBasis);
+        employee.setPayRate(request.payRate());
+        employee.setOfficialSalary(request.officialSalary());
+        employee.setEducationLevel(request.educationLevel());
+        employee.setManager(request.manager() == null ? false : request.manager());
+        employee.setSpecialOt(request.specialOt() == null ? false : request.specialOt());
+        employee.setCommissionRate(request.commissionRate());
+        employee.setRevenueTarget(request.revenueTarget());
+        employee.setInsurableAllowance(request.insurableAllowance());
+        requireNonNegativeAllowance(request.insurableAllowance());
         employee.setBaseSalary(request.baseSalary());
         employee.setInsuranceNo(request.insuranceNo());
         employee.setInsuranceJoinDate(request.insuranceJoinDate());
         employee.setPersonalTaxCode(request.personalTaxCode());
         employee.setBankAccount(request.bankAccount());
         employee.setDependents(request.dependents() == null ? 0 : request.dependents());
+        // Phép năm vào giữa năm tính theo tỉ lệ tháng còn lại trong năm (Đ113 BLLĐ)
+        employee.setLeaveBalance(BigDecimal.valueOf(proRataLeave(request.startDate())));
         if (request.shiftId() != null && request.shiftId() > 0) {
             employee.setShift(getShift(request.shiftId()));
         }
@@ -237,6 +280,11 @@ public class EmployeeService {
                 savedEmployee.getDepartment(),
                 savedEmployee.getPosition(),
                 savedEmployee.getContractType(),
+                savedEmployee.getRegion(),
+                savedEmployee.getResident(),
+                savedEmployee.getPayBasis(),
+                savedEmployee.getPayRate(),
+                savedEmployee.getOfficialSalary(),
                 savedEmployee.getStartDate(),
                 savedEmployee.getEndDate(),
                 savedEmployee.getBaseSalary(),
@@ -246,7 +294,13 @@ public class EmployeeService {
                 savedEmployee.getDependents(),
                 shiftIdOf(savedEmployee),
                 shiftNameOf(savedEmployee),
-                contractUrl(contract != null ? contract.getFileKey() : null));
+                contractUrl(contract != null ? contract.getFileKey() : null),
+                savedEmployee.getEducationLevel(),
+                savedEmployee.getManager(),
+                savedEmployee.getSpecialOt(),
+                savedEmployee.getCommissionRate(),
+                savedEmployee.getRevenueTarget(),
+                savedEmployee.getInsurableAllowance());
     }
 
     private WorkShift getShift(Long shiftId) {
@@ -261,6 +315,159 @@ public class EmployeeService {
 
     private String shiftNameOf(Employee employee) {
         return employee.getShift() == null ? null : employee.getShift().getName();
+    }
+
+    // Lương tối thiểu vùng hiệu lực tại ngày tra (quy tắc CALC.MIN_WAGE_<VÙNG>)
+    BigDecimal minWageOf(Region region, LocalDate at) {
+        Region r = region == null ? Region.VUNG_I : region;
+        return salaryRuleRepository.findAll().stream()
+                .filter(rule -> "CALC".equals(rule.getRuleType())
+                        && ("MIN_WAGE_" + r.name()).equals(rule.getRuleKey())
+                        && !rule.getEffectiveFrom().isAfter(at)
+                        && (rule.getEffectiveTo() == null || !rule.getEffectiveTo().isBefore(at)))
+                .max(Comparator.comparing(SalaryRule::getEffectiveFrom))
+                .map(SalaryRule::getRuleValue)
+                .orElse(FALLBACK_MIN_WAGES.get(r));
+    }
+
+    private void requireAboveMinWage(Region region, BigDecimal baseSalary) {
+        BigDecimal floor = minWageOf(region, LocalDate.now());
+        if (baseSalary.compareTo(floor) < 0) {
+            throw new AppException("SALARY_BELOW_MINIMUM",
+                    "Lương cơ bản thấp hơn lương tối thiểu %s (%sđ)".formatted(
+                            region == null ? Region.VUNG_I : region, floor.toPlainString()),
+                    HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    // Lương thử việc tối thiểu 85% lương chính thức của công việc (Đ26 BLLĐ);
+    // chưa nhập lương chính thức thì bỏ qua (cảnh báo khi tính lương nếu vi phạm)
+    // Phép năm vào giữa năm tính theo tỉ lệ tháng còn lại trong năm (Đ113 BLLĐ):
+    // tháng vào làm tính tròn 1 ngày phép
+    static int proRataLeave(LocalDate startDate) {
+        if (startDate == null) {
+            return 12;
+        }
+        return Math.min(12, Math.max(1, 13 - startDate.getMonthValue()));
+    }
+
+    private void requireNonNegativeAllowance(BigDecimal insurableAllowance) {
+        if (insurableAllowance != null && insurableAllowance.signum() < 0) {
+            throw new AppException("INVALID_ALLOWANCE",
+                    "Phụ cấp đóng bảo hiểm không được âm", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private void requireProbationWage(ContractType contractType, BigDecimal baseSalary, BigDecimal officialSalary) {        if (ContractType.PROBATION.equals(contractType) && officialSalary != null
+                && baseSalary.multiply(BigDecimal.valueOf(100))
+                        .compareTo(officialSalary.multiply(BigDecimal.valueOf(85))) < 0) {
+            throw new AppException("PROBATION_WAGE_TOO_LOW",
+                    "Lương thử việc phải ít nhất bằng 85% lương chính thức", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    // Lương tối thiểu giờ theo vùng hiệu lực tại ngày tra (quy tắc CALC.MIN_WAGE_HOUR_<VÙNG>)
+    BigDecimal minWageHourOf(Region region, LocalDate at) {
+        Region r = region == null ? Region.VUNG_I : region;
+        return salaryRuleRepository.findAll().stream()
+                .filter(rule -> "CALC".equals(rule.getRuleType())
+                        && ("MIN_WAGE_HOUR_" + r.name()).equals(rule.getRuleKey())
+                        && !rule.getEffectiveFrom().isAfter(at)
+                        && (rule.getEffectiveTo() == null || !rule.getEffectiveTo().isBefore(at)))
+                .max(Comparator.comparing(SalaryRule::getEffectiveFrom))
+                .map(SalaryRule::getRuleValue)
+                .orElseGet(() -> at.isBefore(LocalDate.of(2026, 1, 1))
+                        ? oldMinWageHour(r) : FALLBACK_MIN_WAGE_HOURS.get(r));
+    }
+
+    private static BigDecimal oldMinWageHour(Region region) {
+        return switch (region) {
+            case VUNG_I -> new BigDecimal("23800");
+            case VUNG_II -> new BigDecimal("21200");
+            case VUNG_III -> new BigDecimal("18600");
+            case VUNG_IV -> new BigDecimal("16600");
+        };
+    }
+
+    // Đơn giá bắt buộc + đạt sàn khi trả theo giờ/ngày/khoán (NĐ 293 Đ4):
+    // giờ đối chiếu tối thiểu giờ, ngày đối chiếu tối thiểu tháng quy ra ngày (÷ 26),
+    // khoán đối chiếu tối thiểu tháng; doanh thu kiểm tra tỉ lệ hoa hồng 0–100
+    private void requireValidPayRate(PayBasis payBasis, BigDecimal payRate, Region region,
+            BigDecimal commissionRate) {
+        PayBasis basis = payBasis == null ? PayBasis.MONTHLY : payBasis;
+        if (basis == PayBasis.HOURLY || basis == PayBasis.DAILY) {
+            if (payRate == null) {
+                throw new AppException("PAY_RATE_REQUIRED",
+                        "Trả lương theo %s thì đơn giá không được để trống"
+                                .formatted(basis == PayBasis.HOURLY ? "giờ" : "ngày"),
+                        HttpStatus.BAD_REQUEST);
+            }
+            BigDecimal floor = basis == PayBasis.HOURLY
+                    ? minWageHourOf(region, LocalDate.now())
+                    : minWageOf(region, LocalDate.now())
+                            .divide(BigDecimal.valueOf(26), 10, java.math.RoundingMode.HALF_UP);
+            if (payRate.compareTo(floor) < 0) {
+                throw new AppException("PAY_RATE_BELOW_MINIMUM",
+                        "Đơn giá theo %s thấp hơn mức tối thiểu (%sđ)".formatted(
+                                basis == PayBasis.HOURLY ? "giờ" : "ngày", floor.toPlainString()),
+                        HttpStatus.BAD_REQUEST);
+            }
+        }
+        if (basis == PayBasis.CONTRACT) {
+            // Mức khoán không thấp hơn lương tối thiểu tháng (quy đổi theo Đ4 NĐ 293)
+            if (payRate == null) {
+                throw new AppException("PAY_RATE_REQUIRED",
+                        "Trả lương khoán thì mức khoán không được để trống", HttpStatus.BAD_REQUEST);
+            }
+            BigDecimal floor = minWageOf(region, LocalDate.now());
+            if (payRate.compareTo(floor) < 0) {
+                throw new AppException("PAY_RATE_BELOW_MINIMUM",
+                        "Mức khoán thấp hơn lương tối thiểu tháng (%sđ)".formatted(floor.toPlainString()),
+                        HttpStatus.BAD_REQUEST);
+            }
+        }
+        if (basis == PayBasis.REVENUE) {
+            if (commissionRate == null) {
+                throw new AppException("COMMISSION_REQUIRED",
+                        "Trả lương theo doanh thu thì tỉ lệ hoa hồng không được để trống",
+                        HttpStatus.BAD_REQUEST);
+            }
+            if (commissionRate.signum() < 0 || commissionRate.compareTo(BigDecimal.valueOf(100)) > 0) {
+                throw new AppException("INVALID_COMMISSION_RATE",
+                        "Tỉ lệ hoa hồng phải nằm trong khoảng 0–100%", HttpStatus.BAD_REQUEST);
+            }
+        }
+    }
+
+    // Thời gian thử việc tối đa (Đ25 BLLĐ): quản lý 180 ngày; CĐ trở lên 60 ngày;
+    // trung cấp/công nhân kỹ thuật 30 ngày; việc khác 6 ngày
+    static int maxProbationDays(EducationLevel level, boolean manager) {
+        if (manager) {
+            return 180;
+        }
+        if (level == null) {
+            return 6;
+        }
+        return switch (level) {
+            case UNIVERSITY, COLLEGE -> 60;
+            case VOCATIONAL -> 30;
+            case OTHER -> 6;
+        };
+    }
+
+    private void requireProbationDuration(ContractType contractType, LocalDate startDate, LocalDate endDate,
+            EducationLevel level, Boolean manager) {
+        if (!ContractType.PROBATION.equals(contractType) || startDate == null || endDate == null) {
+            return;
+        }
+        long days = java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) + 1;
+        int max = maxProbationDays(level, Boolean.TRUE.equals(manager));
+        if (days > max) {
+            throw new AppException("PROBATION_TOO_LONG",
+                    "Thời gian thử việc tối đa %d ngày theo trình độ, hợp đồng này kéo dài %d ngày"
+                            .formatted(max, days),
+                    HttpStatus.BAD_REQUEST);
+        }
     }
 
     private List<Role> resolveAccountRoles(List<String> roleCodes) {
@@ -334,6 +541,11 @@ public class EmployeeService {
                 employee.getDepartment(),
                 employee.getPosition(),
                 employee.getContractType(),
+                employee.getRegion(),
+                employee.getResident(),
+                employee.getPayBasis(),
+                employee.getPayRate(),
+                employee.getOfficialSalary(),
                 employee.getStartDate(),
                 employee.getEndDate(),
                 employee.getBaseSalary(),
@@ -343,7 +555,13 @@ public class EmployeeService {
                 employee.getDependents(),
                 shiftIdOf(employee),
                 shiftNameOf(employee),
-                contractUrl(fresh.getFileKey()));
+                contractUrl(fresh.getFileKey()),
+                employee.getEducationLevel(),
+                employee.getManager(),
+                employee.getSpecialOt(),
+                employee.getCommissionRate(),
+                employee.getRevenueTarget(),
+                employee.getInsurableAllowance());
     }
 
 
@@ -460,12 +678,51 @@ public class EmployeeService {
         if (request.contractType() != null) {
             employee.setContractType(request.contractType());
         }
+        if (request.region() != null) {
+            employee.setRegion(request.region());
+        }
+        if (request.resident() != null) {
+            employee.setResident(request.resident());
+        }
+        if (request.payBasis() != null) {
+            employee.setPayBasis(request.payBasis());
+        }
+        if (request.payRate() != null) {
+            employee.setPayRate(request.payRate());
+        }
+        if (request.commissionRate() != null) {
+            employee.setCommissionRate(request.commissionRate());
+        }
+        if (request.revenueTarget() != null) {
+            employee.setRevenueTarget(request.revenueTarget());
+        }
+        if (request.insurableAllowance() != null) {
+            requireNonNegativeAllowance(request.insurableAllowance());
+            employee.setInsurableAllowance(request.insurableAllowance());
+        }
+        if (request.educationLevel() != null) {
+            employee.setEducationLevel(request.educationLevel());
+        }
+        if (request.manager() != null) {
+            employee.setManager(request.manager());
+        }
+        if (request.specialOt() != null) {
+            employee.setSpecialOt(request.specialOt());
+        }
+        requireValidPayRate(employee.getPayBasis(), employee.getPayRate(), employee.getRegion(),
+                employee.getCommissionRate());
         if (request.baseSalary() != null) {
-            if (request.baseSalary().compareTo(minimumWage) < 0) {
-                throw new AppException("SALARY_BELOW_MINIMUM", "Lương cơ bản thấp hơn mức tối thiểu vùng", HttpStatus.BAD_REQUEST);
-            }
+            requireAboveMinWage(employee.getRegion(), request.baseSalary());
             employee.setBaseSalary(request.baseSalary());
         }
+        if (request.officialSalary() != null) {
+            employee.setOfficialSalary(request.officialSalary());
+        }
+        if (request.contractType() != null || request.baseSalary() != null || request.officialSalary() != null) {
+            requireProbationWage(employee.getContractType(), employee.getBaseSalary(), employee.getOfficialSalary());
+        }
+        requireProbationDuration(employee.getContractType(), employee.getStartDate(), employee.getEndDate(),
+                employee.getEducationLevel(), employee.getManager());
         if (request.insuranceNo() != null) {
             employee.setInsuranceNo(request.insuranceNo().isBlank() ? null : request.insuranceNo());
         }
@@ -499,6 +756,11 @@ public class EmployeeService {
                 savedEmployee.getDepartment(),
                 savedEmployee.getPosition(),
                 savedEmployee.getContractType(),
+                savedEmployee.getRegion(),
+                savedEmployee.getResident(),
+                savedEmployee.getPayBasis(),
+                savedEmployee.getPayRate(),
+                savedEmployee.getOfficialSalary(),
                 savedEmployee.getStartDate(),
                 savedEmployee.getEndDate(),
                 savedEmployee.getBaseSalary(),
@@ -508,7 +770,13 @@ public class EmployeeService {
                 savedEmployee.getDependents(),
                 shiftIdOf(savedEmployee),
                 shiftNameOf(savedEmployee),
-                contractUrl(attachmentService.primaryFileKey("EMPLOYEE", savedEmployee.getId())));
+                contractUrl(attachmentService.primaryFileKey("EMPLOYEE", savedEmployee.getId())),
+                savedEmployee.getEducationLevel(),
+                savedEmployee.getManager(),
+                savedEmployee.getSpecialOt(),
+                savedEmployee.getCommissionRate(),
+                savedEmployee.getRevenueTarget(),
+                savedEmployee.getInsurableAllowance());
     }
 
     @Transactional 

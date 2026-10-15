@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.smallbizmanager.backend.enums.ContractType;
+import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.Gender;
+import com.smallbizmanager.backend.enums.PayBasis;
+import com.smallbizmanager.backend.enums.Region;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
@@ -51,6 +54,23 @@ public record UpdateEmployeeRequest(
 
     ContractType contractType,
 
+    // null = giữ nguyên vùng hiện tại
+    Region region,
+
+    // null = giữ nguyên (cư trú/không cư trú) hiện tại
+    Boolean resident,
+
+    // null = giữ nguyên hình thức trả lương hiện tại
+    PayBasis payBasis,
+
+    // null = giữ nguyên đơn giá hiện tại
+    @DecimalMin(value = "0", message = "Đơn giá không được âm")
+    BigDecimal payRate,
+
+    // null = giữ nguyên lương chính thức hiện tại
+    @DecimalMin(value = "0", message = "Lương chính thức không được âm")
+    BigDecimal officialSalary,
+
     @DecimalMin(value = "0", message = "Lương cơ bản không được âm")
     BigDecimal baseSalary,
 
@@ -72,7 +92,24 @@ public record UpdateEmployeeRequest(
     Integer dependents,
 
     // null = giữ nguyên; <= 0 = gỡ ca về mặc định; > 0 = gán ca
-    Long shiftId
+    Long shiftId,
+
+    // null = giữ nguyên trình độ / cờ quản lý / đặc thù / hoa hồng / chỉ tiêu
+    EducationLevel educationLevel,
+
+    Boolean manager,
+
+    Boolean specialOt,
+
+    @DecimalMin(value = "0", message = "Tỉ lệ hoa hồng không được âm")
+    BigDecimal commissionRate,
+
+    @DecimalMin(value = "0", message = "Chỉ tiêu doanh thu không được âm")
+    BigDecimal revenueTarget,
+
+    // null = giữ nguyên phụ cấp đóng BHXH
+    @DecimalMin(value = "0", message = "Phụ cấp đóng bảo hiểm không được âm")
+    BigDecimal insurableAllowance
 ) {
 
 }

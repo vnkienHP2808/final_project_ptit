@@ -61,11 +61,47 @@ public class Payroll {
     @Column(name = "ot_amount", precision = 15, scale = 2, nullable = false)
     BigDecimal otAmount = BigDecimal.ZERO;
 
+    // Lương làm ngày lễ, Tết = lương ngày × công lễ × hệ số + lương giờ × giờ OT lễ × hệ số
+    @Column(name = "holiday_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal holidayAmount = BigDecimal.ZERO;
+
+    // Lương làm ngày nghỉ hằng tuần (Chủ nhật) = lương ngày × công × hệ số
+    // + lương giờ × giờ OT × hệ số
+    @Column(name = "weekend_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal weekendAmount = BigDecimal.ZERO;
+
+    // Phụ trội làm đêm = lương giờ × (giờ đêm × 30% + giờ OT đêm × 20%) (BLLĐ Đ98)
+    @Column(name = "night_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal nightAmount = BigDecimal.ZERO;
+
+    // Lương ngừng việc do nguyên nhân khách quan (Đ99 BLLĐ): dưới 14 ngày trả 100%
+    // lương hợp đồng, từ ngày 15 trả không thấp hơn tối thiểu vùng
+    @Column(name = "stoppage_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal stoppageAmount = BigDecimal.ZERO;
+
+    // Thưởng kỳ (tháng 13, lễ/Tết, hiệu quả...): cộng vào tổng thu nhập chịu thuế,
+    // không tính vào căn cứ đóng BHXH
+    @Column(name = "bonus_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal bonusAmount = BigDecimal.ZERO;
+
+    // Tạm ứng kỳ đã trừ vào thực nhận (ứng Nợ 141/Có 111-112, quyết toán Nợ 334/Có 141)
+    @Column(name = "advance_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal advanceAmount = BigDecimal.ZERO;
+
+    // % hoàn thành hợp đồng khoán trong kỳ (lương khoán = mức khoán × %)
+    @Column(name = "contract_completion", precision = 5, scale = 2, nullable = false)
+    BigDecimal contractCompletion = new BigDecimal("100");
+
     @Column(name = "allowance", precision = 15, scale = 2, nullable = false)
     BigDecimal allowance = BigDecimal.ZERO;
 
     @Column(name = "insurance_deduction", precision = 15, scale = 2, nullable = false)
     BigDecimal insuranceDeduction = BigDecimal.ZERO;
+
+    // Trong đó: BHTN người lao động đóng trong kỳ (để tra lịch sử đóng
+    // khi tính trợ cấp thôi/mất việc Đ46–Đ47: tháng nào đóng BHTN thì trừ ra)
+    @Column(name = "bhtn_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal bhtnAmount = BigDecimal.ZERO;
 
     @Column(name = "other_deduction", precision = 15, scale = 2, nullable = false)
     BigDecimal otherDeduction = BigDecimal.ZERO;
@@ -76,6 +112,10 @@ public class Payroll {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 30, nullable = false)
     PayrollStatus status;
+
+    // Thời điểm chi trả thực tế (PAID); quá kỳ hạn trả thì tính lãi chậm trả
+    @Column(name = "paid_at")
+    Instant paidAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)

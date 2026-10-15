@@ -126,7 +126,7 @@ public class LeaveRequestService {
         leaveRequest.setApprovedBy(getExistingUser(approverUserId));
         leaveRequestRepository.save(leaveRequest);
 
-        syncAttendances(employee, leaveRequest.getStartDate(), leaveRequest.getEndDate());
+        syncAttendances(employee, leaveRequest, leaveRequest.getStartDate(), leaveRequest.getEndDate());
 
         sendLeaveMail(employee,
                 "Đơn xin nghỉ phép của bạn đã được duyệt",
@@ -163,7 +163,11 @@ public class LeaveRequestService {
         return toCreateLeaveRequestResponse(leaveRequest, employee);
     }
 
-    private void syncAttendances(Employee employee, LocalDate startDate, LocalDate endDate) {
+    private void syncAttendances(Employee employee, LeaveRequest leaveRequest, LocalDate startDate, LocalDate endDate) {
+        // Ngày nghỉ hưởng nguyên lương (phép năm, việc riêng) ghi đủ công;
+        // không lương/ốm/thai sản ghi công 0
+        BigDecimal paid = leaveRequest.getLeaveType() == LeaveType.ANNUAL
+                || leaveRequest.getLeaveType() == LeaveType.PERSONAL ? BigDecimal.ONE : BigDecimal.ZERO;
         for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
             LocalDate workDate = date;
             Attendance attendance = attendanceRepository
@@ -176,7 +180,7 @@ public class LeaveRequestService {
                     });
             // chỉ đổi status + công, KHÔNG đụng check_in/check_out để giữ bằng chứng chấm tay
             attendance.setStatus(AttendanceStatus.LEAVE);
-            attendance.setWorkAmount(BigDecimal.ZERO);
+            attendance.setWorkAmount(paid);
             attendanceRepository.save(attendance);
         }
     }
@@ -208,6 +212,7 @@ public class LeaveRequestService {
             case UNPAID -> "không lương";
             case SICK -> "ốm";
             case MATERNITY -> "thai sản";
+            case PERSONAL -> "việc riêng";
         };
     }
 

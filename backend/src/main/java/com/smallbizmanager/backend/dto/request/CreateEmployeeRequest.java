@@ -5,7 +5,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 import com.smallbizmanager.backend.enums.ContractType;
+import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.Gender;
+import com.smallbizmanager.backend.enums.PayBasis;
+import com.smallbizmanager.backend.enums.Region;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -59,6 +62,23 @@ public record CreateEmployeeRequest(
     @NotNull(message = "Loại hợp đồng không được để trống")
     ContractType contractType,
 
+    @NotNull(message = "Vùng lương không được để trống")
+    Region region,
+
+    // null = cá nhân cư trú (mặc định)
+    Boolean resident,
+
+    // null = lương tháng (mặc định)
+    PayBasis payBasis,
+
+    // Bắt buộc khi trả theo giờ/ngày: đơn giá đồng/giờ hoặc đồng/ngày
+    @DecimalMin(value = "0", message = "Đơn giá không được âm")
+    BigDecimal payRate,
+
+    // Lương chính thức của công việc (để đối chiếu 85% khi thử việc)
+    @DecimalMin(value = "0", message = "Lương chính thức không được âm")
+    BigDecimal officialSalary,
+
     @NotNull(message = "Lương cơ bản không được để trống")
     @DecimalMin(value = "0", message = "Lương cơ bản không được âm")
     BigDecimal baseSalary,
@@ -85,7 +105,26 @@ public record CreateEmployeeRequest(
 
     boolean createAccount,
 
-    List<@NotBlank(message = "Mã vai trò không được để trống") String> roleCodes
+    List<@NotBlank(message = "Mã vai trò không được để trống") String> roleCodes,
+
+    // Trình độ + quản lý (đối chiếu thời gian thử việc tối đa Đ25); null = khác/quản lý false
+    EducationLevel educationLevel,
+
+    Boolean manager,
+
+    // true = ngành đặc thù được làm thêm tối đa 300 giờ/năm
+    Boolean specialOt,
+
+    // Hoa hồng doanh thu (% trên phần vượt chỉ tiêu) + chỉ tiêu tháng (VND); dùng khi REVENUE
+    @DecimalMin(value = "0", message = "Tỉ lệ hoa hồng không được âm")
+    BigDecimal commissionRate,
+
+    @DecimalMin(value = "0", message = "Chỉ tiêu doanh thu không được âm")
+    BigDecimal revenueTarget,
+
+    // Phụ cấp phải đóng BHXH riêng từng người (thâm niên, nặng nhọc... — QĐ 595)
+    @DecimalMin(value = "0", message = "Phụ cấp đóng bảo hiểm không được âm")
+    BigDecimal insurableAllowance
 ) {
 
     @AssertTrue(message = "Không tạo tài khoản thì vai trò phải để trống")

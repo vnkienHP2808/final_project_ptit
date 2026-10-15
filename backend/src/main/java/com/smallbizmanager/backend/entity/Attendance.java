@@ -69,6 +69,19 @@ public class Attendance {
     @DecimalMin(value = "0", message = "Giờ tăng ca không được âm")
     BigDecimal otHours = BigDecimal.ZERO;
 
+    // Giờ làm việc trong khung ban đêm 22h–6h (BLLĐ Đ98: +30%):
+    // giờ thường ban đêm, tách riêng với giờ OT ban đêm bên dưới
+    @Column(name = "night_hours", precision = 5, scale = 2, nullable = false)
+    @NotNull
+    @DecimalMin(value = "0", message = "Giờ làm đêm không được âm")
+    BigDecimal nightHours = BigDecimal.ZERO;
+
+    // Giờ tăng ca rơi vào khung ban đêm (là tập con của ot_hours, hưởng thêm 20%)
+    @Column(name = "night_ot_hours", precision = 5, scale = 2, nullable = false)
+    @NotNull
+    @DecimalMin(value = "0", message = "Giờ tăng ca ban đêm không được âm")
+    BigDecimal nightOtHours = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 30, nullable = false)
     @NotNull(message = "Trạng thái chấm công không được để trống")

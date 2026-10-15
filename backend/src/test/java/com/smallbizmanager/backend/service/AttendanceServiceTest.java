@@ -29,11 +29,14 @@ import com.smallbizmanager.backend.dto.response.AttendanceTableResponse;
 import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.AttendancePeriod;
 import com.smallbizmanager.backend.entity.Employee;
+import com.smallbizmanager.backend.entity.PublicHoliday;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendancePeriodRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
+import com.smallbizmanager.backend.repository.PublicHolidayRepository;
+import com.smallbizmanager.backend.repository.SalaryRuleRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,11 +45,15 @@ class AttendanceServiceTest {
     @Mock
     AttendanceRepository attendanceRepository;
     @Mock
+    PublicHolidayRepository publicHolidayRepository;
+    @Mock
     AttendancePeriodRepository attendancePeriodRepository;
     @Mock
     EmployeeRepository employeeRepository;
     @Mock
     UserRepository userRepository;
+    @Mock
+    SalaryRuleRepository salaryRuleRepository;
     @Mock
     AttendanceDeriveService attendanceDeriveService;
 
@@ -65,6 +72,14 @@ class AttendanceServiceTest {
         when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
         when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(records);
         when(attendancePeriodRepository.findById(any())).thenReturn(Optional.empty());
+        when(publicHolidayRepository.findByHolidayDateBetween(any(), any())).thenReturn(List.of());
+    }
+
+    private PublicHoliday holiday(LocalDate date) {
+        PublicHoliday h = new PublicHoliday();
+        h.setHolidayDate(date);
+        h.setName("Lễ");
+        return h;
     }
 
     private Attendance record(Employee emp, int day, String work, String ot, AttendanceStatus status) {
@@ -138,6 +153,61 @@ class AttendanceServiceTest {
         AppException e = assertThrows(AppException.class, () -> attendanceService.saveManual(req));
         assertEquals("ATTENDANCE_FINALIZED", e.getCode());
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    }
+
+    @Test
+    void getTable_ngayTrongKhongDemVangChuNhatVaLe() {
+        // T9/2026 (30 ngày, CN 6/13/20/27) + lễ 02/09, không có dòng công nào:
+        // vắng = 30 − 4 − 1 = 25
+        Employee emp = employee();
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        when(attendancePeriodRepository.findById(any())).thenReturn(Optional.empty());
+        when(publicHolidayRepository.findByHolidayDateBetween(any(), any()))
+                .thenReturn(List.of(holiday(LocalDate.of(2026, 9, 2))));
+        AttendanceTableResponse table = attendanceService.getTable("2026-09");
+        assertEquals(25, table.rows().get(0).absentDays());
+    }
+
+    @Test
+    void saveManual_vangMaCoCong_baoLoi() {
+        Employee emp = employee();
+        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
+                        BigDecimal.ONE, BigDecimal.ZERO, "ABSENT", null, null)));
+        AppException e = assertThrows(AppException.class, () -> attendanceService.saveManual(req));
+        assertEquals("ABSENT_HAS_WORK", e.getCode());
+    }
+
+    @Test
+    void saveManual_thieuPhutMuonVanLuu() {
+        // Client không gửi lateMinutes/earlyLeaveMinutes (null) vẫn lưu được, mặc định 0
+        Employee emp = employee();
+        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        when(attendancePeriodRepository.findById(any())).thenReturn(Optional.empty());
+        when(publicHolidayRepository.findByHolidayDateBetween(any(), any())).thenReturn(List.of());
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
+                        BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+                        null, null, null, null, null)));
+        var table = attendanceService.saveManual(req);
+        assertEquals(1, table.rows().size());
+    }
+
+    @Test
+    void saveManual_otDemVuotOt_baoLoi() {        // Giờ OT đêm là tập con của giờ OT: 5h đêm trong 2h OT là không hợp lệ
+        Employee emp = employee();
+        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
+                        BigDecimal.ONE, new BigDecimal("2"), BigDecimal.ZERO, new BigDecimal("5"),
+                        null, null, null)));
+        AppException e = assertThrows(AppException.class, () -> attendanceService.saveManual(req));
+        assertEquals("NIGHT_OT_EXCEEDS_OT", e.getCode());
     }
 
     @Test
@@ -427,8 +497,33 @@ class AttendanceServiceTest {
         AttendanceTableResponse table = attendanceService.getTable("2024-02");
         assertEquals(29, table.daysInMonth());
         assertEquals(29, table.rows().get(0).cells().size());
-        // chưa chấm ngày nào -> vắng toàn bộ
-        assertEquals(29, table.rows().get(0).absentDays());
+        // chưa chấm ngày nào -> vắng các ngày làm việc (trừ 4 Chủ nhật 4/11/18/25)
+        assertEquals(25, table.rows().get(0).absentDays());
+    }
+
+    @Test
+    void saveManual_ngungViecCoCong_baoLoi() {
+        // Ngày ngừng việc không ghi công/OT (lương ngừng tính riêng theo Đ99)
+        Employee emp = employee();
+        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
+                        BigDecimal.ONE, BigDecimal.ZERO, "STOPPAGE", null, null)));
+        AppException e = assertThrows(AppException.class, () -> attendanceService.saveManual(req));
+        assertEquals("STOPPAGE_HAS_WORK", e.getCode());
+    }
+
+    @Test
+    void saveManual_ngungViecKhongCong_luuDuoc() {
+        Employee emp = employee();
+        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
+        mockTableDeps(emp, List.of());
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
+                        BigDecimal.ZERO, BigDecimal.ZERO, "STOPPAGE", null, null)));
+        var table = attendanceService.saveManual(req);
+        assertEquals(1, table.rows().size());
     }
 
     @Test

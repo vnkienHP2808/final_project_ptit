@@ -10,6 +10,8 @@ public record AttendanceCellResponse(
         LocalDate date,
         BigDecimal workAmount,
         BigDecimal otHours,
+        BigDecimal nightHours,
+        BigDecimal nightOtHours,
         AttendanceStatus status,
         LocalTime checkIn,
         LocalTime checkOut,
@@ -18,6 +20,6 @@ public record AttendanceCellResponse(
 
     public AttendanceCellResponse(LocalDate date, BigDecimal workAmount, BigDecimal otHours,
             AttendanceStatus status) {
-        this(date, workAmount, otHours, status, null, null, 0, 0);
+        this(date, workAmount, otHours, BigDecimal.ZERO, BigDecimal.ZERO, status, null, null, 0, 0);
     }
 }

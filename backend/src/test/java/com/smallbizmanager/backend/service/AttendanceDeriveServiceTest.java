@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -15,8 +16,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.smallbizmanager.backend.entity.Employee;
+import com.smallbizmanager.backend.entity.PublicHoliday;
 import com.smallbizmanager.backend.entity.WorkShift;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
+import com.smallbizmanager.backend.repository.PublicHolidayRepository;
 import com.smallbizmanager.backend.repository.WorkShiftRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,6 +29,8 @@ class AttendanceDeriveServiceTest {
     EmployeeRepository employeeRepository;
     @Mock
     WorkShiftRepository workShiftRepository;
+    @Mock
+    PublicHolidayRepository publicHolidayRepository;
 
     @InjectMocks
     AttendanceDeriveService deriveService;
@@ -67,6 +72,7 @@ class AttendanceDeriveServiceTest {
     private void mockDeriveDeps(WorkShift shift) {
         when(workShiftRepository.findByDefaultShiftTrue()).thenReturn(Optional.of(shift));
         when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(employee()));
+        when(publicHolidayRepository.findByHolidayDateBetween(any(), any())).thenReturn(List.of());
     }
 
     @Test
@@ -86,6 +92,23 @@ class AttendanceDeriveServiceTest {
         assertEquals(0, item.lateMinutes());
         assertEquals(java.time.LocalTime.of(8, 0), item.checkIn());
         assertEquals(java.time.LocalTime.of(17, 30), item.checkOut());
+    }
+
+    @Test
+    void derive_ngayLe_tuDongDanhHoliday() {
+        mockDeriveDeps(defaultShift());
+        PublicHoliday h = new PublicHoliday();
+        h.setHolidayDate(java.time.LocalDate.of(2026, 9, 2));
+        h.setName("Lễ");
+        when(publicHolidayRepository.findByHolidayDateBetween(any(), any())).thenReturn(List.of(h));
+        var punches = List.of(
+                punch(2, "NV-00001", "2026-09-02 08:00:00"),
+                punch(3, "NV-00001", "2026-09-02 17:30:00"));
+        var result = deriveService.derive(java.time.YearMonth.of(2026, 9), punches);
+        assertTrue(result.errors().isEmpty());
+        assertEquals(1, result.items().size());
+        assertEquals("HOLIDAY", result.items().get(0).status());
+        assertEquals(0, BigDecimal.ONE.compareTo(result.items().get(0).workAmount()));
     }
 
     @Test
@@ -162,8 +185,7 @@ class AttendanceDeriveServiceTest {
     }
 
     @Test
-    void derive_uuTienInOut() {
-        mockDeriveDeps(defaultShift());
+    void derive_uuTienInOut() {        mockDeriveDeps(defaultShift());
         var punches = List.of(
                 punch(2, "NV-00001", "2026-09-01 07:30:00", "OUT"),
                 punch(3, "NV-00001", "2026-09-01 08:00:00", "IN"),
@@ -172,6 +194,50 @@ class AttendanceDeriveServiceTest {
         // vào lấy 08:00 (IN), không tính OT sớm từ lần quẹt OUT lúc 07:30
         assertEquals(java.time.LocalTime.of(8, 0), result.items().get(0).checkIn());
         assertEquals(0, BigDecimal.ZERO.compareTo(result.items().get(0).otHours()));
+    }
+
+    @Test
+    void derive_toiLamThem_tachOtDem() {
+        // Ca ngày 08:00–18:30 rồi OT đến 23:00: OT 5,5h, trong đó 1h rơi vào khung đêm
+        mockDeriveDeps(defaultShift());
+        var punches = List.of(
+                punch(2, "NV-00001", "2026-09-01 08:00:00"),
+                punch(3, "NV-00001", "2026-09-01 23:00:00"));
+        var result = deriveService.derive(java.time.YearMonth.of(2026, 9), punches);
+        assertTrue(result.errors().isEmpty());
+        assertEquals(1, result.items().size());
+        var item = result.items().get(0);
+        assertEquals(0, new BigDecimal("5.5").compareTo(item.otHours()));
+        assertEquals(0, new BigDecimal("1").compareTo(item.nightOtHours()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(item.nightHours()));
+    }
+
+    @Test
+    void derive_caQuaDem_gomQuetCungNgayCong() {
+        // Ca đêm 22:00–06:00: vào 21:50, ra 06:10 hôm sau vẫn cùng 1 ngày công,
+        // đủ 8h (trừ ca không nghỉ trưa) = 1 công, 8h đêm thường
+        WorkShift night = defaultShift();
+        night.setWorkStart(java.time.LocalTime.of(22, 0));
+        night.setWorkEnd(java.time.LocalTime.of(6, 0));
+        night.setLunchStart(null);
+        night.setLunchEnd(null);
+        night.setStandardHours(new BigDecimal("8"));
+        Employee emp = employee();
+        emp.setShift(night);
+        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(publicHolidayRepository.findByHolidayDateBetween(any(), any())).thenReturn(List.of());
+        var punches = List.of(
+                punch(2, "NV-00001", "2026-09-01 21:50:00"),
+                punch(3, "NV-00001", "2026-09-02 06:10:00"));
+        var result = deriveService.derive(java.time.YearMonth.of(2026, 9), punches);
+        assertTrue(result.errors().isEmpty());
+        assertEquals(1, result.items().size());
+        var item = result.items().get(0);
+        assertEquals(java.time.LocalDate.of(2026, 9, 1), item.workDate());
+        assertEquals(0, BigDecimal.ONE.compareTo(item.workAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(item.otHours()));
+        assertEquals(0, new BigDecimal("8").compareTo(item.nightHours()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(item.nightOtHours()));
     }
 
     @Test

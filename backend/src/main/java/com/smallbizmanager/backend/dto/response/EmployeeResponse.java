@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.smallbizmanager.backend.enums.ContractType;
+import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.Gender;
+import com.smallbizmanager.backend.enums.PayBasis;
+import com.smallbizmanager.backend.enums.Region;
 
 public record EmployeeResponse(
     Long id,
@@ -19,6 +22,14 @@ public record EmployeeResponse(
     String department,
     String position,
     ContractType contractType,
+    Region region,
+    // Cá nhân cư trú (true) hay không cư trú (false) để tính thuế TNCN
+    Boolean resident,
+    // Hình thức trả lương + đơn giá theo hình thức (null khi ăn lương tháng / lương sản phẩm)
+    PayBasis payBasis,
+    BigDecimal payRate,
+    // Lương chính thức của công việc (đối chiếu 85% khi thử việc)
+    BigDecimal officialSalary,
     LocalDate startDate,
     LocalDate endDate,
     BigDecimal baseSalary,
@@ -32,7 +43,14 @@ public record EmployeeResponse(
     String shiftName,
 
     // Link xem/tải hợp đồng lao động (presigned URL, null nếu chưa upload)
-    String urlContract
+    String urlContract,
+
+    EducationLevel educationLevel,
+    Boolean manager,
+    Boolean specialOt,
+    BigDecimal commissionRate,
+    BigDecimal revenueTarget,
+    BigDecimal insurableAllowance
 ) {
 
 }

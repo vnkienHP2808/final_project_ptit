@@ -55,10 +55,23 @@ class WorkShiftServiceTest {
     }
 
     @Test
-    void create_gioKetThucTruocBatDau_baoLoi() {
+    void create_caQuaDem_duocChapNhan() {
+        // Ca 22:00–06:00 là ca qua đêm hợp lệ (không còn bị chặn)
+        when(workShiftRepository.save(any(WorkShift.class))).thenAnswer(i -> i.getArgument(0));
+        when(employeeRepository.countByShift_IdAndIsDeletedFalse(any())).thenReturn(0L);
         WorkShiftRequest req = new WorkShiftRequest("Ca dem",
                 LocalTime.of(22, 0), LocalTime.of(6, 0),
                 null, null, new BigDecimal("8"), new BigDecimal("4"), 10, 30, false);
+        var resp = workShiftService.create(req);
+        assertEquals(LocalTime.of(22, 0), resp.workStart());
+        assertEquals(LocalTime.of(6, 0), resp.workEnd());
+    }
+
+    @Test
+    void create_gioKetThucTrungBatDau_baoLoi() {
+        WorkShiftRequest req = new WorkShiftRequest("Ca loi",
+                LocalTime.of(8, 0), LocalTime.of(8, 0),
+                null, null, new BigDecimal("7.5"), new BigDecimal("4"), 10, 30, false);
         AppException e = assertThrows(AppException.class, () -> workShiftService.create(req));
         assertEquals("INVALID_SHIFT_TIME", e.getCode());
     }

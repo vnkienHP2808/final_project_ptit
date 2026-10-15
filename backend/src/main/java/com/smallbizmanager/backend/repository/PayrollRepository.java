@@ -23,6 +23,15 @@ public interface PayrollRepository extends JpaRepository<Payroll, Long> {
 
     Optional<Payroll> findByEmployeeIdAndPeriod(Long employeeId, String period);
 
+    List<Payroll> findByEmployeeIdOrderByPeriodDesc(Long employeeId);
+
+    // Các kỳ có đóng BHTN (để trừ khi tính trợ cấp thôi/mất việc Đ46–Đ47)
+    @Query("""
+            SELECT p.period FROM Payroll p
+            WHERE p.employee.id = :employeeId AND p.bhtnAmount > 0
+            """)
+    List<String> findBhtnContributedPeriods(@Param("employeeId") Long employeeId);
+
     boolean existsByPeriodAndStatusIn(String period, Collection<PayrollStatus> statuses);
 
     long countByPeriodAndStatusIn(String period, Collection<PayrollStatus> statuses);

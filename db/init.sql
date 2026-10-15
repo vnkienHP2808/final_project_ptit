@@ -433,7 +433,8 @@ CREATE TABLE IF NOT EXISTS work_shifts (
     is_default          BOOLEAN NOT NULL DEFAULT false,
     created_at          TIMESTAMP NOT NULL DEFAULT now(),
     updated_at          TIMESTAMP NOT NULL DEFAULT now(),
-    CONSTRAINT ck_shift_times CHECK (work_end > work_start),
+    CONSTRAINT ck_shift_times CHECK (work_end <> work_start),
+    -- work_end <= work_start nghĩa là ca qua đêm (vd 22:00–06:00)
     CONSTRAINT ck_shift_lunch CHECK (
         (lunch_start IS NULL AND lunch_end IS NULL)
         OR (lunch_start IS NOT NULL AND lunch_end IS NOT NULL AND lunch_end > lunch_start)
@@ -449,6 +450,10 @@ INSERT INTO work_shifts (name, work_start, work_end, lunch_start, lunch_end,
     standard_hours, half_day_hours, grace_late_minutes, ot_min_minutes, is_default)
 VALUES ('Hanh chinh', '08:00', '17:30', '12:00', '13:00', 7.5, 4, 10, 30, true)
 ON CONFLICT (is_default) WHERE is_default DO NOTHING;
+
+-- DB cũ đang chặn ca qua đêm (ck_shift_times cũ): nới ra cho phép work_end <= work_start
+ALTER TABLE work_shifts DROP CONSTRAINT IF EXISTS ck_shift_times;
+ALTER TABLE work_shifts ADD CONSTRAINT ck_shift_times CHECK (work_end <> work_start);
 
 -- 19. salary_rules — quy tắc tính lương
 CREATE TABLE IF NOT EXISTS salary_rules (
@@ -489,7 +494,7 @@ CREATE TABLE IF NOT EXISTS leave_requests (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     employee_id     BIGINT NOT NULL REFERENCES employees (id),
     leave_type      VARCHAR(20) NOT NULL
-        CONSTRAINT ck_leave_requests_type CHECK (leave_type IN ('ANNUAL', 'UNPAID', 'SICK', 'MATERNITY')),
+        CONSTRAINT ck_leave_requests_type CHECK (leave_type IN ('ANNUAL', 'UNPAID', 'SICK', 'MATERNITY', 'PERSONAL')),
     start_date      DATE NOT NULL,
     end_date        DATE NOT NULL,
     reason          VARCHAR(500),
@@ -502,6 +507,12 @@ CREATE TABLE IF NOT EXISTS leave_requests (
     updated_at      TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT ck_leave_requests_dates CHECK (end_date >= start_date)
 );
+
+-- Loại nghỉ việc riêng hưởng nguyên lương (Đ115 BLLĐ: kết hôn, tang chế...):
+-- DB cũ chỉ có 4 loại nên nới CHECK (DB mới tạo đúng từ đầu nên 2 lệnh này no-op)
+ALTER TABLE leave_requests DROP CONSTRAINT IF EXISTS ck_leave_requests_type;
+ALTER TABLE leave_requests ADD CONSTRAINT ck_leave_requests_type
+    CHECK (leave_type IN ('ANNUAL', 'UNPAID', 'SICK', 'MATERNITY', 'PERSONAL'));
 
 -- ============================ PHẦN V =================================
 -- 21. chat_sessions — phiên hội thoại AI
@@ -741,6 +752,37 @@ WHERE NOT EXISTS (SELECT 1 FROM supplier_payment_allocations
 
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS dependents INTEGER NOT NULL DEFAULT 0;
 
+-- Vùng lương tối thiểu nơi nhân viên làm việc (NĐ 293/2025): dữ liệu cũ mặc định vùng I
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS region VARCHAR(20) NOT NULL DEFAULT 'VUNG_I';
+
+-- Cá nhân cư trú (true) hay không cư trú (false) để tính thuế TNCN (Luật 109/2025):
+-- dữ liệu cũ mặc định là cư trú
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS is_resident BOOLEAN NOT NULL DEFAULT true;
+
+-- Hình thức trả lương (BLLĐ Đ90) + đơn giá theo hình thức (đồng/giờ, đồng/ngày):
+-- dữ liệu cũ mặc định lương tháng, đơn giá để trống
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS pay_basis VARCHAR(20) NOT NULL DEFAULT 'MONTHLY';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS pay_rate DECIMAL(15, 2);
+
+-- Lương chính thức của công việc (đối chiếu lương thử việc tối thiểu 85% — Đ26 BLLĐ)
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS official_salary DECIMAL(15, 2);
+
+-- Sản lượng của NV hưởng lương sản phẩm/khoán (1 dòng = 1 mã sản phẩm trong 1 ngày)
+CREATE TABLE IF NOT EXISTS production_records (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    work_date       DATE NOT NULL,
+    item_code       VARCHAR(50) NOT NULL,
+    item_name       VARCHAR(255),
+    quantity        DECIMAL(15, 3) NOT NULL DEFAULT 0 CONSTRAINT ck_prod_qty CHECK (quantity >= 0),
+    unit_price      DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_prod_price CHECK (unit_price >= 0),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_production_employee_date_item UNIQUE (employee_id, work_date, item_code)
+);
+CREATE INDEX IF NOT EXISTS ix_production_employee_date
+    ON production_records (employee_id, work_date);
+
 CREATE TABLE IF NOT EXISTS payroll_adjustments (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     payroll_id      BIGINT NOT NULL REFERENCES payrolls (id) ON DELETE CASCADE,
@@ -809,12 +851,192 @@ WHERE effective_to IS NULL AND effective_from = DATE '2024-01-01' AND (
 INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, description)
 VALUES
     ('CALC', 'INSURANCE_CAP', 50600000, 'VND', '2026-07-01', 'Trần lương đóng BHXH, BHYT (20 x 2.530.000)'),
-    ('CALC', 'BHTN_CAP', 106200000, 'VND', '2026-01-01', 'Trần lương đóng BHTN vùng I (20 x 5.310.000)'),
+    -- Trần BHTN từng vùng = 20 lần lương tối thiểu vùng (tính trong code từ MIN_WAGE_*).
+    -- Dòng BHTN_CAP cũ chỉ còn giá trị lịch sử (không đọc nữa), không seed dòng mới.
+    -- Lương tối thiểu vùng (VND/tháng): NĐ 74/2024 từ 01/07/2024, NĐ 293/2025 từ 01/01/2026.
+    ('CALC', 'MIN_WAGE_VUNG_I', 4960000, 'VND', '2024-07-01', 'Lương tối thiểu vùng I (NĐ 74/2024)'),
+    ('CALC', 'MIN_WAGE_VUNG_II', 4410000, 'VND', '2024-07-01', 'Lương tối thiểu vùng II (NĐ 74/2024)'),
+    ('CALC', 'MIN_WAGE_VUNG_III', 3860000, 'VND', '2024-07-01', 'Lương tối thiểu vùng III (NĐ 74/2024)'),
+    ('CALC', 'MIN_WAGE_VUNG_IV', 3450000, 'VND', '2024-07-01', 'Lương tối thiểu vùng IV (NĐ 74/2024)'),
+    ('CALC', 'MIN_WAGE_VUNG_I', 5310000, 'VND', '2026-01-01', 'Lương tối thiểu vùng I (NĐ 293/2025)'),
+    ('CALC', 'MIN_WAGE_VUNG_II', 4730000, 'VND', '2026-01-01', 'Lương tối thiểu vùng II (NĐ 293/2025)'),
+    ('CALC', 'MIN_WAGE_VUNG_III', 4140000, 'VND', '2026-01-01', 'Lương tối thiểu vùng III (NĐ 293/2025)'),
+    ('CALC', 'MIN_WAGE_VUNG_IV', 3700000, 'VND', '2026-01-01', 'Lương tối thiểu vùng IV (NĐ 293/2025)'),
     ('DEDUCTION', 'SELF', 15500000, 'VND', '2026-01-01', 'Giảm trừ bản thân từ kỳ thuế 2026'),
     ('DEDUCTION', 'DEPENDENT', 6200000, 'VND', '2026-01-01', 'Giảm trừ mỗi người phụ thuộc từ kỳ thuế 2026'),
     ('PIT_BRACKET', '10000000', 5, 'PERCENT', '2026-01-01', 'Bậc 1: đến 10tr'),
     ('PIT_BRACKET', '30000000', 10, 'PERCENT', '2026-01-01', 'Bậc 2: trên 10-30tr'),
     ('PIT_BRACKET', '60000000', 20, 'PERCENT', '2026-01-01', 'Bậc 3: trên 30-60tr'),
     ('PIT_BRACKET', '100000000', 30, 'PERCENT', '2026-01-01', 'Bậc 4: trên 60-100tr'),
-    ('PIT_BRACKET', '9999999999', 35, 'PERCENT', '2026-01-01', 'Bậc 5: trên 100tr')
+    ('PIT_BRACKET', '9999999999', 35, 'PERCENT', '2026-01-01', 'Bậc 5: trên 100tr'),
+    -- Trần giờ làm thêm (BLLĐ Đ107): 40 giờ/tháng, 200 giờ/năm
+    ('CALC', 'OT_MONTH_CAP', 40, 'HOURS', '2024-01-01', 'Trần giờ làm thêm trong tháng'),
+    ('CALC', 'OT_YEAR_CAP', 200, 'HOURS', '2024-01-01', 'Trần giờ làm thêm trong năm'),
+    -- Khấu trừ vãng lai (không HĐ/HĐ dưới 3 tháng): 2tr/lần trước 2026, 5tr/lần từ 2026 (NĐ 253)
+    ('CALC', 'VANG_LAI_THRESHOLD', 2000000, 'VND', '2024-01-01', 'Ngưỡng khấu trừ vãng lai 10%/lần (trước 2026)'),
+    ('CALC', 'VANG_LAI_THRESHOLD', 5000000, 'VND', '2026-01-01', 'Ngưỡng khấu trừ vãng lai 10%/lần (từ 2026)'),
+    ('CALC', 'VANG_LAI_RATE', 10, 'PERCENT', '2024-01-01', 'Thuế suất khấu trừ vãng lai'),
+    -- Cá nhân không cư trú: 20% trên toàn bộ thu nhập từ lương (không giảm trừ)
+    ('CALC', 'NON_RESIDENT_RATE', 20, 'PERCENT', '2024-01-01', 'Thuế suất lương của cá nhân không cư trú'),
+    -- Ngày công chuẩn quy ra giờ (1 công = 8 giờ) để tính lương giờ/ngày
+    ('CALC', 'HOURS_PER_DAY', 8, 'HOURS', '2024-01-01', 'Số giờ của 1 ngày công chuẩn'),
+    -- Lương tối thiểu giờ (VND/giờ): NĐ 74/2024 từ 01/07/2024, NĐ 293/2025 từ 01/01/2026
+    ('CALC', 'MIN_WAGE_HOUR_VUNG_I', 23800, 'VND', '2024-07-01', 'Lương tối thiểu giờ vùng I (NĐ 74/2024)'),
+    ('CALC', 'MIN_WAGE_HOUR_VUNG_II', 21200, 'VND', '2024-07-01', 'Lương tối thiểu giờ vùng II (NĐ 74/2024)'),
+    ('CALC', 'MIN_WAGE_HOUR_VUNG_III', 18600, 'VND', '2024-07-01', 'Lương tối thiểu giờ vùng III (NĐ 74/2024)'),
+    ('CALC', 'MIN_WAGE_HOUR_VUNG_IV', 16600, 'VND', '2024-07-01', 'Lương tối thiểu giờ vùng IV (NĐ 74/2024)'),
+    ('CALC', 'MIN_WAGE_HOUR_VUNG_I', 25500, 'VND', '2026-01-01', 'Lương tối thiểu giờ vùng I (NĐ 293/2025)'),
+    ('CALC', 'MIN_WAGE_HOUR_VUNG_II', 22700, 'VND', '2026-01-01', 'Lương tối thiểu giờ vùng II (NĐ 293/2025)'),
+    ('CALC', 'MIN_WAGE_HOUR_VUNG_III', 20000, 'VND', '2026-01-01', 'Lương tối thiểu giờ vùng III (NĐ 293/2025)'),
+    ('CALC', 'MIN_WAGE_HOUR_VUNG_IV', 17800, 'VND', '2026-01-01', 'Lương tối thiểu giờ vùng IV (NĐ 293/2025)')
+ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
+
+-- Miễn thuế TNCN tiền ăn giữa ca, ăn trưa (NĐ 253 Đ8 khoản 2):
+-- tối đa 730.000đ/tháng trước 01/07/2026, 1.200.000đ/tháng từ 01/07/2026
+INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, effective_to, description)
+VALUES
+    ('ALLOWANCE', 'LUNCH_EXEMPT_CAP', 730000, 'VND', '2024-01-01', DATE '2026-06-30', 'Trần ăn giữa ca miễn thuế (trước 07/2026)'),
+    ('ALLOWANCE', 'LUNCH_EXEMPT_CAP', 1200000, 'VND', '2026-07-01', NULL, 'Trần ăn giữa ca miễn thuế (từ 07/2026)')
+ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
+
+-- =====================================================================
+-- UC19 Lương lễ/Tết (BLLĐ 2019 Đ112 nghỉ hưởng nguyên lương, Đ98 làm lễ 300%):
+-- lịch lễ + cột lương lễ trên payrolls (ADD COLUMN IF NOT EXISTS: chạy lại an toàn)
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public_holidays (
+    holiday_date DATE PRIMARY KEY,
+    name         VARCHAR(200) NOT NULL
+);
+
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS holiday_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS weekend_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS night_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+
+-- Giờ làm đêm trên bảng chấm công (khung 22h–6h): giờ thường + giờ OT đêm (tập con của giờ OT)
+ALTER TABLE attendances ADD COLUMN IF NOT EXISTS night_hours DECIMAL(5, 2) NOT NULL DEFAULT 0;
+ALTER TABLE attendances ADD COLUMN IF NOT EXISTS night_ot_hours DECIMAL(5, 2) NOT NULL DEFAULT 0;
+
+-- Hệ số làm việc ngày lễ/Tết (người hưởng lương tháng: +300% ngoài lương tháng)
+INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, description)
+VALUES
+    ('OT', 'HOLIDAY_MULTIPLIER', 3, 'MULTIPLIER', '2024-01-01', 'Hệ số làm việc ngày lễ, Tết'),
+    ('OT', 'WEEKEND_MULTIPLIER', 2, 'MULTIPLIER', '2024-01-01', 'Hệ số làm việc ngày nghỉ hằng tuần'),
+    ('OT', 'NIGHT_MULTIPLIER', 0.3, 'MULTIPLIER', '2024-01-01', 'Phụ trội làm việc ban đêm 22h-6h (BLLĐ Đ98)'),
+    ('OT', 'NIGHT_OT_EXTRA', 0.2, 'MULTIPLIER', '2024-01-01', 'Phụ trội thêm khi tăng ca vào ban đêm (BLLĐ Đ98)')
+ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
+
+-- Lịch lễ 2026 (11 ngày theo Đ112 + 1 ngày nghỉ bù Giỗ Tổ 27/04):
+-- Tết Âm lịch 16-20/02, Giỗ Tổ 26/04 (CN, nghỉ bù 27/04), 30/04-01/05, Quốc khánh 01-02/09
+INSERT INTO public_holidays (holiday_date, name)
+VALUES
+    (DATE '2026-01-01', 'Tết Dương lịch'),
+    (DATE '2026-02-16', 'Tết Âm lịch (29 Tết)'),
+    (DATE '2026-02-17', 'Tết Âm lịch (mùng 1)'),
+    (DATE '2026-02-18', 'Tết Âm lịch (mùng 2)'),
+    (DATE '2026-02-19', 'Tết Âm lịch (mùng 3)'),
+    (DATE '2026-02-20', 'Tết Âm lịch (mùng 4)'),
+    (DATE '2026-04-26', 'Giỗ Tổ Hùng Vương (10/3 âm lịch)'),
+    (DATE '2026-04-27', 'Nghỉ bù Giỗ Tổ Hùng Vương'),
+    (DATE '2026-04-30', 'Ngày Chiến thắng'),
+    (DATE '2026-05-01', 'Ngày Quốc tế Lao động'),
+    (DATE '2026-09-01', 'Nghỉ Quốc khánh (ngày liền kề)'),
+    (DATE '2026-09-02', 'Ngày Quốc khánh')
+ON CONFLICT (holiday_date) DO NOTHING;
+
+-- =====================================================================
+-- Vòng SME đối chiếu: khoán/doanh thu, ngừng việc, tạm ứng/thưởng,
+-- công chuẩn động, ngày nghỉ tuần cấu hình, thử việc theo trình độ
+-- =====================================================================
+
+-- Hồ sơ mới: trình độ + quản lý (Đ25), đặc thù 300h OT/năm, hoa hồng/chỉ tiêu (REVENUE)
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS education_level VARCHAR(20) DEFAULT 'OTHER';
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS is_manager BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS special_ot BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS commission_rate DECIMAL(5, 2);
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS revenue_target DECIMAL(15, 2);
+-- Phụ cấp phải đóng BHXH riêng từng người (ghi trong HĐLĐ — QĐ 595)
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS insurable_allowance DECIMAL(15, 2);
+
+-- Dòng lương mới: ngừng việc (Đ99), thưởng, tạm ứng, % khoán, thời điểm chi trả
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS stoppage_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS bonus_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS advance_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS contract_completion DECIMAL(5, 2) NOT NULL DEFAULT 100;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
+-- Trong đó BHTN đã đóng trong kỳ (để trừ khi tính trợ cấp thôi/mất việc Đ46–Đ47)
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS bhtn_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+
+-- Lịch sử đóng BHTN ngoài hệ thống (các tháng trước khi dùng phần mềm — Đ8 NĐ 145/2020)
+CREATE TABLE IF NOT EXISTS bhtn_history (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    period          VARCHAR(7) NOT NULL CONSTRAINT ck_bhtn_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    amount          DECIMAL(15, 2) NOT NULL CONSTRAINT ck_bhtn_amount CHECK (amount >= 0),
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_bhtn_employee_period UNIQUE (employee_id, period)
+);
+CREATE INDEX IF NOT EXISTS ix_bhtn_employee_period
+    ON bhtn_history (employee_id, period);
+
+-- Dòng lương mới: ngừng việc (Đ99), thưởng, tạm ứng, % khoán, thời điểm chi trả
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS stoppage_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS bonus_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS advance_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS contract_completion DECIMAL(5, 2) NOT NULL DEFAULT 100;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
+
+-- Trạng thái ngừng việc trên bảng công (DB cũ chỉ có 4 trạng thái nên nới CHECK)
+ALTER TABLE attendances DROP CONSTRAINT IF EXISTS ck_att_status;
+ALTER TABLE attendances ADD CONSTRAINT ck_att_status
+    CHECK (status IN ('PRESENT', 'ABSENT', 'LEAVE', 'HOLIDAY', 'STOPPAGE'));
+
+-- Doanh số ngày của NV hưởng lương doanh thu (1 NV 1 dòng/ngày, ghi đè)
+CREATE TABLE IF NOT EXISTS revenue_records (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    work_date       DATE NOT NULL,
+    amount          DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_rev_amount CHECK (amount >= 0),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_revenue_employee_date UNIQUE (employee_id, work_date)
+);
+CREATE INDEX IF NOT EXISTS ix_revenue_employee_date
+    ON revenue_records (employee_id, work_date);
+
+-- Tạm ứng lương trong kỳ (quyết toán trừ vào thực nhận cùng kỳ)
+CREATE TABLE IF NOT EXISTS employee_advances (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    period          VARCHAR(7) NOT NULL CONSTRAINT ck_adv_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    amount          DECIMAL(15, 2) NOT NULL CONSTRAINT ck_adv_amount CHECK (amount >= 0),
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_advances_employee_period
+    ON employee_advances (employee_id, period);
+
+-- Thưởng kỳ: tháng 13, Tết, lễ, hiệu quả (chịu thuế, không đóng BHXH)
+CREATE TABLE IF NOT EXISTS bonuses (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    period          VARCHAR(7) NOT NULL CONSTRAINT ck_bonus_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    bonus_type      VARCHAR(20) NOT NULL DEFAULT 'OTHER'
+        CONSTRAINT ck_bonus_type CHECK (bonus_type IN ('MONTH13', 'TET', 'HOLIDAY', 'PERFORMANCE', 'OTHER')),
+    amount          DECIMAL(15, 2) NOT NULL CONSTRAINT ck_bonus_amount CHECK (amount >= 0),
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_bonuses_employee_period
+    ON bonuses (employee_id, period);
+
+-- Quy tắc mới: ngày nghỉ tuần (7 = Chủ nhật), trần OT đặc thù 300h/năm,
+-- ngày trả lương tháng sau, lãi chậm %/năm
+INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, description)
+VALUES
+    ('CALC', 'WEEKLY_REST_DAY', 7, 'DAY', '2024-01-01', 'Ngày nghỉ hằng tuần (1-7 ISO, 7 = Chủ nhật — Đ111)'),
+    ('CALC', 'OT_YEAR_CAP_SPECIAL', 300, 'HOURS', '2024-01-01', 'Trần OT năm ngành đặc thù'),
+    ('CALC', 'PAYMENT_DAY', 5, 'DAY', '2024-01-01', 'Ngày trả lương của tháng sau'),
+    ('CALC', 'LATE_ANNUAL_RATE', 4, 'PERCENT', '2024-01-01', 'Lãi chậm trả lương %/năm')
 ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;

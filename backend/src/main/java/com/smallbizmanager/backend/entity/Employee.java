@@ -8,7 +8,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import com.smallbizmanager.backend.enums.ContractType;
+import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.Gender;
+import com.smallbizmanager.backend.enums.PayBasis;
+import com.smallbizmanager.backend.enums.Region;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -83,6 +86,61 @@ public class Employee {
     @Column(name = "contract_type", length = 30, nullable = false)
     @NotNull(message = "Loại hợp đồng không được để trống")
     ContractType contractType;
+
+    // Vùng lương tối thiểu nơi nhân viên làm việc (quyết định trần BHTN + sàn đóng BH)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "region", length = 20, nullable = false)
+    @NotNull(message = "Vùng lương không được để trống")
+    Region region = Region.VUNG_I;
+
+    // Cá nhân cư trú (true) hay không cư trú (false) theo Luật Thuế TNCN 2025:
+    // không cư trú tính thuế toàn phần 20%, không giảm trừ
+    @Column(name = "is_resident", nullable = false)
+    @NotNull
+    Boolean resident = true;
+
+    // Hình thức trả lương (BLLĐ Đ90): mặc định lương tháng như trước đây
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pay_basis", length = 20, nullable = false)
+    @NotNull(message = "Hình thức trả lương không được để trống")
+    PayBasis payBasis = PayBasis.MONTHLY;
+
+    // Đơn giá theo hình thức trả lương (đồng/giờ cho HOURLY, đồng/ngày cho DAILY);
+    // MONTHLY không dùng, PIECE lấy từ production_records
+    @Column(name = "pay_rate", precision = 15, scale = 2)
+    BigDecimal payRate;
+
+    // Lương chính thức của công việc (để đối chiếu lương thử việc tối thiểu 85% — Đ26 BLLĐ);
+    // chỉ dùng khi hợp đồng thử việc, các loại khác để trống
+    @Column(name = "official_salary", precision = 15, scale = 2)
+    BigDecimal officialSalary;
+
+    // Trình độ chuyên môn + có phải quản lý không (đối chiếu thời gian thử việc tối đa — Đ25 BLLĐ)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "education_level", length = 20)
+    EducationLevel educationLevel = EducationLevel.OTHER;
+
+    @Column(name = "is_manager", nullable = false)
+    @NotNull
+    Boolean manager = false;
+
+    // Ngành, nghề, công việc đặc thù được làm thêm tối đa 300 giờ/năm (thay vì 200)
+    @Column(name = "special_ot", nullable = false)
+    @NotNull
+    Boolean specialOt = false;
+
+    // Hoa hồng doanh thu (% trên doanh số vượt chỉ tiêu) + chỉ tiêu tháng (VND);
+    // chỉ dùng khi hình thức trả lương REVENUE
+    @Column(name = "commission_rate", precision = 5, scale = 2)
+    BigDecimal commissionRate;
+
+    @Column(name = "revenue_target", precision = 15, scale = 2)
+    BigDecimal revenueTarget;
+
+    // Phụ cấp phải đóng BHXH của riêng nhân viên (thâm niên, nặng nhọc, khu vực,
+    // chức vụ... ghi trong HĐLĐ — QĐ 595): cộng vào căn cứ đóng cùng lương hợp đồng
+    @Column(name = "insurable_allowance", precision = 15, scale = 2)
+    BigDecimal insurableAllowance;
 
     @Column(name = "start_date", nullable = false)
     @NotNull(message = "Ngày vào làm không được để trống")

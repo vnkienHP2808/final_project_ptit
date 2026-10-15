@@ -4,12 +4,15 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -35,12 +38,15 @@ import com.smallbizmanager.backend.dto.response.AttendanceTableResponse;
 import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.AttendancePeriod;
 import com.smallbizmanager.backend.entity.Employee;
+import com.smallbizmanager.backend.entity.PublicHoliday;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendancePeriodRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
+import com.smallbizmanager.backend.repository.PublicHolidayRepository;
+import com.smallbizmanager.backend.repository.SalaryRuleRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 
 import static com.smallbizmanager.backend.util.ImportFileUtil.cellDate;
@@ -66,9 +72,25 @@ public class AttendanceService {
 
     AttendanceRepository attendanceRepository;
     AttendancePeriodRepository attendancePeriodRepository;
+    PublicHolidayRepository publicHolidayRepository;
     EmployeeRepository employeeRepository;
     UserRepository userRepository;
+    SalaryRuleRepository salaryRuleRepository;
     AttendanceDeriveService attendanceDeriveService;
+
+    // Ngày nghỉ hằng tuần do doanh nghiệp chọn (CALC.WEEKLY_REST_DAY 1–7 ISO,
+    // mặc định Chủ nhật — Đ111 BLLĐ); DB cũ chưa seed thì dùng Chủ nhật
+    DayOfWeek weeklyRestDay() {
+        return salaryRuleRepository.findAll().stream()
+                .filter(r -> "CALC".equals(r.getRuleType()) && "WEEKLY_REST_DAY".equals(r.getRuleKey()))
+                .max(java.util.Comparator.comparing(
+                        com.smallbizmanager.backend.entity.SalaryRule::getEffectiveFrom))
+                .map(r -> {
+                    int v = r.getRuleValue().intValue();
+                    return (v >= 1 && v <= 7) ? DayOfWeek.of(v) : DayOfWeek.SUNDAY;
+                })
+                .orElse(DayOfWeek.SUNDAY);
+    }
 
     // lấy bảng công của tháng, kèm tổng công/OT/nghỉ
     @Transactional(readOnly = true)
@@ -98,7 +120,8 @@ public class AttendanceService {
         List<Employee> employees = employeeRepository.findByIsDeletedFalseOrderByCodeAsc();
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("ChamCong-" + ym);
-            String[] headers = {"Mã NV", "Họ tên", "Ngày (yyyy-MM-dd)", "Số công (0-1)", "Giờ OT", "Trạng thái"};
+            String[] headers = {"Mã NV", "Họ tên", "Ngày (yyyy-MM-dd)", "Số công (0-1)", "Giờ OT",
+                    "Giờ đêm", "Giờ OT đêm", "Trạng thái"};
             Row header = sheet.createRow(0);
             for (int i = 0; i < headers.length; i++) {
                 header.createCell(i).setCellValue(headers[i]);
@@ -112,7 +135,9 @@ public class AttendanceService {
                     row.createCell(2).setCellValue(ym.atDay(d).toString());
                     row.createCell(3).setCellValue(1);
                     row.createCell(4).setCellValue(0);
-                    row.createCell(5).setCellValue(AttendanceStatus.PRESENT.name());
+                    row.createCell(5).setCellValue(0);
+                    row.createCell(6).setCellValue(0);
+                    row.createCell(7).setCellValue(AttendanceStatus.PRESENT.name());
                 }
             }
             for (int i = 0; i < headers.length; i++) {
@@ -136,7 +161,7 @@ public class AttendanceService {
         List<Integer> numbers = new ArrayList<>();
         for (RawRow raw : rawRows) {
             items.add(new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
-                    raw.otHours(), raw.status(), null, null));
+                    raw.otHours(), raw.nightHours(), raw.nightOtHours(), raw.status(), null, null));
             numbers.add(raw.rowNumber());
         }
         return toPreview(ym, items, numbers, List.of());
@@ -290,6 +315,10 @@ public class AttendanceService {
                         a -> a.getEmployee().getId() + "|" + a.getWorkDate(),
                         Function.identity(),
                         (a, b) -> a));
+        // Ngày không có dòng chỉ tính vắng khi là ngày làm việc (trừ ngày nghỉ tuần và lễ)
+        Set<LocalDate> holidays = new HashSet<>(publicHolidayRepository
+                .findByHolidayDateBetween(start, end).stream().map(PublicHoliday::getHolidayDate).toList());
+        DayOfWeek restDay = weeklyRestDay();
         List<AttendanceRowResponse> rows = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
         for (Employee emp : employees) {
@@ -302,7 +331,9 @@ public class AttendanceService {
                 LocalDate date = ym.atDay(d);
                 Attendance a = records.get(emp.getId() + "|" + date);
                 if (a == null) {
-                    absentDays++;
+                    if (date.getDayOfWeek() != restDay && !holidays.contains(date)) {
+                        absentDays++;
+                    }
                     cells.add(new AttendanceCellResponse(date, null, null, null));
                 } else {
                     totalWork = totalWork.add(orZero(a.getWorkAmount()));
@@ -313,6 +344,7 @@ public class AttendanceService {
                         absentDays++;
                     }
                     cells.add(new AttendanceCellResponse(date, a.getWorkAmount(), a.getOtHours(),
+                            a.getNightHours(), a.getNightOtHours(),
                             a.getStatus(), a.getCheckIn(), a.getCheckOut(),
                             a.getLateMinutes(), a.getEarlyLeaveMinutes()));
                 }
@@ -329,7 +361,8 @@ public class AttendanceService {
     }
 
     private record ResolvedItem(Employee employee, LocalDate workDate, BigDecimal workAmount,
-            BigDecimal otHours, AttendanceStatus status, java.time.LocalTime checkIn,
+            BigDecimal otHours, BigDecimal nightHours, BigDecimal nightOtHours,
+            AttendanceStatus status, java.time.LocalTime checkIn,
             java.time.LocalTime checkOut, int lateMinutes, int earlyLeaveMinutes) {
     }
 
@@ -358,12 +391,37 @@ public class AttendanceService {
         if (otHours.compareTo(BigDecimal.ZERO) < 0) {
             throw new AppException("INVALID_OT_HOURS", "Số giờ tăng ca không hợp lệ", HttpStatus.BAD_REQUEST);
         }
+        BigDecimal nightHours = item.nightHours() == null ? BigDecimal.ZERO : item.nightHours();
+        if (nightHours.compareTo(BigDecimal.ZERO) < 0) {
+            throw new AppException("INVALID_NIGHT_HOURS", "Số giờ làm đêm không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+        BigDecimal nightOtHours = item.nightOtHours() == null ? BigDecimal.ZERO : item.nightOtHours();
+        if (nightOtHours.compareTo(BigDecimal.ZERO) < 0) {
+            throw new AppException("INVALID_NIGHT_OT_HOURS", "Số giờ tăng ca ban đêm không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+        if (nightOtHours.compareTo(otHours) > 0) {
+            throw new AppException("NIGHT_OT_EXCEEDS_OT",
+                    "Giờ tăng ca ban đêm không vượt quá tổng giờ tăng ca", HttpStatus.BAD_REQUEST);
+        }
         AttendanceStatus status = parseStatus(item.status());
         if (status == null) {
             status = workAmount.compareTo(BigDecimal.ZERO) == 0 ? AttendanceStatus.ABSENT : AttendanceStatus.PRESENT;
         }
-        return new ResolvedItem(employee, item.workDate(), workAmount, otHours, status,
-                item.checkIn(), item.checkOut(), item.lateMinutes(), item.earlyLeaveMinutes());
+        if (status == AttendanceStatus.ABSENT && workAmount.compareTo(BigDecimal.ZERO) > 0) {
+            throw new AppException("ABSENT_HAS_WORK",
+                    "Trạng thái Vắng thì số công phải bằng 0", HttpStatus.BAD_REQUEST);
+        }
+        if (status == AttendanceStatus.STOPPAGE
+                && (workAmount.compareTo(BigDecimal.ZERO) > 0 || otHours.compareTo(BigDecimal.ZERO) > 0)) {
+            throw new AppException("STOPPAGE_HAS_WORK",
+                    "Ngày ngừng việc không ghi công và giờ tăng ca, lương ngừng tính riêng",
+                    HttpStatus.BAD_REQUEST);
+        }
+        return new ResolvedItem(employee, item.workDate(), workAmount, otHours,
+                nightHours, nightOtHours, status,
+                item.checkIn(), item.checkOut(),
+                item.lateMinutes() == null ? 0 : item.lateMinutes(),
+                item.earlyLeaveMinutes() == null ? 0 : item.earlyLeaveMinutes());
     }
 
     private void upsert(ResolvedItem r) {
@@ -377,6 +435,8 @@ public class AttendanceService {
                 });
         attendance.setWorkAmount(r.workAmount());
         attendance.setOtHours(r.otHours());
+        attendance.setNightHours(r.nightHours());
+        attendance.setNightOtHours(r.nightOtHours());
         attendance.setStatus(r.status());
         attendance.setCheckIn(r.checkIn());
         attendance.setCheckOut(r.checkOut());
@@ -393,7 +453,7 @@ public class AttendanceService {
             return AttendanceStatus.valueOf(status.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new AppException("INVALID_STATUS",
-                    "Trạng thái không hợp lệ (PRESENT/ABSENT/LEAVE/HOLIDAY)", HttpStatus.BAD_REQUEST);
+                    "Trạng thái không hợp lệ (PRESENT/ABSENT/LEAVE/HOLIDAY/STOPPAGE)", HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -456,7 +516,7 @@ public class AttendanceService {
         List<Integer> numbers = new ArrayList<>();
         for (RawRow raw : rawRows) {
             items.add(new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
-                    raw.otHours(), raw.status(), null, null));
+                    raw.otHours(), raw.nightHours(), raw.nightOtHours(), raw.status(), null, null));
             numbers.add(raw.rowNumber());
         }
         List<AttendanceImportErrorRow> errors = new ArrayList<>();
@@ -528,31 +588,73 @@ public class AttendanceService {
     }
 
     private record RawRow(int rowNumber, String employeeCode, LocalDate workDate,
-            BigDecimal workAmount, BigDecimal otHours, String status) {
+            BigDecimal workAmount, BigDecimal otHours, BigDecimal nightHours, BigDecimal nightOtHours,
+            String status) {
     }
 
     private List<RawRow> readExcelRows(InputStream in) {
-        return readExcel(in, (row, n) -> new RawRow(n,
-                emptyToNull(cellString(row.getCell(0))),
-                cellDate(row.getCell(2), n),
-                cellDecimal(row.getCell(3), "Số công", n),
-                cellDecimal(row.getCell(4), "Giờ OT", n),
-                emptyToNull(cellString(row.getCell(5)))));
+        return readExcel(in, (row, n) -> {
+            String s5 = emptyToNull(cellString(row.getCell(5)));
+            String s6 = emptyToNull(cellString(row.getCell(6)));
+            String s7 = emptyToNull(cellString(row.getCell(7)));
+            BigDecimal night;
+            BigDecimal nightOt;
+            String status;
+            if (s7 == null && s6 == null && s5 != null && !isDecimal(s5)) {
+                // file theo mẫu cũ 6 cột: cột 5 là trạng thái
+                night = null;
+                nightOt = null;
+                status = s5;
+            } else {
+                night = cellDecimal(row.getCell(5), "Giờ đêm", n);
+                nightOt = cellDecimal(row.getCell(6), "Giờ OT đêm", n);
+                status = s7;
+            }
+            return new RawRow(n,
+                    emptyToNull(cellString(row.getCell(0))),
+                    cellDate(row.getCell(2), n),
+                    cellDecimal(row.getCell(3), "Số công", n),
+                    cellDecimal(row.getCell(4), "Giờ OT", n),
+                    night, nightOt, status);
+        });
     }
 
-    // csv/txt của máy chấm công: 6 cột y như template excel,
+    // Tương thích mẫu cũ: cột 5 là chữ (trạng thái) mà cột 6–7 trống
+    // thì hiểu là file 6 cột cũ, không phải giờ đêm
+    private boolean isDecimal(String text) {
+        try {
+            new BigDecimal(text.replace(",", "."));
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    // csv/txt của máy chấm công: 8 cột y như template excel,
     // tab, chấm phẩy hay phẩy thì nhìn dòng đầu là biết
     private List<RawRow> readTextRows(InputStream in) {
         return readText(in, (cols, n) -> {
             String dateText = col(cols, 2);
             String workText = col(cols, 3);
             String otText = col(cols, 4);
+            String nightText = col(cols, 5);
+            String nightOtText = col(cols, 6);
+            String statusText = col(cols, 7);
+            if (statusText.isBlank() && nightOtText.isBlank()
+                    && !nightText.isBlank() && !isDecimal(nightText)) {
+                // file theo mẫu cũ 6 cột: cột 5 là trạng thái
+                statusText = nightText;
+                nightText = "";
+                nightOtText = "";
+            }
             return new RawRow(n,
                     emptyToNull(col(cols, 0)),
                     dateText.isBlank() ? null : parseDate(dateText, n),
                     workText.isBlank() ? null : parseDecimal(workText, "Số công", n),
                     otText.isBlank() ? null : parseDecimal(otText, "Giờ OT", n),
-                    emptyToNull(col(cols, 5)));
+                    nightText.isBlank() ? null : parseDecimal(nightText, "Giờ đêm", n),
+                    nightOtText.isBlank() ? null : parseDecimal(nightOtText, "Giờ OT đêm", n),
+                    emptyToNull(statusText));
         });
     }
 
