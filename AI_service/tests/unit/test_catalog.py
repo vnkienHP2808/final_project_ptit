@@ -271,10 +271,103 @@ def test_tax_types_come_from_tax_area_and_folder(tmp_path: Path) -> None:
     )
     catalog = build_catalog(corpus, as_of=AS_OF)
     assert _entry(catalog, "1/2025/NĐ-CP").tax_types == ["PIT"]
-    assert _entry(catalog, "2/2025/NĐ-CP").tax_types == ["PIT", "VAT"]
-    assert _entry(catalog, "3/2025/NĐ-CP").tax_types == ["OTHER"]
+    assert _entry(catalog, "2/2025/NĐ-CP").tax_types == ["HKD", "PIT", "VAT"]
+    assert _entry(catalog, "3/2025/NĐ-CP").tax_types == ["SCT"]
     assert "TTDB" in _entry(catalog, "3/2025/NĐ-CP").topics
     assert _entry(catalog, "9/CT-QLNT").tax_types == ["VAT"]
+
+
+def test_title_keywords_add_topic_codes(tmp_path: Path) -> None:
+    root = [
+        _doc("123/2020/NĐ-CP", "van_ban/a.pdf", title="Nghị định quy định về hóa đơn, chứng từ"),
+        _doc("125/2020/NĐ-CP", "van_ban/b.pdf", title="Nghị định quy định xử phạt vi phạm hành chính về thuế, hóa đơn"),
+        _doc("1/2025/NĐ-CP", "van_ban/c.pdf", title="Nghị định về một nội dung khác"),
+    ]
+    groups = {
+        "nhom_A2_cong_van_hoa_don": [
+            _doc("7/CT-CS", "d.pdf", document_type="cong_van", status_today="tham_khao", title="Về chính sách thuế")
+        ],
+        "nhom_C_ke_toan": [_doc("2/2025/TT-BTC", "e.pdf", title="Thông tư hướng dẫn chế độ kế toán")],
+    }
+    catalog = build_catalog(_corpus(tmp_path, root_docs=root, groups=groups), as_of=AS_OF)
+    assert _entry(catalog, "123/2020/NĐ-CP").tax_types == ["INVOICE"]
+    assert _entry(catalog, "125/2020/NĐ-CP").tax_types == ["INVOICE", "PENALTY"]
+    assert _entry(catalog, "1/2025/NĐ-CP").tax_types == ["OTHER"]
+    assert _entry(catalog, "7/CT-CS").tax_types == ["INVOICE"]
+    assert _entry(catalog, "2/2025/TT-BTC").tax_types == ["ACCOUNTING"]
+
+
+# ----------------------------------------------------------------------------- official letters
+
+
+def _letter(number: str, file: str, bases: list[str], issued: str = "2025-08-01") -> dict:
+    return _doc(
+        number,
+        file,
+        document_type="cong_van",
+        status_today="tham_khao",
+        issued_date=issued,
+        effective_from=None,
+        legal_bases=bases,
+        title="Về hóa đơn",
+    )
+
+
+def _letter_corpus(tmp_path: Path, letters: list[dict]) -> Path:
+    root = [
+        _doc(
+            "123/2020/NĐ-CP",
+            "van_ban/123.pdf",
+            status_today="het_hieu_luc",
+            effective_from="2022-07-01",
+            effective_to="2026-07-01",
+        ),
+        _doc(
+            "70/2025/NĐ-CP",
+            "van_ban/70.pdf",
+            status_today="het_hieu_luc",
+            effective_from="2025-06-01",
+            effective_to="2026-07-01",
+        ),
+        _doc("254/2026/NĐ-CP", "van_ban/254.docx", effective_from="2026-07-01"),
+    ]
+    return _corpus(tmp_path, root_docs=root, groups={"nhom_A2_cong_van_hoa_don": letters})
+
+
+def test_letter_ends_when_all_its_bases_in_the_corpus_end(tmp_path: Path) -> None:
+    letters = [_letter("1/CT-CS", "a.pdf", ["123/2020/NĐ-CP", "70/2025/ND-CP", "51/2010/NĐ-CP"])]
+    catalog = build_catalog(_letter_corpus(tmp_path, letters), as_of=AS_OF)
+    letter = _entry(catalog, "1/CT-CS")
+    assert letter.effective_to == date(2026, 7, 1)
+    assert letter.effective_to_derived
+    assert letter.stale_bases == ["123/2020/NĐ-CP", "70/2025/NĐ-CP"]
+    assert letter.ingest  # still answers questions about dates before 01/07/2026
+    assert "end_date_from_bases" in _codes(catalog, "1/CT-CS")
+
+
+def test_letter_with_a_base_still_in_force_keeps_no_end_date(tmp_path: Path) -> None:
+    letters = [_letter("2/CT-CS", "b.pdf", ["123/2020/NĐ-CP", "254/2026/NĐ-CP"])]
+    catalog = build_catalog(_letter_corpus(tmp_path, letters), as_of=AS_OF)
+    letter = _entry(catalog, "2/CT-CS")
+    assert letter.effective_to is None
+    assert letter.stale_bases == ["123/2020/NĐ-CP"]
+    assert "partly_stale_bases" in _codes(catalog, "2/CT-CS")
+
+
+def test_letter_issued_after_its_bases_ended_is_flagged_not_hidden(tmp_path: Path) -> None:
+    letters = [_letter("3/CT-CS", "c.pdf", ["123/2020/NĐ-CP"], issued="2026-08-01")]
+    catalog = build_catalog(_letter_corpus(tmp_path, letters), as_of=AS_OF)
+    letter = _entry(catalog, "3/CT-CS")
+    assert letter.effective_to is None
+    assert letter.ingest
+    assert "issued_after_bases_ended" in _codes(catalog, "3/CT-CS")
+
+
+def test_letter_whose_bases_are_all_outside_the_corpus_is_untouched(tmp_path: Path) -> None:
+    letters = [_letter("4/CT-CS", "d.pdf", ["38/2015/TT-BTC"])]
+    catalog = build_catalog(_letter_corpus(tmp_path, letters), as_of=AS_OF)
+    letter = _entry(catalog, "4/CT-CS")
+    assert letter.effective_to is None and letter.stale_bases == []
 
 
 def test_catalog_serializes_to_json(tmp_path: Path) -> None:
@@ -385,3 +478,15 @@ def test_reviewed_overlap_is_downgraded_to_info(tmp_path: Path) -> None:
     catalog = build_catalog(_corpus(tmp_path, root_docs=root), as_of=AS_OF)
     overlap = [i for i in catalog.issues if i.code == "overlaps_consolidated_text"]
     assert [i.severity for i in overlap] == ["info"]
+
+
+def test_last_day_in_force_is_stored_as_exclusive_end_date(tmp_path: Path) -> None:
+    docs = [
+        _doc("1/2024/NĐ-CP", "a.pdf", status_today="het_hieu_luc", effective_to="2024-12-31"),  # "đến hết 31/12"
+        _doc("2/2020/NĐ-CP", "b.pdf", status_today="het_hieu_luc", effective_to="2022-07-01"),  # "từ 01/7"
+    ]
+    catalog = build_catalog(_corpus(tmp_path, groups={"nhom_D_het_hieu_luc": docs}), as_of=AS_OF)
+    assert _entry(catalog, "1/2024/NĐ-CP").effective_to == date(2025, 1, 1)
+    assert "end_date_made_exclusive" in _codes(catalog, "1/2024/NĐ-CP")
+    assert _entry(catalog, "2/2020/NĐ-CP").effective_to == date(2022, 7, 1)
+    assert "end_date_made_exclusive" not in _codes(catalog, "2/2020/NĐ-CP")

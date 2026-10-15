@@ -7,7 +7,7 @@ Phân loại câu hỏi mới nhất của người dùng vào đúng MỘT nhã
 - `system_action`: hỏi cách thao tác trên phần mềm (tạo hóa đơn, xuất bảng kê, cấu hình mức thuế...).
 - `out_of_scope`: không liên quan đến thuế, kế toán hoặc phần mềm.
 
-Nếu là `tax_question`, gán `tax_type`: `VAT` (giá trị gia tăng), `CIT` (thu nhập doanh nghiệp), `PIT` (thu nhập cá nhân) hoặc `OTHER` (quản lý thuế, hóa đơn, xử phạt nói chung). Các nhãn khác đặt `tax_type` là null.
+Nếu là `tax_question`, gán `tax_type` là MỘT mã. Ưu tiên loại thuế nếu câu hỏi nói về đúng một loại thuế: `VAT` (giá trị gia tăng), `CIT` (thu nhập doanh nghiệp), `PIT` (thu nhập cá nhân), `SCT` (tiêu thụ đặc biệt), `FEE` (phí, lệ phí, môn bài, trước bạ). Nếu không gắn với một loại thuế cụ thể: `INVOICE` (hóa đơn, chứng từ), `TAX_ADMIN` (đăng ký, kê khai, nộp, hoàn thuế nói chung), `PENALTY` (xử phạt), `HKD` (hộ kinh doanh, cá nhân kinh doanh). Còn lại dùng `OTHER`. Các nhãn khác đặt `tax_type` là null.
 `confidence` là số từ 0 đến 1. Chỉ trả về JSON đúng schema, không giải thích.
 
 ### USER

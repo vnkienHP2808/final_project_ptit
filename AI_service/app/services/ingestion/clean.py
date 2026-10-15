@@ -7,6 +7,22 @@ PAGE_NUMBER = re.compile(r"^\s*(?:-\s*\d+\s*-|Trang\s+\d+(?:\s*/\s*\d+)?)\s*$", 
 HEADING = re.compile(r"^(?:Chương|Mục|Điều|Phần)\s+\S+", re.IGNORECASE)
 SENTENCE_END = (".", ":", ";", "!", "?")
 LIST_ITEM = re.compile(r"^(?:\d+\.|[a-zđ]\))\s")
+# Running header of the Official Gazette, printed on every page: "12 CÔNG BÁO/Số 895 + 896/Ngày 15-7-2025"
+# (even pages) or "CÔNG BÁO/Số 895 + 896/Ngày 15-7-2025 13" (odd pages; before 2012 "... + 162 ngày 29-3-2011").
+# PDF extraction often glues the first line of the page to it.
+CONG_BAO = re.compile(r"^(?P<even>\d+\s+)?CÔNG BÁO/Số\s*[\d\s+]+?\s*/?\s*[Nn]gày\s*\d{1,2}-\d{1,2}-\d{4}\s*")
+ODD_PAGE_NUMBER = re.compile(r"^\d+(?![\d.)])\s*")
+
+
+def strip_page_header(line: str) -> str:
+    """Remove the Công báo running header; return what was printed after it on the same line."""
+    match = CONG_BAO.match(line)
+    if match is None:
+        return line
+    rest = line[match.end() :]
+    if match.group("even") is None:
+        rest = ODD_PAGE_NUMBER.sub("", rest, count=1)
+    return rest.strip()
 
 
 def clean_legal_text(text: str) -> str:
@@ -15,6 +31,8 @@ def clean_legal_text(text: str) -> str:
     for raw in text.split("\n"):
         line = re.sub(r"[ \t]+", " ", raw).strip()
         if PAGE_NUMBER.match(line):
+            continue
+        if line and not (line := strip_page_header(line)):
             continue
         previous = lines[-1] if lines else ""
         if (

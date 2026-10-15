@@ -126,7 +126,7 @@ class LegalChunk(Base):
     )
     parent_chunk_id: Mapped[str | None] = mapped_column(ForeignKey("legal_chunks.id", ondelete="SET NULL"), index=True)
     structure_path: Mapped[str] = mapped_column(String(512))
-    level: Mapped[str] = mapped_column(String(20), default="khoan")  # dieu (parent) | khoan (child)
+    level: Mapped[str] = mapped_column(String(20), default="khoan")  # dieu | khoan | bieu_mau (form)
     order_no: Mapped[int] = mapped_column(Integer, default=0)
     content: Mapped[str] = mapped_column(Text)
     token_count: Mapped[int] = mapped_column(Integer)

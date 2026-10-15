@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Intent = Literal["tax_question", "accounting_question", "system_action", "out_of_scope"]
-TaxType = Literal["VAT", "CIT", "PIT", "OTHER"]
+TaxType = Literal["VAT", "CIT", "PIT", "SCT", "FEE", "INVOICE", "TAX_ADMIN", "PENALTY", "HKD", "ACCOUNTING", "OTHER"]
 
 
 class IntentResult(BaseModel):
