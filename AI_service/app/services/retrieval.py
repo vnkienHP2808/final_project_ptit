@@ -79,6 +79,8 @@ def build_filters(
         LegalChunk.level == "khoan",
         LegalDocument.status == "active",
         LegalDocument.source_type == source_type,
+        or_(LegalChunk.effective_from.is_(None), LegalChunk.effective_from <= on_date),
+        or_(LegalChunk.effective_to.is_(None), LegalChunk.effective_to > on_date),
         or_(LegalDocument.effective_from.is_(None), LegalDocument.effective_from <= on_date),
         or_(LegalDocument.effective_to.is_(None), LegalDocument.effective_to > on_date),
     ]
