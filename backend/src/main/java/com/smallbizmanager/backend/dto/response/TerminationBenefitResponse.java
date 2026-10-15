@@ -10,6 +10,8 @@ public record TerminationBenefitResponse(
     String fullName,
     long tenureMonths,
     long contributedMonths,
+    // Số tháng đã hưởng trợ cấp các lần trước (tự trừ khi tính)
+    long previouslyPaidMonths,
     long eligibleMonths,
     double eligibleYears,
     BigDecimal avgWage,

@@ -19,6 +19,7 @@ import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.BhtnHistoryRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.PayrollRepository;
+import com.smallbizmanager.backend.repository.SeverancePaymentRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class TerminationService {
     EmployeeRepository employeeRepository;
     PayrollRepository payrollRepository;
     BhtnHistoryRepository bhtnHistoryRepository;
+    SeverancePaymentRepository severancePaymentRepository;
 
     @Transactional(readOnly = true)
     public TerminationBenefitResponse calculate(TerminationBenefitRequest request) {
@@ -89,14 +91,25 @@ public class TerminationService {
         }
         BigDecimal payable = restructure ? jobLoss : severance;
         long contributedMonths = tenureMonths - eligibleMonths;
+        // Trừ thời gian đã hưởng trợ cấp các lần trước (sổ chi của nhân viên)
+        long previouslyCovered = severancePaymentRepository.sumCoveredMonths(employee.getId());
+        long netEligibleMonths = Math.max(0, eligibleMonths - previouslyCovered);
+        double netEligibleYears = roundHalfYear(netEligibleMonths);
+        BigDecimal netSeverance = vnd(avgWage.multiply(BigDecimal.valueOf(0.5 * netEligibleYears)));
+        BigDecimal netJobLoss = BigDecimal.ZERO;
+        if (restructure) {
+            BigDecimal months = BigDecimal.valueOf(Math.max(2.0, netEligibleYears));
+            netJobLoss = netEligibleMonths == 0 ? BigDecimal.ZERO : vnd(avgWage.multiply(months));
+        }
+        BigDecimal netPayable = restructure ? netJobLoss : netSeverance;
         return new TerminationBenefitResponse(
                 employee.getId(), employee.getCode(), employee.getFullName(),
-                tenureMonths, contributedMonths, eligibleMonths, eligibleYears, vnd(avgWage),
-                severance, jobLoss, payable, appliedRule,
+                tenureMonths, contributedMonths, previouslyCovered,
+                netEligibleMonths, netEligibleYears, vnd(avgWage),
+                netSeverance, netJobLoss, netPayable, appliedRule,
                 "Tháng đã đóng BHTN hưởng trợ cấp thất nghiệp thay vì trợ cấp này; "
                         + "tháng thiếu lịch sử tạm tính đủ điều kiện, HR đối chiếu khi chi; "
-                        + "số năm lẻ ≤ 6 tháng tính 1/2 năm, trên 6 tháng tính 1 năm; "
-                        + "thời gian đã hưởng trợ cấp trước đây do HR trừ tay");
+                        + "số năm lẻ ≤ 6 tháng tính 1/2 năm, trên 6 tháng tính 1 năm");
     }
 
     // Bình quân tiền lương 6 tháng liền kề trước khi chấm dứt (lấy base_salary

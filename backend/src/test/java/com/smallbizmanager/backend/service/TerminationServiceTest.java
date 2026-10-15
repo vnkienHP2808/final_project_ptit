@@ -24,6 +24,7 @@ import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.BhtnHistoryRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.PayrollRepository;
+import com.smallbizmanager.backend.repository.SeverancePaymentRepository;
 
 @ExtendWith(MockitoExtension.class)
 class TerminationServiceTest {
@@ -34,6 +35,8 @@ class TerminationServiceTest {
     PayrollRepository payrollRepository;
     @Mock
     BhtnHistoryRepository bhtnHistoryRepository;
+    @Mock
+    SeverancePaymentRepository severancePaymentRepository;
 
     @InjectMocks
     TerminationService terminationService;
@@ -147,5 +150,36 @@ class TerminationServiceTest {
                 new TerminationBenefitRequest(1L, LocalDate.of(2026, 9, 30), TerminationReason.RESTRUCTURE)))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getCode().equals("JOB_LOSS_NOT_ELIGIBLE"));
+    }
+
+    @Test
+    void previouslyPaid_SubtractedAutomatically() {
+        // Thâm niên 14 tháng chưa đóng BHTN, đã hưởng 12 tháng: còn 2 tháng = 0,5 năm
+        // → 0,5 × 6tr × 0,5 = 1,5tr (không cần trừ tay nữa)
+        Employee e = employee(ContractType.PROBATION, LocalDate.of(2025, 8, 1), "6000000");
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(e));
+        when(payrollRepository.findByEmployeeIdOrderByPeriodDesc(1L)).thenReturn(List.of());
+        when(severancePaymentRepository.sumCoveredMonths(1L)).thenReturn(12L);
+
+        var res = terminationService.calculate(
+                new TerminationBenefitRequest(1L, LocalDate.of(2026, 9, 30), TerminationReason.RESIGN));
+
+        assertThat(res.previouslyPaidMonths()).isEqualTo(12);
+        assertThat(res.eligibleYears()).isEqualTo(0.5);
+        assertThat(res.severanceAmount()).isEqualByComparingTo(new BigDecimal("1500000"));
+    }
+
+    @Test
+    void fullyPaid_ReturnsZero() {
+        // Đã hưởng hết 14/14 tháng → còn 0, không âm
+        Employee e = employee(ContractType.PROBATION, LocalDate.of(2025, 8, 1), "6000000");
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(e));
+        when(payrollRepository.findByEmployeeIdOrderByPeriodDesc(1L)).thenReturn(List.of());
+        when(severancePaymentRepository.sumCoveredMonths(1L)).thenReturn(14L);
+
+        var res = terminationService.calculate(
+                new TerminationBenefitRequest(1L, LocalDate.of(2026, 9, 30), TerminationReason.RESIGN));
+
+        assertThat(res.payableAmount()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 }

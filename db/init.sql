@@ -980,6 +980,21 @@ CREATE TABLE IF NOT EXISTS bhtn_history (
 CREATE INDEX IF NOT EXISTS ix_bhtn_employee_period
     ON bhtn_history (employee_id, period);
 
+-- Sổ chi trợ cấp thôi/mất việc (lần sau trừ thời gian đã hưởng — Đ46–Đ47)
+CREATE TABLE IF NOT EXISTS severance_payments (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    benefit_type    VARCHAR(20) NOT NULL DEFAULT 'SEVERANCE'
+        CONSTRAINT ck_sev_type CHECK (benefit_type IN ('SEVERANCE', 'JOB_LOSS')),
+    paid_date       DATE NOT NULL,
+    covered_months  INTEGER NOT NULL CONSTRAINT ck_sev_months CHECK (covered_months >= 0),
+    amount          DECIMAL(15, 2) NOT NULL CONSTRAINT ck_sev_amount CHECK (amount >= 0),
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_sev_employee_paid
+    ON severance_payments (employee_id, paid_date);
+
 -- Dòng lương mới: ngừng việc (Đ99), thưởng, tạm ứng, % khoán, thời điểm chi trả
 ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS stoppage_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
 ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS bonus_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
