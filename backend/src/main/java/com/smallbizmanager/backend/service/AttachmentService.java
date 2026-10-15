@@ -1,8 +1,10 @@
 package com.smallbizmanager.backend.service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -56,6 +58,13 @@ public class AttachmentService {
 
     // giới hạn file đính kèm (PDF/JPG/PNG, tối đa 5MB)
     static long MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+    static Map<String, List<String>> EXT_BY_CONTENT_TYPE = Map.of(
+            "image/jpeg", List.of("jpg", "jpeg"),
+            "image/jpg", List.of("jpg", "jpeg"),
+            "image/png", List.of("png"),
+            "image/webp", List.of("webp"),
+            "application/pdf", List.of("pdf"));
 
     @Transactional
     public Attachment upload(MultipartFile file, String entityType, Long entityId, Long uploaderId, boolean primary, boolean imagesOnly) {
@@ -112,17 +121,34 @@ public class AttachmentService {
         attachmentRepository.delete(attachment);
     }
 
-    // xóa hết ảnh cũ rồi upload ảnh mới làm đại diện
+    // upload mới -> xóa cũ
     @Transactional
     public Attachment replaceSinglePhoto(String entityType, Long entityId, MultipartFile photo, Long uploaderId) {
-        List<Attachment> oldPhotos = attachmentRepository.findByEntityTypeAndEntityId(entityType, entityId);
-        if (!oldPhotos.isEmpty()) {
-            List<Long> failedIds = deleteAttachments(oldPhotos);
-            if (!failedIds.isEmpty()) {
-                throw new AppException("FILE_DELETE_FAILED", "Xóa ảnh cũ thất bại, vui lòng thử lại: " + failedIds, HttpStatus.INTERNAL_SERVER_ERROR);
+        Attachment fresh = upload(photo, entityType, entityId, uploaderId, true, true);
+        try {
+            List<Attachment> oldPhotos = attachmentRepository.findByEntityTypeAndEntityId(entityType, entityId)
+                    .stream()
+                    .filter(attachment -> !attachment.getId().equals(fresh.getId()))
+                    .toList();
+            if (!oldPhotos.isEmpty()) {
+                List<Long> failedIds = deleteAttachments(oldPhotos);
+                if (!failedIds.isEmpty()) {
+                    throw new AppException("FILE_DELETE_FAILED", "Xóa ảnh cũ thất bại, vui lòng thử lại: " + failedIds, HttpStatus.INTERNAL_SERVER_ERROR);
+                }
             }
+        } catch (AppException ex) {
+            try {
+                minioClient.removeObject(
+                        RemoveObjectArgs.builder()
+                                .bucket(bucket)
+                                .object(fresh.getFileKey())
+                                .build());
+            } catch (Exception compensationEx) {
+                log.error("Bù xóa file mới thất bại, file mồ côi ({}): {}", fresh.getFileKey(), compensationEx.getMessage());
+            }
+            throw ex;
         }
-        return upload(photo, entityType, entityId, uploaderId, true, true);
+        return fresh;
     }
 
     @Transactional
@@ -138,7 +164,7 @@ public class AttachmentService {
                 ));
 
         List<Long> failedIds = new ArrayList<>();
-        
+        Set<String> errorKeys = new HashSet<>();
         // MinIO chỉ trả về kq của cái nào bị xóa lỗi thôi nhé
         try {
             List<DeleteObject> objects = idByKey.keySet().stream()
@@ -154,9 +180,14 @@ public class AttachmentService {
                 try {
                     DeleteError error = result.get();
                     log.error("Xóa file MinIO thất bại ({}): {}", error.objectName(), error.message());
+                    errorKeys.add(error.objectName());
                     failedIds.add(idByKey.get(error.objectName()));
                 } catch (Exception ex) {
-                    log.error("Duyệt kết quả xóa MinIO thất bại: {}", ex.getMessage());
+                    List<String> unknownKeys = idByKey.keySet().stream()
+                            .filter(key -> !errorKeys.contains(key))
+                            .toList();
+                    log.error("Duyệt kết quả xóa MinIO thất bại: {}. Chắc chắn lỗi: {}. Không rõ trạng thái (có thể đã xóa): {}",
+                            ex.getMessage(), errorKeys, unknownKeys);
                     return attachments.stream()
                             .map(Attachment::getId)
                             .toList();
@@ -175,7 +206,7 @@ public class AttachmentService {
         return failedIds;
     }
 
-    private void validate(MultipartFile file, boolean imagesOnly) {
+    public void validate(MultipartFile file, boolean imagesOnly) {
         if (file == null || file.isEmpty()) {
             throw new AppException("FILE_EMPTY",
                     imagesOnly ? "File ảnh rỗng" : "File đính kèm rỗng", HttpStatus.BAD_REQUEST);
@@ -185,13 +216,14 @@ public class AttachmentService {
                     "Kích thước tệp không được vượt quá 5MB", HttpStatus.BAD_REQUEST);
         }
         String contentType = file.getContentType();
-        boolean allowed = contentType != null && (
-                contentType.equals("image/jpeg")
-                        || contentType.equals("image/png")
-                        || (!imagesOnly && contentType.equals("application/pdf")));
+        String extension = getExtension(file.getOriginalFilename()).toLowerCase();
+        List<String> allowedExts = EXT_BY_CONTENT_TYPE.get(contentType);
+        boolean allowed = allowedExts != null
+                && allowedExts.contains(extension)
+                && (contentType.startsWith("image/") || (!imagesOnly && contentType.equals("application/pdf")));
         if (!allowed) {
             throw new AppException("FILE_TYPE_INVALID",
-                    imagesOnly ? "Chỉ chấp nhận ảnh JPG, PNG" : "Chỉ chấp nhận tệp PDF, JPG, PNG",
+                    imagesOnly ? "Chỉ chấp nhận ảnh JPG, PNG, WEBP" : "Chỉ chấp nhận tệp PDF, JPG, PNG, WEBP",
                     HttpStatus.BAD_REQUEST);
         }
     }

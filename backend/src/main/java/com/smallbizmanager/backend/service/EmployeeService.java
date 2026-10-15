@@ -121,6 +121,13 @@ public class EmployeeService {
             throw new AppException("SALARY_BELOW_MINIMUM", "Lương cơ bản thấp hơn mức tối thiểu", HttpStatus.BAD_REQUEST);
         }
 
+        if (contractFile != null && !contractFile.isEmpty()) {
+            attachmentService.validate(contractFile, false);
+        }
+        if (photo != null && !photo.isEmpty()) {
+            attachmentService.validate(photo, true);
+        }
+
         String employeeCode = nextEmployeeCode();
         String email = request.email() == null ? null : request.email().trim();
 
@@ -380,12 +387,17 @@ public class EmployeeService {
         employeeRepository.save(employee);
     }
 
+    // thứ tự với ảnh: validate → thêm → xóa → flag → tay chọn
     @Transactional
     public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request, MultipartFile photo, Long uploaderId) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
         if (Boolean.TRUE.equals(employee.getIsDeleted())) {
             throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+        }
+
+        if (photo != null && !photo.isEmpty()) {
+            attachmentService.validate(photo, true);
         }
 
         if (request.fullName() != null && !request.fullName().isBlank()) {

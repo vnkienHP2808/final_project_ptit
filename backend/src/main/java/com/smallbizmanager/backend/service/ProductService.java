@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -49,6 +48,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class ProductService {
+
+    static int MAX_IMAGES_PER_REQUEST = 10;
 
     ProductRepository productRepository;
     ProductVariantRepository productVariantRepository;
@@ -427,9 +428,20 @@ public class ProductService {
                     "Sản phẩm phải có ít nhất một biến thể đang bán", HttpStatus.BAD_REQUEST);
         }
 
-        // ảnh: xóa -> thêm mới -> đặt đại diện
-        removeProductImages(productId, request.deleteImageIds());
-        addProductImages(productId, newImages, uploaderId);
+        if (request.primaryImageId() != null
+                && request.deleteImageIds() != null
+                && request.deleteImageIds().contains(request.primaryImageId())) {
+            throw new AppException("INVALID_IMAGE_REQUEST",
+                    "Không thể vừa xóa vừa đặt làm đại diện cùng 1 ảnh: " + request.primaryImageId(),
+                    HttpStatus.BAD_REQUEST);
+        }
+        // validate xóa trước khi upload
+        List<Attachment> toDelete = resolveDeletableImages(productId, request.deleteImageIds());
+        List<Attachment> uploaded = addProductImages(productId, newImages, uploaderId);
+        deleteValidatedImages(productId, toDelete);
+        if (Boolean.TRUE.equals(request.primaryFirstNewImage()) && !uploaded.isEmpty()) {
+            attachmentService.markPrimary(AttachmentEntityType.PRODUCT, productId, uploaded.get(0).getId());
+        }
         if (request.primaryImageId() != null) {
             attachmentService.markPrimary(AttachmentEntityType.PRODUCT, productId, request.primaryImageId());
         }
@@ -470,40 +482,27 @@ public class ProductService {
         productRepository.save(product);
     }
 
-    private void addProductImages(Long productId, List<MultipartFile> files, Long uploaderId) {
+    // lọc file rỗng/null khỏi danh sách upload
+    private List<MultipartFile> nonEmptyFiles(List<MultipartFile> files) {
         if (files == null) {
-            return;
+            return List.of();
         }
-        boolean hasImage = attachmentRepository.findByEntityTypeAndEntityId(AttachmentEntityType.PRODUCT, productId)
-                .stream()
-                .anyMatch(attachment -> attachment.getFileType() == FileType.IMAGE);
-        boolean firstPrimaryAssigned = hasImage;
-
-        for (MultipartFile file : files) {
-            if (file == null || file.isEmpty()) {
-                continue;
-            }
-            boolean primary = !firstPrimaryAssigned;
-            attachmentService.upload(file, AttachmentEntityType.PRODUCT, productId, uploaderId, primary, true);
-            if (primary) {
-                firstPrimaryAssigned = true;
-            }
-        }
+        return files.stream()
+                .filter(file -> file != null && !file.isEmpty())
+                .toList();
     }
 
-    private void removeProductImages(Long productId, List<Long> imageIds) {
+    // validate id xóa thuộc đúng product
+    private List<Attachment> resolveDeletableImages(Long productId, List<Long> imageIds) {
         if (imageIds == null || imageIds.isEmpty()) {
-            return;
+            return List.of();
         }
         Map<Long, Attachment> byId = attachmentRepository.findByEntityTypeAndEntityId(AttachmentEntityType.PRODUCT, productId)
                 .stream()
-                .collect(Collectors.toMap(
-                    Attachment::getId, 
-                    attachment -> attachment
-                ));
+                .collect(Collectors.toMap(Attachment::getId, attachment -> attachment));
 
-        List<Attachment> targets = imageIds.stream()
-                .filter(Objects::nonNull)
+        return imageIds.stream()
+                .filter(java.util.Objects::nonNull)
                 .distinct()
                 .map(imageId -> {
                     Attachment attachment = byId.get(imageId);
@@ -513,7 +512,42 @@ public class ProductService {
                     return attachment;
                 })
                 .toList();
+    }
 
+    // trả về danh sách attachment vừa upload (theo đúng thứ tự files) để caller quyết primary.
+    private List<Attachment> addProductImages(Long productId, List<MultipartFile> files, Long uploaderId) {
+        List<MultipartFile> validFiles = nonEmptyFiles(files);
+        if (validFiles.size() > MAX_IMAGES_PER_REQUEST) {
+            throw new AppException("TOO_MANY_IMAGES",
+                    "Mỗi lần gửi tối đa " + MAX_IMAGES_PER_REQUEST + " ảnh", HttpStatus.BAD_REQUEST);
+        }
+        for (MultipartFile file : validFiles) {
+            attachmentService.validate(file, true);
+        }
+
+        List<Attachment> uploaded = new ArrayList<>();
+        if (validFiles.isEmpty()) {
+            return uploaded;
+        }
+        boolean hasImage = attachmentRepository.findByEntityTypeAndEntityId(AttachmentEntityType.PRODUCT, productId)
+                .stream()
+                .anyMatch(attachment -> attachment.getFileType() == FileType.IMAGE);
+        boolean firstPrimaryAssigned = hasImage;
+
+        for (MultipartFile file : validFiles) {
+            boolean primary = !firstPrimaryAssigned;
+            uploaded.add(attachmentService.upload(file, AttachmentEntityType.PRODUCT, productId, uploaderId, primary, true));
+            if (primary) {
+                firstPrimaryAssigned = true;
+            }
+        }
+        return uploaded;
+    }
+
+    private void deleteValidatedImages(Long productId, List<Attachment> targets) {
+        if (targets.isEmpty()) {
+            return;
+        }
         List<Long> failedIds = attachmentService.deleteAttachments(targets);
         if (!failedIds.isEmpty()) {
             throw new AppException("FILE_DELETE_FAILED", "Xóa file thất bại, vui lòng thử lại: " + failedIds, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -535,6 +569,7 @@ public class ProductService {
 
     private List<ProductImageResponse> toImageResponses(List<Attachment> attachments) {
         return attachments.stream()
+                .filter(attachment -> attachment.getFileType() == FileType.IMAGE)
                 .map(attachment -> new ProductImageResponse(
                         attachment.getId(),
                         attachment.getFileName(),
