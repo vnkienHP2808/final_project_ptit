@@ -106,12 +106,37 @@ class IngestionPipeline:
         self.redis = redis
         self.settings = settings or get_settings()
 
-    async def run(self, document_id: str, replaces: list[str] | None = None, trace: TraceContext | None = None) -> dict:
+    async def run(
+        self,
+        document_id: str,
+        replaces: list[str] | None = None,
+        trace: TraceContext | None = None,
+        metadata: dict | None = None,
+    ) -> dict:
         async with self.session_factory() as session:
             document = await legal_repo.get_document(session, document_id)
             if document is None:
                 raise IngestionError("document_not_found", f"legal document {document_id} does not exist")
             try:
+                if metadata:
+                    from datetime import date
+
+                    for key, value in metadata.items():
+                        if key in {"issued_date", "effective_from", "effective_to"} and isinstance(value, str):
+                            value = date.fromisoformat(value)
+                        if key in {
+                            "document_number",
+                            "title",
+                            "document_type",
+                            "issuer",
+                            "issued_date",
+                            "effective_from",
+                            "effective_to",
+                            "source_type",
+                            "minio_key",
+                            "uploaded_by",
+                        }:
+                            setattr(document, key, value)
                 with tempfile.TemporaryDirectory() as tmp:
                     path = await self.downloader(document.minio_key, Path(tmp))
                     raw_text = extract_text(path)
