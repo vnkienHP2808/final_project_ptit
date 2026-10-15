@@ -27,7 +27,12 @@ public record UpdateProductRequest(
 
     List<@Valid VariantUpdate> variants,
 
-    List<Long> deleteVariantIds
+    List<Long> deleteVariantIds,
+
+    List<Long> deleteImageIds,
+
+    // id ảnh muốn đặt làm đại diện (ưu tiên hơn ảnh mới upload)
+    Long primaryImageId
 ) {
     public record VariantUpdate(
         Long id,

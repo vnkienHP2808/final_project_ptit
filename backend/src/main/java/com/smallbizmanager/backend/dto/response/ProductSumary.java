@@ -11,7 +11,8 @@ public record ProductSumary(
     String taxName,
     BigDecimal taxRate,
     Long totalVariant,
-    BigDecimal totalQuantity
+    BigDecimal totalQuantity,
+    String imageUrl
 ) {
 
 }

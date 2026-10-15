@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.smallbizmanager.backend.constant.AttachmentEntityType;
 import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateEmployeeRequest;
 import com.smallbizmanager.backend.dto.request.LinkUserRequest;
@@ -215,7 +216,7 @@ public class EmployeeService {
         Attachment contract = null;
         if (contractFile != null && !contractFile.isEmpty()) {
             try {
-                contract = attachmentService.upload(contractFile, "EMPLOYEE", savedEmployee.getId(), uploaderId);
+                contract = attachmentService.upload(contractFile, AttachmentEntityType.EMPLOYEE, savedEmployee.getId(), uploaderId, true, false);
             } catch (Exception ex) {
                 // hồ sơ đã tạo xong, upload lỗi thì bổ sung sau bằng API thay hợp đồng
                 log.error("Upload hợp đồng cho nhân viên {} thất bại: {}", savedEmployee.getCode(), ex.getMessage());
@@ -315,8 +316,8 @@ public class EmployeeService {
             throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
         }
 
-        Attachment fresh = attachmentService.upload(file, "EMPLOYEE", id, uploaderId);
-        attachmentService.demoteOthers("EMPLOYEE", id, fresh.getId());
+        Attachment fresh = attachmentService.upload(file, AttachmentEntityType.EMPLOYEE, id, uploaderId, true, false);
+        attachmentService.demoteOthers(AttachmentEntityType.EMPLOYEE, id, fresh.getId());
 
         return new EmployeeResponse(
                 employee.getId(),
@@ -500,7 +501,7 @@ public class EmployeeService {
                 savedEmployee.getBankAccount(),
                 shiftIdOf(savedEmployee),
                 shiftNameOf(savedEmployee),
-                contractUrl(attachmentService.primaryFileKey("EMPLOYEE", savedEmployee.getId())));
+                contractUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, savedEmployee.getId())));
     }
 
     @Transactional 
