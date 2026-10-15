@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -438,12 +439,16 @@ public class ProductService {
         // validate xóa trước khi upload
         List<Attachment> toDelete = resolveDeletableImages(productId, request.deleteImageIds());
         List<Attachment> uploaded = addProductImages(productId, newImages, uploaderId);
-        deleteValidatedImages(productId, toDelete);
-        if (Boolean.TRUE.equals(request.primaryFirstNewImage()) && !uploaded.isEmpty()) {
-            attachmentService.markPrimary(AttachmentEntityType.PRODUCT, productId, uploaded.get(0).getId());
-        }
-        if (request.primaryImageId() != null) {
-            attachmentService.markPrimary(AttachmentEntityType.PRODUCT, productId, request.primaryImageId());
+        try {
+            deleteValidatedImages(productId, toDelete);
+            if (request.primaryImageId() != null) {
+                attachmentService.markPrimary(AttachmentEntityType.PRODUCT, productId, request.primaryImageId());
+            }
+        } catch (RuntimeException ex) {
+            // Bù: xóa file mới vừa upload để khỏi mồ côi MinIO, rồi ném tiếp cho rollback row mới.
+            // File cũ đã xóa thì rollback giữ row (dọn bằng job quét sau)
+            attachmentService.removeObjectsByKeys(uploaded.stream().map(Attachment::getFileKey).toList());
+            throw ex;
         }
 
         return getProductDetail(productId);
@@ -502,7 +507,7 @@ public class ProductService {
                 .collect(Collectors.toMap(Attachment::getId, attachment -> attachment));
 
         return imageIds.stream()
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .distinct()
                 .map(imageId -> {
                     Attachment attachment = byId.get(imageId);

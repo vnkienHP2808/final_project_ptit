@@ -31,8 +31,9 @@ public record UpdateProductRequest(
 
     List<Long> deleteImageIds,
 
-    Long primaryImageId,
-    Boolean primaryFirstNewImage
+    // - tạo mới: ảnh upload đầu tiên thành đại diện
+    // - sửa: xóa mất đại diện thì ảnh cũ nhất còn lại lên thay
+    Long primaryImageId
 ) {
     public record VariantUpdate(
         Long id,

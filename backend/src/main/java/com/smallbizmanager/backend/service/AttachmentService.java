@@ -136,7 +136,7 @@ public class AttachmentService {
                     throw new AppException("FILE_DELETE_FAILED", "Xóa ảnh cũ thất bại, vui lòng thử lại: " + failedIds, HttpStatus.INTERNAL_SERVER_ERROR);
                 }
             }
-        } catch (AppException ex) {
+        } catch (RuntimeException ex) {
             try {
                 minioClient.removeObject(
                         RemoveObjectArgs.builder()
@@ -149,6 +149,33 @@ public class AttachmentService {
             throw ex;
         }
         return fresh;
+    }
+
+    // Xóa file MinIO theo keys
+    // Không đụng DB: caller tự chịu trách nhiệm rollback/bù row.
+    public void removeObjectsByKeys(List<String> fileKeys) {
+        if (fileKeys == null || fileKeys.isEmpty()) {
+            return;
+        }
+        try {
+            List<DeleteObject> objects = fileKeys.stream()
+                    .map(DeleteObject::new)
+                    .toList();
+            for (Result<DeleteError> result : minioClient.removeObjects(
+                    RemoveObjectsArgs.builder()
+                            .bucket(bucket)
+                            .objects(objects)
+                            .build())) {
+                try {
+                    DeleteError error = result.get();
+                    log.error("Bù xóa file MinIO thất bại ({}): {}", error.objectName(), error.message());
+                } catch (Exception ex) {
+                    log.error("Bù xóa file MinIO lỗi duyệt kết quả: {}", ex.getMessage());
+                }
+            }
+        } catch (Exception ex) {
+            log.error("Bù xóa file MinIO thất bại: {}", ex.getMessage());
+        }
     }
 
     @Transactional
@@ -216,6 +243,12 @@ public class AttachmentService {
                     "Kích thước tệp không được vượt quá 5MB", HttpStatus.BAD_REQUEST);
         }
         String contentType = file.getContentType();
+        
+        if (contentType == null || contentType.isBlank()) {
+            throw new AppException("FILE_TYPE_INVALID",
+                    imagesOnly ? "Chỉ chấp nhận ảnh JPG, PNG, WEBP" : "Chỉ chấp nhận tệp PDF, JPG, PNG, WEBP",
+                    HttpStatus.BAD_REQUEST);
+        }
         String extension = getExtension(file.getOriginalFilename()).toLowerCase();
         List<String> allowedExts = EXT_BY_CONTENT_TYPE.get(contentType);
         boolean allowed = allowedExts != null
