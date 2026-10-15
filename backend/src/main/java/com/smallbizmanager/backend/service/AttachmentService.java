@@ -112,6 +112,19 @@ public class AttachmentService {
         attachmentRepository.delete(attachment);
     }
 
+    // xóa hết ảnh cũ rồi upload ảnh mới làm đại diện
+    @Transactional
+    public Attachment replaceSinglePhoto(String entityType, Long entityId, MultipartFile photo, Long uploaderId) {
+        List<Attachment> oldPhotos = attachmentRepository.findByEntityTypeAndEntityId(entityType, entityId);
+        if (!oldPhotos.isEmpty()) {
+            List<Long> failedIds = deleteAttachments(oldPhotos);
+            if (!failedIds.isEmpty()) {
+                throw new AppException("FILE_DELETE_FAILED", "Xóa ảnh cũ thất bại, vui lòng thử lại: " + failedIds, HttpStatus.INTERNAL_SERVER_ERROR);
+            }
+        }
+        return upload(photo, entityType, entityId, uploaderId, true, true);
+    }
+
     @Transactional
     public List<Long> deleteAttachments(List<Attachment> attachments) {
         if (attachments == null || attachments.isEmpty()) {
@@ -212,6 +225,20 @@ public class AttachmentService {
         attachment.setFileSize(file.getSize());
         attachment.setUploadedBy(userRepository.getReferenceById(uploaderId));
         return attachment;
+    }
+
+    // fileKey ảnh/file chính của nhiều đối tượng 1 lần (tránh N+1 ở màn list)
+    @Transactional(readOnly = true)
+    public Map<Long, String> primaryFileKeys(String entityType, List<Long> entityIds) {
+        if (entityIds == null || entityIds.isEmpty()) {
+            return Map.of();
+        }
+        return attachmentRepository.findByEntityTypeAndEntityIdIn(entityType, entityIds).stream()
+                .filter(attachment -> Boolean.TRUE.equals(attachment.getIsPrimary()))
+                .collect(Collectors.toMap(
+                        Attachment::getEntityId,
+                        Attachment::getFileKey,
+                        (first, second) -> first));
     }
 
     // lấy fileKey của file chính hiện tại (null nếu chưa có)

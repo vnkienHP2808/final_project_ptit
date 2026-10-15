@@ -65,14 +65,15 @@ public class EmployeeController {
                         .build();
     }
 
-    // gửi multipart/form-data: "data" là JSON, "contractFile" là file
+    // gửi multipart/form-data: "data" là JSON, "contractFile"/"photo" là file
     @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<EmployeeResponse> createEmployee(
             @AuthenticationPrincipal CustomUserDetails me,
             @RequestPart(name = "data") @Valid CreateEmployeeRequest request,
-            @RequestPart(name = "contractFile", required = false) MultipartFile contractFile) {
+            @RequestPart(name = "contractFile", required = false) MultipartFile contractFile,
+            @RequestPart(name = "photo", required = false) MultipartFile photo) {
 
-        EmployeeResponse data = employeeService.createEmployee(request, contractFile, me.getUserId());
+        EmployeeResponse data = employeeService.createEmployee(request, contractFile, photo, me.getUserId());
         return ApiResponse.<EmployeeResponse>builder()
                         .code(201)
                         .message("Tạo hồ sơ nhân viên thành công")
@@ -80,12 +81,14 @@ public class EmployeeController {
                         .build();
     }
 
-    @PutMapping("/{id}")
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<EmployeeResponse> updateEmployee(
         @PathVariable(name = "id") Long id,
-        @Valid @RequestBody UpdateEmployeeRequest request) {
+        @RequestPart(name = "data") @Valid UpdateEmployeeRequest request,
+        @RequestPart(name = "photo", required = false) MultipartFile photo,
+        @AuthenticationPrincipal CustomUserDetails me) {
 
-        EmployeeResponse data = employeeService.updateEmployee(id, request);
+        EmployeeResponse data = employeeService.updateEmployee(id, request, photo, me.getUserId());
         return ApiResponse.<EmployeeResponse>builder()
                         .code(200)
                         .message("Cập nhật hồ sơ nhân viên thành công")
