@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.CartLine;
@@ -188,11 +189,23 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceDetailResponse confirmInvoiceTransfer(Long invoiceId, Long userId){
-        Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
-                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
-        
+        Invoice invoice = lockTransferDraft(invoiceId);
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
+
+        return completeTransferInvoice(invoice, user);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public InvoiceDetailResponse autoConfirmTransfer(Long invoiceId) {
+        Invoice invoice = lockTransferDraft(invoiceId);
+        return completeTransferInvoice(invoice, invoice.getCreatedBy());
+    }
+
+    private Invoice lockTransferDraft(Long invoiceId) {
+        Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
+                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
 
         if(invoice.getPaymentMethod() != PaymentMethod.TRANSFER){
             throw new AppException("INVOICE_BAD_REQUEST", "Hóa đơn không hợp lệ", HttpStatus.BAD_REQUEST);
@@ -207,10 +220,14 @@ public class InvoiceService {
             throw new AppException("INVOICE_EXPIRED", "QR đã hết hạn, vui lòng tạo đơn mới", HttpStatus.BAD_REQUEST);
         }
 
+        return invoice;
+    }
+
+    private InvoiceDetailResponse completeTransferInvoice(Invoice invoice, User user) {
         invoice.setStatus(InvoiceStatus.COMPLETED);
         invoiceRepository.save(invoice);
 
-        List<InvoiceItem> items = invoiceItemRepository.findByInvoice_Id(invoiceId);
+        List<InvoiceItem> items = invoiceItemRepository.findByInvoice_Id(invoice.getId());
 
         List<StockMovement> stockMovements = new ArrayList<>();
         for (InvoiceItem item : items) {
@@ -253,7 +270,7 @@ public class InvoiceService {
         }
 
         if(invoice.getStatus() != InvoiceStatus.DRAFT){
-            throw new AppException("STATUS_NOT_CORRECT", "Hóa đơn đã được hủy trước đó", HttpStatus.CONFLICT);
+            throw new AppException("STATUS_NOT_CORRECT", "Chỉ được hủy đơn đang chờ thanh toán", HttpStatus.CONFLICT);
         }
 
         invoice.setStatus(InvoiceStatus.CANCELLED);

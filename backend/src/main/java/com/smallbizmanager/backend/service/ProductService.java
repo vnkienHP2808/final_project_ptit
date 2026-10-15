@@ -2,10 +2,12 @@ package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -15,16 +17,23 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import com.smallbizmanager.backend.dto.request.CreateProductRequest;
 import com.smallbizmanager.backend.dto.request.UpdateProductRequest;
 import com.smallbizmanager.backend.dto.response.ProductDetailResponse;
+import com.smallbizmanager.backend.dto.response.ProductImageResponse;
 import com.smallbizmanager.backend.dto.response.ProductSumary;
 import com.smallbizmanager.backend.dto.response.ProductVariantSumary;
+import com.smallbizmanager.backend.entity.Attachment;
 import com.smallbizmanager.backend.entity.Category;
 import com.smallbizmanager.backend.entity.Product;
 import com.smallbizmanager.backend.entity.ProductVariant;
+import com.smallbizmanager.backend.constant.AttachmentEntityType;
 import com.smallbizmanager.backend.entity.TaxCategory;
+import com.smallbizmanager.backend.enums.FileType;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.repository.AttachmentRepository;
 import com.smallbizmanager.backend.repository.CategoryRepository;
 import com.smallbizmanager.backend.repository.ProductRepository;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
@@ -41,10 +50,14 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ProductService {
 
+    static int MAX_IMAGES_PER_REQUEST = 10;
+
     ProductRepository productRepository;
     ProductVariantRepository productVariantRepository;
     CategoryRepository categoryRepository;
     TaxCategoryRepository taxCategoryRepository;
+    AttachmentRepository attachmentRepository;
+    AttachmentService attachmentService;
 
     @Transactional(readOnly = true)
     public Page<ProductSumary> getProducts(String search, Long categoryId, Pageable pageable) {
@@ -72,10 +85,21 @@ public class ProductService {
                             )
                         );
 
+        // ảnh đại diện
+        Map<Long, String> primaryImageKeys = ids.isEmpty()
+                ? Map.of()
+                : attachmentRepository.findByEntityTypeAndEntityIdIn(AttachmentEntityType.PRODUCT, ids).stream()
+                        .filter(attachment -> Boolean.TRUE.equals(attachment.getIsPrimary()))
+                        .collect(Collectors.toMap(
+                                Attachment::getEntityId,
+                                Attachment::getFileKey,
+                                (first, second) -> first));
+
         return page.map(product -> toProductSummary(
                 product,
                 variantCounts.getOrDefault(product.getId(), 0L),
-                stocks.getOrDefault(product.getId(), BigDecimal.ZERO)
+                stocks.getOrDefault(product.getId(), BigDecimal.ZERO),
+                presignedUrlOrNull(primaryImageKeys.get(product.getId()))
             )
         );
     }
@@ -100,23 +124,31 @@ public class ProductService {
                             )
                         );
 
+        List<Attachment> attachments = attachmentRepository.findByEntityTypeAndEntityId(AttachmentEntityType.PRODUCT, id);
+        String primaryKey = attachments.stream()
+                .filter(attachment -> Boolean.TRUE.equals(attachment.getIsPrimary()))
+                .map(Attachment::getFileKey)
+                .findFirst()
+                .orElse(null);
+
         ProductSumary summary = toProductSummary(
                 product,
                 (long) variants.size(),
                 stocks.values()
                     .stream()
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add),
+                presignedUrlOrNull(primaryKey)
                 );
                         
         List<ProductVariantSumary> variantSummaries = variants.stream()
                 .map(variant -> toProductVariantSumary(variant, product.getUnit(), stocks.get(variant.getId())))
                 .toList();
 
-        return new ProductDetailResponse(summary, variantSummaries);
+        return new ProductDetailResponse(summary, variantSummaries, toImageResponses(attachments));
     }
 
     @Transactional
-    public ProductDetailResponse createProduct(CreateProductRequest request){
+    public ProductDetailResponse createProduct(CreateProductRequest request, List<MultipartFile> images, Long uploaderId){
         CreateProductRequest.CreateProduct productRequest = request.productRequest();
 
         Category category = null;
@@ -179,16 +211,25 @@ public class ProductService {
                 .toList();
         List<ProductVariant> savedVariants = productVariantRepository.saveAll(variants);
 
-        ProductSumary summary = toProductSummary(savedProduct, (long) savedVariants.size(), BigDecimal.ZERO);
+        addProductImages(savedProduct.getId(), images, uploaderId);
+
+        List<Attachment> attachments = attachmentRepository.findByEntityTypeAndEntityId(AttachmentEntityType.PRODUCT, savedProduct.getId());
+        String primaryKey = attachments.stream()
+                .filter(attachment -> Boolean.TRUE.equals(attachment.getIsPrimary()))
+                .map(Attachment::getFileKey)
+                .findFirst()
+                .orElse(null);
+
+        ProductSumary summary = toProductSummary(savedProduct, (long) savedVariants.size(), BigDecimal.ZERO, presignedUrlOrNull(primaryKey));
         List<ProductVariantSumary> variantSummaries = savedVariants.stream()
                 .map(variant -> toProductVariantSumary(variant, savedProduct.getUnit(), BigDecimal.ZERO))
                 .toList();
 
-        return new ProductDetailResponse(summary, variantSummaries);
+        return new ProductDetailResponse(summary, variantSummaries, toImageResponses(attachments));
     }
 
     @Transactional
-    public ProductDetailResponse updateProduct(Long productId, UpdateProductRequest request) {
+    public ProductDetailResponse updateProduct(Long productId, UpdateProductRequest request, List<MultipartFile> newImages, Long uploaderId) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new AppException("PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm", HttpStatus.NOT_FOUND));
         if (Boolean.TRUE.equals(product.getIsDeleted())) {
@@ -388,6 +429,28 @@ public class ProductService {
                     "Sản phẩm phải có ít nhất một biến thể đang bán", HttpStatus.BAD_REQUEST);
         }
 
+        if (request.primaryImageId() != null
+                && request.deleteImageIds() != null
+                && request.deleteImageIds().contains(request.primaryImageId())) {
+            throw new AppException("INVALID_IMAGE_REQUEST",
+                    "Không thể vừa xóa vừa đặt làm đại diện cùng 1 ảnh: " + request.primaryImageId(),
+                    HttpStatus.BAD_REQUEST);
+        }
+        // validate xóa trước khi upload
+        List<Attachment> toDelete = resolveDeletableImages(productId, request.deleteImageIds());
+        List<Attachment> uploaded = addProductImages(productId, newImages, uploaderId);
+        try {
+            deleteValidatedImages(productId, toDelete);
+            if (request.primaryImageId() != null) {
+                attachmentService.markPrimary(AttachmentEntityType.PRODUCT, productId, request.primaryImageId());
+            }
+        } catch (RuntimeException ex) {
+            // Bù: xóa file mới vừa upload để khỏi mồ côi MinIO, rồi ném tiếp cho rollback row mới.
+            // File cũ đã xóa thì rollback giữ row (dọn bằng job quét sau)
+            attachmentService.removeObjectsByKeys(uploaded.stream().map(Attachment::getFileKey).toList());
+            throw ex;
+        }
+
         return getProductDetail(productId);
     }
 
@@ -424,7 +487,117 @@ public class ProductService {
         productRepository.save(product);
     }
 
-    private ProductSumary toProductSummary(Product product, Long totalVariant, BigDecimal totalQuantity) {
+    // lọc file rỗng/null khỏi danh sách upload
+    private List<MultipartFile> nonEmptyFiles(List<MultipartFile> files) {
+        if (files == null) {
+            return List.of();
+        }
+        return files.stream()
+                .filter(file -> file != null && !file.isEmpty())
+                .toList();
+    }
+
+    // validate id xóa thuộc đúng product
+    private List<Attachment> resolveDeletableImages(Long productId, List<Long> imageIds) {
+        if (imageIds == null || imageIds.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Attachment> byId = attachmentRepository.findByEntityTypeAndEntityId(AttachmentEntityType.PRODUCT, productId)
+                .stream()
+                .collect(Collectors.toMap(Attachment::getId, attachment -> attachment));
+
+        return imageIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .map(imageId -> {
+                    Attachment attachment = byId.get(imageId);
+                    if (attachment == null) {
+                        throw new AppException("ATTACHMENT_NOT_FOUND", "Không tìm thấy ảnh: " + imageId, HttpStatus.NOT_FOUND);
+                    }
+                    return attachment;
+                })
+                .toList();
+    }
+
+    // trả về danh sách attachment vừa upload (theo đúng thứ tự files) để caller quyết primary.
+    private List<Attachment> addProductImages(Long productId, List<MultipartFile> files, Long uploaderId) {
+        List<MultipartFile> validFiles = nonEmptyFiles(files);
+        if (validFiles.size() > MAX_IMAGES_PER_REQUEST) {
+            throw new AppException("TOO_MANY_IMAGES",
+                    "Mỗi lần gửi tối đa " + MAX_IMAGES_PER_REQUEST + " ảnh", HttpStatus.BAD_REQUEST);
+        }
+        for (MultipartFile file : validFiles) {
+            attachmentService.validate(file, true);
+        }
+
+        List<Attachment> uploaded = new ArrayList<>();
+        if (validFiles.isEmpty()) {
+            return uploaded;
+        }
+        boolean hasImage = attachmentRepository.findByEntityTypeAndEntityId(AttachmentEntityType.PRODUCT, productId)
+                .stream()
+                .anyMatch(attachment -> attachment.getFileType() == FileType.IMAGE);
+        boolean firstPrimaryAssigned = hasImage;
+
+        for (MultipartFile file : validFiles) {
+            boolean primary = !firstPrimaryAssigned;
+            uploaded.add(attachmentService.upload(file, AttachmentEntityType.PRODUCT, productId, uploaderId, primary, true));
+            if (primary) {
+                firstPrimaryAssigned = true;
+            }
+        }
+        return uploaded;
+    }
+
+    private void deleteValidatedImages(Long productId, List<Attachment> targets) {
+        if (targets.isEmpty()) {
+            return;
+        }
+        List<Long> failedIds = attachmentService.deleteAttachments(targets);
+        if (!failedIds.isEmpty()) {
+            throw new AppException("FILE_DELETE_FAILED", "Xóa file thất bại, vui lòng thử lại: " + failedIds, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+
+        // gán lại ảnh đại diện nếu bị xóa
+        List<Attachment> remaining = attachmentRepository.findByEntityTypeAndEntityId(AttachmentEntityType.PRODUCT, productId);
+        boolean hasPrimary = remaining.stream()
+                    .anyMatch(attachment -> Boolean.TRUE.equals(attachment.getIsPrimary()));
+        if (!hasPrimary) {
+            remaining.stream()
+                    .filter(attachment -> attachment.getFileType() == FileType.IMAGE)
+                    .min(Comparator.comparing(Attachment::getId))
+                    .ifPresent(oldest -> {
+                        attachmentService.markPrimary(AttachmentEntityType.PRODUCT, productId, oldest.getId());
+                    });
+        }
+    }
+
+    private List<ProductImageResponse> toImageResponses(List<Attachment> attachments) {
+        return attachments.stream()
+                .filter(attachment -> attachment.getFileType() == FileType.IMAGE)
+                .map(attachment -> new ProductImageResponse(
+                        attachment.getId(),
+                        attachment.getFileName(),
+                        presignedUrlOrNull(attachment.getFileKey()),
+                        attachment.getIsPrimary(),
+                        attachment.getFileSize()))
+                .toList();
+    }
+
+    // presigned URL lỗi thì trả null
+    private String presignedUrlOrNull(String fileKey) {
+        if (fileKey == null) {
+            return null;
+        }
+        try {
+            return attachmentService.presignedUrl(fileKey);
+        } catch (Exception ex) {
+            log.error("Không tạo được imageUrl cho fileKey={}: {}", fileKey, ex.getMessage());
+            return null;
+        }
+    }
+
+    private ProductSumary toProductSummary(Product product, Long totalVariant, BigDecimal totalQuantity, String imageUrl) {
         return new ProductSumary(
                 product.getId(),
                 product.getName(),
@@ -434,7 +607,8 @@ public class ProductService {
                 product.getTaxCategory() != null ? product.getTaxCategory().getName() : null,
                 product.getTaxCategory() != null ? product.getTaxCategory().getRate() : null,
                 totalVariant,
-                totalQuantity);
+                totalQuantity,
+                imageUrl);
     }
 
     private ProductVariantSumary toProductVariantSumary(ProductVariant variant, String unit, BigDecimal totalQuantity){

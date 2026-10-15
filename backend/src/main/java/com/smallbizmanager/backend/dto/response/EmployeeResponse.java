@@ -27,7 +27,10 @@ public record EmployeeResponse(
     String bankAccount,
 
     // Link xem/tải hợp đồng lao động (presigned URL, null nếu chưa upload)
-    String urlContract
+    String urlContract,
+
+    // link ảnh thẻ (presigned URL, null nếu chưa có)
+    String photoUrl
 ) {
 
 }

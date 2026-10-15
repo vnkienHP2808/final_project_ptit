@@ -486,6 +486,24 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     created_at      TIMESTAMP NOT NULL DEFAULT now()
 );
 
+-- 29. bank_transactions — log tiền vào từ webhook SePay (chống retry + đối soát)
+CREATE TABLE IF NOT EXISTS bank_transactions (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    txn_id              VARCHAR(100) NOT NULL UNIQUE,
+    reference_code      VARCHAR(100),
+    amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_bt_amount CHECK (amount > 0),
+    content             TEXT,
+    payment_code        VARCHAR(50),
+    bank_time           TIMESTAMP,
+    status              VARCHAR(20) NOT NULL DEFAULT 'UNMATCHED'
+        CONSTRAINT ck_bt_status CHECK (status IN ('UNMATCHED', 'MATCHED', 'AMOUNT_MISMATCH', 'NEEDS_REFUND')),
+    matched_invoice_id  BIGINT REFERENCES invoices (id),
+    raw_payload         TEXT,
+    created_at          TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_bank_transactions_status ON bank_transactions (status);
+CREATE INDEX IF NOT EXISTS ix_bank_transactions_payment_code ON bank_transactions (payment_code);
+
 -- ============================ PHẦN VI ================================
 -- 23. attachments — file đính kèm (file thật lưu trên MinIO)
 CREATE TABLE IF NOT EXISTS attachments (
