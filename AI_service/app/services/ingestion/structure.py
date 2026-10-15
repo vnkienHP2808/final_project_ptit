@@ -16,6 +16,11 @@ from dataclasses import dataclass, field
 CHAPTER = re.compile(r"^Chương\s+([IVXLCDM]+|\d+)\b\s*([.:])?\s*(.*)$", re.IGNORECASE)
 SECTION = re.compile(r"^Mục\s+(\d+)\b\s*([.:])?\s*(.*)$", re.IGNORECASE)
 ARTICLE = re.compile(r"^Điều\s+(\d+[a-zđ]?)\s*[.:]\s*(.*)$", re.IGNORECASE)
+# Older laws put "Điều 1" alone on its line with the title below; some sources drop the period ("Điều 29 Xử phạt").
+ARTICLE_BARE = re.compile(r"^Điều\s+(\d+[a-zđ]?)$", re.IGNORECASE)
+ARTICLE_LOOSE = re.compile(r"^Điều\s+(\d+[a-zđ]?)\s+(\S.*)$")
+# A wrapped sentence can start with a reference ("Điều 19 Nghị định này..."): not a heading.
+REFERENCE_START = re.compile(r"^(?:Nghị|Luật|Thông|Quyết|Bộ|Pháp|Nghị quyết|này|của|và|khoản|điểm|Chương|Mục)\b")
 CLAUSE = re.compile(r"^(\d+)\.\s+(.*)$")
 POINT = re.compile(r"^([a-zđ])\)\s+(.*)$")
 
@@ -30,6 +35,7 @@ ATTACHED_TO = re.compile(r"^\((?:Kèm theo|Ban hành kèm theo|kèm theo)\b")
 CLOSING = re.compile(r"^(?:Nơi nhận\b|CHỦ TỊCH QUỐC HỘI$)|XÁC THỰC VĂN BẢN HỢP NHẤT")
 # "TM. CHÍNH PHỦ", "KT. BỘ TRƯỞNG": an upper-case line (checked separately, accents are outside [A-Z]).
 SIGNATURE = re.compile(r"^(?:TM|KT|TL|TUQ|Q)\.\s+\S")
+LETTER_END = re.compile(r"^Nơi nhận\s*:")
 # An issuer name alone on a line closes the body only right above a signature line; it also appears as a
 # gazette section header ("PHẦN VĂN BẢN QUY PHẠM PHÁP LUẬT / BỘ TÀI CHÍNH").
 ISSUER = re.compile(r"^(?:VĂN PHÒNG QUỐC HỘI|BỘ TÀI CHÍNH|CHÍNH PHỦ|QUỐC HỘI)$")
@@ -103,6 +109,7 @@ class Article:
     section: str | None = None
     body: str = ""
     clauses: list[Clause] = field(default_factory=list)
+    inferred: bool = False  # the "Điều N." label was lost in extraction; number deduced from its neighbours
 
     def heading(self) -> str:
         return f"Điều {self.number}. {self.title}".rstrip(". ").rstrip() if self.title else f"Điều {self.number}."
@@ -176,43 +183,97 @@ def _number(value: str) -> tuple[int, str]:
 class _Scan:
     """Pass 1 over the lines: decisions that need to look ahead."""
 
-    articles: set[int]  # indexes of lines that are real article headings
+    articles: dict[int, tuple[str, str | None, bool]]  # heading line -> (number, title or None if below, inferred)
     quoted: list[bool]  # line lies inside a quotation
     next_clause: list[str | None]  # number of the next unquoted clause line within the same article
     next_article_after: list[int | None]  # index of the next real article heading after each line
 
 
+def _is_heading_line(line: str) -> bool:
+    return bool(CHAPTER.match(line) or SECTION.match(line)) or _is_upper_text(line)
+
+
+def _candidate(line: str) -> tuple[str, str | None, str] | None:
+    """(number, title, kind) when the line looks like an article heading."""
+    if m := ARTICLE.match(line):
+        return m.group(1), m.group(2).strip(), "strict"
+    if m := ARTICLE_BARE.match(line):
+        return m.group(1), None, "bare"
+    if (m := ARTICLE_LOOSE.match(line)) and m.group(2)[0].isupper() and not REFERENCE_START.match(m.group(2)):
+        return m.group(1), m.group(2).strip(), "loose"
+    return None
+
+
+def _looks_like_lost_heading(lines: list[str], index: int) -> bool:
+    line = lines[index]
+    if len(line) > 200 or line.endswith((".", ";", ",", ":")) or _is_upper_text(line) or not line[0].isupper():
+        return False
+    if any(rx.match(line) for rx in (CLAUSE, POINT, CHAPTER, SECTION, ARTICLE, ARTICLE_BARE, ARTICLE_LOOSE)):
+        return False
+    following = CLAUSE.match(_next_line(lines, index))
+    return following is not None and following.group(1) == "1"
+
+
 def _scan(lines: list[str]) -> _Scan:
-    candidates = [(i, m.group(1)) for i, line in enumerate(lines) if (m := ARTICLE.match(line))]
-    following = {i: candidates[k + 1][1] if k + 1 < len(candidates) else None for k, (i, _) in enumerate(candidates)}
-    numbers = dict(candidates)
+    candidates = [(i, c) for i, line in enumerate(lines) if (c := _candidate(line))]
+    reliable = [(i, c) for i, c in candidates if c[2] != "loose"]
+    following = {i: reliable[k + 1][1][0] if k + 1 < len(reliable) else None for k, (i, _) in enumerate(reliable)}
+    found = dict(candidates)
     quoted = [False] * len(lines)
-    accepted: set[int] = set()
+    accepted: dict[int, tuple[str, str | None, bool]] = {}
     previous: str | None = None
     depth = 0
     for i, line in enumerate(lines):
         quoted[i] = depth > 0
         depth = max(0, depth + line.count("“") - line.count("”"))
-        if i not in numbers:
+        if i not in found:
             continue
-        number = numbers[i]
-        if quoted[i]:
-            # An unclosed quotation ends at the next article in sequence.
-            ok = previous is None or _number(number) == (_number(previous)[0] + 1, "")
+        number, title, kind = found[i]
+        if kind == "loose":
+            # Only where it continues the sequence exactly, outside quotations.
+            ok = not quoted[i] and previous is not None and article_follows(previous, number)
+        elif quoted[i]:
+            # An unclosed quotation ends at the next article in sequence; only Điều 1 can open the body.
+            expected = (_number(previous)[0] + 1, "") if previous is not None else (1, "")
+            ok = _number(number) == expected
         else:
-            nxt = following[i]
-            # A defect in the source ("Điều 29 Xử phạt" without its period) breaks the sequence once: accept a
-            # forward jump when the next heading continues from it. A lone quoted "Điều 34b." stays text.
-            ok = article_follows(previous, number) or (
+            nxt = following.get(i)
+            # A defect in the source breaks the sequence once: accept a forward jump when the next heading
+            # continues from it. A lone quoted "Điều 34b." stays text.
+            if previous is None:
+                # The body opens with Điều 1, or the text is an excerpt starting at the article, or the next
+                # heading continues it. An official letter quoting a lone "Điều 23. ..." has no articles.
+                opens = (
+                    _number(number)[0] == 1
+                    or all(_is_heading_line(line) for line in lines[:i] if line)
+                    or (nxt is not None and article_follows(number, nxt))
+                )
+            ok = (opens if previous is None else article_follows(previous, number)) or (
                 previous is not None
                 and _number(number)[0] > _number(previous)[0]
                 and nxt is not None
                 and article_follows(number, nxt)
             )
         if ok:
-            accepted.add(i)
+            accepted[i] = (number, title, False)
             previous = number
             depth = 0
+
+    # An article whose "Điều N." label was lost (Word auto-numbering, PDF extraction): between Điều n and Điều n+2,
+    # a short title line followed by a restarting "1." clause is Điều n+1.
+    ordered = sorted(accepted)
+    for a, b in zip(ordered, ordered[1:], strict=False):
+        (na, sa), (nb, sb) = _number(accepted[a][0]), _number(accepted[b][0])
+        if sa or sb or nb != na + 2:
+            continue
+        seen_clause = False
+        for i in range(a + 1, b):
+            if quoted[i] or not lines[i]:
+                continue
+            if seen_clause and _looks_like_lost_heading(lines, i):
+                accepted[i] = (str(na + 1), lines[i], True)
+                break
+            seen_clause = seen_clause or bool(CLAUSE.match(lines[i]))
 
     next_clause: list[str | None] = [None] * len(lines)
     next_article_after: list[int | None] = [None] * len(lines)
@@ -277,7 +338,7 @@ def parse_structure(text: str) -> ParsedDocument:
     appendices: list[Appendix] = []
     chapter: str | None = None
     section: str | None = None
-    pending_title: str | None = None  # "chapter" | "section" waiting for its title on the next line
+    pending_title: str | None = None  # "chapter" | "section" | "article" waiting for its title on the next line
     article: Article | None = None
     clause: Clause | None = None
     closed = False  # signature block seen: the body is over
@@ -305,17 +366,23 @@ def parse_structure(text: str) -> ParsedDocument:
 
         if closed:
             continue  # signature, recipients, authentication block
+        if not articles and LETTER_END.match(line) and preamble:
+            # An official letter has no articles: its recipients list and signature end the useful text.
+            closed = True
+            continue
         if articles and _is_closing(lines, index, scan):
             closed = True
             article, clause = None, None
             continue
 
         if index in scan.articles:
-            match = ARTICLE.match(line)
-            article = Article(number=match.group(1), title=match.group(2).strip(), chapter=chapter, section=section)
+            number, title, inferred = scan.articles[index]
+            if pending_title is not None and inferred:
+                pending_title = None
+            article = Article(number=number, title=title or "", chapter=chapter, section=section, inferred=inferred)
             articles.append(article)
             clause = None
-            pending_title = None
+            pending_title = "article" if title is None else None
             continue
 
         if scan.quoted[index] and article is not None:
@@ -344,6 +411,12 @@ def parse_structure(text: str) -> ParsedDocument:
                 pending_title = "section"
             article, clause = None, None
             continue
+
+        if pending_title == "article":
+            pending_title = None
+            if article is not None and not CLAUSE.match(line):
+                article.title = line
+                continue
 
         if pending_title is not None:
             if pending_title == "chapter":

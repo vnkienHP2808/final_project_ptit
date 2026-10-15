@@ -59,11 +59,30 @@ def _extract_docx(path: Path) -> str:
     return "\n".join(lines)
 
 
+HTML_BLOCKS = [
+    "p", "div", "li", "tr", "table", "section", "article", "blockquote", "pre", "ul", "ol", "dd", "dt",
+    "h1", "h2", "h3", "h4", "h5", "h6", "title",
+]  # fmt: skip
+
+
 def _extract_html(path: Path) -> str:
-    from bs4 import BeautifulSoup
+    """Line breaks only at block elements and <br>: links and bold text inside a sentence stay on its line
+    (otherwise a hyperlinked "Điều 42" becomes a line that looks like an article heading)."""
+    import re
+
+    from bs4 import BeautifulSoup, NavigableString
 
     soup = BeautifulSoup(path.read_text(encoding="utf-8", errors="replace"), "html.parser")
     for tag in soup(["script", "style", "nav", "header", "footer", "noscript", "form"]):
         tag.decompose()
-    lines = [line.strip() for line in soup.get_text("\n").splitlines()]
-    return "\n".join(line for line in lines if line)
+    for string in soup.find_all(string=True):
+        string.replace_with(NavigableString(re.sub(r"\s+", " ", str(string))))
+    for br in soup.find_all("br"):
+        br.replace_with(NavigableString("\n"))
+    for cell in soup.find_all(["td", "th"]):
+        cell.append(NavigableString(" | "))
+    for block in soup.find_all(HTML_BLOCKS):
+        block.insert(0, NavigableString("\n"))
+        block.append(NavigableString("\n"))
+    lines = [re.sub(r"(?:\s*\|\s*)+$", "", re.sub(r"\s+", " ", line)).strip() for line in soup.get_text().splitlines()]
+    return "\n".join(line for line in lines if line and line != "|")
