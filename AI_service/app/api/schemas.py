@@ -2,7 +2,7 @@ from datetime import date
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class CompanyContext(BaseModel):
@@ -43,6 +43,19 @@ class ExpertReviewRequest(BaseModel):
     reviewed_answer: str = ""
     reviewer_id: int = Field(gt=0)  # Spring Boot users.id
     approved: bool = True
+    reason: str | None = Field(default=None, max_length=4000)
+    citations: list[Citation] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def rejection_requires_reason(self):
+        if not self.approved and not (self.reason or "").strip():
+            raise ValueError("A rejection reason is required")
+        return self
+
+
+class ChatFeedbackRequest(BaseModel):
+    is_correct: bool
+    note: str | None = Field(default=None, max_length=4000)
 
 
 class DocumentIngestRequest(BaseModel):
