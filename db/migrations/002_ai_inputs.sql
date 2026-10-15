@@ -30,13 +30,19 @@ CREATE TABLE IF NOT EXISTS categories (
 );
 ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS category_id BIGINT REFERENCES categories(id);
--- Keep the original free-text category column for existing ERP clients.
-INSERT INTO categories(name)
-SELECT DISTINCT btrim(category) FROM products
-WHERE NULLIF(btrim(category), '') IS NOT NULL
-ON CONFLICT(name) DO NOTHING;
-UPDATE products p SET category_id = c.id FROM categories c
-WHERE p.category_id IS NULL AND c.name = btrim(p.category);
+-- Older ERP databases keep a free-text products.category column: carry it into categories.
+-- Newer ones (init.sql v3.1+) already have category_id only, so the block is skipped.
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = current_schema() AND table_name = 'products' AND column_name = 'category') THEN
+        INSERT INTO categories(name)
+        SELECT DISTINCT btrim(category) FROM products
+        WHERE NULLIF(btrim(category), '') IS NOT NULL
+        ON CONFLICT(name) DO NOTHING;
+        UPDATE products p SET category_id = c.id FROM categories c
+        WHERE p.category_id IS NULL AND c.name = btrim(p.category);
+    END IF;
+END $$;
 
 DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='company_info'::regclass AND conname='ck_company_business_type') THEN

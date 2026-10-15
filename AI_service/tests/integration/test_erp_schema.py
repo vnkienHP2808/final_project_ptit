@@ -35,12 +35,15 @@ async def erp_engine():
         try:
             directory = Path(__file__).parents[3] / "db"
             await connection.execute((directory / "init.sql").read_text(encoding="utf-8"))
+            # init.sql seeds company 1, user 1, warehouse 1 and a sample product, so this data gets the next ids.
             await connection.execute("""
-                INSERT INTO tax_categories(name,rate) VALUES ('Legacy zero',0);
-                INSERT INTO products(name,category,unit,tax_category_id) VALUES ('Widget','Tools','unit',1);
-                INSERT INTO product_variants(product_id,sku,variant_name) VALUES (1,'W-1','Widget small');
-                INSERT INTO warehouses(name,is_default) VALUES ('Main',true);
-                INSERT INTO company_info(name,tax_code) VALUES ('Test company','TEST');
+                INSERT INTO tax_categories(name,rate,effective_from) VALUES ('Legacy zero',0,'2020-01-01');
+                INSERT INTO categories(name) VALUES ('Tools');
+                INSERT INTO products(name,category_id,unit,tax_category_id)
+                    SELECT 'Widget', c.id, 'unit', t.id FROM categories c, tax_categories t
+                    WHERE c.name = 'Tools' AND t.name = 'Legacy zero';
+                INSERT INTO product_variants(product_id,sku,variant_name)
+                    SELECT id,'W-1','Widget small' FROM products WHERE name = 'Widget';
             """)
             migration = (directory / "migrations/002_ai_inputs.sql").read_text(encoding="utf-8")
             await connection.execute(migration)
@@ -56,11 +59,14 @@ async def erp_engine():
         await admin.close()
 
 
+WIDGET = 2  # product and variant created by the fixture after init.sql's sample product
+
+
 async def test_erp_migration_preserves_unknown_tax_treatment_and_normalizes_categories(erp_engine):
     tool = ERPDataTool(erp_engine)
-    products = await tool.products({"product_ids": [1]})
+    products = await tool.products({"product_ids": [WIDGET]})
     assert len(products) == 1 and products[0]["category"] == "Tools"
-    assert products[0]["tax_code"] == "LEGACY_1" and products[0]["treatment"] == "UNCLASSIFIED"
+    assert products[0]["tax_code"] == "LEGACY_2" and products[0]["treatment"] == "UNCLASSIFIED"
     assert await tool.company_context() == {}
     async with erp_engine.begin() as connection:
         await connection.execute(
@@ -76,25 +82,28 @@ async def test_erp_reader_aggregates_completed_sales_returns_and_signed_stock(er
     async with erp_engine.begin() as connection:
         await connection.execute(
             text("""
-            INSERT INTO invoices(warehouse_id,type,status,created_by) VALUES
-            (1,'SALE','COMPLETED',1), (1,'RETURN','COMPLETED',1), (1,'SALE','DRAFT',1)
+            INSERT INTO invoices(code,warehouse_id,type,status,created_by) VALUES
+            ('T-SALE',1,'SALE','COMPLETED',1), ('T-RET',1,'RETURN','COMPLETED',1), ('T-DRAFT',1,'SALE','DRAFT',1)
         """)
         )
         await connection.execute(
             text("""
             INSERT INTO invoice_items(invoice_id,variant_id,quantity,unit_price,tax_category_id,tax_amount,line_total)
-            VALUES (1,1,10,1,1,0,10), (2,1,2,1,1,0,2), (3,1,99,1,1,0,99)
-        """)
+            SELECT i.id, :w, q, 1, :t, 0, q FROM invoices i
+            JOIN (VALUES ('T-SALE',10),('T-RET',2),('T-DRAFT',99)) AS x(code,q) ON x.code = i.code
+        """),
+            {"w": WIDGET, "t": WIDGET},
         )
         await connection.execute(
             text("""
             INSERT INTO stock_movements(variant_id,warehouse_id,type,quantity,created_by)
-            VALUES (1,1,'IN',20,1),(1,1,'OUT',-8,1)
-        """)
+            VALUES (:w,1,'IN',20,1),(:w,1,'OUT',-8,1)
+        """),
+            {"w": WIDGET},
         )
     tool = ERPDataTool(erp_engine)
-    assert await tool.variant_sales_series(1, 3) == [0, 0, 8]
-    assert await tool.stock(1) == {"1": 12}
-    assert (await tool.sales_series(1))[-1] == 8
+    assert await tool.variant_sales_series(WIDGET, 3) == [0, 0, 8]
+    assert await tool.stock(WIDGET) == {str(WIDGET): 12}
+    assert (await tool.sales_series(WIDGET))[-1] == 8
     with pytest.raises(DBAPIError):
         await tool._rows("UPDATE products SET name='Unexpected write'")
