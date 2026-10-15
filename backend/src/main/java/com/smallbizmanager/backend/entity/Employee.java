@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.smallbizmanager.backend.enums.CoefficientBase;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.Gender;
@@ -141,6 +142,15 @@ public class Employee {
     // chức vụ... ghi trong HĐLĐ — QĐ 595): cộng vào căn cứ đóng cùng lương hợp đồng
     @Column(name = "insurable_allowance", precision = 15, scale = 2)
     BigDecimal insurableAllowance;
+
+    // Hệ số lương (VD 2.34) + mốc tính khi trả lương hệ số: lương cơ sở nhà nước
+    // hoặc lương tối thiểu vùng — lương tháng = hệ số × mốc
+    @Column(name = "salary_coefficient", precision = 8, scale = 3)
+    BigDecimal salaryCoefficient;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "coefficient_base", length = 20)
+    CoefficientBase coefficientBase;
 
     @Column(name = "start_date", nullable = false)
     @NotNull(message = "Ngày vào làm không được để trống")

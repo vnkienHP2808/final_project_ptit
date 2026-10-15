@@ -3,6 +3,7 @@ package com.smallbizmanager.backend.dto.request;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import com.smallbizmanager.backend.enums.CoefficientBase;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.Gender;
@@ -109,7 +110,13 @@ public record UpdateEmployeeRequest(
 
     // null = giữ nguyên phụ cấp đóng BHXH
     @DecimalMin(value = "0", message = "Phụ cấp đóng bảo hiểm không được âm")
-    BigDecimal insurableAllowance
+    BigDecimal insurableAllowance,
+
+    // null = giữ nguyên hệ số / mốc tính lương hệ số
+    @DecimalMin(value = "0", message = "Hệ số lương không được âm")
+    BigDecimal salaryCoefficient,
+
+    CoefficientBase coefficientBase
 ) {
 
 }

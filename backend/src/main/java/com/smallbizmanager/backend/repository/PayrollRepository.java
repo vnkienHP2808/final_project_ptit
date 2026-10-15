@@ -12,16 +12,20 @@ import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.Payroll;
 import com.smallbizmanager.backend.enums.PayrollStatus;
+import com.smallbizmanager.backend.enums.RunType;
 
 public interface PayrollRepository extends JpaRepository<Payroll, Long> {
 
+    // Mọi truy vấn theo kỳ/NV đều phải kèm lượt tính (runType): bản không lọc lượt
+    // đã xóa để không cộng nhầm tạm ứng vào lương chính thức (dashboard, trợ cấp...)
     @EntityGraph(attributePaths = {"employee"})
-    List<Payroll> findByPeriodOrderById(String period);
+    List<Payroll> findByPeriodAndRunTypeOrderById(String period, RunType runType);
 
     @EntityGraph(attributePaths = {"employee"})
     Optional<Payroll> findWithEmployeeById(Long id);
 
-    Optional<Payroll> findByEmployeeIdAndPeriod(Long employeeId, String period);
+    Optional<Payroll> findByEmployeeIdAndPeriodAndRunType(
+            Long employeeId, String period, RunType runType);
 
     List<Payroll> findByEmployeeIdOrderByPeriodDesc(Long employeeId);
 
@@ -32,14 +36,15 @@ public interface PayrollRepository extends JpaRepository<Payroll, Long> {
             """)
     List<String> findBhtnContributedPeriods(@Param("employeeId") Long employeeId);
 
-    boolean existsByPeriodAndStatusIn(String period, Collection<PayrollStatus> statuses);
+    boolean existsByPeriodAndRunTypeAndStatusIn(
+            String period, RunType runType, Collection<PayrollStatus> statuses);
 
-    long countByPeriodAndStatusIn(String period, Collection<PayrollStatus> statuses);
-
-    // Tổng lương thực nhận của kỳ đã chốt — dashboard UC20 dùng ké 2 query này
+    // Tổng lương thực nhận của kỳ đã chốt — chỉ tính lượt chính thức (tạm ứng
+    // đã trừ trong thực nhận, không cộng dồn 2 lần) — dashboard UC20 dùng ké
     @Query("""
             SELECT COALESCE(SUM(p.netSalary), 0) FROM Payroll p
             WHERE p.period = :period AND p.status IN :statuses
+              AND p.runType = com.smallbizmanager.backend.enums.RunType.OFFICIAL
             """)
     BigDecimal sumNetSalary(
             @Param("period") String period,
@@ -48,6 +53,7 @@ public interface PayrollRepository extends JpaRepository<Payroll, Long> {
     @Query("""
             SELECT COUNT(DISTINCT p.employee.id) FROM Payroll p
             WHERE p.period = :period AND p.status IN :statuses
+              AND p.runType = com.smallbizmanager.backend.enums.RunType.OFFICIAL
             """)
     long countPayrolled(
             @Param("period") String period,

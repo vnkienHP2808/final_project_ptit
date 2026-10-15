@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,6 +59,8 @@ class AttendanceServiceTest {
     SalaryRuleRepository salaryRuleRepository;
     @Mock
     AttendanceDeriveService attendanceDeriveService;
+    @Mock
+    PayrollService payrollService;
 
     @InjectMocks
     AttendanceService attendanceService;
@@ -242,6 +247,22 @@ class AttendanceServiceTest {
     }
 
     @Test
+    void unlock_kyLuongDaChot_baoLoi() {
+        // Công đã chốt nhưng lương kỳ đó đã chốt: không mở khóa (tránh công
+        // và lương đã trả lệch nhau)
+        AttendancePeriod period = new AttendancePeriod();
+        period.setPeriod("2026-09");
+        period.setFinalized(true);
+        when(attendancePeriodRepository.findById("2026-09")).thenReturn(Optional.of(period));
+        doThrow(new AppException("PAYROLL_ALREADY_FINALIZED", "chốt",
+                org.springframework.http.HttpStatus.CONFLICT))
+                .when(payrollService).requirePeriodEditable("2026-09");
+
+        AppException e = assertThrows(AppException.class, () -> attendanceService.unlockMonth("2026-09"));
+        assertEquals("PAYROLL_ALREADY_FINALIZED", e.getCode());
+    }
+
+    @Test
     void previewImport_saiDinhDangFile_baoLoi() {
         MockMultipartFile file = new MockMultipartFile("file", "chamcong.pdf",
                 "application/pdf", "hello".getBytes());
@@ -294,9 +315,9 @@ class AttendanceServiceTest {
 
     @Test
     void extractMonth_tenFileMayChamCong_ok() {
-        assertEquals(java.time.YearMonth.of(2026, 9),
+        assertEquals(YearMonth.of(2026, 9),
                 attendanceService.extractMonthFromFilename("ZKT0_maychamcong_2026-09.csv"));
-        assertEquals(java.time.YearMonth.of(2024, 2),
+        assertEquals(YearMonth.of(2024, 2),
                 attendanceService.extractMonthFromFilename("2024-02.txt"));
     }
 
@@ -348,15 +369,15 @@ class AttendanceServiceTest {
     @Test
     void importRawFile_tronDungSai_traPartial() {
         AttendanceUpsertItem ok = new AttendanceUpsertItem("NV-00001",
-                java.time.LocalDate.of(2026, 9, 5), BigDecimal.ONE, BigDecimal.ZERO,
-                "PRESENT", java.time.LocalTime.of(8, 0), java.time.LocalTime.of(17, 30));
+                LocalDate.of(2026, 9, 5), BigDecimal.ONE, BigDecimal.ZERO,
+                "PRESENT", LocalTime.of(8, 0), LocalTime.of(17, 30));
         AttendanceUpsertItem single = new AttendanceUpsertItem("NV-00001",
-                java.time.LocalDate.of(2026, 9, 7), BigDecimal.ZERO, BigDecimal.ZERO,
-                "PRESENT", java.time.LocalTime.of(8, 0), null);
+                LocalDate.of(2026, 9, 7), BigDecimal.ZERO, BigDecimal.ZERO,
+                "PRESENT", LocalTime.of(8, 0), null);
         AttendanceImportErrorRow err = new AttendanceImportErrorRow(4, "NV-XXX",
-                java.time.LocalDate.of(2026, 9, 6), "Mã nhân viên NV-XXX không tồn tại");
+                LocalDate.of(2026, 9, 6), "Mã nhân viên NV-XXX không tồn tại");
         when(attendanceDeriveService.deriveFile(
-                eq(java.time.YearMonth.of(2026, 9)), eq(false), any()))
+                eq(YearMonth.of(2026, 9)), eq(false), any()))
                 .thenReturn(new AttendanceDeriveService.DerivedResult(
                         List.of(ok, single), List.of(err), 1));
         when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001"))
@@ -509,6 +530,20 @@ class AttendanceServiceTest {
         AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
                 new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
                         BigDecimal.ONE, BigDecimal.ZERO, "STOPPAGE", null, null)));
+        AppException e = assertThrows(AppException.class, () -> attendanceService.saveManual(req));
+        assertEquals("STOPPAGE_HAS_WORK", e.getCode());
+    }
+
+    @Test
+    void saveManual_ngungViecCoGioDem_baoLoi() {
+        // Ngày ngừng việc ghi giờ đêm cũng bị chặn (lương ngừng tính riêng theo Đ99,
+        // không cộng phụ trội đêm)
+        Employee emp = employee();
+        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
+                        BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("2"), BigDecimal.ZERO,
+                        "STOPPAGE", null, null)));
         AppException e = assertThrows(AppException.class, () -> attendanceService.saveManual(req));
         assertEquals("STOPPAGE_HAS_WORK", e.getCode());
     }

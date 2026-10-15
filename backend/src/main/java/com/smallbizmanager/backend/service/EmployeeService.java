@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -32,6 +33,7 @@ import com.smallbizmanager.backend.entity.SalaryRule;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.entity.UserRole;
 import com.smallbizmanager.backend.entity.WorkShift;
+import com.smallbizmanager.backend.enums.CoefficientBase;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.PayBasis;
@@ -131,7 +133,9 @@ public class EmployeeService {
                 employee.getSpecialOt(),
                 employee.getCommissionRate(),
                 employee.getRevenueTarget(),
-                employee.getInsurableAllowance()));
+                employee.getInsurableAllowance(),
+                employee.getSalaryCoefficient(),
+                employee.getCoefficientBase()));
     }
 
     @Transactional 
@@ -140,10 +144,19 @@ public class EmployeeService {
                 && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
             throw new AppException("ID_NUMBER_ALREADY_EXISTS", "Số CMND/CCCD đã được đăng ký cho nhân viên khác", HttpStatus.CONFLICT);
         }
-        requireAboveMinWage(request.region(), request.baseSalary());
         PayBasis payBasis = request.payBasis() == null ? PayBasis.MONTHLY : request.payBasis();
-        requireValidPayRate(payBasis, request.payRate(), request.region(), request.commissionRate());
-        requireProbationWage(request.contractType(), request.baseSalary(), request.officialSalary());
+        if (!PayBasis.COEFFICIENT.equals(payBasis)) {
+            // Lương hệ số kiểm sàn trên lương tháng quy đổi (trong requireValidPayRate),
+            // lương cơ bản chỉ làm căn cứ đóng BH nên không bắt sàn ở đây
+            requireAboveMinWage(request.region(), request.baseSalary());
+        }
+        requireValidPayRate(payBasis, request.payRate(), request.region(), request.commissionRate(),
+                request.revenueTarget(), request.salaryCoefficient(), request.coefficientBase());
+        requireProbationWage(request.contractType(), payBasis, request.baseSalary(),
+                request.salaryCoefficient(), request.coefficientBase(), request.region(),
+                request.officialSalary());
+        requireProbationDuration(request.contractType(), request.startDate(), request.endDate(),
+                request.educationLevel(), request.manager());
 
         String employeeCode = nextEmployeeCode();
         String email = request.email() == null ? null : request.email().trim();
@@ -185,9 +198,13 @@ public class EmployeeService {
         employee.setAddress(request.address());
         employee.setPhone(request.phone());
         employee.setEmail(email);
-        employee.setDepartment(request.department());
+        employee.setDepartment(blankToNull(request.department()));
         employee.setPosition(request.position());
         employee.setStartDate(request.startDate());
+        employee.setEndDate(request.endDate());
+        if (request.endDate() != null && request.endDate().isBefore(request.startDate())) {
+            throw new AppException("INVALID_EMPLOYMENT_DATES", "Ngày nghỉ việc phải sau hoặc bằng ngày vào làm", HttpStatus.BAD_REQUEST);
+        }
         employee.setContractType(request.contractType());
         employee.setRegion(request.region() == null ? Region.VUNG_I : request.region());
         employee.setResident(request.resident() == null ? true : request.resident());
@@ -199,6 +216,8 @@ public class EmployeeService {
         employee.setSpecialOt(request.specialOt() == null ? false : request.specialOt());
         employee.setCommissionRate(request.commissionRate());
         employee.setRevenueTarget(request.revenueTarget());
+        employee.setSalaryCoefficient(request.salaryCoefficient());
+        employee.setCoefficientBase(request.coefficientBase());
         employee.setInsurableAllowance(request.insurableAllowance());
         requireNonNegativeAllowance(request.insurableAllowance());
         employee.setBaseSalary(request.baseSalary());
@@ -300,7 +319,9 @@ public class EmployeeService {
                 savedEmployee.getSpecialOt(),
                 savedEmployee.getCommissionRate(),
                 savedEmployee.getRevenueTarget(),
-                savedEmployee.getInsurableAllowance());
+                savedEmployee.getInsurableAllowance(),
+                savedEmployee.getSalaryCoefficient(),
+                savedEmployee.getCoefficientBase());
     }
 
     private WorkShift getShift(Long shiftId) {
@@ -330,6 +351,28 @@ public class EmployeeService {
                 .orElse(FALLBACK_MIN_WAGES.get(r));
     }
 
+    // Lương cơ sở nhà nước hiệu lực tại ngày tra (mốc tính lương hệ số)
+    BigDecimal stateBaseSalaryOf(LocalDate at) {
+        LocalDate ref = at == null ? LocalDate.now() : at;
+        return salaryRuleRepository.findAll().stream()
+                .filter(rule -> "CALC".equals(rule.getRuleType())
+                        && "STATE_BASE_SALARY".equals(rule.getRuleKey())
+                        && !rule.getEffectiveFrom().isAfter(ref)
+                        && (rule.getEffectiveTo() == null || !rule.getEffectiveTo().isBefore(ref)))
+                .max(Comparator.comparing(SalaryRule::getEffectiveFrom))
+                .map(SalaryRule::getRuleValue)
+                .orElseGet(() -> ref.isBefore(LocalDate.of(2026, 7, 1))
+                        ? new BigDecimal("2340000") : new BigDecimal("2530000"));
+    }
+
+    // Lương tháng quy đổi của hệ số = hệ số × mốc (lương cơ sở hoặc tối thiểu vùng)
+    BigDecimal coefficientMonthly(BigDecimal coefficient, CoefficientBase base,
+            Region region, LocalDate at) {
+        BigDecimal ref = CoefficientBase.REGION_MIN.equals(base)
+                ? minWageOf(region, at) : stateBaseSalaryOf(at);
+        return (coefficient == null ? BigDecimal.ZERO : coefficient).multiply(ref);
+    }
+
     private void requireAboveMinWage(Region region, BigDecimal baseSalary) {
         BigDecimal floor = minWageOf(region, LocalDate.now());
         if (baseSalary.compareTo(floor) < 0) {
@@ -351,16 +394,32 @@ public class EmployeeService {
         return Math.min(12, Math.max(1, 13 - startDate.getMonthValue()));
     }
 
-    private void requireNonNegativeAllowance(BigDecimal insurableAllowance) {
-        if (insurableAllowance != null && insurableAllowance.signum() < 0) {
+    // Phòng ban chuẩn hóa (trim, rỗng thành null) để khớp phân bổ chi phí và
+    // bảng hạch toán gom đúng dòng
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private void requireNonNegativeAllowance(BigDecimal insurableAllowance) {        if (insurableAllowance != null && insurableAllowance.signum() < 0) {
             throw new AppException("INVALID_ALLOWANCE",
                     "Phụ cấp đóng bảo hiểm không được âm", HttpStatus.BAD_REQUEST);
         }
     }
 
-    private void requireProbationWage(ContractType contractType, BigDecimal baseSalary, BigDecimal officialSalary) {        if (ContractType.PROBATION.equals(contractType) && officialSalary != null
-                && baseSalary.multiply(BigDecimal.valueOf(100))
-                        .compareTo(officialSalary.multiply(BigDecimal.valueOf(85))) < 0) {
+    private void requireProbationWage(ContractType contractType, PayBasis payBasis, BigDecimal baseSalary,
+            BigDecimal salaryCoefficient, CoefficientBase coefficientBase, Region region,
+            BigDecimal officialSalary) {
+        if (!ContractType.PROBATION.equals(contractType) || officialSalary == null) {
+            return;
+        }
+        // Lương hệ số đối chiếu bằng lương tháng quy đổi (hệ số × mốc), các hình thức
+        // khác đối chiếu lương hợp đồng — lương BH của hệ số không phản ánh lương thực
+        BigDecimal effective = PayBasis.COEFFICIENT.equals(
+                payBasis == null ? PayBasis.MONTHLY : payBasis)
+                        ? coefficientMonthly(salaryCoefficient, coefficientBase, region, LocalDate.now())
+                        : baseSalary;
+        if (effective.multiply(BigDecimal.valueOf(100))
+                .compareTo(officialSalary.multiply(BigDecimal.valueOf(85))) < 0) {
             throw new AppException("PROBATION_WAGE_TOO_LOW",
                     "Lương thử việc phải ít nhất bằng 85% lương chính thức", HttpStatus.BAD_REQUEST);
         }
@@ -391,9 +450,11 @@ public class EmployeeService {
 
     // Đơn giá bắt buộc + đạt sàn khi trả theo giờ/ngày/khoán (NĐ 293 Đ4):
     // giờ đối chiếu tối thiểu giờ, ngày đối chiếu tối thiểu tháng quy ra ngày (÷ 26),
-    // khoán đối chiếu tối thiểu tháng; doanh thu kiểm tra tỉ lệ hoa hồng 0–100
+    // khoán đối chiếu tối thiểu tháng; doanh thu kiểm tra tỉ lệ hoa hồng 0–100;
+    // hệ số kiểm tra hệ số dương + lương quy đổi đạt sàn tối thiểu vùng
     private void requireValidPayRate(PayBasis payBasis, BigDecimal payRate, Region region,
-            BigDecimal commissionRate) {
+            BigDecimal commissionRate, BigDecimal revenueTarget,
+            BigDecimal salaryCoefficient, CoefficientBase coefficientBase) {
         PayBasis basis = payBasis == null ? PayBasis.MONTHLY : payBasis;
         if (basis == PayBasis.HOURLY || basis == PayBasis.DAILY) {
             if (payRate == null) {
@@ -402,10 +463,13 @@ public class EmployeeService {
                                 .formatted(basis == PayBasis.HOURLY ? "giờ" : "ngày"),
                         HttpStatus.BAD_REQUEST);
             }
+            // Sàn ngày = tối thiểu tháng ÷ ngày công chuẩn NHỎ NHẤT trong năm (24 —
+            // tháng 28 ngày nghỉ 1 ngày/tuần): chặn kín mọi tháng thay vì ÷ 26 cố định
+            // (÷ 26 lọt sàn vào tháng ngắn), tháng dài chỉ chặn thừa không trả thừa
             BigDecimal floor = basis == PayBasis.HOURLY
                     ? minWageHourOf(region, LocalDate.now())
                     : minWageOf(region, LocalDate.now())
-                            .divide(BigDecimal.valueOf(26), 10, java.math.RoundingMode.HALF_UP);
+                            .divide(BigDecimal.valueOf(24), 10, RoundingMode.HALF_UP);
             if (payRate.compareTo(floor) < 0) {
                 throw new AppException("PAY_RATE_BELOW_MINIMUM",
                         "Đơn giá theo %s thấp hơn mức tối thiểu (%sđ)".formatted(
@@ -426,6 +490,28 @@ public class EmployeeService {
                         HttpStatus.BAD_REQUEST);
             }
         }
+        if (basis == PayBasis.COEFFICIENT) {
+            // Hệ số dương + mốc tính (mặc định lương cơ sở); lương tháng quy đổi
+            // không thấp hơn lương tối thiểu vùng
+            if (payRate != null) {
+                throw new AppException("PAY_RATE_NOT_ALLOWED",
+                        "Lương hệ số dùng hệ số lương, không dùng đơn giá", HttpStatus.BAD_REQUEST);
+            }
+            if (salaryCoefficient == null || salaryCoefficient.signum() <= 0) {
+                throw new AppException("COEFFICIENT_REQUIRED",
+                        "Trả lương hệ số thì hệ số lương phải lớn hơn 0", HttpStatus.BAD_REQUEST);
+            }
+            BigDecimal monthly = coefficientMonthly(
+                    salaryCoefficient, coefficientBase, region, LocalDate.now());
+            BigDecimal floor = minWageOf(region, LocalDate.now());
+            if (monthly.compareTo(floor) < 0) {
+                throw new AppException("COEFFICIENT_BELOW_MINIMUM",
+                        "Lương hệ số quy đổi (%sđ) thấp hơn lương tối thiểu vùng (%sđ)".formatted(
+                                monthly.stripTrailingZeros().toPlainString(),
+                                floor.toPlainString()),
+                        HttpStatus.BAD_REQUEST);
+            }
+        }
         if (basis == PayBasis.REVENUE) {
             if (commissionRate == null) {
                 throw new AppException("COMMISSION_REQUIRED",
@@ -435,6 +521,17 @@ public class EmployeeService {
             if (commissionRate.signum() < 0 || commissionRate.compareTo(BigDecimal.valueOf(100)) > 0) {
                 throw new AppException("INVALID_COMMISSION_RATE",
                         "Tỉ lệ hoa hồng phải nằm trong khoảng 0–100%", HttpStatus.BAD_REQUEST);
+            }
+            // Có hoa hồng mà không đặt chỉ tiêu thì mọi đồng doanh số đều thành
+            // "vượt" (trả thừa); khoán 100% thật thì đặt chỉ tiêu = 0 tường minh
+            if (revenueTarget == null) {
+                throw new AppException("REVENUE_TARGET_REQUIRED",
+                        "Có hoa hồng thì chỉ tiêu doanh thu không được để trống (khoán 100% thì đặt 0)",
+                        HttpStatus.BAD_REQUEST);
+            }
+            if (revenueTarget.signum() < 0) {
+                throw new AppException("INVALID_REVENUE_TARGET",
+                        "Chỉ tiêu doanh thu không được âm", HttpStatus.BAD_REQUEST);
             }
         }
     }
@@ -561,7 +658,9 @@ public class EmployeeService {
                 employee.getSpecialOt(),
                 employee.getCommissionRate(),
                 employee.getRevenueTarget(),
-                employee.getInsurableAllowance());
+                employee.getInsurableAllowance(),
+                employee.getSalaryCoefficient(),
+                employee.getCoefficientBase());
     }
 
 
@@ -659,7 +758,7 @@ public class EmployeeService {
             }
         }
         if (request.department() != null) {
-            employee.setDepartment(request.department().isBlank() ? null : request.department());
+            employee.setDepartment(blankToNull(request.department()));
         }
         if (request.position() != null) {
             employee.setPosition(request.position().isBlank() ? null : request.position());
@@ -696,6 +795,12 @@ public class EmployeeService {
         if (request.revenueTarget() != null) {
             employee.setRevenueTarget(request.revenueTarget());
         }
+        if (request.salaryCoefficient() != null) {
+            employee.setSalaryCoefficient(request.salaryCoefficient());
+        }
+        if (request.coefficientBase() != null) {
+            employee.setCoefficientBase(request.coefficientBase());
+        }
         if (request.insurableAllowance() != null) {
             requireNonNegativeAllowance(request.insurableAllowance());
             employee.setInsurableAllowance(request.insurableAllowance());
@@ -710,16 +815,22 @@ public class EmployeeService {
             employee.setSpecialOt(request.specialOt());
         }
         requireValidPayRate(employee.getPayBasis(), employee.getPayRate(), employee.getRegion(),
-                employee.getCommissionRate());
+                employee.getCommissionRate(), employee.getRevenueTarget(),
+                employee.getSalaryCoefficient(),
+                employee.getCoefficientBase());
         if (request.baseSalary() != null) {
-            requireAboveMinWage(employee.getRegion(), request.baseSalary());
+            if (!PayBasis.COEFFICIENT.equals(employee.getPayBasis())) {
+                requireAboveMinWage(employee.getRegion(), request.baseSalary());
+            }
             employee.setBaseSalary(request.baseSalary());
         }
         if (request.officialSalary() != null) {
             employee.setOfficialSalary(request.officialSalary());
         }
         if (request.contractType() != null || request.baseSalary() != null || request.officialSalary() != null) {
-            requireProbationWage(employee.getContractType(), employee.getBaseSalary(), employee.getOfficialSalary());
+            requireProbationWage(employee.getContractType(), employee.getPayBasis(),
+                    employee.getBaseSalary(), employee.getSalaryCoefficient(),
+                    employee.getCoefficientBase(), employee.getRegion(), employee.getOfficialSalary());
         }
         requireProbationDuration(employee.getContractType(), employee.getStartDate(), employee.getEndDate(),
                 employee.getEducationLevel(), employee.getManager());
@@ -776,7 +887,9 @@ public class EmployeeService {
                 savedEmployee.getSpecialOt(),
                 savedEmployee.getCommissionRate(),
                 savedEmployee.getRevenueTarget(),
-                savedEmployee.getInsurableAllowance());
+                savedEmployee.getInsurableAllowance(),
+                savedEmployee.getSalaryCoefficient(),
+                savedEmployee.getCoefficientBase());
     }
 
     @Transactional 

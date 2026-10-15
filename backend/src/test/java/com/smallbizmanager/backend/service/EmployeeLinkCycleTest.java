@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -167,8 +168,8 @@ class EmployeeLinkCycleTest {
     void fullCycle_linkUnlinkLink_reusesSameUser() {
         // Holder điều khiển kết quả findByEmail theo từng giai đoạn
         // (Mockito đánh giá argument eager nên không dùng thenReturn nối tiếp với object đổi sau)
-        java.util.concurrent.atomic.AtomicReference<Optional<User>> emailLookup =
-                new java.util.concurrent.atomic.AtomicReference<>(Optional.empty());
+        AtomicReference<Optional<User>> emailLookup =
+                new AtomicReference<>(Optional.empty());
 
         // --- Lần 1: link mới ---
         when(employeeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(employee));

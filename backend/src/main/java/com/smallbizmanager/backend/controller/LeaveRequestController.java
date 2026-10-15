@@ -127,6 +127,20 @@ public class LeaveRequestController {
                             .build();
     }
 
+    @PutMapping("/cancel/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    public ApiResponse<CreateLeaveRequestResponse> cancelLeaveRequest(
+        @PathVariable(name = "id") Long id,
+        @AuthenticationPrincipal CustomUserDetails me){
+
+        CreateLeaveRequestResponse data = leaveRequestService.cancelLeave(id, me.getUserId());
+        return ApiResponse.<CreateLeaveRequestResponse>builder()
+                            .code(200)
+                            .message("Hủy đơn nghỉ phép thành công")
+                            .data(data)
+                            .build();
+    }
+
     @GetMapping("/employee")
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<Page<CreateLeaveRequestResponse>> getLeaveRequestsEmployee(

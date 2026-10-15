@@ -103,12 +103,9 @@ public class AttendanceDeriveService {
                         "Thiếu thời gian quẹt thẻ"));
                 continue;
             }
-            if (!YearMonth.from(p.timestamp().toLocalDate()).equals(ym)) {
-                errors.add(new AttendanceImportErrorRow(p.rowNumber(), p.employeeCode(),
-                        p.timestamp().toLocalDate(),
-                        "Ngày %s không thuộc tháng %s".formatted(p.timestamp().toLocalDate(), ym)));
-                continue;
-            }
+            // Ca qua đêm (vd 22:00–06:00): lần quẹt trước 12h trưa thuộc ca của ngày
+            // hôm trước để vào–ra cùng 1 ngày công. Kiểm tra tháng theo ngày công
+            // (sau dồn ca) để quẹt ra rạng sáng mùng 1 không bị loại khỏi tháng trước.
             String code = p.employeeCode().trim();
             Employee employee = employees.computeIfAbsent(code, c -> employeeRepository
                     .findByCodeAndIsDeletedFalse(c).orElse(null));
@@ -118,8 +115,6 @@ public class AttendanceDeriveService {
                         "Mã nhân viên %s không tồn tại, yêu cầu thêm hồ sơ trước".formatted(code)));
                 continue;
             }
-            // Ca qua đêm (vd 22:00–06:00): lần quẹt trước 12h trưa thuộc ca của ngày
-            // hôm trước để vào–ra cùng 1 ngày công
             LocalDate day = p.timestamp().toLocalDate();
             WorkShift shift = shiftOf(employees.get(code));
             if (isOvernight(shift) && p.timestamp().toLocalTime().isBefore(LocalTime.NOON)) {
@@ -138,7 +133,11 @@ public class AttendanceDeriveService {
         Set<LocalDate> holidays = new HashSet<>(publicHolidayRepository
                 .findByHolidayDateBetween(ym.atDay(1), ym.atEndOfMonth()).stream()
                 .map(PublicHoliday::getHolidayDate).toList());
-        for (List<RawPunchRow> day : byDay.values()) {
+        for (Map.Entry<String, List<RawPunchRow>> entry : byDay.entrySet()) {
+            List<RawPunchRow> day = entry.getValue();
+            // Ngày công là ngày đã dồn ca (khóa map), không phải ngày quẹt của lần
+            // vào — quẹt lẻ sau nửa đêm vẫn thuộc ca hôm trước
+            LocalDate workDay = LocalDate.parse(entry.getKey().split("\\|", 2)[1]);
             String code = day.get(0).employeeCode().trim();
             WorkShift shift = shiftOf(employees.get(code));
             List<LocalDateTime> ins = day.stream()
@@ -155,7 +154,7 @@ public class AttendanceDeriveService {
             if (out != null && !out.isAfter(in)) {
                 out = null;
             }
-            items.add(deriveDay(code, in, out, shift, holidays.contains(in.toLocalDate())));
+            items.add(deriveDay(code, workDay, in, out, shift, holidays.contains(workDay)));
             if (out == null) {
                 singlePunchDays++;
             }
@@ -163,7 +162,7 @@ public class AttendanceDeriveService {
         return new DerivedResult(items, errors, singlePunchDays);
     }
 
-    private AttendanceUpsertItem deriveDay(String code, LocalDateTime in, LocalDateTime out,
+    private AttendanceUpsertItem deriveDay(String code, LocalDate workDay, LocalDateTime in, LocalDateTime out,
             WorkShift shift, boolean isHoliday) {
         LocalTime start = shift.getWorkStart();
         LocalTime end = shift.getWorkEnd();
@@ -200,7 +199,7 @@ public class AttendanceDeriveService {
                 ChronoUnit.MINUTES.between(start, in.toLocalTime()) - grace, 0);
         int earlyLeaveMinutes = out == null ? 0 : (int) Math.max(
                 ChronoUnit.MINUTES.between(out.toLocalTime(), end) - grace, 0);
-        return new AttendanceUpsertItem(code, in.toLocalDate(), workAmount, otHours,
+        return new AttendanceUpsertItem(code, workDay, workAmount, otHours,
                 nightHours, nightOtHours,
                 (isHoliday ? AttendanceStatus.HOLIDAY : AttendanceStatus.PRESENT).name(), in.toLocalTime(),
                 out == null ? null : out.toLocalTime(), lateMinutes, earlyLeaveMinutes);

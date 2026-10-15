@@ -20,6 +20,7 @@ import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.PayrollDetailResponse;
 import com.smallbizmanager.backend.dto.response.PayrollTableResponse;
 import com.smallbizmanager.backend.dto.response.PayslipResponse;
+import com.smallbizmanager.backend.enums.RunType;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.PayrollService;
 
@@ -37,25 +38,28 @@ public class PayrollController {
 
     PayrollService payrollService;
 
-    // Tính / tính lại bảng lương tháng, lưu nháp (DRAFT)
+    // Tính / tính lại bảng lương tháng, lưu nháp (DRAFT).
+    // runType=ADVANCE: bảng tạm ứng giữa tháng (mặc định OFFICIAL)
     @PostMapping("/calculate")
     public ApiResponse<PayrollTableResponse> calculate(
-            @RequestParam(name = "month", required = false) String month) {
+            @RequestParam(name = "month", required = false) String month,
+            @RequestParam(name = "runType", required = false) RunType runType) {
         return ApiResponse.<PayrollTableResponse>builder()
                 .code(200)
                 .message("Tính lương thành công")
-                .data(payrollService.calculate(month))
+                .data(payrollService.calculate(month, runType))
                 .build();
     }
 
-    // Xem bảng lương 1 kỳ
+    // Xem bảng lương 1 kỳ (mặc định lượt chính thức)
     @GetMapping("")
     public ApiResponse<PayrollTableResponse> getTable(
-            @RequestParam(name = "month", required = false) String month) {
+            @RequestParam(name = "month", required = false) String month,
+            @RequestParam(name = "runType", required = false) RunType runType) {
         return ApiResponse.<PayrollTableResponse>builder()
                 .code(200)
                 .message("Lấy bảng lương thành công")
-                .data(payrollService.getTable(month))
+                .data(payrollService.getTable(month, runType))
                 .build();
     }
 
@@ -85,22 +89,24 @@ public class PayrollController {
     // Chốt lương cả kỳ
     @PostMapping("/finalize")
     public ApiResponse<PayrollTableResponse> finalizePeriod(
-            @RequestParam(name = "month", required = false) String month) {
+            @RequestParam(name = "month", required = false) String month,
+            @RequestParam(name = "runType", required = false) RunType runType) {
         return ApiResponse.<PayrollTableResponse>builder()
                 .code(200)
                 .message("Chốt lương thành công")
-                .data(payrollService.finalizePeriod(month))
+                .data(payrollService.finalizePeriod(month, runType))
                 .build();
     }
 
     // Đánh dấu đã chi trả cả kỳ (APPROVED -> PAID)
     @PostMapping("/mark-paid")
     public ApiResponse<PayrollTableResponse> markPaid(
-            @RequestParam(name = "month", required = false) String month) {
+            @RequestParam(name = "month", required = false) String month,
+            @RequestParam(name = "runType", required = false) RunType runType) {
         return ApiResponse.<PayrollTableResponse>builder()
                 .code(200)
                 .message("Chi trả lương thành công")
-                .data(payrollService.markPaid(month))
+                .data(payrollService.markPaid(month, runType))
                 .build();
     }
 

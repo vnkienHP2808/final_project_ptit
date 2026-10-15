@@ -3,8 +3,11 @@ package com.smallbizmanager.backend.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -14,11 +17,14 @@ import com.smallbizmanager.backend.dto.request.TerminationBenefitRequest;
 import com.smallbizmanager.backend.dto.response.TerminationBenefitResponse;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Payroll;
+import com.smallbizmanager.backend.entity.SalaryRule;
+import com.smallbizmanager.backend.enums.RunType;
 import com.smallbizmanager.backend.enums.TerminationReason;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.BhtnHistoryRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.PayrollRepository;
+import com.smallbizmanager.backend.repository.SalaryRuleRepository;
 import com.smallbizmanager.backend.repository.SeverancePaymentRepository;
 
 import lombok.AccessLevel;
@@ -38,6 +44,7 @@ public class TerminationService {
     PayrollRepository payrollRepository;
     BhtnHistoryRepository bhtnHistoryRepository;
     SeverancePaymentRepository severancePaymentRepository;
+    SalaryRuleRepository salaryRuleRepository;
 
     @Transactional(readOnly = true)
     public TerminationBenefitResponse calculate(TerminationBenefitRequest request) {
@@ -54,15 +61,15 @@ public class TerminationService {
                 request.endDate().withDayOfMonth(1)) + 1;
 
         // Tháng đã đóng BHTN: từ bảng lương trong hệ thống + lịch sử ngoài hệ thống
-        java.util.Set<String> contributed = new java.util.HashSet<>(
+        Set<String> contributed = new HashSet<>(
                 payrollRepository.findBhtnContributedPeriods(employee.getId()));
         bhtnHistoryRepository.findByEmployeeIdOrderByPeriodAsc(employee.getId()).stream()
                 .filter(h -> h.getAmount() != null && h.getAmount().signum() > 0)
                 .map(h -> h.getPeriod())
                 .forEach(contributed::add);
         long eligibleMonths = 0;
-        java.time.YearMonth cursor = java.time.YearMonth.from(employee.getStartDate());
-        java.time.YearMonth end = java.time.YearMonth.from(request.endDate());
+        YearMonth cursor = YearMonth.from(employee.getStartDate());
+        YearMonth end = YearMonth.from(request.endDate());
         while (!cursor.isAfter(end)) {
             if (!contributed.contains(cursor.toString())) {
                 eligibleMonths++;
@@ -71,25 +78,28 @@ public class TerminationService {
         }
         double eligibleYears = roundHalfYear(eligibleMonths);
 
-        BigDecimal avgWage = averageWage(employee);
-        BigDecimal severance = vnd(avgWage.multiply(BigDecimal.valueOf(0.5 * eligibleYears)));
+        BigDecimal avgWage = averageWage(employee, request.endDate());
 
-        BigDecimal jobLoss = BigDecimal.ZERO;
         String appliedRule = "Đ46 — trợ cấp thôi việc: 1/2 tháng lương × số năm";
         boolean restructure = request.reason() == TerminationReason.RESTRUCTURE
                 || request.reason() == TerminationReason.MERGER;
+        // Sa thải (kỷ luật) không thuộc 8 trường hợp Đ34 được trợ cấp Đ46
+        if (!restructure && request.reason() == TerminationReason.DISMISSED) {
+            throw new AppException("SEVERANCE_NOT_ELIGIBLE",
+                    "Sa thải do vi phạm kỷ luật không thuộc diện trợ cấp thôi việc (Đ46)",
+                    HttpStatus.BAD_REQUEST);
+        }
+        // Đ46–Đ47 đều yêu cầu làm việc thường xuyên từ đủ 12 tháng trở lên
+        if (tenureMonths < 12) {
+            throw new AppException(restructure ? "JOB_LOSS_NOT_ELIGIBLE" : "SEVERANCE_NOT_ELIGIBLE",
+                    restructure
+                            ? "Trợ cấp mất việc yêu cầu làm việc từ đủ 12 tháng trở lên"
+                            : "Trợ cấp thôi việc yêu cầu làm việc từ đủ 12 tháng trở lên",
+                    HttpStatus.BAD_REQUEST);
+        }
         if (restructure) {
-            if (tenureMonths < 12) {
-                throw new AppException("JOB_LOSS_NOT_ELIGIBLE",
-                        "Trợ cấp mất việc yêu cầu làm việc từ đủ 12 tháng trở lên",
-                        HttpStatus.BAD_REQUEST);
-            }
-            // Đ47: mỗi năm 1 tháng lương, ít nhất 2 tháng
-            BigDecimal months = BigDecimal.valueOf(Math.max(2.0, eligibleYears));
-            jobLoss = vnd(avgWage.multiply(months));
             appliedRule = "Đ47 — trợ cấp mất việc: 1 tháng lương × số năm, tối thiểu 2 tháng";
         }
-        BigDecimal payable = restructure ? jobLoss : severance;
         long contributedMonths = tenureMonths - eligibleMonths;
         // Trừ thời gian đã hưởng trợ cấp các lần trước (sổ chi của nhân viên)
         long previouslyCovered = severancePaymentRepository.sumCoveredMonths(employee.getId());
@@ -112,21 +122,41 @@ public class TerminationService {
                         + "số năm lẻ ≤ 6 tháng tính 1/2 năm, trên 6 tháng tính 1 năm");
     }
 
-    // Bình quân tiền lương 6 tháng liền kề trước khi chấm dứt (lấy base_salary
-    // các kỳ đã tính, thiếu thì dùng lương cơ bản hiện tại)
-    BigDecimal averageWage(Employee employee) {
+    // Bình quân tiền lương 6 tháng liền kề trước khi chấm dứt (Đ46–Đ47):
+    // lương cơ bản các kỳ đã tính cộng phụ cấp phải đóng BH (mức chung công ty
+    // tại thời điểm chấm dứt + mức riêng từng người — QĐ 595); thiếu thì dùng
+    // lương + phụ cấp hiện tại
+    BigDecimal averageWage(Employee employee, LocalDate at) {
+        BigDecimal allowances = companyInsurableAllowance(at)
+                .add(employee.getInsurableAllowance() == null
+                        ? BigDecimal.ZERO : employee.getInsurableAllowance());
         List<Payroll> rows = payrollRepository
                 .findByEmployeeIdOrderByPeriodDesc(employee.getId());
+        // Chỉ lấy lượt chính thức: dòng tạm ứng (base 0) kéo bình quân xuống oan
         List<BigDecimal> last = rows.stream()
+                .filter(r -> r.getRunType() == null || r.getRunType() == RunType.OFFICIAL)
                 .limit(6)
-                .map(r -> r.getBaseSalary() == null ? BigDecimal.ZERO : r.getBaseSalary())
+                .map(r -> (r.getBaseSalary() == null ? BigDecimal.ZERO : r.getBaseSalary())
+                        .add(allowances))
                 .filter(v -> v.signum() > 0)
                 .toList();
         if (last.isEmpty()) {
-            return employee.getBaseSalary() == null ? BigDecimal.ZERO : employee.getBaseSalary();
+            return (employee.getBaseSalary() == null ? BigDecimal.ZERO : employee.getBaseSalary())
+                    .add(allowances);
         }
         BigDecimal sum = last.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         return sum.divide(BigDecimal.valueOf(last.size()), 10, RoundingMode.HALF_UP);
+    }
+
+    // Tổng phụ cấp phải đóng BH mức chung công ty còn hiệu lực tại thời điểm tính
+    BigDecimal companyInsurableAllowance(LocalDate at) {
+        LocalDate ref = at == null ? LocalDate.now() : at;
+        return salaryRuleRepository.findAll().stream()
+                .filter(r -> "ALLOWANCE_INSURABLE".equals(r.getRuleType())
+                        && !r.getEffectiveFrom().isAfter(ref)
+                        && (r.getEffectiveTo() == null || !r.getEffectiveTo().isBefore(ref)))
+                .map(SalaryRule::getRuleValue)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     // Năm lẻ: ≤ 6 tháng tính 1/2 năm, trên 6 tháng tính 1 năm

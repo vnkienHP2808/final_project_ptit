@@ -31,7 +31,7 @@ import lombok.experimental.FieldDefaults;
 // thực nhận (tổng thu nhập − bảo hiểm − thuế), APPROVED/PAID là số đã chốt.
 @Entity
 @Table(name = "payrolls",
-    uniqueConstraints = @UniqueConstraint(name = "uq_payrolls_employee_period", columnNames = {"employee_id", "period"}))
+    uniqueConstraints = @UniqueConstraint(name = "uq_payrolls_employee_period_run", columnNames = {"employee_id", "period", "run_type"}))
 @Getter
 @Setter
 @AllArgsConstructor
@@ -50,6 +50,12 @@ public class Payroll {
     // Kỳ lương định dạng yyyy-MM
     @Column(name = "period", length = 7, nullable = false)
     String period;
+
+    // Lượt tính trong kỳ: tạm ứng (ứng trước, không BH/thuế) hay chính thức
+    @Enumerated(EnumType.STRING)
+    @Column(name = "run_type", length = 20, nullable = false)
+    com.smallbizmanager.backend.enums.RunType runType =
+            com.smallbizmanager.backend.enums.RunType.OFFICIAL;
 
     @Column(name = "base_salary", precision = 15, scale = 2, nullable = false)
     BigDecimal baseSalary;
@@ -102,6 +108,25 @@ public class Payroll {
     // khi tính trợ cấp thôi/mất việc Đ46–Đ47: tháng nào đóng BHTN thì trừ ra)
     @Column(name = "bhtn_amount", precision = 15, scale = 2, nullable = false)
     BigDecimal bhtnAmount = BigDecimal.ZERO;
+
+    // Thưởng KPI theo điểm đánh giá hiệu suất: cộng vào thu nhập chịu thuế,
+    // không tính vào căn cứ đóng BHXH (như thưởng kỳ)
+    @Column(name = "kpi_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal kpiAmount = BigDecimal.ZERO;
+
+    // Khoản lương tùy chỉnh từ mẫu bảng lương (phụ cấp/thưởng thêm theo mẫu):
+    // cộng vào thu nhập chịu thuế
+    @Column(name = "custom_amount", precision = 15, scale = 2, nullable = false)
+    BigDecimal customAmount = BigDecimal.ZERO;
+
+    // Trong đó phần phải đóng BHXH (khoản tùy chỉnh có cờ insurable — QĐ 595)
+    @Column(name = "custom_insurable", precision = 15, scale = 2, nullable = false)
+    BigDecimal customInsurable = BigDecimal.ZERO;
+
+    // BHXH/BHYT/BHTN người sử dụng lao động đóng trong kỳ (trích chi phí 622/641/642,
+    // theo dõi công nợ 338 cùng phần người lao động)
+    @Column(name = "employer_insurance", precision = 15, scale = 2, nullable = false)
+    BigDecimal employerInsurance = BigDecimal.ZERO;
 
     @Column(name = "other_deduction", precision = 15, scale = 2, nullable = false)
     BigDecimal otherDeduction = BigDecimal.ZERO;

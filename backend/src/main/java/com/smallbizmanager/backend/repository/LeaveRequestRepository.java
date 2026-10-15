@@ -34,6 +34,21 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
     @EntityGraph(attributePaths = {"employee", "requestedBy"})
     Optional<LeaveRequest> findWithEmployeeById(Long id);
 
+    // Đơn PENDING/APPROVED của nhân viên giao với đoạn ngày (trừ đơn đã hủy/từ
+    // chối) — chặn đơn trùng ngày trừ quỹ và ghi công 2 lần
+    @Query("""
+            SELECT lr FROM LeaveRequest lr
+            WHERE lr.employee.id = :employeeId
+              AND lr.status IN :statuses
+              AND lr.startDate <= :to
+              AND lr.endDate >= :from
+            """)
+    List<LeaveRequest> findEmployeeOverlapping(
+            @Param("employeeId") Long employeeId,
+            @Param("statuses") java.util.Collection<LeaveStatus> statuses,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
+
     @EntityGraph(attributePaths = {"employee", "requestedBy"})
     @Query("""
             SELECT lr FROM LeaveRequest lr

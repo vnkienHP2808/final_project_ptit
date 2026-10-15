@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,7 @@ import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.AttendancePeriod;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.PublicHoliday;
+import com.smallbizmanager.backend.entity.SalaryRule;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.exception.AppException;
@@ -77,14 +79,14 @@ public class AttendanceService {
     UserRepository userRepository;
     SalaryRuleRepository salaryRuleRepository;
     AttendanceDeriveService attendanceDeriveService;
+    PayrollService payrollService;
 
     // Ngày nghỉ hằng tuần do doanh nghiệp chọn (CALC.WEEKLY_REST_DAY 1–7 ISO,
     // mặc định Chủ nhật — Đ111 BLLĐ); DB cũ chưa seed thì dùng Chủ nhật
     DayOfWeek weeklyRestDay() {
         return salaryRuleRepository.findAll().stream()
                 .filter(r -> "CALC".equals(r.getRuleType()) && "WEEKLY_REST_DAY".equals(r.getRuleKey()))
-                .max(java.util.Comparator.comparing(
-                        com.smallbizmanager.backend.entity.SalaryRule::getEffectiveFrom))
+                .max(Comparator.comparing(SalaryRule::getEffectiveFrom))
                 .map(r -> {
                     int v = r.getRuleValue().intValue();
                     return (v >= 1 && v <= 7) ? DayOfWeek.of(v) : DayOfWeek.SUNDAY;
@@ -279,7 +281,9 @@ public class AttendanceService {
         attendancePeriodRepository.save(period);
     }
 
-    // mở khóa để sửa lại, quyền admin chặn ở controller
+    // mở khóa để sửa lại, quyền admin chặn ở controller.
+    // Kỳ đã chốt lương thì không mở (tránh công và lương đã trả lệch nhau
+    // mà bảng chốt không tính lại).
     @Transactional
     public void unlockMonth(String month) {
         YearMonth ym = parseMonth(month);
@@ -288,6 +292,7 @@ public class AttendanceService {
             throw new AppException("ATTENDANCE_NOT_FINALIZED",
                     "Bảng công tháng %s chưa chốt".formatted(ym), HttpStatus.CONFLICT);
         }
+        payrollService.requirePeriodEditable(ym.toString());
         period.setFinalized(false);
         period.setFinalizedAt(null);
         period.setFinalizedBy(null);
@@ -412,9 +417,11 @@ public class AttendanceService {
                     "Trạng thái Vắng thì số công phải bằng 0", HttpStatus.BAD_REQUEST);
         }
         if (status == AttendanceStatus.STOPPAGE
-                && (workAmount.compareTo(BigDecimal.ZERO) > 0 || otHours.compareTo(BigDecimal.ZERO) > 0)) {
+                && (workAmount.compareTo(BigDecimal.ZERO) > 0 || otHours.compareTo(BigDecimal.ZERO) > 0
+                        || nightHours.compareTo(BigDecimal.ZERO) > 0
+                        || nightOtHours.compareTo(BigDecimal.ZERO) > 0)) {
             throw new AppException("STOPPAGE_HAS_WORK",
-                    "Ngày ngừng việc không ghi công và giờ tăng ca, lương ngừng tính riêng",
+                    "Ngày ngừng việc không ghi công và giờ tăng ca (kể cả giờ đêm), lương ngừng tính riêng",
                     HttpStatus.BAD_REQUEST);
         }
         return new ResolvedItem(employee, item.workDate(), workAmount, otHours,

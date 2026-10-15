@@ -499,7 +499,7 @@ CREATE TABLE IF NOT EXISTS leave_requests (
     end_date        DATE NOT NULL,
     reason          VARCHAR(500),
     status          VARCHAR(20) NOT NULL DEFAULT 'PENDING'
-        CONSTRAINT ck_leave_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+        CONSTRAINT ck_leave_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')),
     reject_reason   VARCHAR(500),
     approved_by     BIGINT REFERENCES users (id),
     requested_by    BIGINT REFERENCES users (id),
@@ -513,6 +513,11 @@ CREATE TABLE IF NOT EXISTS leave_requests (
 ALTER TABLE leave_requests DROP CONSTRAINT IF EXISTS ck_leave_requests_type;
 ALTER TABLE leave_requests ADD CONSTRAINT ck_leave_requests_type
     CHECK (leave_type IN ('ANNUAL', 'UNPAID', 'SICK', 'MATERNITY', 'PERSONAL'));
+
+-- Trạng thái hủy đơn đã duyệt (khôi phục quỹ phép + xóa công đã đồng bộ)
+ALTER TABLE leave_requests DROP CONSTRAINT IF EXISTS ck_leave_requests_status;
+ALTER TABLE leave_requests ADD CONSTRAINT ck_leave_requests_status
+    CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'));
 
 -- ============================ PHẦN V =================================
 -- 21. chat_sessions — phiên hội thoại AI
@@ -1054,4 +1059,136 @@ VALUES
     ('CALC', 'OT_YEAR_CAP_SPECIAL', 300, 'HOURS', '2024-01-01', 'Trần OT năm ngành đặc thù'),
     ('CALC', 'PAYMENT_DAY', 5, 'DAY', '2024-01-01', 'Ngày trả lương của tháng sau'),
     ('CALC', 'LATE_ANNUAL_RATE', 4, 'PERCENT', '2024-01-01', 'Lãi chậm trả lương %/năm')
+ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
+
+-- ============================ MISA BATCH ============================
+-- Lượt tính lương trong kỳ (tạm ứng + chính thức), KPI, khoản tùy chỉnh,
+-- BH người sử dụng lao động, lương hệ số
+
+-- Lượt tính: tạm ứng (ADVANCE) hay chính thức (OFFICIAL)
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS run_type VARCHAR(20) NOT NULL DEFAULT 'OFFICIAL';
+ALTER TABLE payrolls DROP CONSTRAINT IF EXISTS uq_payrolls_employee_period;
+ALTER TABLE payrolls DROP CONSTRAINT IF EXISTS uq_payrolls_employee_period_run;
+ALTER TABLE payrolls ADD CONSTRAINT uq_payrolls_employee_period_run
+    UNIQUE (employee_id, period, run_type);
+-- Ràng buộc miền giá trị (app đã chặn, DB chặn thêm cho dữ liệu sửa tay)
+ALTER TABLE payrolls DROP CONSTRAINT IF EXISTS ck_payrolls_run_type;
+ALTER TABLE payrolls ADD CONSTRAINT ck_payrolls_run_type
+    CHECK (run_type IN ('ADVANCE', 'OFFICIAL'));
+ALTER TABLE payrolls DROP CONSTRAINT IF EXISTS ck_payrolls_completion;
+ALTER TABLE payrolls ADD CONSTRAINT ck_payrolls_completion
+    CHECK (contract_completion IS NULL
+        OR (contract_completion >= 0 AND contract_completion <= 100));
+
+-- Khoản mới trên dòng lương: KPI, tùy chỉnh, BH người sử dụng lao động
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS kpi_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS custom_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS custom_insurable DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS employer_insurance DECIMAL(15, 2) NOT NULL DEFAULT 0;
+
+-- Hệ số lương + mốc tính (lương cơ sở / tối thiểu vùng) trên hồ sơ NV
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS salary_coefficient DECIMAL(8, 3);
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS coefficient_base VARCHAR(20);
+ALTER TABLE employees DROP CONSTRAINT IF EXISTS ck_employees_coefficient;
+ALTER TABLE employees ADD CONSTRAINT ck_employees_coefficient
+    CHECK (salary_coefficient IS NULL OR salary_coefficient > 0);
+ALTER TABLE employees DROP CONSTRAINT IF EXISTS ck_employees_coefficient_base;
+ALTER TABLE employees ADD CONSTRAINT ck_employees_coefficient_base
+    CHECK (coefficient_base IS NULL
+        OR coefficient_base IN ('STATE_BASE', 'REGION_MIN'));
+
+-- Điểm KPI theo nhân viên-tháng (1 NV 1 dòng/kỳ, ghi đè)
+CREATE TABLE IF NOT EXISTS kpi_records (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    period          VARCHAR(7) NOT NULL CONSTRAINT ck_kpi_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    score           DECIMAL(5, 2) NOT NULL CONSTRAINT ck_kpi_score CHECK (score >= 0 AND score <= 100),
+    amount          DECIMAL(15, 2) CONSTRAINT ck_kpi_amount CHECK (amount IS NULL OR amount >= 0),
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_kpi_employee_period UNIQUE (employee_id, period)
+);
+CREATE INDEX IF NOT EXISTS ix_kpi_employee_period
+    ON kpi_records (employee_id, period);
+
+-- Tỉ lệ phân bổ chi phí lương của phòng cho từng đối tượng (tổng mỗi phòng ≤ 100%)
+CREATE TABLE IF NOT EXISTS cost_allocations (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    department      VARCHAR(100) NOT NULL,
+    cost_object     VARCHAR(100) NOT NULL,
+    percent         DECIMAL(5, 2) NOT NULL CONSTRAINT ck_alloc_percent CHECK (percent > 0 AND percent <= 100),
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_alloc_dept_object UNIQUE (department, cost_object)
+);
+
+-- Phiếu chi trả lương (chi nhiều lần trong kỳ, không vượt số còn phải trả).
+-- method gồm TRANSFER dùng chung với enum thanh toán hóa đơn (khỏi vỡ CHECK).
+CREATE TABLE IF NOT EXISTS payment_vouchers (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    period          VARCHAR(7) NOT NULL CONSTRAINT ck_voucher_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    amount          DECIMAL(15, 2) NOT NULL CONSTRAINT ck_voucher_amount CHECK (amount > 0),
+    method          VARCHAR(20) NOT NULL DEFAULT 'BANK_TRANSFER'
+        CONSTRAINT ck_voucher_method CHECK (method IN ('CASH', 'TRANSFER', 'BANK_TRANSFER')),
+    paid_date       DATE NOT NULL DEFAULT CURRENT_DATE,
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_vouchers_period
+    ON payment_vouchers (period);
+ALTER TABLE payment_vouchers DROP CONSTRAINT IF EXISTS ck_voucher_method;
+ALTER TABLE payment_vouchers ADD CONSTRAINT ck_voucher_method
+    CHECK (method IN ('CASH', 'TRANSFER', 'BANK_TRANSFER'));
+
+-- Mẫu bảng lương: bộ khoản tùy chỉnh dùng chung theo phòng / toàn công ty
+CREATE TABLE IF NOT EXISTS salary_templates (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name            VARCHAR(200) NOT NULL UNIQUE,
+    department      VARCHAR(100),
+    active          BOOLEAN NOT NULL DEFAULT true,
+    note            VARCHAR(500),
+    created_at      TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- Khoản lương trong mẫu (mã duy nhất trong mẫu)
+CREATE TABLE IF NOT EXISTS template_items (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    template_id     BIGINT NOT NULL REFERENCES salary_templates (id),
+    code            VARCHAR(50) NOT NULL,
+    name            VARCHAR(200) NOT NULL,
+    default_amount  DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_item_amount CHECK (default_amount >= 0),
+    taxable         BOOLEAN NOT NULL DEFAULT true,
+    insurable       BOOLEAN NOT NULL DEFAULT false,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_template_item_code UNIQUE (template_id, code)
+);
+
+-- Khoản tùy chỉnh của nhân viên trong kỳ (từ mẫu hoặc nhập tự do)
+CREATE TABLE IF NOT EXISTS payroll_custom_items (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    employee_id     BIGINT NOT NULL REFERENCES employees (id),
+    period          VARCHAR(7) NOT NULL CONSTRAINT ck_custom_period_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    template_item_id BIGINT REFERENCES template_items (id),
+    code            VARCHAR(50) NOT NULL,
+    name            VARCHAR(200) NOT NULL,
+    amount          DECIMAL(15, 2) NOT NULL CONSTRAINT ck_custom_amount CHECK (amount > 0),
+    taxable         BOOLEAN NOT NULL DEFAULT true,
+    insurable       BOOLEAN NOT NULL DEFAULT false,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_custom_employee_period_code UNIQUE (employee_id, period, code)
+);
+CREATE INDEX IF NOT EXISTS ix_custom_employee_period
+    ON payroll_custom_items (employee_id, period);
+
+-- Quy tắc mới: lương cơ sở (mốc hệ số), đơn giá điểm KPI, tỉ lệ BH người sử dụng lao động
+INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, description)
+VALUES
+    ('CALC', 'STATE_BASE_SALARY', 2340000, 'VND', '2024-01-01', 'Lương cơ sở (mốc tính lương hệ số)'),
+    ('CALC', 'STATE_BASE_SALARY', 2530000, 'VND', '2026-07-01', 'Lương cơ sở từ 07/2026'),
+    ('CALC', 'KPI_UNIT', 0, 'VND', '2024-01-01', 'Đơn giá 1 điểm KPI (0 = chưa áp dụng)'),
+    ('INSURANCE', 'BHXH_ER', 14, 'PERCENT', '2024-01-01', 'BHXH hưu trí-tử tuất NSDLĐ đóng'),
+    ('INSURANCE', 'BHXH_OS_ER', 3, 'PERCENT', '2024-01-01', 'BHXH ốm đau-thai sản NSDLĐ đóng'),
+    ('INSURANCE', 'BHYT_ER', 3, 'PERCENT', '2024-01-01', 'BHYT người sử dụng lao động đóng'),
+    ('INSURANCE', 'TNLD_ER', 0.5, 'PERCENT', '2024-01-01', 'TNLĐ-BNN NSDLĐ đóng (0,3% nếu đủ ĐK NĐ 58)'),
+    ('INSURANCE', 'BHTN_ER', 1, 'PERCENT', '2024-01-01', 'BHTN người sử dụng lao động đóng')
 ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;

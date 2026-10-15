@@ -36,19 +36,26 @@ public class LeaveBalanceScheduler {
         LocalDate firstDay = LocalDate.of(year, 1, 1);
         List<Employee> employees = employeeRepository.findByIsDeletedFalse();
         for (Employee employee : employees) {
-            employee.setLeaveBalance(BigDecimal.valueOf(entitlement(employee, firstDay)));
+            // Người vào làm trong năm tính theo tỉ lệ tháng còn lại (như lúc tạo),
+            // không cho tròn 12 ngày
+            int days = employee.getStartDate() != null && employee.getStartDate().getYear() == year
+                    ? EmployeeService.proRataLeave(employee.getStartDate())
+                    : entitlement(employee, firstDay);
+            employee.setLeaveBalance(BigDecimal.valueOf(days));
         }
         employeeRepository.saveAll(employees);
         log.info("Đã chốt quỹ phép năm {} cho {} nhân viên", year, employees.size());
         return employees.size();
     }
 
-    // Phép năm được hưởng: 12 ngày + thâm niên đủ mỗi 5 năm cộng 1 ngày
+    // Phép năm được hưởng: 12 ngày + thâm niên ĐỦ mỗi 5 năm cộng 1 ngày (Đ114:
+    // "cứ đủ 05 năm"). Tính đủ năm công tác (trừ năm lịch) để không cộng sớm
+    // tới 11 tháng cho người vào cuối năm.
     static int entitlement(Employee employee, LocalDate at) {
-        int years = 0;
+        long years = 0;
         if (employee.getStartDate() != null && !employee.getStartDate().isAfter(at)) {
-            years = at.getYear() - employee.getStartDate().getYear();
+            years = java.time.temporal.ChronoUnit.YEARS.between(employee.getStartDate(), at);
         }
-        return 12 + years / 5;
+        return 12 + (int) (years / 5);
     }
 }

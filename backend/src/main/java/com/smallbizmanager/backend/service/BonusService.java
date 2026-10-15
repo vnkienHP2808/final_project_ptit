@@ -32,6 +32,7 @@ public class BonusService {
 
     BonusRepository bonusRepository;
     EmployeeRepository employeeRepository;
+    PayrollService payrollService;
 
     @Transactional
     public BonusResponse create(BonusRequest request) {
@@ -43,10 +44,11 @@ public class BonusService {
             throw new AppException("INVALID_BONUS",
                     "Tiền thưởng phải lớn hơn 0", HttpStatus.BAD_REQUEST);
         }
-        parseMonth(request.period());
+        YearMonth month = parseMonth(request.period());
+        payrollService.requirePeriodEditable(month.toString());
         Bonus bonus = new Bonus();
         bonus.setEmployee(employee);
-        bonus.setPeriod(request.period().trim());
+        bonus.setPeriod(month.toString());
         bonus.setBonusType(request.bonusType() == null ? BonusType.OTHER : request.bonusType());
         bonus.setAmount(request.amount());
         bonus.setNote(request.note());
@@ -62,10 +64,10 @@ public class BonusService {
 
     @Transactional
     public void delete(Long id) {
-        if (!bonusRepository.existsById(id)) {
-            throw new AppException("BONUS_NOT_FOUND",
-                    "Không tìm thấy khoản thưởng", HttpStatus.NOT_FOUND);
-        }
+        Bonus bonus = bonusRepository.findById(id)
+                .orElseThrow(() -> new AppException("BONUS_NOT_FOUND",
+                        "Không tìm thấy khoản thưởng", HttpStatus.NOT_FOUND));
+        payrollService.requirePeriodEditable(bonus.getPeriod());
         bonusRepository.deleteById(id);
     }
 

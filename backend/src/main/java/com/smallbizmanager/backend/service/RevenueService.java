@@ -31,6 +31,7 @@ public class RevenueService {
 
     RevenueRecordRepository revenueRecordRepository;
     EmployeeRepository employeeRepository;
+    PayrollService payrollService;
 
     @Transactional
     public RevenueRecordResponse upsert(RevenueRecordRequest request) {
@@ -38,6 +39,12 @@ public class RevenueService {
                 .filter(e -> !Boolean.TRUE.equals(e.getIsDeleted()))
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND",
                         "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
+        if (request.workDate() == null) {
+            throw new AppException("WORK_DATE_REQUIRED",
+                    "Vui lòng chọn ngày ghi nhận doanh số", HttpStatus.BAD_REQUEST);
+        }
+        payrollService.requirePeriodEditable(
+                YearMonth.from(request.workDate()).toString());
         if (employee.getPayBasis() != PayBasis.REVENUE) {
             throw new AppException("NOT_REVENUE_EMPLOYEE",
                     "Nhân viên %s không hưởng lương theo doanh thu".formatted(employee.getCode()),
@@ -70,9 +77,12 @@ public class RevenueService {
 
     @Transactional
     public void delete(Long id) {
-        if (!revenueRecordRepository.existsById(id)) {
-            throw new AppException("REVENUE_NOT_FOUND",
-                    "Không tìm thấy dòng doanh số", HttpStatus.NOT_FOUND);
+        RevenueRecord record = revenueRecordRepository.findById(id)
+                .orElseThrow(() -> new AppException("REVENUE_NOT_FOUND",
+                        "Không tìm thấy dòng doanh số", HttpStatus.NOT_FOUND));
+        if (record.getWorkDate() != null) {
+            payrollService.requirePeriodEditable(
+                    YearMonth.from(record.getWorkDate()).toString());
         }
         revenueRecordRepository.deleteById(id);
     }

@@ -31,6 +31,7 @@ public class ProductionService {
 
     ProductionRecordRepository productionRecordRepository;
     EmployeeRepository employeeRepository;
+    PayrollService payrollService;
 
     @Transactional
     public ProductionRecordResponse upsert(ProductionRecordRequest request) {
@@ -38,6 +39,12 @@ public class ProductionService {
                 .filter(e -> !Boolean.TRUE.equals(e.getIsDeleted()))
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND",
                         "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
+        if (request.workDate() == null) {
+            throw new AppException("WORK_DATE_REQUIRED",
+                    "Vui lòng chọn ngày ghi nhận sản lượng", HttpStatus.BAD_REQUEST);
+        }
+        payrollService.requirePeriodEditable(
+                YearMonth.from(request.workDate()).toString());
         if (employee.getPayBasis() != PayBasis.PIECE) {
             throw new AppException("NOT_PIECE_EMPLOYEE",
                     "Nhân viên %s không hưởng lương sản phẩm".formatted(employee.getCode()),
@@ -74,9 +81,13 @@ public class ProductionService {
 
     @Transactional
     public void delete(Long id) {
-        if (!productionRecordRepository.existsById(id)) {
-            throw new AppException("PRODUCTION_NOT_FOUND",
-                    "Không tìm thấy dòng sản lượng", HttpStatus.NOT_FOUND);
+        ProductionRecord record =
+                productionRecordRepository.findById(id)
+                        .orElseThrow(() -> new AppException("PRODUCTION_NOT_FOUND",
+                                "Không tìm thấy dòng sản lượng", HttpStatus.NOT_FOUND));
+        if (record.getWorkDate() != null) {
+            payrollService.requirePeriodEditable(
+                    YearMonth.from(record.getWorkDate()).toString());
         }
         productionRecordRepository.deleteById(id);
     }

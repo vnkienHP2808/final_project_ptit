@@ -20,6 +20,8 @@ public record PayslipResponse(
     BigDecimal nightAmount,
     BigDecimal stoppageAmount,
     BigDecimal bonusAmount,
+    BigDecimal kpiAmount,
+    BigDecimal customAmount,
     BigDecimal advanceAmount,
     BigDecimal allowance,
     BigDecimal grossIncome,

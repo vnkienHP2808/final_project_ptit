@@ -39,6 +39,29 @@ class LeaveBalanceSchedulerTest {
     }
 
     @Test
+    void entitlement_CountsFullYears() {
+        // Vào 15/12/2021 → 01/01/2026 mới đủ 4 năm 17 ngày: 12 ngày (năm lịch
+        // cho 5 năm sẽ cộng oan thành 13)
+        Employee late = new Employee();
+        late.setStartDate(LocalDate.of(2021, 12, 15));
+
+        assertThat(LeaveBalanceScheduler.entitlement(late, LocalDate.of(2026, 1, 1))).isEqualTo(12);
+    }
+
+    @Test
+    void resetForYear_MidYearHireProRata() {
+        // Vào tháng 3 năm tính (kể cả hồ sơ tạo trước ngày vào): 13 − 3 = 10 ngày,
+        // không cho tròn 12 như người làm cả năm
+        Employee e = new Employee();
+        e.setStartDate(LocalDate.of(2026, 3, 10));
+        e.setLeaveBalance(BigDecimal.ZERO);
+        when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(e));
+
+        assertThat(scheduler.resetForYear(2026)).isEqualTo(1);
+        assertThat(e.getLeaveBalance()).isEqualByComparingTo(new BigDecimal("10"));
+    }
+
+    @Test
     void resetForYear_SetsBalances() {
         Employee e = new Employee();
         e.setStartDate(LocalDate.of(2019, 3, 1));

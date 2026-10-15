@@ -3,6 +3,7 @@ package com.smallbizmanager.backend.dto.response;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import com.smallbizmanager.backend.enums.CoefficientBase;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.Gender;
@@ -50,7 +51,9 @@ public record EmployeeResponse(
     Boolean specialOt,
     BigDecimal commissionRate,
     BigDecimal revenueTarget,
-    BigDecimal insurableAllowance
+    BigDecimal insurableAllowance,
+    BigDecimal salaryCoefficient,
+    CoefficientBase coefficientBase
 ) {
 
 }

@@ -3,6 +3,7 @@ package com.smallbizmanager.backend.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -42,6 +43,9 @@ class ExtraPaymentServiceTest {
     BhtnHistoryRepository bhtnHistoryRepository;
     @Mock
     EmployeeRepository employeeRepository;
+
+    @Mock
+    PayrollService payrollService;
 
     @InjectMocks
     RevenueService revenueService;
@@ -112,6 +116,19 @@ class ExtraPaymentServiceTest {
 
         assertThat(res.bonusType()).isEqualTo(BonusType.MONTH13);
         assertThat(res.amount()).isEqualByComparingTo(new BigDecimal("6000000"));
+    }
+
+    @Test
+    void bonus_BlockedWhenPeriodFinalized() {
+        // Kỳ đã chốt: không nhận thưởng mới (tránh ghi rồi rớt khỏi bảng đã chốt)
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee(PayBasis.MONTHLY)));
+        doThrow(new AppException("PAYROLL_ALREADY_FINALIZED", "chốt", org.springframework.http.HttpStatus.CONFLICT))
+                .when(payrollService).requirePeriodEditable("2026-12");
+
+        assertThatThrownBy(() -> bonusService.create(
+                new BonusRequest(1L, "2026-12", BonusType.TET, new BigDecimal("1000000"), null)))
+                .isInstanceOf(AppException.class)
+                .matches(e -> ((AppException) e).getCode().equals("PAYROLL_ALREADY_FINALIZED"));
     }
 
     @Test

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.smallbizmanager.backend.enums.CoefficientBase;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.EducationLevel;
 import com.smallbizmanager.backend.enums.Gender;
@@ -58,6 +59,10 @@ public record CreateEmployeeRequest(
 
     @NotNull(message = "Ngày vào làm không được để trống")
     LocalDate startDate,
+
+    // Ngày kết thúc HĐ (bắt buộc nhập khi tạo HĐ thử việc để đối chiếu Đ25);
+    // null = chưa xác định, bổ sung khi cập nhật
+    LocalDate endDate,
 
     @NotNull(message = "Loại hợp đồng không được để trống")
     ContractType contractType,
@@ -124,7 +129,13 @@ public record CreateEmployeeRequest(
 
     // Phụ cấp phải đóng BHXH riêng từng người (thâm niên, nặng nhọc... — QĐ 595)
     @DecimalMin(value = "0", message = "Phụ cấp đóng bảo hiểm không được âm")
-    BigDecimal insurableAllowance
+    BigDecimal insurableAllowance,
+
+    // Hệ số lương + mốc tính khi trả lương hệ số (COEFFICIENT); null = lương cơ sở
+    @DecimalMin(value = "0", message = "Hệ số lương không được âm")
+    BigDecimal salaryCoefficient,
+
+    CoefficientBase coefficientBase
 ) {
 
     @AssertTrue(message = "Không tạo tài khoản thì vai trò phải để trống")

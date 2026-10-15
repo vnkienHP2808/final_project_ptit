@@ -31,6 +31,7 @@ public class AdvanceService {
 
     EmployeeAdvanceRepository advanceRepository;
     EmployeeRepository employeeRepository;
+    PayrollService payrollService;
 
     @Transactional
     public AdvanceResponse create(AdvanceRequest request) {
@@ -42,10 +43,11 @@ public class AdvanceService {
             throw new AppException("INVALID_ADVANCE",
                     "Tiền tạm ứng phải lớn hơn 0", HttpStatus.BAD_REQUEST);
         }
-        parseMonth(request.period());
+        YearMonth month = parseMonth(request.period());
+        payrollService.requirePeriodEditable(month.toString());
         EmployeeAdvance advance = new EmployeeAdvance();
         advance.setEmployee(employee);
-        advance.setPeriod(request.period().trim());
+        advance.setPeriod(month.toString());
         advance.setAmount(request.amount());
         advance.setNote(request.note());
         return toResponse(advanceRepository.save(advance));
@@ -60,10 +62,10 @@ public class AdvanceService {
 
     @Transactional
     public void delete(Long id) {
-        if (!advanceRepository.existsById(id)) {
-            throw new AppException("ADVANCE_NOT_FOUND",
-                    "Không tìm thấy khoản tạm ứng", HttpStatus.NOT_FOUND);
-        }
+        EmployeeAdvance advance = advanceRepository.findById(id)
+                .orElseThrow(() -> new AppException("ADVANCE_NOT_FOUND",
+                        "Không tìm thấy khoản tạm ứng", HttpStatus.NOT_FOUND));
+        payrollService.requirePeriodEditable(advance.getPeriod());
         advanceRepository.deleteById(id);
     }
 

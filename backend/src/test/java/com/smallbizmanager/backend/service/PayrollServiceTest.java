@@ -3,6 +3,7 @@ package com.smallbizmanager.backend.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -10,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,19 +24,26 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.smallbizmanager.backend.dto.response.PayrollTableResponse;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.AttendancePeriod;
+import com.smallbizmanager.backend.entity.LeaveRequest;
 import com.smallbizmanager.backend.entity.Payroll;
 import com.smallbizmanager.backend.entity.PublicHoliday;
 import com.smallbizmanager.backend.entity.SalaryRule;
 import com.smallbizmanager.backend.enums.ContractType;
+import com.smallbizmanager.backend.enums.LeaveStatus;
+import com.smallbizmanager.backend.enums.LeaveType;
 import com.smallbizmanager.backend.enums.PayBasis;
+import com.smallbizmanager.backend.enums.RunType;
 import com.smallbizmanager.backend.enums.Region;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.BonusRepository;
+import com.smallbizmanager.backend.repository.CostAllocationRepository;
 import com.smallbizmanager.backend.repository.EmployeeAdvanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
+import com.smallbizmanager.backend.repository.KpiRecordRepository;
 import com.smallbizmanager.backend.repository.LeaveRequestRepository;
 import com.smallbizmanager.backend.repository.PayrollAdjustmentRepository;
+import com.smallbizmanager.backend.repository.PayrollCustomItemRepository;
 import com.smallbizmanager.backend.repository.PayrollRepository;
 import com.smallbizmanager.backend.repository.AttendancePeriodRepository;
 import com.smallbizmanager.backend.repository.ProductionRecordRepository;
@@ -70,6 +79,12 @@ class PayrollServiceTest {
     EmployeeAdvanceRepository advanceRepository;
     @Mock
     BonusRepository bonusRepository;
+    @Mock
+    KpiRecordRepository kpiRecordRepository;
+    @Mock
+    PayrollCustomItemRepository customItemRepository;
+    @Mock
+    CostAllocationRepository costAllocationRepository;
     @Mock
     UserRepository userRepository;
 
@@ -181,19 +196,19 @@ class PayrollServiceTest {
         return holiday;
     }
 
-    private static com.smallbizmanager.backend.entity.LeaveRequest unpaidLeave(
+    private static LeaveRequest unpaidLeave(
             Employee employee, LocalDate from, LocalDate to) {
-        return leaveOf(employee, com.smallbizmanager.backend.enums.LeaveType.UNPAID, from, to);
+        return leaveOf(employee, LeaveType.UNPAID, from, to);
     }
 
-    private static com.smallbizmanager.backend.entity.LeaveRequest leaveOf(
-            Employee employee, com.smallbizmanager.backend.enums.LeaveType type,
+    private static LeaveRequest leaveOf(
+            Employee employee, LeaveType type,
             LocalDate from, LocalDate to) {
-        com.smallbizmanager.backend.entity.LeaveRequest leave =
-                new com.smallbizmanager.backend.entity.LeaveRequest();
+        LeaveRequest leave =
+                new LeaveRequest();
         leave.setEmployee(employee);
         leave.setLeaveType(type);
-        leave.setStatus(com.smallbizmanager.backend.enums.LeaveStatus.APPROVED);
+        leave.setStatus(LeaveStatus.APPROVED);
         leave.setStartDate(from);
         leave.setEndDate(to);
         return leave;
@@ -249,7 +264,7 @@ class PayrollServiceTest {
         YearMonth month = YearMonth.now().minusMonths(1);
         Employee emp = employee("12000000", 1);
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
@@ -257,14 +272,15 @@ class PayrollServiceTest {
         when(attendanceRepository.sumMonthly(any(), any())).thenReturn(attRows);
         when(leaveRequestRepository.findApprovedOverlapping(any(), any(), any(), any()))
                 .thenReturn(List.of());
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
 
         assertThat(table.employeeCount()).isEqualTo(1);
         assertThat(table.finalized()).isFalse();
-        assertThat(table.warnings()).isEmpty();
+        // DB test không seed ngày lễ nào trong năm nên chỉ còn đúng cảnh báo thiếu lễ
+        assertThat(table.warnings()).allMatch(w -> w.contains("ngày lễ"));
         assertThat(table.rows().get(0).mainSalary()).isEqualByComparingTo(new BigDecimal("12000000"));
         assertThat(table.rows().get(0).otAmount()).isEqualByComparingTo(new BigDecimal("346154"));
         assertThat(table.rows().get(0).grossIncome()).isEqualByComparingTo(new BigDecimal("13846154"));
@@ -302,7 +318,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("12000000", 0);
 
-        payrollService.settle(payroll, emp, rules, 15, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 15, new ArrayList<>());
 
         assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(BigDecimal.ZERO);
     }
@@ -319,7 +335,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("60000000", 0);
 
-        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 0, new ArrayList<>());
 
         // BHXH+BHYT trần 50.6M (4807000) + BHTN trên 60M (600000) = 5407000
         assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5407000"));
@@ -337,7 +353,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("120000000", 0);
 
-        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 0, new ArrayList<>());
 
         // BHXH+BHYT trần 50.6M (4807000) + BHTN trần 106.2M (1062000) = 5869000
         assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5869000"));
@@ -355,7 +371,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("12000000", 0);
         emp.setContractType(ContractType.PROBATION);
-        List<String> warnings = new java.util.ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         payrollService.settle(payroll, emp, rules, 0, warnings);
 
@@ -380,7 +396,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("30000000", 0);
 
-        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 0, new ArrayList<>());
 
         assertThat(payroll.getNetSalary()).isEqualByComparingTo(new BigDecimal("30541923"));
     }
@@ -401,7 +417,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("26000000", 0);
 
-        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 0, new ArrayList<>());
 
         assertThat(payroll.getNetSalary()).isEqualByComparingTo(new BigDecimal("28091500"));
     }
@@ -423,7 +439,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("30000000", 0);
 
-        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 0, new ArrayList<>());
 
         assertThat(payroll.getNetSalary()).isEqualByComparingTo(new BigDecimal("28085000"));
     }
@@ -445,7 +461,7 @@ class PayrollServiceTest {
         Employee emp = employee("120000000", 0);
         emp.setRegion(Region.VUNG_IV);
 
-        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 0, new ArrayList<>());
 
         assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5547000"));
     }
@@ -465,7 +481,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("3000000", 0);
         emp.setRegion(Region.VUNG_IV);
-        List<String> warnings = new java.util.ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         payrollService.settle(payroll, emp, rules, 0, warnings);
 
@@ -490,7 +506,7 @@ class PayrollServiceTest {
     @Test
     void loadRules_2026UsesNewLaw() {
         // DB sau migration: dòng cũ đã đóng effective_to + dòng mới 2026
-        java.util.List<SalaryRule> migrated = new java.util.ArrayList<>(oldRules2024().stream()
+        List<SalaryRule> migrated = new ArrayList<>(oldRules2024().stream()
                 .map(r -> {
                     if ((r.getRuleType().equals("DEDUCTION") && (r.getRuleKey().equals("SELF") || r.getRuleKey().equals("DEPENDENT")))
                             || (r.getRuleType().equals("CALC") && (r.getRuleKey().equals("BHTN_CAP") || r.getRuleKey().equals("INSURANCE_CAP")))
@@ -541,7 +557,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("30000000", 0);
         emp.setPersonalTaxCode(null);
-        List<String> warnings = new java.util.ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         payrollService.settle(payroll, emp, rules, 0, warnings);
 
@@ -565,7 +581,7 @@ class PayrollServiceTest {
         }
         Employee emp = employee("26000000", 0);
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
@@ -575,7 +591,7 @@ class PayrollServiceTest {
         when(attendanceRepository.findHolidayWork(any(), any())).thenReturn(List.of());
         when(leaveRequestRepository.findApprovedOverlapping(any(), any(), any(), any()))
                 .thenReturn(List.of());
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -597,7 +613,7 @@ class PayrollServiceTest {
         List<AttendanceRepository.MonthlyAttendanceRow> attRows = List.of(attendanceHoliday("1", "2"));
         List<AttendanceRepository.HolidayWorkRow> workedRows = List.of(holidayWork(1L, hd));
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
@@ -607,7 +623,7 @@ class PayrollServiceTest {
         when(attendanceRepository.findHolidayWork(any(), any())).thenReturn(workedRows);
         when(leaveRequestRepository.findApprovedOverlapping(any(), any(), any(), any()))
                 .thenReturn(List.of());
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -625,10 +641,10 @@ class PayrollServiceTest {
         YearMonth month = YearMonth.now().minusMonths(1);
         LocalDate d1 = firstWeekday(month, 1);
         Employee emp = employee("26000000", 0);
-        List<com.smallbizmanager.backend.entity.LeaveRequest> leaves =
+        List<LeaveRequest> leaves =
                 List.of(unpaidLeave(emp, d1, d1));
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
@@ -638,7 +654,7 @@ class PayrollServiceTest {
         when(attendanceRepository.findHolidayWork(any(), any())).thenReturn(List.of());
         when(leaveRequestRepository.findApprovedOverlapping(any(), any(), any(), any()))
                 .thenReturn(leaves);
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -658,7 +674,7 @@ class PayrollServiceTest {
                 List.of(attendanceTotal("1", "2", "0", "0"));
         List<AttendanceRepository.WeekendRow> weekendRows = List.of(weekend("1", "2"));
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
@@ -668,7 +684,7 @@ class PayrollServiceTest {
         when(attendanceRepository.findHolidayWork(any(), any())).thenReturn(List.of());
         when(leaveRequestRepository.findApprovedOverlapping(any(), any(), any(), any()))
                 .thenReturn(List.of());
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -693,7 +709,7 @@ class PayrollServiceTest {
                 List.of(attendanceHoliday("1", "0"));
         List<AttendanceRepository.HolidayWorkRow> workedRows = List.of(holidayWork(1L, sun));
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
@@ -704,7 +720,7 @@ class PayrollServiceTest {
         when(attendanceRepository.findHolidayWork(any(), any())).thenReturn(workedRows);
         when(leaveRequestRepository.findApprovedOverlapping(any(), any(), any(), any()))
                 .thenReturn(List.of());
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -719,13 +735,13 @@ class PayrollServiceTest {
         LocalDate first = LocalDate.of(2026, 9, 1);
         LocalDate last = LocalDate.of(2026, 9, 30);
         Employee emp = employee("12000000", 0);
-        List<com.smallbizmanager.backend.entity.LeaveRequest> leaves =
+        List<LeaveRequest> leaves =
                 List.of(unpaidLeave(emp, first, LocalDate.of(2026, 9, 16)));
         when(leaveRequestRepository.findApprovedOverlapping(any(), any(), any(), any()))
                 .thenReturn(leaves);
         when(publicHolidayRepository.findByHolidayDateBetween(any(), any())).thenReturn(List.of());
 
-        assertThat(payrollService.unpaidDaysMap(first, last, java.time.DayOfWeek.SUNDAY).get(1L)).isEqualTo(14L);
+        assertThat(payrollService.unpaidDaysMap(first, last, DayOfWeek.SUNDAY).get(1L)).isEqualTo(14L);
     }
 
     @Test
@@ -741,7 +757,7 @@ class PayrollServiceTest {
     @Test
     void calculate_BlocksFinalizedPeriod() {
         givenAttendanceFinalized();
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(true);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(true);
 
         assertThatThrownBy(() -> payrollService.calculate(YearMonth.now().minusMonths(1).toString()))
                 .isInstanceOf(AppException.class)
@@ -752,7 +768,7 @@ class PayrollServiceTest {
     void calculate_BlocksCurrentMonth() {
         assertThatThrownBy(() -> payrollService.calculate(YearMonth.now().toString()))
                 .isInstanceOf(AppException.class)
-                .matches(e -> ((AppException) e).getCode().equals("ATTENDANCE_NOT_FINALIZED"));
+                .matches(e -> ((AppException) e).getCode().equals("PERIOD_NOT_CLOSED"));
     }
 
     @Test
@@ -778,7 +794,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("30000000", 0);
         emp.setResident(false);
-        List<String> warnings = new java.util.ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         payrollService.settle(payroll, emp, rules, 0, warnings);
 
@@ -804,7 +820,7 @@ class PayrollServiceTest {
         Employee emp = employee("12000000", 0);
         emp.setStartDate(LocalDate.of(2026, 1, 1));
         emp.setEndDate(LocalDate.of(2026, 2, 28));
-        List<String> warnings = new java.util.ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         payrollService.settle(payroll, emp, rules, 0, warnings);
 
@@ -828,7 +844,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("4000000", 0);
         emp.setContractType(ContractType.PROBATION);
-        List<String> warnings = new java.util.ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         payrollService.settle(payroll, emp, rules, 0, warnings);
 
@@ -853,7 +869,7 @@ class PayrollServiceTest {
         payroll.setAllowance(BigDecimal.ZERO);
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("30000000", 0);
-        List<String> warnings = new java.util.ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         payrollService.settle(payroll, emp, rules, 0, warnings, new BigDecimal("60"));
 
@@ -870,13 +886,13 @@ class PayrollServiceTest {
                 List.of(attendanceTotal("26", "0", "0", "0"));
         List<AttendanceRepository.YearOtRow> yearRows = List.of(yearOt("210"));
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
         when(attendanceRepository.sumMonthly(any(), any())).thenReturn(attRows);
         when(attendanceRepository.sumOtYearToDate(any(), any())).thenReturn(yearRows);
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -891,18 +907,18 @@ class PayrollServiceTest {
         LocalDate first = LocalDate.of(2026, 9, 1);
         LocalDate last = LocalDate.of(2026, 9, 30);
         Employee emp = employee("12000000", 0);
-        List<com.smallbizmanager.backend.entity.LeaveRequest> leaves = List.of(
-                leaveOf(emp, com.smallbizmanager.backend.enums.LeaveType.SICK, first,
+        List<LeaveRequest> leaves = List.of(
+                leaveOf(emp, LeaveType.SICK, first,
                         LocalDate.of(2026, 9, 20)));
         when(leaveRequestRepository.findApprovedOverlapping(any(), any(), any(), any()))
                 .thenAnswer(inv -> {
-                    com.smallbizmanager.backend.enums.LeaveType t = inv.getArgument(1);
-                    return t == com.smallbizmanager.backend.enums.LeaveType.SICK ? leaves : List.of();
+                    LeaveType t = inv.getArgument(1);
+                    return t == LeaveType.SICK ? leaves : List.of();
                 });
         when(publicHolidayRepository.findByHolidayDateBetween(any(), any())).thenReturn(List.of());
         when(attendanceRepository.findUnpaidAttendanceDays(any(), any())).thenReturn(List.of());
 
-        assertThat(payrollService.unpaidDaysMap(first, last, java.time.DayOfWeek.SUNDAY).get(1L)).isEqualTo(17L);
+        assertThat(payrollService.unpaidDaysMap(first, last, DayOfWeek.SUNDAY).get(1L)).isEqualTo(17L);
     }
 
     @Test
@@ -921,7 +937,7 @@ class PayrollServiceTest {
         Employee emp = employee("12000000", 0);
         emp.setContractType(ContractType.PROBATION);
         emp.setOfficialSalary(new BigDecimal("15000000"));
-        List<String> warnings = new java.util.ArrayList<>();
+        List<String> warnings = new ArrayList<>();
 
         payrollService.settle(payroll, emp, rules, 0, warnings);
 
@@ -945,7 +961,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("60000000", 0);
 
-        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 0, new ArrayList<>());
 
         assertThat(payroll.getInsuranceDeduction()).isEqualByComparingTo(new BigDecimal("5407000"));
         assertThat(payroll.getNetSalary()).isEqualByComparingTo(new BigDecimal("51614400"));
@@ -969,7 +985,7 @@ class PayrollServiceTest {
         payroll.setOtherDeduction(BigDecimal.ZERO);
         Employee emp = employee("26000000", 0);
 
-        payrollService.settle(payroll, emp, rules, 0, new java.util.ArrayList<>());
+        payrollService.settle(payroll, emp, rules, 0, new ArrayList<>());
 
         assertThat(payroll.getNetSalary()).isEqualByComparingTo(new BigDecimal("24691500"));
     }
@@ -993,12 +1009,12 @@ class PayrollServiceTest {
         when(row.getNightOtHours()).thenReturn(BigDecimal.ZERO);
         List<AttendanceRepository.MonthlyAttendanceRow> attRows = List.of(row);
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
         when(attendanceRepository.sumMonthly(any(), any())).thenReturn(attRows);
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -1020,7 +1036,7 @@ class PayrollServiceTest {
                 .thenReturn(List.of());
         when(publicHolidayRepository.findByHolidayDateBetween(any(), any())).thenReturn(List.of());
 
-        assertThat(payrollService.unpaidDaysMap(first, last, java.time.DayOfWeek.SUNDAY).get(1L)).isEqualTo(1L);
+        assertThat(payrollService.unpaidDaysMap(first, last, DayOfWeek.SUNDAY).get(1L)).isEqualTo(1L);
     }
 
     private static AttendanceRepository.YearOtRow yearOt(String hours) {
@@ -1042,12 +1058,12 @@ class PayrollServiceTest {
         List<AttendanceRepository.MonthlyAttendanceRow> attRows =
                 List.of(attendanceTotal("22", "4", "0", "0"));
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
         when(attendanceRepository.sumMonthly(any(), any())).thenReturn(attRows);
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -1068,12 +1084,12 @@ class PayrollServiceTest {
         List<AttendanceRepository.MonthlyAttendanceRow> attRows =
                 List.of(attendanceTotal("22", "0", "0", "0"));
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
         when(attendanceRepository.sumMonthly(any(), any())).thenReturn(attRows);
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -1096,13 +1112,13 @@ class PayrollServiceTest {
         when(piece.getPieceTotal()).thenReturn(new BigDecimal("20000000"));
         when(piece.getPieceDays()).thenReturn(20L);
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
         when(attendanceRepository.sumMonthly(any(), any())).thenReturn(List.of());
         when(productionRecordRepository.sumPieceByPeriod(any(), any())).thenReturn(List.of(piece));
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
@@ -1121,12 +1137,12 @@ class PayrollServiceTest {
         emp.setPayBasis(PayBasis.HOURLY);
         emp.setPayRate(null);
 
-        when(payrollRepository.existsByPeriodAndStatusIn(any(), any())).thenReturn(false);
+        when(payrollRepository.existsByPeriodAndRunTypeAndStatusIn(any(), eq(RunType.OFFICIAL), any())).thenReturn(false);
         givenAttendanceFinalized();
         when(salaryRuleRepository.findAll()).thenReturn(standardRules());
         when(employeeRepository.findByIsDeletedFalse()).thenReturn(List.of(emp));
         when(attendanceRepository.sumMonthly(any(), any())).thenReturn(List.of());
-        when(payrollRepository.findByEmployeeIdAndPeriod(any(), any())).thenReturn(Optional.empty());
+        when(payrollRepository.findByEmployeeIdAndPeriodAndRunType(any(), any(), eq(RunType.OFFICIAL))).thenReturn(Optional.empty());
         when(payrollRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         PayrollTableResponse table = payrollService.calculate(month.toString());
