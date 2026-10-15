@@ -4,7 +4,8 @@ import java.util.List;
 
 public record ProductDetailResponse(
     ProductSumary productSumary,
-    List<ProductVariantSumary> productVariantSumaries
+    List<ProductVariantSumary> productVariantSumaries,
+    List<ProductImageResponse> images
 ) {
 
 }
