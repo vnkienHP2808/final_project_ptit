@@ -10,12 +10,13 @@ import tempfile
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Protocol
 
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app import tax_codes
 from app.config import Settings, get_settings
 from app.models.ai_tables import LegalChunk
 from app.repositories import legal as legal_repo
@@ -28,16 +29,11 @@ from app.tracing import TraceContext
 
 log = logging.getLogger(__name__)
 
-TaxType = Literal["VAT", "CIT", "PIT", "OTHER"]
-TAX_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "VAT": ("giá trị gia tăng", "gtgt", "vat"),
-    "CIT": ("thu nhập doanh nghiệp", "tndn"),
-    "PIT": ("thu nhập cá nhân", "tncn"),
-}
 TAG_SYSTEM = (
     "Bạn phân loại văn bản pháp luật thuế Việt Nam. Dựa vào tiêu đề và danh sách tiêu đề điều, "
-    "trả về các loại thuế mà văn bản điều chỉnh: VAT (giá trị gia tăng), CIT (thu nhập doanh nghiệp), "
-    "PIT (thu nhập cá nhân), OTHER (khác). Chỉ trả về JSON theo schema."
+    "trả về các mã mà văn bản điều chỉnh (có thể nhiều mã): "
+    + "; ".join(f"{code} ({tax_codes.DESCRIPTIONS[code]})" for code in tax_codes.ALL_CODES)
+    + ". Chỉ dùng OTHER khi không mã nào phù hợp. Chỉ trả về JSON theo schema."
 )
 
 
@@ -73,9 +69,7 @@ def prepare_chunks(raw_text: str, min_tokens: int, max_tokens: int) -> PreparedD
 
 
 def guess_tax_types(text: str) -> list[str]:
-    lowered = text.lower()
-    found = [code for code, words in TAX_KEYWORDS.items() if any(w in lowered for w in words)]
-    return found or ["OTHER"]
+    return tax_codes.guess_codes(text)
 
 
 async def tag_tax_types(
@@ -92,9 +86,7 @@ async def tag_tax_types(
     except LLMError as exc:
         log.warning("tax type tagging fell back to keywords: %s", exc)
         return fallback
-    allowed = {"VAT", "CIT", "PIT", "OTHER"}
-    normalized = sorted({t.strip().upper() for t in result.tax_types} & allowed)
-    return normalized or fallback
+    return tax_codes.normalize(result.tax_types) or fallback
 
 
 class IngestionPipeline:

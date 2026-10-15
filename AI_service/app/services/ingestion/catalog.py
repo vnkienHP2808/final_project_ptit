@@ -12,11 +12,11 @@ import json
 import re
 import unicodedata
 from dataclasses import asdict, dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
-from app.services.ingestion.pipeline import guess_tax_types
+from app import tax_codes
 
 Severity = Literal["error", "warning", "info"]
 Validity = Literal["in_force", "partially_expired", "expired", "not_yet_in_force", "reference", "unknown"]
@@ -32,20 +32,21 @@ STATUS_MAP: dict[str, Validity] = {
     "tham_khao": "reference",
 }
 DOCUMENT_TYPES = {"luat", "nghi_dinh", "thong_tu", "nghi_quyet", "van_ban_hop_nhat", "cong_van", "quyet_dinh"}
+# Codes implied by the manifest `tax_area` (group B); keywords in the title add the rest (app/tax_codes.py).
 TAX_AREA_MAP: dict[str, list[str]] = {
     "GTGT": ["VAT"],
     "TNDN": ["CIT"],
     "TNCN": ["PIT"],
-    "ho_kinh_doanh": ["VAT", "PIT"],
-    "TTDB": ["OTHER"],
-    "quan_ly_thue": ["OTHER"],
-    "khac": ["OTHER"],
+    "TTDB": ["SCT"],
+    "ho_kinh_doanh": ["HKD", "PIT", "VAT"],
+    "quan_ly_thue": ["TAX_ADMIN"],
+    "khac": [],
 }
-# Folder defaults: tax types used when the manifest has no tax_area, and topic labels kept for filtering later.
+# Folder defaults: codes every document of the folder carries, and topic labels kept for filtering later.
 FOLDER_PROFILES: dict[str, dict[str, list[str]]] = {
     "nhom_A1_cong_van_gtgt": {"tax_types": ["VAT"], "topics": ["gtgt"]},
-    "nhom_A2_cong_van_hoa_don": {"tax_types": [], "topics": ["hoa_don"]},
-    "nhom_C_ke_toan": {"tax_types": [], "topics": ["ke_toan"]},
+    "nhom_A2_cong_van_hoa_don": {"tax_types": ["INVOICE"], "topics": ["hoa_don"]},
+    "nhom_C_ke_toan": {"tax_types": ["ACCOUNTING"], "topics": ["ke_toan"]},
 }
 OFFICIAL_PROVENANCE = {"chinh_thuc", "cong_bao_pdf"}
 OFFICIAL_DOMAINS = ("chinhphu.vn", "gdt.gov.vn", "mof.gov.vn", "quochoi.vn", "vbpl.vn", "moj.gov.vn")
@@ -122,6 +123,7 @@ class CatalogEntry:
     file: str  # relative to the corpus root, forward slashes
     file_format: str
     legal_bases: list[str] = field(default_factory=list)
+    stale_bases: list[str] = field(default_factory=list)  # legal bases in the corpus that are no longer in force
     effective_to_derived: bool = False
     excluded: bool = False  # the manifest marks it `preferred: false` (another copy or the VBHN is used)
     ingest: bool = True
@@ -251,14 +253,12 @@ def _tax_types_and_topics(raw: dict[str, Any], group: str) -> tuple[list[str], l
     profile = FOLDER_PROFILES.get(group, {"tax_types": [], "topics": []})
     topics = list(profile["topics"])
     area = raw.get("tax_area")
+    types = [*profile["tax_types"]]
     if area:
         topics.append(area)
-        types = TAX_AREA_MAP.get(area, ["OTHER"])
-    elif profile["tax_types"]:
-        types = profile["tax_types"]
-    else:
-        types = guess_tax_types(" ".join(filter(None, [raw.get("title"), raw.get("topic")])))
-    return sorted(set(types)), topics
+        types += TAX_AREA_MAP.get(area, [])
+    types += tax_codes.guess_codes(" ".join(filter(None, [raw.get("title"), raw.get("topic")])))
+    return tax_codes.normalize(types) or ["OTHER"], topics
 
 
 def _entry(raw: dict[str, Any], group: str, base_dir: Path, corpus: Path) -> CatalogEntry:
@@ -267,6 +267,11 @@ def _entry(raw: dict[str, Any], group: str, base_dir: Path, corpus: Path) -> Cat
     issued = _parse_date(raw.get("issued_date"), parse_issues, number, group, "issued_date")
     start = _parse_date(raw.get("effective_from"), parse_issues, number, group, "effective_from")
     end = _parse_date(raw.get("effective_to"), parse_issues, number, group, "effective_to")
+    end_shifted = end is not None and end.day != 1
+    if end_shifted:
+        # Manifests write "đến hết 30/6" as 2026-06-30 (last day in force) and "hết hiệu lực từ 01/7" as
+        # 2026-07-01; legal_documents.effective_to is exclusive (retrieval keeps effective_to > on_date).
+        end = end + timedelta(days=1)
     document_type = raw.get("document_type") or ""
     derived = False
     if start is None and document_type == "cong_van" and issued:
@@ -322,6 +327,12 @@ def _entry(raw: dict[str, Any], group: str, base_dir: Path, corpus: Path) -> Cat
         )
     if derived:
         entry.problem("info", "start_date_from_issue_date", "Công văn: lấy ngày ban hành làm ngày bắt đầu áp dụng")
+    if end_shifted:
+        entry.problem(
+            "info",
+            "end_date_made_exclusive",
+            f"effective_to {raw.get('effective_to')} là ngày cuối còn hiệu lực; lưu {end} (ngày bắt đầu hết hiệu lực)",
+        )
     if raw_status == "con_hieu_luc_chua_cap_nhat":
         entry.problem("warning", "outdated_consolidation", "Bản hợp nhất chưa cập nhật các sửa đổi mới nhất")
     if entry.validity == "unknown":
@@ -434,6 +445,48 @@ def _derive_end_dates(entries: list[CatalogEntry], relations: list[Relation]) ->
         )
 
 
+def _derive_letter_end_dates(entries: list[CatalogEntry], as_of: date) -> None:
+    """An official letter interprets the documents it cites; it has no end date of its own. When every cited
+    document found in the corpus has an end date, the letter ends with the last of them, so retrieval stops
+    serving guidance written for repealed rules. Bases outside the corpus are unknown and ignored.
+    `stale_bases` lists the bases already ended on `as_of` (for reports and ranking)."""
+    by_key: dict[str, CatalogEntry] = {}
+    for e in entries:
+        if e.key:
+            by_key.setdefault(e.key, e)
+            by_key.setdefault(e.key.split("@")[0], e)
+    for letter in entries:
+        if letter.document_type != "cong_van":
+            continue
+        known = [by_key[k] for k in dict.fromkeys(letter.legal_bases) if k in by_key]
+        if not known:
+            continue
+        letter.stale_bases = [b.document_number for b in known if b.effective_to and b.effective_to <= as_of]
+        if any(b.effective_to is None for b in known) or letter.effective_to is not None:
+            if letter.stale_bases:
+                letter.problem(
+                    "info", "partly_stale_bases", "Một phần căn cứ đã hết hiệu lực: " + ", ".join(letter.stale_bases)
+                )
+            continue
+        end = max(b.effective_to for b in known if b.effective_to)
+        if letter.effective_from and end <= letter.effective_from:
+            # Issued after its bases ended: usually a transitional case (e.g. invoices issued before the change).
+            letter.problem(
+                "warning",
+                "issued_after_bases_ended",
+                f"Ban hành sau khi mọi căn cứ trong kho hết hiệu lực ({end}); có thể là trường hợp chuyển tiếp",
+            )
+            continue
+        letter.effective_to, letter.effective_to_derived = end, True
+        letter.problem(
+            "info",
+            "end_date_from_bases",
+            f"effective_to = {end}: mọi căn cứ trong kho hết hiệu lực ("
+            + ", ".join(f"{b.document_number} đến {b.effective_to}" for b in known)
+            + ")",
+        )
+
+
 def _overlaps(a: CatalogEntry, b: CatalogEntry) -> bool:
     low, high = date.min, date.max
     return (a.effective_from or low) < (b.effective_to or high) and (b.effective_from or low) < (a.effective_to or high)
@@ -513,6 +566,7 @@ def build_catalog(corpus: Path, as_of: date | None = None) -> Catalog:
     _mark_duplicates(entries)
     relations = _relations(entries)
     _derive_end_dates(entries, relations)
+    _derive_letter_end_dates(entries, as_of)
     for entry in entries:
         _check_dates(entry, as_of)
     _flag_consolidation_overlaps(entries)

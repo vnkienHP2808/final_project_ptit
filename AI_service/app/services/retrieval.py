@@ -11,6 +11,7 @@ from typing import Protocol
 from sqlalchemy import ColumnElement, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app import tax_codes
 from app.config import Settings, get_settings
 from app.models.ai_tables import LegalChunk, LegalDocument
 
@@ -81,9 +82,10 @@ def build_filters(
         or_(LegalDocument.effective_from.is_(None), LegalDocument.effective_from <= on_date),
         or_(LegalDocument.effective_to.is_(None), LegalDocument.effective_to > on_date),
     ]
-    if tax_types:
-        # General tax-administration documents are tagged OTHER and stay relevant to every tax type.
-        filters.append(LegalChunk.tax_types.overlap(sorted({*tax_types, "OTHER"})))
+    codes = tax_codes.retrieval_codes(tax_types)
+    if codes:
+        # A tax question also retrieves cross-cutting rules (invoices, tax administration, penalties, OTHER).
+        filters.append(LegalChunk.tax_types.overlap(codes))
     if embedding_model:
         # Only chunks embedded by the same model as the query are comparable (and a corpus mid-re-embed stays safe).
         filters.append(LegalChunk.embedding_model == embedding_model)

@@ -4,6 +4,9 @@
 - Child chunks (level "khoan") are the retrieval units: Clauses of one Article are merged until the
   minimum size is reached; an oversized Clause is split by Points, and any oversized unit by sentences.
 - Every child starts with the Article heading so it is self-describing for embedding and citation.
+- Each appendix (Phụ lục) gets its own parent chunk; its body (tables, lists, forms) is cut by lines into
+  children under the appendix heading, so appendix text never inflates the last article. Children of a blank
+  form get level "bieu_mau": stored for display, but neither embedded nor retrieved (only "khoan" is).
 """
 
 import re
@@ -11,7 +14,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from uuid import uuid4
 
-from app.services.ingestion.structure import Article, Clause, ParsedDocument
+from app.services.ingestion.structure import Appendix, Article, Clause, ParsedDocument
 
 SENTENCE_BOUNDARY = re.compile(r"(?<=[.;:!?])\s+")
 
@@ -31,7 +34,7 @@ def count_tokens(text: str) -> int:
 class ChunkDraft:
     key: str
     parent_key: str | None
-    level: str  # dieu | khoan
+    level: str  # dieu (parent) | khoan (retrieved) | bieu_mau (blank form, stored only)
     structure_path: str
     content: str
     token_count: int
@@ -213,6 +216,25 @@ class _Builder:
             self.emit_text(parent_key, f"{clause_path} > Điểm {point.letter}", point_prefix, text)
         flush_points()
 
+    def appendix(self, appendix: Appendix) -> None:
+        level = "bieu_mau" if appendix.is_form else "khoan"
+        parent_key = self.emit(None, appendix.label, appendix.full_text(), level="dieu")
+        prefix = appendix.heading()
+        lines = [line for line in (appendix.attached_to, *appendix.body.splitlines()) if line.strip()]
+        if not lines:
+            self.emit(parent_key, appendix.label, prefix, level=level)
+            return
+        units: list[_Unit] = []
+        for line in lines:
+            if count_tokens(f"{prefix}\n{line}") <= self.max_tokens:
+                units.append(_Unit("", line))
+            else:
+                units.extend(_Unit("", part) for part in _split_sentences(line, prefix, self.max_tokens))
+        groups = _group(units, prefix, self.min_tokens, self.max_tokens)
+        for index, group in enumerate(groups, start=1):
+            path = appendix.label if len(groups) == 1 else f"{appendix.label} (phần {index}/{len(groups)})"
+            self.emit(parent_key, path, "\n".join([prefix, *(u.text for u in group)]), level=level)
+
 
 def chunk_articles(doc: ParsedDocument, min_tokens: int = 500, max_tokens: int = 1000) -> list[ChunkDraft]:
     builder = _Builder(min_tokens, max_tokens)
@@ -222,4 +244,6 @@ def chunk_articles(doc: ParsedDocument, min_tokens: int = 500, max_tokens: int =
         return builder.chunks
     for article in doc.articles:
         builder.article(article)
+    for appendix in doc.appendices:
+        builder.appendix(appendix)
     return builder.chunks

@@ -10,6 +10,7 @@ from typing import Any, Protocol
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from app import tax_codes
 from app.config import Settings
 from app.graphs.tax_qa.schemas import AnswerResult, ClarificationResult, IntentResult, RewriteResult
 from app.graphs.tax_qa.state import TaxQAState
@@ -96,8 +97,7 @@ def heuristic_intent(question: str) -> tuple[str, str | None]:
         return "system_action", None
     if any(h in lowered for h in ACCOUNTING_HINTS) and not any(h in lowered for h in TAX_HINTS):
         return "accounting_question", None
-    tax_types = guess_tax_types(lowered)
-    return "tax_question", tax_types[0] if len(tax_types) == 1 else "OTHER"
+    return "tax_question", tax_codes.question_code(guess_tax_types(lowered))
 
 
 def is_risky(question: str) -> bool:
@@ -200,7 +200,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict[str, Any]:
     async def retrieve(state: TaxQAState) -> dict[str, Any]:
         tax_type = state.get("tax_type")
         source_type = state.get("source_type", "legal")
-        tax_types = [tax_type] if tax_type and tax_type != "OTHER" and source_type == "legal" else None
+        tax_types = [tax_type] if tax_type and source_type == "legal" else None
         try:
             candidates = await retrieval.hybrid_search(
                 state["rewritten_query"],
