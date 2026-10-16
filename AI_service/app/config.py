@@ -66,7 +66,7 @@ class Settings(BaseSettings):
     reranker_enabled: bool = False
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
 
-    relevance_threshold: float = 0.35
+    relevance_threshold: float = 0.65  # calibrated on the dev split, see Báo cáo mục 11.1
     escalation_confidence: float = 0.6
     rrf_k: int = 60
     retrieve_top_k: int = 20
