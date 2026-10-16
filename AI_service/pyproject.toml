@@ -28,6 +28,8 @@ dependencies = [
 [project.optional-dependencies]
 # Local models (bge-m3 embeddings, bge-reranker-v2-m3): uv sync --extra local
 local = ["sentence-transformers>=3.0,<6.0"]
+# Evaluation charts and (later) RAGAS: uv sync --extra eval
+eval = ["matplotlib>=3.8,<4.0"]
 
 [dependency-groups]
 dev = [
