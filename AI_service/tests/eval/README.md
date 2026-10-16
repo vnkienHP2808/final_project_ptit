@@ -10,9 +10,12 @@
 | `expected_path` | prefix of the cited structure path, e.g. `Điều 3` (null for refusals) |
 | `must_refuse` | true when the corpus has no basis: the service must ask for clarification or state insufficiency |
 
-The five items shipped here target the fictional fixture `tests/fixtures/sample_thong_tu.txt` and only show the
-format. The thesis set (50 questions, 10 of them outside the corpus) must be written against the real tax
-documents that are ingested.
+`golden_qa.jsonl` now holds the 50-question thesis set built by `build_golden_proposed.py` from the real corpus
+(20 single_clause, 8 multi_hop, 8 temporal_validity, 8 out_of_scope, 6 ambiguous). Its rows carry richer fields
+(`query`, `as_of_date`, `expected_doc`, `expected_path`, `secondary_docs/paths`, `reference_answer`,
+`needs_clarification`, `source_chunk_ids`); `run_eval.load_items` maps them to the fields above and treats
+`needs_clarification` as an expected refusal/clarification. Provenance: drafts generated semi-automatically, screened,
+then reviewed by hand (see `GOLDEN_PROPOSED_REVIEW.md`).
 
 Run against a running API + worker with the documents already ingested:
 

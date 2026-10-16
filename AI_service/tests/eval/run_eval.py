@@ -28,8 +28,21 @@ class GoldenItem:
 
 
 def load_items(path: Path) -> list[GoldenItem]:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    return [GoldenItem(**json.loads(line)) for line in lines if line.strip()]
+    items = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if "query" in row:  # bộ 50 câu hỏi vàng (build_golden_proposed.py); câu mơ hồ kỳ vọng được hỏi lại
+            row = {
+                "id": row["id"],
+                "question": row["query"],
+                "expected_document": row["expected_doc"],
+                "expected_path": row["expected_path"],
+                "must_refuse": row["must_refuse"] or row["needs_clarification"],
+            }
+        items.append(GoldenItem(**row))
+    return items
 
 
 def is_refusal(answer: dict) -> bool:
