@@ -101,7 +101,7 @@ async def run_one(model: str, row: dict, retrieval: RetrievalService) -> Outcome
     out = Outcome(
         model=model,
         question_id=row["id"],
-        kind=QUESTION_IDS[row["id"]],
+        kind=row["category"],
         ok=bool(result.get("answer")) and "không thể tạo câu trả lời" not in result["answer"],
         latency_s=round(latency, 2),
         answer_calls=answer_calls,

@@ -46,6 +46,8 @@ def load_items(path: Path) -> list[GoldenItem]:
 
 
 def is_refusal(answer: dict) -> bool:
+    if answer.get("intent") == "out_of_scope":  # declined by the intent step before retrieval
+        return True
     return not answer.get("citations") and (
         bool(answer.get("clarification")) or float(answer.get("confidence", 0)) <= REFUSAL_CONFIDENCE
     )
