@@ -99,6 +99,52 @@ async def ask_all(base_url: str, token: str, items: list[GoldenItem]) -> dict[st
     return answers
 
 
+async def run_retrieval_commands(args: argparse.Namespace) -> None:
+    from app.config import get_settings
+    from tests.eval import retrieval_eval as ev
+
+    settings = get_settings()
+    if args.calibrate_threshold:
+        records = await ev.run_retrieval(ev.load_questions(), args.refresh_inputs)
+        result = ev.calibrate(records)
+        (ev.RESULTS / "threshold_calibration.json").write_text(
+            json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
+        figure = ev.FIGURES / "H1_threshold_calibration.png"
+        ev.plot_calibration(result, 0.35, figure)
+        keep = ("n_answerable_dev", "n_out_of_scope_dev", "best_youden", "best_with_min_accept")
+        print(json.dumps({k: result[k] for k in keep}, ensure_ascii=False, indent=1))
+        print(f"figure: {figure}")
+    if args.run_full_eval:
+        records = (
+            ev.load_run()
+            if ev.RUN_FILE.exists() and not args.calibrate_threshold
+            else await ev.run_retrieval(ev.load_questions(), args.refresh_inputs)
+        )
+        threshold = args.threshold if args.threshold is not None else settings.relevance_threshold
+        gold = await ev.gold_articles([c for r in records for c in r.question.gold_chunk_ids])
+        report = ev.evaluate(records, gold, threshold, split="test")
+        # Sensitivity only (nothing is selected here): the same test split under the other candidate thresholds.
+        report["threshold_sensitivity"] = {
+            str(t): {
+                k: v["mean"]
+                for k, v in ev.evaluate(records, gold, t, split="test")["summary"].items()
+                if k
+                in {
+                    "answerable_accepted_by_gate",
+                    "out_of_scope_refused_by_gate",
+                    "out_of_scope_refused_by_intent_or_gate",
+                }
+            }
+            for t in sorted({0.35, 0.55, threshold})
+        }
+        (ev.RESULTS / "retrieval_metrics_test.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
+        ev.plot_retrieval_metrics(report["summary"], ev.FIGURES / "H2_retrieval_metrics_test.png")
+        print(json.dumps(report["summary"], ensure_ascii=False, indent=1))
+
+
 def main() -> None:
     from app.auth import create_internal_token
     from app.config import get_settings
@@ -107,7 +153,17 @@ def main() -> None:
     parser.add_argument("--base-url", default="http://localhost:8000")
     parser.add_argument("--file", type=Path, default=Path(__file__).with_name("golden_qa.jsonl"))
     parser.add_argument("--out", type=Path, default=Path(__file__).with_name("results.json"))
+    parser.add_argument(
+        "--calibrate-threshold", action="store_true", help="choose RELEVANCE_THRESHOLD on the dev split"
+    )
+    parser.add_argument("--run-full-eval", action="store_true", help="retrieval metrics on the test split")
+    parser.add_argument("--refresh-inputs", action="store_true", help="redo intent/rewrite instead of using the cache")
+    parser.add_argument("--threshold", type=float, default=None, help="gate threshold for --run-full-eval")
     args = parser.parse_args()
+
+    if args.calibrate_threshold or args.run_full_eval:
+        asyncio.run(run_retrieval_commands(args))
+        return
 
     items = load_items(args.file)
     token = create_internal_token(get_settings(), user_id="eval")
