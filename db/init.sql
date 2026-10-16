@@ -412,6 +412,17 @@ ALTER TABLE attendances ADD COLUMN IF NOT EXISTS early_leave_minutes INTEGER NOT
 -- thì không sửa công), không dùng bảng chốt riêng attendance_periods.
 -- UC19 rút gọn: chỉ lương tháng, không ca làm việc (bỏ work_shifts/shift_id).
 
+-- UC17: ngày công chuẩn do người dùng nhập theo tháng (mặc định 26),
+-- bảng lương lấy đây làm mẫu số thay vì fix cứng hay công thức động
+CREATE TABLE IF NOT EXISTS attendance_months (
+    period        VARCHAR(7) PRIMARY KEY,
+    standard_days INTEGER NOT NULL DEFAULT 26,
+    created_at    TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT ck_att_month_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    CONSTRAINT ck_att_month_days CHECK (standard_days >= 1 AND standard_days <= 31)
+);
+
 -- 19. salary_rules — quy tắc tính lương
 CREATE TABLE IF NOT EXISTS salary_rules (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

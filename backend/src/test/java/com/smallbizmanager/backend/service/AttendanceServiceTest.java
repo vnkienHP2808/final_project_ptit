@@ -22,12 +22,15 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import com.smallbizmanager.backend.dto.request.AttendanceImportConfirmRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceSaveRequest;
+import com.smallbizmanager.backend.dto.request.AttendanceStandardDaysRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceUpsertItem;
 import com.smallbizmanager.backend.dto.response.AttendanceImportPreviewResponse;
 import com.smallbizmanager.backend.entity.Attendance;
+import com.smallbizmanager.backend.entity.AttendanceMonth;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.repository.AttendanceMonthRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 
@@ -36,6 +39,8 @@ class AttendanceServiceTest {
 
     @Mock
     AttendanceRepository attendanceRepository;
+    @Mock
+    AttendanceMonthRepository attendanceMonthRepository;
     @Mock
     EmployeeRepository employeeRepository;
     @Mock
@@ -55,6 +60,7 @@ class AttendanceServiceTest {
     private void mockTableDeps(Employee emp, List<Attendance> records) {
         when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
         when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(records);
+        when(attendanceMonthRepository.findById(any())).thenReturn(Optional.empty());
         when(payrollLockChecker.isLocked(any())).thenReturn(false);
     }
 
@@ -386,6 +392,68 @@ class AttendanceServiceTest {
             assertTrue(preview.errorRows().stream().anyMatch(r -> r.rowNumber() == 6));
             assertTrue(preview.errorRows().stream().anyMatch(r -> r.rowNumber() == 7));
         }
+    }
+
+    @Test
+    void getTable_chuaNhapNgayCongChuan_macDinh26() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of());
+        var table = attendanceService.getTable("2026-09");
+        assertEquals(26, table.standardDays());
+    }
+
+    @Test
+    void getTable_hienThiNgayCongChuanDaNhap() {
+        Employee emp = employee();
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        AttendanceMonth month = new AttendanceMonth();
+        month.setPeriod("2026-09");
+        month.setStandardDays(24);
+        when(attendanceMonthRepository.findById("2026-09")).thenReturn(Optional.of(month));
+        when(payrollLockChecker.isLocked("2026-09")).thenReturn(false);
+        var table = attendanceService.getTable("2026-09");
+        assertEquals(24, table.standardDays());
+    }
+
+    @Test
+    void updateStandardDays_luuMoi_vaTraVeBangMoi() {
+        java.util.concurrent.atomic.AtomicReference<AttendanceMonth> stored =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        when(attendanceMonthRepository.findById("2026-09"))
+                .thenAnswer(i -> Optional.ofNullable(stored.get()));
+        when(attendanceMonthRepository.save(any(AttendanceMonth.class)))
+                .thenAnswer(i -> {
+                    AttendanceMonth m = i.getArgument(0);
+                    stored.set(m);
+                    return m;
+                });
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(employee()));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        var table = attendanceService.updateStandardDays(
+                new AttendanceStandardDaysRequest("2026-09", 24));
+        org.mockito.Mockito.verify(attendanceMonthRepository).save(any(AttendanceMonth.class));
+        assertEquals("2026-09", stored.get().getPeriod());
+        assertEquals(24, table.standardDays());
+    }
+
+    @Test
+    void updateStandardDays_ngoaiKhoang_baoLoi() {
+        for (int days : new int[]{0, 32}) {
+            AppException e = assertThrows(AppException.class, () -> attendanceService.updateStandardDays(
+                    new AttendanceStandardDaysRequest("2026-09", days)));
+            assertEquals("INVALID_STANDARD_DAYS", e.getCode());
+            assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+        }
+    }
+
+    @Test
+    void updateStandardDays_thangDaCoLuongDuyet_baoLoi() {
+        when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
+        AppException e = assertThrows(AppException.class, () -> attendanceService.updateStandardDays(
+                new AttendanceStandardDaysRequest("2026-09", 24)));
+        assertEquals("PAYROLL_LOCKED", e.getCode());
+        assertEquals(HttpStatus.CONFLICT, e.getStatus());
     }
 
     private void row(org.apache.poi.ss.usermodel.Sheet sheet, int idx, String code,

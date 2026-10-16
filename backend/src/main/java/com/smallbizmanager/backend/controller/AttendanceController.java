@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.smallbizmanager.backend.dto.request.AttendanceImportConfirmRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceSaveRequest;
+import com.smallbizmanager.backend.dto.request.AttendanceStandardDaysRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceImportPreviewResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceImportResultResponse;
@@ -53,6 +54,16 @@ public class AttendanceController {
                 .code(200)
                 .message("Lưu chấm công thành công")
                 .data(attendanceService.saveManual(request))
+                .build();
+    }
+
+    @PutMapping("/standard-days")
+    public ApiResponse<AttendanceTableResponse> updateStandardDays(
+            @Valid @RequestBody AttendanceStandardDaysRequest request) {
+        return ApiResponse.<AttendanceTableResponse>builder()
+                .code(200)
+                .message("Cập nhật ngày công chuẩn thành công")
+                .data(attendanceService.updateStandardDays(request))
                 .build();
     }
 

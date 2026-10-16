@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.smallbizmanager.backend.dto.request.AttendanceImportConfirmRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceSaveRequest;
+import com.smallbizmanager.backend.dto.request.AttendanceStandardDaysRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceUpsertItem;
 import com.smallbizmanager.backend.dto.response.AttendanceCellResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceImportErrorRow;
@@ -30,9 +31,11 @@ import com.smallbizmanager.backend.dto.response.AttendanceImportResultResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceRowResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceTableResponse;
 import com.smallbizmanager.backend.entity.Attendance;
+import com.smallbizmanager.backend.entity.AttendanceMonth;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.repository.AttendanceMonthRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 
@@ -60,8 +63,11 @@ import lombok.experimental.FieldDefaults;
 public class AttendanceService {
 
     AttendanceRepository attendanceRepository;
+    AttendanceMonthRepository attendanceMonthRepository;
     EmployeeRepository employeeRepository;
     PayrollLockChecker payrollLockChecker;
+
+    static final int DEFAULT_STANDARD_DAYS = 26;
 
     // lấy bảng công của tháng, kèm tổng công/OT/nghỉ
     @Transactional(readOnly = true)
@@ -132,6 +138,26 @@ public class AttendanceService {
             numbers.add(raw.rowNumber());
         }
         return toPreview(ym, items, numbers, List.of());
+    }
+
+    // ngày công chuẩn do người dùng nhập (mặc định 26), tháng khóa lương thì không sửa
+    @Transactional
+    public AttendanceTableResponse updateStandardDays(AttendanceStandardDaysRequest request) {
+        YearMonth ym = parseMonth(request.month());
+        requireEditable(ym);
+        if (request.standardDays() == null || request.standardDays() < 1 || request.standardDays() > 31) {
+            throw new AppException("INVALID_STANDARD_DAYS",
+                    "Ngày công chuẩn phải từ 1 đến 31", HttpStatus.BAD_REQUEST);
+        }
+        AttendanceMonth month = attendanceMonthRepository.findById(ym.toString())
+                .orElseGet(() -> {
+                    AttendanceMonth fresh = new AttendanceMonth();
+                    fresh.setPeriod(ym.toString());
+                    return fresh;
+                });
+        month.setStandardDays(request.standardDays());
+        attendanceMonthRepository.save(month);
+        return buildTable(ym);
     }
 
     // bấm xác nhận: dòng nào hợp lệ thì lưu, dòng lỗi trả về để sửa
@@ -259,7 +285,13 @@ public class AttendanceService {
                     cells, totalWork, totalOt, leaveDays, absentDays));
         }
         return new AttendanceTableResponse(ym.toString(), ym.lengthOfMonth(),
-                payrollLockChecker.isLocked(ym.toString()), rows, warnings);
+                payrollLockChecker.isLocked(ym.toString()), standardDaysOf(ym), rows, warnings);
+    }
+
+    int standardDaysOf(YearMonth ym) {
+        return attendanceMonthRepository.findById(ym.toString())
+                .map(AttendanceMonth::getStandardDays)
+                .orElse(DEFAULT_STANDARD_DAYS);
     }
 
     private record ResolvedItem(Employee employee, LocalDate workDate, BigDecimal workAmount,
