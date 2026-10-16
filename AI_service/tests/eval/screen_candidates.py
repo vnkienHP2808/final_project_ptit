@@ -135,6 +135,9 @@ async def main() -> None:
     parser.add_argument("--judge", default="anthropic/claude-sonnet-4.5")
     parser.add_argument("--fallback", default="google/gemini-2.5-pro")
     parser.add_argument("--no-llm", action="store_true")
+    parser.add_argument(
+        "--manual", type=Path, help="JSON {id: {verdict, issues, note}} from a human or agent read-through"
+    )
     args = parser.parse_args()
 
     rows = [
@@ -167,12 +170,20 @@ async def main() -> None:
                     continue
         return None  # judge unavailable (for example no credits): rules only for this row
 
-    judgements = [None] * len(rows) if args.no_llm else await asyncio.gather(*(judge(r) for r in rows))
+    if args.manual:
+        manual = json.loads(args.manual.read_text(encoding="utf-8"))
+        judgements = [Judgement(**manual[r["id"]]) if r["id"] in manual else None for r in rows]
+    elif args.no_llm:
+        judgements = [None] * len(rows)
+    else:
+        judgements = await asyncio.gather(*(judge(r) for r in rows))
     for row, judgement in zip(rows, judgements, strict=True):
         source = " ".join(contents.get(c, "") for c in row["source_chunk_ids"])
         flags = rule_checks(row, source, doc_info, rows)
         verdict = judgement.verdict if judgement else "unjudged"
-        if flags and verdict in ("ok", "unjudged"):
+        if (
+            flags and verdict in ("ok", "unjudged") and not args.manual
+        ):  # a manual verdict already weighed the rule flags
             verdict = "suspect"
         row["screen"] = {
             "verdict": verdict,
@@ -189,7 +200,7 @@ async def main() -> None:
     lines = [
         "# Sơ lọc câu hỏi vàng ứng viên",
         "",
-        f"Chấm bởi luật kiểm tra + `{args.judge}` (khác model sinh). Chỉ là gợi ý: quyết định giữ/sửa/bỏ là của bạn.",
+        f"Chấm bởi luật kiểm tra + {'đọc tay toàn văn đoạn nguồn (manual_screening.json)' if args.manual else f'`{args.judge}` (khác model sinh)'}. Chỉ là gợi ý: quyết định giữ/sửa/bỏ là của bạn.",
         f"Tổng {len(rows)} câu — ✅ {count['ok']} · ⚠️ {count['suspect']} · ❌ {count['bad']} · ⚪ chưa chấm bằng LLM (không có cờ luật) {count['unjudged']}.",
         "",
         "| Mã | Nhóm | | Vấn đề |",
