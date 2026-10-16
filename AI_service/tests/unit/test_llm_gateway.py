@@ -32,7 +32,9 @@ async def test_structured_completion_parses_schema_and_traces(gateway: LLMGatewa
     body = json.loads(route.calls[0].request.read())
     assert body["response_format"]["type"] == "json_schema"
     assert body["response_format"]["json_schema"]["name"] == "IntentOut"
-    assert body["provider"] == {"require_parameters": True}
+    assert body["provider"]["require_parameters"] is True
+    assert body["provider"]["data_collection"] == "deny"
+    assert body["provider"]["allow_fallbacks"] is True
     assert body["model"] == gateway.routes["intent"].primary
     assert trace.events[0].model_name == gateway.routes["intent"].primary
     assert trace.events[0].input_tokens == 10 and trace.events[0].output_tokens == 5
@@ -117,3 +119,27 @@ async def test_repair_failure_raises_output_error(gateway: LLMGateway) -> None:
 def test_strip_code_fence() -> None:
     assert _strip_code_fence('```json\n{"a": 1}\n```') == '{"a": 1}'
     assert _strip_code_fence('{"a": 1}') == '{"a": 1}'
+
+
+def test_provider_policy_pins_open_models_and_keeps_zero_data_retention() -> None:
+    from app.services.llm_gateway import build_provider_policy
+
+    deepseek = build_provider_policy("deepseek/deepseek-v4-pro")
+    assert deepseek["order"] == ["Fireworks", "Together", "DeepInfra"]
+    assert deepseek["quantizations"] == ["bf16", "fp16", "fp8"]
+    assert build_provider_policy("anthropic/claude-sonnet-4.5")["order"][0] == "Anthropic"
+    assert build_provider_policy("openai/gpt-4.1")["order"] == ["OpenAI", "Azure"]
+    gemini = build_provider_policy("google/gemini-2.5-flash")
+    assert "order" not in gemini and "quantizations" not in gemini
+    for model in ("deepseek/x", "anthropic/x", "openai/x", "google/x"):
+        policy = build_provider_policy(model)
+        assert policy["require_parameters"] is True and policy["data_collection"] == "deny"
+        assert policy["allow_fallbacks"] is True
+
+
+@respx.mock
+async def test_plain_text_requests_also_carry_the_provider_policy(gateway: LLMGateway) -> None:
+    route = respx.post(CHAT_URL).mock(return_value=httpx.Response(200, json=chat_completion_json("xin chào")))
+    await gateway.text_completion("summary", "sys", "user")
+    body = json.loads(route.calls[0].request.read())
+    assert body["provider"]["data_collection"] == "deny"

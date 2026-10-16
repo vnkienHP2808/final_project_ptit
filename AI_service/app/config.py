@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     openrouter_site_url: str = "http://localhost"
     openrouter_app_title: str = "SmallBiz Manager AI Service"
     llm_max_retries: int = 2
+    llm_data_collection: Literal["allow", "deny"] = "deny"  # OpenRouter zero data retention
 
     model_intent: str = "google/gemini-2.5-flash-lite"
     model_rewrite: str = "google/gemini-2.5-flash-lite"
