@@ -91,6 +91,33 @@ def response_format_for(schema: type[BaseModel]) -> dict[str, Any]:
     }
 
 
+PROVIDER_ORDER = {
+    "anthropic/": ["Anthropic", "Google Vertex", "Amazon Bedrock"],
+    "openai/": ["OpenAI", "Azure"],
+    "deepseek/": ["Fireworks", "Together", "DeepInfra"],
+}
+OPEN_MODEL_QUANTIZATIONS = ["bf16", "fp16", "fp8"]  # never route open models to int4/int8 sub-providers
+
+
+def build_provider_policy(model: str, data_collection: str = "deny") -> dict[str, Any]:
+    """OpenRouter provider routing sent with every request: only providers that support every requested
+    parameter (JSON schema), no prompt logging or training on tax/business data (zero data retention), and
+    pinned first-tier hosts for the models that several sub-providers serve.
+    """
+    policy: dict[str, Any] = {
+        "require_parameters": True,
+        "data_collection": data_collection,
+        "allow_fallbacks": True,
+    }
+    for prefix, order in PROVIDER_ORDER.items():
+        if model.startswith(prefix):
+            policy["order"] = list(order)
+            if prefix == "deepseek/":
+                policy["quantizations"] = list(OPEN_MODEL_QUANTIZATIONS)
+            break
+    return policy
+
+
 class LLMGateway:
     def __init__(
         self,
@@ -189,10 +216,12 @@ class LLMGateway:
                         "timeout": route.timeout_seconds,
                     }
                     # OpenRouter returns the billed cost in `usage.cost` when asked to.
-                    extra_body: dict[str, Any] = {"usage": {"include": True}}
+                    extra_body: dict[str, Any] = {
+                        "usage": {"include": True},
+                        "provider": build_provider_policy(model, self.settings.llm_data_collection),
+                    }
                     if response_format is not None:
                         kwargs["response_format"] = response_format
-                        extra_body["provider"] = {"require_parameters": True}
                     kwargs["extra_body"] = extra_body
                     response = await self.client.chat.completions.create(**kwargs)
                     content = (response.choices[0].message.content or "") if response.choices else ""
