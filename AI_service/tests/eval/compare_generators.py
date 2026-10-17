@@ -28,9 +28,9 @@ HERE = Path(__file__).parent
 OUT = HERE / "results" / "compare_generators_dev.json"
 
 
-def load_dev_rows() -> list[dict]:
+def load_rows(split: str = "dev") -> list[dict]:
     rows = [json.loads(x) for x in (HERE / "golden_qa.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    return [r for r in rows if r["split"] == "dev"]
+    return [r for r in rows if r["split"] == split]
 
 
 def load_done() -> list[dict]:
@@ -118,15 +118,18 @@ async def score_outcomes(outcomes: list[dict], rows: list[dict]) -> dict[str, di
     return report
 
 
-async def main_async(models: list[str], budget: float, score_only: bool) -> None:
-    rows = load_dev_rows()
+async def main_async(models: list[str], budget: float, score_only: bool, split: str) -> None:
+    global OUT
+    if split != "dev":
+        OUT = HERE / "results" / f"compare_generators_{split}.json"
+    rows = load_rows(split)
     store = load_done()
     if not score_only:
         settings = get_settings()
         retrieval = RetrievalService(get_session_factory(), EmbeddingService(settings), None, settings)
         await asyncio.gather(*(run_model(m, rows, retrieval, store, budget) for m in models))
     report = await score_outcomes(store, rows)
-    (HERE / "results" / "compare_generators_dev_scores.json").write_text(
+    (HERE / "results" / f"compare_generators_{split}_scores.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
     )
     print(json.dumps(report, ensure_ascii=False, indent=1))
@@ -137,8 +140,11 @@ def main() -> None:
     parser.add_argument("--models", default=",".join(CANDIDATES))
     parser.add_argument("--budget", type=float, default=3.0)
     parser.add_argument("--score-only", action="store_true")
+    parser.add_argument("--split", default="dev", choices=["dev", "test"])
     args = parser.parse_args()
-    asyncio.run(main_async([m.strip() for m in args.models.split(",") if m.strip()], args.budget, args.score_only))
+    asyncio.run(
+        main_async([m.strip() for m in args.models.split(",") if m.strip()], args.budget, args.score_only, args.split)
+    )
 
 
 if __name__ == "__main__":

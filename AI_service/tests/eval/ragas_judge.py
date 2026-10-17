@@ -28,7 +28,7 @@ from app.models.ai_tables import LegalChunk, LegalDocument
 from app.services.embedding import EmbeddingService
 from app.services.llm_gateway import LLMGateway, ModelRoute
 from app.tracing import TraceContext
-from tests.eval.compare_generators import is_refusal, load_dev_rows
+from tests.eval.compare_generators import is_refusal, load_rows
 from tests.eval.retrieval_metrics import bootstrap_ci
 from tests.eval.smoke_generators import normalize
 
@@ -178,7 +178,7 @@ async def main_async(judge: str, budget: float, score_only: bool, tag: str) -> N
     gateway = LLMGateway(settings)
     gateway.routes["judge"] = ModelRoute(judge, None, 90)
     embedder = EmbeddingService(settings)
-    rows = {r["id"]: r for r in load_dev_rows()}
+    rows = {r["id"]: r for r in load_rows("dev")}
     outcomes = json.loads(SOURCE.read_text(encoding="utf-8"))["outcomes"]
     judged = load_store()
     done = {(j["model"], j["question_id"]) for j in judged}
