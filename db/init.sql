@@ -411,6 +411,10 @@ ALTER TABLE attendances ADD COLUMN IF NOT EXISTS early_leave_minutes INTEGER NOT
 -- UC17 rút gọn: khóa công suy từ bảng lương (tháng có lương APPROVED/PAID
 -- thì không sửa công), không dùng bảng chốt riêng attendance_periods.
 -- UC19 rút gọn: chỉ lương tháng, không ca làm việc (bỏ work_shifts/shift_id).
+-- DB cũ đã chạy bản trước thì dọn tại đây: bỏ cột tham chiếu trước rồi mới bỏ bảng.
+ALTER TABLE employees DROP COLUMN IF EXISTS shift_id;
+DROP TABLE IF EXISTS attendance_periods;
+DROP TABLE IF EXISTS work_shifts;
 
 -- UC17: ngày công chuẩn do người dùng nhập theo tháng (mặc định 26),
 -- bảng lương lấy đây làm mẫu số thay vì fix cứng hay công thức động
@@ -423,21 +427,9 @@ CREATE TABLE IF NOT EXISTS attendance_months (
     CONSTRAINT ck_att_month_days CHECK (standard_days >= 1 AND standard_days <= 31)
 );
 
--- 19. salary_rules — quy tắc tính lương
-CREATE TABLE IF NOT EXISTS salary_rules (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    rule_type       VARCHAR(50) NOT NULL,
-    rule_key        VARCHAR(50) NOT NULL,
-    rule_value      DECIMAL(10, 4) NOT NULL,
-    unit            VARCHAR(20) NOT NULL,
-    effective_from  DATE NOT NULL,
-    effective_to    DATE,
-    description     TEXT,
-    created_at      TIMESTAMP NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
-    CONSTRAINT uq_salary_rules UNIQUE (rule_type, rule_key, effective_from),
-    CONSTRAINT ck_salary_rules_dates CHECK (effective_to IS NULL OR effective_to >= effective_from)
-);
+-- 19. salary_rules — UC19 rút gọn: bỏ bảng quy tắc lương tự định nghĩa
+-- (hằng số theo luật nằm trong code). DB cũ đã chạy bản trước thì dọn tại đây.
+DROP TABLE IF EXISTS salary_rules;
 
 -- 20. payrolls — bảng lương theo kỳ
 CREATE TABLE IF NOT EXISTS payrolls (

@@ -75,11 +75,11 @@ class AttendanceServiceTest {
     }
 
     @Test
-    void getTable_thieuThang_baoLoi() {
-        AppException e = assertThrows(AppException.class, () -> attendanceService.getTable(null));
-        assertEquals("MONTH_REQUIRED", e.getCode());
-        assertEquals("Vui lòng chọn tháng chấm công", e.getMessage());
-        assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+    void getTable_khongTruyenThang_macDinhThangHienTai() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of());
+        var table = attendanceService.getTable(null);
+        assertEquals(java.time.YearMonth.now().toString(), table.month());
     }
 
     @Test
@@ -91,7 +91,7 @@ class AttendanceServiceTest {
     @Test
     void saveManual_congVuot1_baoLoi() {
         Employee emp = employee();
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
         AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
                 new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
                         new BigDecimal("1.5"), BigDecimal.ZERO, null)));
@@ -103,7 +103,7 @@ class AttendanceServiceTest {
     @Test
     void saveManual_otAm_baoLoi() {
         Employee emp = employee();
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
         AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
                 new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
                         BigDecimal.ONE, new BigDecimal("-2"), null)));
@@ -114,7 +114,7 @@ class AttendanceServiceTest {
 
     @Test
     void saveManual_maNvKhongTonTai_baoLoi() {
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-XXX")).thenReturn(Optional.empty());
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of());
         AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
                 new AttendanceUpsertItem("NV-XXX", LocalDate.of(2026, 9, 1),
                         BigDecimal.ONE, BigDecimal.ZERO, null)));
@@ -126,6 +126,7 @@ class AttendanceServiceTest {
     @Test
     void saveManual_thangDaCoLuongDuyet_baoLoi() {
         when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
         AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
                 new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
                         BigDecimal.ONE, BigDecimal.ZERO, null)));
@@ -137,6 +138,7 @@ class AttendanceServiceTest {
     @Test
     void confirmImport_thangDaCoLuongDuyet_baoLoi() {
         when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
         AppException e = assertThrows(AppException.class, () -> attendanceService.confirmImport(
                 new AttendanceImportConfirmRequest("2026-09", List.of(
                         new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
@@ -200,8 +202,7 @@ class AttendanceServiceTest {
                 """;
         MockMultipartFile file = new MockMultipartFile("file", "chamcong.csv", "text/csv",
                 csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(employee()));
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-XXX")).thenReturn(Optional.empty());
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
         AttendanceImportPreviewResponse preview = attendanceService.previewImport("2026-09", file);
         assertEquals(1, preview.validCount());
         assertEquals(2, preview.errorCount());
@@ -214,7 +215,7 @@ class AttendanceServiceTest {
                 + "NV-00001\tNguyen Van A\t15/09/2026\t0.5\t2\tPRESENT\n";
         MockMultipartFile file = new MockMultipartFile("file", "maychamcong.txt", "text/plain",
                 txt.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(employee()));
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
         AttendanceImportPreviewResponse preview = attendanceService.previewImport("2026-09", file);
         assertEquals(1, preview.validCount());
         assertEquals(0, preview.errorCount());
@@ -247,8 +248,7 @@ class AttendanceServiceTest {
             wb.write(out);
             MockMultipartFile file = new MockMultipartFile("file", "chamcong.xlsx",
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out.toByteArray());
-            when(employeeRepository.findByCodeAndIsDeletedFalse("NV-KHONG-TON-TAI"))
-                    .thenReturn(Optional.empty());
+            when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of());
             AttendanceImportPreviewResponse preview = attendanceService.previewImport("2026-09", file);
             assertEquals(0, preview.validCount());
             assertEquals(1, preview.errorCount());
@@ -259,8 +259,7 @@ class AttendanceServiceTest {
     @Test
     void confirmImport_hangLoat_loaiBoDongLoi() {
         Employee emp = employee();
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-XXX")).thenReturn(Optional.empty());
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
         when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
         AttendanceImportConfirmRequest req = new AttendanceImportConfirmRequest("2026-09", List.of(
                 new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
@@ -275,7 +274,7 @@ class AttendanceServiceTest {
     @Test
     void saveManual_giaTriBien0Va1_hopLe() {
         Employee emp = employee();
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
         when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
         Attendance saved1 = record(emp, 1, "0", "0", AttendanceStatus.ABSENT);
         Attendance saved2 = record(emp, 2, "1", "0", AttendanceStatus.PRESENT);
@@ -295,7 +294,7 @@ class AttendanceServiceTest {
     @Test
     void saveManual_ngayKhacThang_baoLoi() {
         Employee emp = employee();
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
         AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
                 new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 10, 1),
                         BigDecimal.ONE, BigDecimal.ZERO, null)));
@@ -306,7 +305,7 @@ class AttendanceServiceTest {
     @Test
     void saveManual_trangThaiSai_baoLoi() {
         Employee emp = employee();
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
         AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
                 new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
                         BigDecimal.ONE, BigDecimal.ZERO, "XYZ")));
@@ -324,7 +323,7 @@ class AttendanceServiceTest {
     @Test
     void saveManual_trungNgay_dongSauGhiDe() {
         Employee emp = employee();
-        when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(emp));
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
         when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
         mockTableDeps(emp, List.of());
         AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
@@ -382,8 +381,7 @@ class AttendanceServiceTest {
             wb.write(out);
             MockMultipartFile file = new MockMultipartFile("file", "chamcong.xls",
                     "application/vnd.ms-excel", out.toByteArray());
-            when(employeeRepository.findByCodeAndIsDeletedFalse("NV-00001")).thenReturn(Optional.of(employee()));
-            when(employeeRepository.findByCodeAndIsDeletedFalse("NV-XXX")).thenReturn(Optional.empty());
+            when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
             AttendanceImportPreviewResponse preview = attendanceService.previewImport("2026-09", file);
             assertEquals(2, preview.validCount());
             assertEquals(4, preview.errorCount());
@@ -454,6 +452,57 @@ class AttendanceServiceTest {
                 new AttendanceStandardDaysRequest("2026-09", 24)));
         assertEquals("PAYROLL_LOCKED", e.getCode());
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    }
+
+    @Test
+    void saveManual_thangKhoaNhungDongSai_traLoiInputTruoc() {
+        // tháng khóa nhưng dòng gửi lên sai: phải báo lỗi dòng, không phải PAYROLL_LOCKED
+        org.mockito.Mockito.lenient().when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
+                        new BigDecimal("1.5"), BigDecimal.ZERO, null)));
+        AppException e = assertThrows(AppException.class, () -> attendanceService.saveManual(req));
+        assertEquals("INVALID_WORK_AMOUNT", e.getCode());
+    }
+
+    @Test
+    void saveManual_duaLapUnique_tra409() {
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
+        when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
+        org.mockito.Mockito.doThrow(new org.springframework.dao.DataIntegrityViolationException("dup"))
+                .when(attendanceRepository).flush();
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
+                        BigDecimal.ONE, BigDecimal.ZERO, null)));
+        AppException e = assertThrows(AppException.class, () -> attendanceService.saveManual(req));
+        assertEquals("DUPLICATE_ATTENDANCE", e.getCode());
+        assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    }
+
+    @Test
+    void getTable_otVuotTran_canhBao() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of(record(emp, 1, "1", "45", AttendanceStatus.PRESENT)));
+        var table = attendanceService.getTable("2026-09");
+        assertTrue(table.warnings().stream()
+                .anyMatch(w -> w.contains("vượt trần 40 giờ/tháng")));
+    }
+
+    @Test
+    void confirmImport_giuSoDongGocCuaFe() {
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
+        when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
+        AttendanceImportConfirmRequest req = new AttendanceImportConfirmRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 5),
+                        BigDecimal.ONE, BigDecimal.ZERO, null, 42),
+                new AttendanceUpsertItem("NV-XXX", LocalDate.of(2026, 9, 6),
+                        BigDecimal.ONE, BigDecimal.ZERO, null, 43)));
+        var result = attendanceService.confirmImport(req);
+        assertEquals(1, result.importedCount());
+        assertEquals(1, result.skippedCount());
+        // lỗi phải giữ số dòng gốc FE gửi lên (43), không đánh lại 1..N
+        assertEquals(43, result.errors().get(0).rowNumber());
     }
 
     private void row(org.apache.poi.ss.usermodel.Sheet sheet, int idx, String code,

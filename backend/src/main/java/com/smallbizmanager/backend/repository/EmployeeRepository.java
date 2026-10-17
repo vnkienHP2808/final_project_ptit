@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,7 +29,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     Optional<Employee> findByIdAndIsDeletedFalse(Long employeeId);
 
-    Optional<Employee> findByCodeAndIsDeletedFalse(String code);
+    // gom cả lô mã NV rồi load 1 lần, tránh query từng dòng khi nhập công/lương
+    List<Employee> findByCodeInAndIsDeletedFalse(Collection<String> codes);
 
     List<Employee> findByIsDeletedFalseOrderByCodeAsc();
 
