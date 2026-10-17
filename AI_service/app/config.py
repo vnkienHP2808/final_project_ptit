@@ -44,7 +44,8 @@ class Settings(BaseSettings):
     model_intent: str = "google/gemini-2.5-flash-lite"
     model_rewrite: str = "google/gemini-2.5-flash-lite"
     model_embedding: str = "openai/text-embedding-3-large"
-    model_answer: str = "anthropic/claude-sonnet-4.5"
+    model_answer: str = "openai/gpt-4.1"
+    model_answer_fallback: str = "anthropic/claude-sonnet-4.5"  # another vendor, so one outage cannot take both
     model_classify: str = "google/gemini-2.5-flash"
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
     model_summary: str = "google/gemini-2.5-flash-lite"

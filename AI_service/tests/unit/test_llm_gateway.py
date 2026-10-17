@@ -5,7 +5,14 @@ import pytest
 import respx
 from pydantic import BaseModel
 
-from app.services.llm_gateway import LLMGateway, LLMOutputError, LLMUnavailableError, _strip_code_fence
+from app.config import Settings
+from app.services.llm_gateway import (
+    LLMGateway,
+    LLMOutputError,
+    LLMUnavailableError,
+    _strip_code_fence,
+    build_routes,
+)
 from app.tracing import TraceContext
 from tests.conftest import TEST_BASE_URL, chat_completion_json
 
@@ -143,3 +150,9 @@ async def test_plain_text_requests_also_carry_the_provider_policy(gateway: LLMGa
     await gateway.text_completion("summary", "sys", "user")
     body = json.loads(route.calls[0].request.read())
     assert body["provider"]["data_collection"] == "deny"
+
+
+def test_answer_route_defaults_to_gpt41_with_a_different_vendor_fallback() -> None:
+    route = build_routes(Settings(_env_file=None))["answer"]
+    assert route.primary == "openai/gpt-4.1"
+    assert route.fallback == "anthropic/claude-sonnet-4.5"

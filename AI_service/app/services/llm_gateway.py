@@ -64,7 +64,7 @@ def build_routes(settings: Settings) -> dict[str, ModelRoute]:
         "rewrite": ModelRoute(settings.model_rewrite, settings.model_fallback_fast, 5),
         "clarify": ModelRoute(settings.model_intent, settings.model_fallback_fast, 5),
         "tag_document": ModelRoute(settings.model_intent, settings.model_fallback_fast, 20),
-        "answer": ModelRoute(settings.model_answer, settings.model_fallback_strong, 60),
+        "answer": ModelRoute(settings.model_answer, settings.model_answer_fallback, 60),
         "classify": ModelRoute(settings.model_classify, settings.model_fallback_lite, 30),
         "evaluate": ModelRoute(settings.model_evaluate, settings.model_fallback_strong, 90),
         "summary": ModelRoute(settings.model_summary, settings.model_fallback_fast, 15),
