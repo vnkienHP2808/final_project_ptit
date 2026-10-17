@@ -1,0 +1,12 @@
+{
+ "openai/gpt-4.1": {
+  "n_judged": 19,
+  "n_skipped_refusal": 6,
+  "faithfulness": "0.80 [0.68–0.91]",
+  "answers_fully_faithful": "11/19",
+  "answer_relevancy": "0.70 [0.57–0.79]",
+  "unsupported_claims": 15,
+  "claims_total": 82,
+  "judge_cost_usd": 0.796
+ }
+}

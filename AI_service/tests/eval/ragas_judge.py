@@ -170,15 +170,18 @@ def summarize(judged: list[dict], skipped: dict[str, int]) -> dict[str, dict]:
     return report
 
 
-async def main_async(judge: str, budget: float, score_only: bool, tag: str) -> None:
-    global OUT, SCORES
+async def main_async(judge: str, budget: float, score_only: bool, tag: str, split: str) -> None:
+    global OUT, SCORES, SOURCE
+    if split != "dev":
+        SOURCE = RESULTS / f"compare_generators_{split}.json"
+        OUT, SCORES = RESULTS / f"ragas_{split}.json", RESULTS / f"ragas_{split}_scores.json"
     if tag:
         OUT, SCORES = RESULTS / f"ragas_dev_{tag}.json", RESULTS / f"ragas_dev_{tag}_scores.json"
     settings = get_settings()
     gateway = LLMGateway(settings)
     gateway.routes["judge"] = ModelRoute(judge, None, 90)
     embedder = EmbeddingService(settings)
-    rows = {r["id"]: r for r in load_rows("dev")}
+    rows = {r["id"]: r for r in load_rows(split)}
     outcomes = json.loads(SOURCE.read_text(encoding="utf-8"))["outcomes"]
     judged = load_store()
     done = {(j["model"], j["question_id"]) for j in judged}
@@ -216,9 +219,10 @@ def main() -> None:
     parser.add_argument("--judge", default="google/gemini-2.5-flash")
     parser.add_argument("--budget", type=float, default=1.5)
     parser.add_argument("--score-only", action="store_true")
+    parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--tag", default="", help="suffix for the result files, e.g. pro")
     args = parser.parse_args()
-    asyncio.run(main_async(args.judge, args.budget, args.score_only, args.tag))
+    asyncio.run(main_async(args.judge, args.budget, args.score_only, args.tag, args.split))
 
 
 if __name__ == "__main__":
