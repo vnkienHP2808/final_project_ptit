@@ -26,11 +26,7 @@ public record EmployeeResponse(
     String personalTaxCode,
     String bankAccount,
 
-    // Ca làm việc riêng (null = dùng ca mặc định của công ty)
-    Long shiftId,
-    String shiftName,
-
-    // link xem/tải hợp đồng lao động (presigned URL, null nếu chưa upload)
+    // Link xem/tải hợp đồng lao động (presigned URL, null nếu chưa upload)
     String urlContract,
 
     // link ảnh thẻ (presigned URL, null nếu chưa có)
