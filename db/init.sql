@@ -416,16 +416,24 @@ ALTER TABLE employees DROP COLUMN IF EXISTS shift_id;
 DROP TABLE IF EXISTS attendance_periods;
 DROP TABLE IF EXISTS work_shifts;
 
--- UC17: ngày công chuẩn do người dùng nhập theo tháng (mặc định 26),
--- bảng lương lấy đây làm mẫu số thay vì fix cứng hay công thức động
+-- UC17: ngày công chuẩn tự tính = số ngày trong tháng - số ngày nghỉ hằng tuần
+-- (Điều 111 BLLĐ 2019), người dùng vẫn sửa tay được; bảng lương lấy đây làm mẫu số.
+-- Lịch lễ/Tết của tháng lưu JSON ở holidays_json; lễ vẫn được tính 1 công hưởng
+-- nguyên lương (Điều 112 BLLĐ 2019) nên không bị trừ khỏi ngày công chuẩn.
 CREATE TABLE IF NOT EXISTS attendance_months (
     period        VARCHAR(7) PRIMARY KEY,
     standard_days INTEGER NOT NULL DEFAULT 26,
+    holidays_json TEXT NOT NULL DEFAULT '[]',
     created_at    TIMESTAMP NOT NULL DEFAULT now(),
     updated_at    TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT ck_att_month_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
     CONSTRAINT ck_att_month_days CHECK (standard_days >= 1 AND standard_days <= 31)
 );
+ALTER TABLE attendance_months ADD COLUMN IF NOT EXISTS holidays_json TEXT NOT NULL DEFAULT '[]';
+
+-- UC17: thứ nghỉ hằng tuần cố định của công ty (Điều 111 BLLĐ 2019),
+-- CSV tên DayOfWeek, mặc định nghỉ Chủ nhật
+ALTER TABLE company_info ADD COLUMN IF NOT EXISTS weekly_rest_days VARCHAR(50) NOT NULL DEFAULT 'SUNDAY';
 
 -- 19. salary_rules — UC19 rút gọn: bỏ bảng quy tắc lương tự định nghĩa
 -- (hằng số theo luật nằm trong code). DB cũ đã chạy bản trước thì dọn tại đây.
