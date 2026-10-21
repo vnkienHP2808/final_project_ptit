@@ -2,36 +2,46 @@ package com.smallbizmanager.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
 
-import com.smallbizmanager.backend.dto.request.AttendanceImportConfirmRequest;
+import com.smallbizmanager.backend.dto.request.AttendanceHolidayItem;
+import com.smallbizmanager.backend.dto.request.AttendanceHolidayRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceSaveRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceStandardDaysRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceUpsertItem;
-import com.smallbizmanager.backend.dto.response.AttendanceImportPreviewResponse;
+import com.smallbizmanager.backend.dto.request.AttendanceWeeklyRestRequest;
+import com.smallbizmanager.backend.dto.response.AttendanceHolidayResponse;
 import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.AttendanceMonth;
+import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
+import com.smallbizmanager.backend.enums.DayType;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendanceMonthRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
+import com.smallbizmanager.backend.repository.CompanyInfoRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,12 +52,22 @@ class AttendanceServiceTest {
     @Mock
     AttendanceMonthRepository attendanceMonthRepository;
     @Mock
+    CompanyInfoRepository companyInfoRepository;
+    @Mock
     EmployeeRepository employeeRepository;
     @Mock
     PayrollLockChecker payrollLockChecker;
 
-    @InjectMocks
+    AttendanceCalendarService attendanceCalendarService;
     AttendanceService attendanceService;
+
+    @BeforeEach
+    void setUp() {
+        attendanceCalendarService = new AttendanceCalendarService(attendanceMonthRepository,
+                attendanceRepository, companyInfoRepository, payrollLockChecker);
+        attendanceService = new AttendanceService(attendanceRepository, employeeRepository,
+                payrollLockChecker, attendanceCalendarService);
+    }
 
     private Employee employee() {
         Employee e = new Employee();
@@ -74,6 +94,22 @@ class AttendanceServiceTest {
         return a;
     }
 
+    private AttendanceMonth monthWith(String period, int standardDays, String holidaysJson) {
+        AttendanceMonth month = new AttendanceMonth();
+        month.setPeriod(period);
+        month.setStandardDays(standardDays);
+        month.setHolidaysJson(holidaysJson);
+        return month;
+    }
+
+    private CompanyInfo company(String weeklyRestDays) {
+        CompanyInfo company = new CompanyInfo();
+        company.setWeeklyRestDays(weeklyRestDays);
+        return company;
+    }
+
+    // ---------- đọc bảng công ----------
+
     @Test
     void getTable_khongTruyenThang_macDinhThangHienTai() {
         Employee emp = employee();
@@ -87,6 +123,253 @@ class AttendanceServiceTest {
         AppException e = assertThrows(AppException.class, () -> attendanceService.getTable("2026-13"));
         assertEquals("INVALID_MONTH", e.getCode());
     }
+
+    @Test
+    void getTable_baoKhoaKhiDaCoLuongDuyet() {
+        Employee emp = employee();
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
+        var table = attendanceService.getTable("2026-09");
+        assertTrue(table.locked());
+    }
+
+    @Test
+    void getTable_chuaCoLuongKhongKhoa() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of());
+        var table = attendanceService.getTable("2026-09");
+        assertFalse(table.locked());
+    }
+
+    @Test
+    void getTable_tinhDungTongCongOtNghi() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of(
+                record(emp, 1, "1", "2", AttendanceStatus.PRESENT),
+                record(emp, 2, "0.5", "0", AttendanceStatus.PRESENT),
+                record(emp, 3, "0", "0", AttendanceStatus.LEAVE)));
+        var table = attendanceService.getTable("2026-09");
+        assertEquals("2026-09", table.month());
+        assertEquals(30, table.daysInMonth());
+        assertEquals(1, table.rows().size());
+        assertEquals(0, new BigDecimal("1.5").compareTo(table.rows().get(0).totalWork()));
+        assertEquals(0, new BigDecimal("2").compareTo(table.rows().get(0).totalOt()));
+        assertEquals(1, table.rows().get(0).leaveDays());
+        assertTrue(table.warnings().isEmpty());
+    }
+
+    @Test
+    void getTable_thangNhuan29Ngay_ok() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of());
+        var table = attendanceService.getTable("2024-02");
+        assertEquals(29, table.daysInMonth());
+        assertEquals(29, table.rows().get(0).cells().size());
+        // chưa chấm ngày nào -> vắng 25 ngày; 4 ngày Chủ nhật không phải đi làm nên không tính vắng
+        assertEquals(25, table.rows().get(0).absentDays());
+        assertEquals(25, table.standardDays());
+    }
+
+    @Test
+    void getTable_otVuotTran_canhBao() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of(record(emp, 1, "1", "45", AttendanceStatus.PRESENT)));
+        var table = attendanceService.getTable("2026-09");
+        assertTrue(table.warnings().stream()
+                .anyMatch(w -> w.contains("vượt trần 40 giờ/tháng")));
+    }
+
+    @Test
+    void getTable_otNgayThuongVuotTran_canhBaoTranNgay() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of(record(emp, 1, "1", "5", AttendanceStatus.PRESENT)));
+        var table = attendanceService.getTable("2026-09");
+        assertTrue(table.warnings().stream()
+                .anyMatch(w -> w.contains("vượt trần ngày thường (tối đa 4 giờ/ngày)")));
+    }
+
+    @Test
+    void getTable_otNgayThuongDungTran_khongCanhBao() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of(record(emp, 1, "1", "4", AttendanceStatus.PRESENT)));
+        var table = attendanceService.getTable("2026-09");
+        assertTrue(table.warnings().stream().noneMatch(w -> w.contains("vượt trần ngày")));
+    }
+
+    @Test
+    void getTable_otNgayNghiHangTuanVuotTran_canhBaoTranNgay() {
+        Employee emp = employee();
+        // 6/9/2026 là Chủ nhật: trần ngày nghỉ hằng tuần là 8 giờ
+        mockTableDeps(emp, List.of(record(emp, 6, "0", "9", AttendanceStatus.PRESENT)));
+        var table = attendanceService.getTable("2026-09");
+        assertTrue(table.warnings().stream()
+                .anyMatch(w -> w.contains("vượt trần ngày nghỉ hằng tuần (tối đa 8 giờ/ngày)")));
+    }
+
+    @Test
+    void getTable_otNgayLeVuotTran_canhBaoTranNgay() {
+        Employee emp = employee();
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any()))
+                .thenReturn(List.of(record(emp, 2, "1", "10", AttendanceStatus.HOLIDAY)));
+        when(attendanceMonthRepository.findById("2026-09"))
+                .thenReturn(Optional.of(monthWith("2026-09", 26,
+                        "[{\"date\":\"2026-09-02\",\"name\":\"Quốc khánh\"}]")));
+        var table = attendanceService.getTable("2026-09");
+        assertTrue(table.warnings().stream()
+                .anyMatch(w -> w.contains("vượt trần ngày lễ (tối đa 8 giờ/ngày)")));
+    }
+
+    @Test
+    void getTable_congNgayNghiTuan_quyDoiThanhTangCa() {
+        Employee emp = employee();
+        // 6/9/2026 là Chủ nhật (ngày nghỉ mặc định): 1 công nhập vào ngày nghỉ = 8 giờ tăng ca
+        mockTableDeps(emp, List.of(record(emp, 6, "1", "0", AttendanceStatus.PRESENT)));
+        var table = attendanceService.getTable("2026-09");
+        assertEquals(0, BigDecimal.ZERO.compareTo(table.rows().get(0).totalWork()));
+        assertEquals(0, new BigDecimal("8").compareTo(table.rows().get(0).totalOt()));
+        assertTrue(table.warnings().stream().anyMatch(w -> w.contains("quy đổi")));
+    }
+
+    @Test
+    void getTable_chuaNhapNgayCongChuan_tuTinh26() {
+        Employee emp = employee();
+        mockTableDeps(emp, List.of());
+        var table = attendanceService.getTable("2026-09");
+        assertEquals(26, table.standardDays());
+        assertEquals(List.of(DayOfWeek.SUNDAY), table.weeklyRestDays());
+    }
+
+    @Test
+    void getTable_nghiThu7VaChuNhat_tuTinh22Ngay() {
+        Employee emp = employee();
+        when(companyInfoRepository.findById(1L)).thenReturn(Optional.of(company("SATURDAY,SUNDAY")));
+        mockTableDeps(emp, List.of());
+        var table = attendanceService.getTable("2026-09");
+        assertEquals(22, table.standardDays());
+        assertEquals(List.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), table.weeklyRestDays());
+        // 30 ngày - 8 ngày nghỉ tuần = 22 ngày phải đi làm
+        assertEquals(22, table.rows().get(0).absentDays());
+    }
+
+    @Test
+    void getTable_hienThiNgayCongChuanDaNhap() {
+        Employee emp = employee();
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        when(attendanceMonthRepository.findById("2026-09"))
+                .thenReturn(Optional.of(monthWith("2026-09", 24, "[]")));
+        when(payrollLockChecker.isLocked("2026-09")).thenReturn(false);
+        var table = attendanceService.getTable("2026-09");
+        assertEquals(24, table.standardDays());
+    }
+
+    // ---------- ngày lễ ----------
+
+    @Test
+    void getTable_ngayLe_hienThiHOLIDAY_vaTuTao1Cong() {
+        Employee emp = employee();
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        when(attendanceMonthRepository.findById("2026-09"))
+                .thenReturn(Optional.of(monthWith("2026-09", 26,
+                        "[{\"date\":\"2026-09-02\",\"name\":\"Quốc khánh\"}]")));
+        var table = attendanceService.getTable("2026-09");
+
+        assertEquals(1, table.holidays().size());
+        var holidayCell = table.rows().get(0).cells().get(1); // 2/9
+        assertEquals(DayType.HOLIDAY, holidayCell.dayType());
+        assertEquals(AttendanceStatus.HOLIDAY, holidayCell.status());
+        assertEquals(0, BigDecimal.ONE.compareTo(holidayCell.workAmount()));
+        // 30 ngày - 4 Chủ nhật - 1 ngày lễ = 25 ngày vắng (lễ không tính vắng)
+        assertEquals(25, table.rows().get(0).absentDays());
+        verify(attendanceRepository).save(any(Attendance.class));
+    }
+
+    @Test
+    void getTable_ngayLeTrungChuNhat_hienThiLeNhungKhongCongThem() {
+        Employee emp = employee();
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        when(attendanceMonthRepository.findById("2026-09"))
+                .thenReturn(Optional.of(monthWith("2026-09", 26,
+                        "[{\"date\":\"2026-09-06\",\"name\":\"Lễ trùng Chủ nhật\"}]")));
+        var table = attendanceService.getTable("2026-09");
+
+        var sundayCell = table.rows().get(0).cells().get(5); // 6/9 là Chủ nhật
+        assertEquals(DayType.HOLIDAY, sundayCell.dayType());
+        assertNull(sundayCell.status());
+        // lương tháng đã trả ngày nghỉ tuần nên không cộng thêm công lễ
+        verify(attendanceRepository, never()).save(any(Attendance.class));
+        assertEquals(26, table.rows().get(0).absentDays());
+    }
+
+    @Test
+    void getTable_thangKhoa_khongTaoCongLe() {
+        Employee emp = employee();
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        when(attendanceMonthRepository.findById("2026-09"))
+                .thenReturn(Optional.of(monthWith("2026-09", 26,
+                        "[{\"date\":\"2026-09-02\",\"name\":\"Quốc khánh\"}]")));
+        when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
+        var table = attendanceService.getTable("2026-09");
+
+        assertTrue(table.locked());
+        verify(attendanceRepository, never()).save(any(Attendance.class));
+        verify(attendanceMonthRepository, never()).insertIfAbsent(any(), anyInt());
+    }
+
+    @Test
+    void updateHolidays_luuLich_vaTraVeBangMoi() {
+        Employee emp = employee();
+        AttendanceMonth month = monthWith("2026-09", 26, "[]");
+        when(attendanceMonthRepository.findById("2026-09")).thenReturn(Optional.of(month));
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+
+        var table = attendanceService.updateHolidays(new AttendanceHolidayRequest("2026-09",
+                List.of(new AttendanceHolidayItem(LocalDate.of(2026, 9, 2), "Quốc khánh"))));
+
+        assertTrue(month.getHolidaysJson().contains("2026-09-02"));
+        assertEquals(1, table.holidays().size());
+        assertEquals(AttendanceStatus.HOLIDAY, table.rows().get(0).cells().get(1).status());
+        verify(attendanceMonthRepository).save(month);
+    }
+
+    @Test
+    void suggestHolidays_thang2_2026_goiYTet5Ngay() {
+        List<AttendanceHolidayResponse> suggestions = attendanceService.suggestHolidays("2026-02");
+        assertEquals(5, suggestions.size());
+        assertEquals(List.of(
+                LocalDate.of(2026, 2, 16),
+                LocalDate.of(2026, 2, 17),
+                LocalDate.of(2026, 2, 18),
+                LocalDate.of(2026, 2, 19),
+                LocalDate.of(2026, 2, 20)),
+                suggestions.stream().map(AttendanceHolidayResponse::date).toList());
+        assertTrue(suggestions.stream().allMatch(h -> h.name().contains("Tết")));
+    }
+
+    @Test
+    void suggestHolidays_thang4_2026_goiYGioToVa30Thang4() {
+        List<AttendanceHolidayResponse> suggestions = attendanceService.suggestHolidays("2026-04");
+        assertEquals(2, suggestions.size());
+        assertEquals(LocalDate.of(2026, 4, 26), suggestions.get(0).date());
+        assertEquals("Giỗ Tổ Hùng Vương", suggestions.get(0).name());
+        assertEquals(LocalDate.of(2026, 4, 30), suggestions.get(1).date());
+    }
+
+    @Test
+    void suggestHolidays_thang9_2026_goiYQuocKhanh2Ngay() {
+        List<AttendanceHolidayResponse> suggestions = attendanceService.suggestHolidays("2026-09");
+        assertEquals(2, suggestions.size());
+        assertEquals(LocalDate.of(2026, 9, 2), suggestions.get(0).date());
+        assertEquals(LocalDate.of(2026, 9, 3), suggestions.get(1).date());
+    }
+
+    // ---------- lưu chấm công tay ----------
 
     @Test
     void saveManual_congVuot1_baoLoi() {
@@ -136,142 +419,6 @@ class AttendanceServiceTest {
     }
 
     @Test
-    void confirmImport_thangDaCoLuongDuyet_baoLoi() {
-        when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
-        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
-        AppException e = assertThrows(AppException.class, () -> attendanceService.confirmImport(
-                new AttendanceImportConfirmRequest("2026-09", List.of(
-                        new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
-                                BigDecimal.ONE, BigDecimal.ZERO, null)))));
-        assertEquals("PAYROLL_LOCKED", e.getCode());
-    }
-
-    @Test
-    void getTable_baoKhoaKhiDaCoLuongDuyet() {
-        Employee emp = employee();
-        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
-        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
-        when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
-        var table = attendanceService.getTable("2026-09");
-        assertTrue(table.locked());
-    }
-
-    @Test
-    void getTable_chuaCoLuongKhongKhoa() {
-        Employee emp = employee();
-        mockTableDeps(emp, List.of());
-        var table = attendanceService.getTable("2026-09");
-        assertFalse(table.locked());
-    }
-
-    @Test
-    void getTable_tinhDungTongCongOtNghi() {
-        Employee emp = employee();
-        mockTableDeps(emp, List.of(
-                record(emp, 1, "1", "2", AttendanceStatus.PRESENT),
-                record(emp, 2, "0.5", "0", AttendanceStatus.PRESENT),
-                record(emp, 3, "0", "0", AttendanceStatus.LEAVE)));
-        var table = attendanceService.getTable("2026-09");
-        assertEquals("2026-09", table.month());
-        assertEquals(30, table.daysInMonth());
-        assertEquals(1, table.rows().size());
-        assertEquals(0, new BigDecimal("1.5").compareTo(table.rows().get(0).totalWork()));
-        assertEquals(0, new BigDecimal("2").compareTo(table.rows().get(0).totalOt()));
-        assertEquals(1, table.rows().get(0).leaveDays());
-        assertTrue(table.warnings().isEmpty());
-    }
-
-    @Test
-    void previewImport_saiDinhDangFile_baoLoi() {
-        MockMultipartFile file = new MockMultipartFile("file", "chamcong.pdf",
-                "application/pdf", "hello".getBytes());
-        AppException e = assertThrows(AppException.class,
-                () -> attendanceService.previewImport("2026-09", file));
-        assertEquals("INVALID_FILE_FORMAT", e.getCode());
-        assertEquals("Vui lòng upload file Excel (.xlsx, .xls) hoặc CSV (.csv, .txt)", e.getMessage());
-    }
-
-    @Test
-    void previewImport_fileCsvPhanCachChamPhay_ok() {
-        String csv = """
-                Mã NV;Họ tên;Ngày (yyyy-MM-dd);Số công (0-1);Giờ OT;Trạng thái
-                NV-00001;Nguyen Van A;2026-09-05;1;1.5;PRESENT
-                NV-XXX;Ai Do;2026-09-06;1;0;
-                NV-00001;Nguyen Van A;2026-09-07;2;0;
-
-                """;
-        MockMultipartFile file = new MockMultipartFile("file", "chamcong.csv", "text/csv",
-                csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
-        AttendanceImportPreviewResponse preview = attendanceService.previewImport("2026-09", file);
-        assertEquals(1, preview.validCount());
-        assertEquals(2, preview.errorCount());
-        assertEquals(0, new BigDecimal("1.5").compareTo(preview.validRows().get(0).otHours()));
-    }
-
-    @Test
-    void previewImport_fileTxtTabCoBom_ok() {
-        String txt = "\uFEFFMã NV\tHọ tên\tNgày\tSố công\tGiờ OT\tTrạng thái\n"
-                + "NV-00001\tNguyen Van A\t15/09/2026\t0.5\t2\tPRESENT\n";
-        MockMultipartFile file = new MockMultipartFile("file", "maychamcong.txt", "text/plain",
-                txt.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
-        AttendanceImportPreviewResponse preview = attendanceService.previewImport("2026-09", file);
-        assertEquals(1, preview.validCount());
-        assertEquals(0, preview.errorCount());
-        assertEquals(LocalDate.of(2026, 9, 15), preview.validRows().get(0).workDate());
-        assertEquals(0, new BigDecimal("0.5").compareTo(preview.validRows().get(0).workAmount()));
-    }
-
-    @Test
-    void previewImport_fileCsvRong_baoLoi() {
-        MockMultipartFile file = new MockMultipartFile("file", "rong.csv", "text/csv", new byte[0]);
-        AppException e = assertThrows(AppException.class,
-                () -> attendanceService.previewImport("2026-09", file));
-        assertEquals("EMPTY_FILE", e.getCode());
-    }
-
-    @Test
-    void previewImport_dongLoiMaNv_hienThiDongLoi() throws Exception {
-        try (org.apache.poi.xssf.usermodel.XSSFWorkbook wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
-                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
-            org.apache.poi.ss.usermodel.Sheet sheet = wb.createSheet("ChamCong");
-            org.apache.poi.ss.usermodel.Row header = sheet.createRow(0);
-            for (int i = 0; i < 6; i++) {
-                header.createCell(i).setCellValue("H" + i);
-            }
-            org.apache.poi.ss.usermodel.Row row = sheet.createRow(1);
-            row.createCell(0).setCellValue("NV-KHONG-TON-TAI");
-            row.createCell(2).setCellValue("2026-09-01");
-            row.createCell(3).setCellValue(1);
-            row.createCell(4).setCellValue(0);
-            wb.write(out);
-            MockMultipartFile file = new MockMultipartFile("file", "chamcong.xlsx",
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out.toByteArray());
-            when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of());
-            AttendanceImportPreviewResponse preview = attendanceService.previewImport("2026-09", file);
-            assertEquals(0, preview.validCount());
-            assertEquals(1, preview.errorCount());
-            assertTrue(preview.errorRows().get(0).message().contains("không tồn tại"));
-        }
-    }
-
-    @Test
-    void confirmImport_hangLoat_loaiBoDongLoi() {
-        Employee emp = employee();
-        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
-        when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
-        AttendanceImportConfirmRequest req = new AttendanceImportConfirmRequest("2026-09", List.of(
-                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
-                        BigDecimal.ONE, BigDecimal.ZERO, null),
-                new AttendanceUpsertItem("NV-XXX", LocalDate.of(2026, 9, 2),
-                        BigDecimal.ONE, BigDecimal.ZERO, null)));
-        var result = attendanceService.confirmImport(req);
-        assertEquals(1, result.importedCount());
-        assertEquals(1, result.skippedCount());
-    }
-
-    @Test
     void saveManual_giaTriBien0Va1_hopLe() {
         Employee emp = employee();
         when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
@@ -289,6 +436,43 @@ class AttendanceServiceTest {
         // 0 công -> ABSENT, 1 công -> PRESENT
         assertEquals(AttendanceStatus.ABSENT, table.rows().get(0).cells().get(0).status());
         assertEquals(AttendanceStatus.PRESENT, table.rows().get(0).cells().get(1).status());
+    }
+
+    @Test
+    void saveManual_oTrongNgayNghiTuan_xoaBanGhiKhongTinhVang() {
+        Employee emp = employee();
+        Attendance existing = record(emp, 6, "1", "0", AttendanceStatus.PRESENT);
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
+        when(attendanceRepository.findByEmployeeIdAndWorkDate(1L, LocalDate.of(2026, 9, 6)))
+                .thenReturn(Optional.of(existing));
+        mockTableDeps(emp, List.of());
+        // 6/9 là Chủ nhật: ô trống gửi lên (0 công, 0 OT, không trạng thái) = xoá bản ghi cũ
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 6),
+                        BigDecimal.ZERO, BigDecimal.ZERO, null)));
+        attendanceService.saveManual(req);
+        verify(attendanceRepository).delete(existing);
+        verify(attendanceRepository, never()).save(any(Attendance.class));
+    }
+
+    @Test
+    void saveManual_chiCoOtNgayNghiTuan_khongTinhVang() {
+        Employee emp = employee();
+        AtomicReference<Attendance> saved = new AtomicReference<>();
+        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(emp));
+        when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
+        when(attendanceRepository.save(any(Attendance.class))).thenAnswer(i -> {
+            saved.set(i.getArgument(0));
+            return i.getArgument(0);
+        });
+        mockTableDeps(emp, List.of());
+        AttendanceSaveRequest req = new AttendanceSaveRequest("2026-09", List.of(
+                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 6),
+                        BigDecimal.ZERO, new BigDecimal("2"), null)));
+        attendanceService.saveManual(req);
+        assertEquals(AttendanceStatus.PRESENT, saved.get().getStatus());
+        assertEquals(0, BigDecimal.ZERO.compareTo(saved.get().getWorkAmount()));
+        assertEquals(0, new BigDecimal("2").compareTo(saved.get().getOtHours()));
     }
 
     @Test
@@ -332,126 +516,7 @@ class AttendanceServiceTest {
                 new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 1),
                         new BigDecimal("0.5"), new BigDecimal("2"), null)));
         attendanceService.saveManual(req);
-        org.mockito.Mockito.verify(attendanceRepository, org.mockito.Mockito.times(2)).save(any(Attendance.class));
-    }
-
-    @Test
-    void confirmImport_danhSachRong_baoLoi() {
-        AppException e = assertThrows(AppException.class,
-                () -> attendanceService.confirmImport(new AttendanceImportConfirmRequest("2026-09", List.of())));
-        assertEquals("EMPTY_ITEMS", e.getCode());
-    }
-
-    @Test
-    void getTable_thangNhuan29Ngay_ok() {
-        Employee emp = employee();
-        mockTableDeps(emp, List.of());
-        var table = attendanceService.getTable("2024-02");
-        assertEquals(29, table.daysInMonth());
-        assertEquals(29, table.rows().get(0).cells().size());
-        // chưa chấm ngày nào -> vắng toàn bộ
-        assertEquals(29, table.rows().get(0).absentDays());
-    }
-
-    @Test
-    void previewImport_fileXlsCu_tronDongDungSai() throws Exception {
-        try (org.apache.poi.hssf.usermodel.HSSFWorkbook wb = new org.apache.poi.hssf.usermodel.HSSFWorkbook();
-                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
-            org.apache.poi.ss.usermodel.Sheet sheet = wb.createSheet("ChamCong");
-            org.apache.poi.ss.usermodel.Row header = sheet.createRow(0);
-            for (int i = 0; i < 6; i++) {
-                header.createCell(i).setCellValue("H" + i);
-            }
-            // dòng 2: hợp lệ
-            row(sheet, 1, "NV-00001", "2026-09-05", 1, 1.5, "PRESENT");
-            // dòng 3: mã NV lạ
-            row(sheet, 2, "NV-XXX", "2026-09-06", 1, 0, null);
-            // dòng 4: công vượt 1
-            row(sheet, 3, "NV-00001", "2026-09-07", 2, 0, null);
-            // dòng 5: ngày dd/MM/yyyy + ô công/OT trống (mặc định 1/0)
-            org.apache.poi.ss.usermodel.Row r5 = sheet.createRow(4);
-            r5.createCell(0).setCellValue("NV-00001");
-            r5.createCell(2).setCellValue("15/09/2026");
-            // dòng 6: trạng thái sai
-            row(sheet, 5, "NV-00001", "2026-09-08", 1, 0, "XYZ");
-            // dòng 7: ngày khác tháng
-            row(sheet, 6, "NV-00001", "2026-10-01", 1, 0, null);
-            // dòng 8: trống hoàn toàn (bỏ qua)
-            sheet.createRow(7);
-            wb.write(out);
-            MockMultipartFile file = new MockMultipartFile("file", "chamcong.xls",
-                    "application/vnd.ms-excel", out.toByteArray());
-            when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
-            AttendanceImportPreviewResponse preview = attendanceService.previewImport("2026-09", file);
-            assertEquals(2, preview.validCount());
-            assertEquals(4, preview.errorCount());
-            assertTrue(preview.errorRows().stream().anyMatch(r -> r.rowNumber() == 3));
-            assertTrue(preview.errorRows().stream().anyMatch(r -> r.rowNumber() == 4));
-            assertTrue(preview.errorRows().stream().anyMatch(r -> r.rowNumber() == 6));
-            assertTrue(preview.errorRows().stream().anyMatch(r -> r.rowNumber() == 7));
-        }
-    }
-
-    @Test
-    void getTable_chuaNhapNgayCongChuan_macDinh26() {
-        Employee emp = employee();
-        mockTableDeps(emp, List.of());
-        var table = attendanceService.getTable("2026-09");
-        assertEquals(26, table.standardDays());
-    }
-
-    @Test
-    void getTable_hienThiNgayCongChuanDaNhap() {
-        Employee emp = employee();
-        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(emp));
-        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
-        AttendanceMonth month = new AttendanceMonth();
-        month.setPeriod("2026-09");
-        month.setStandardDays(24);
-        when(attendanceMonthRepository.findById("2026-09")).thenReturn(Optional.of(month));
-        when(payrollLockChecker.isLocked("2026-09")).thenReturn(false);
-        var table = attendanceService.getTable("2026-09");
-        assertEquals(24, table.standardDays());
-    }
-
-    @Test
-    void updateStandardDays_luuMoi_vaTraVeBangMoi() {
-        java.util.concurrent.atomic.AtomicReference<AttendanceMonth> stored =
-                new java.util.concurrent.atomic.AtomicReference<>();
-        when(attendanceMonthRepository.findById("2026-09"))
-                .thenAnswer(i -> Optional.ofNullable(stored.get()));
-        when(attendanceMonthRepository.save(any(AttendanceMonth.class)))
-                .thenAnswer(i -> {
-                    AttendanceMonth m = i.getArgument(0);
-                    stored.set(m);
-                    return m;
-                });
-        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(employee()));
-        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
-        var table = attendanceService.updateStandardDays(
-                new AttendanceStandardDaysRequest("2026-09", 24));
-        org.mockito.Mockito.verify(attendanceMonthRepository).save(any(AttendanceMonth.class));
-        assertEquals("2026-09", stored.get().getPeriod());
-        assertEquals(24, table.standardDays());
-    }
-
-    @Test
-    void updateStandardDays_ngoaiKhoang_baoLoi() {
-        for (int days : new int[]{0, 32}) {
-            AppException e = assertThrows(AppException.class, () -> attendanceService.updateStandardDays(
-                    new AttendanceStandardDaysRequest("2026-09", days)));
-            assertEquals("INVALID_STANDARD_DAYS", e.getCode());
-            assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
-        }
-    }
-
-    @Test
-    void updateStandardDays_thangDaCoLuongDuyet_baoLoi() {
-        when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
-        AppException e = assertThrows(AppException.class, () -> attendanceService.updateStandardDays(
-                new AttendanceStandardDaysRequest("2026-09", 24)));
-        assertEquals("PAYROLL_LOCKED", e.getCode());
-        assertEquals(HttpStatus.CONFLICT, e.getStatus());
+        verify(attendanceRepository, org.mockito.Mockito.times(2)).save(any(Attendance.class));
     }
 
     @Test
@@ -480,40 +545,86 @@ class AttendanceServiceTest {
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
     }
 
+    // ---------- cấu hình lịch ----------
+
     @Test
-    void getTable_otVuotTran_canhBao() {
-        Employee emp = employee();
-        mockTableDeps(emp, List.of(record(emp, 1, "1", "45", AttendanceStatus.PRESENT)));
-        var table = attendanceService.getTable("2026-09");
-        assertTrue(table.warnings().stream()
-                .anyMatch(w -> w.contains("vượt trần 40 giờ/tháng")));
+    void updateStandardDays_luuMoi_vaTraVeBangMoi() {
+        AtomicReference<AttendanceMonth> stored = new AtomicReference<>();
+        when(attendanceMonthRepository.findById("2026-09"))
+                .thenAnswer(i -> Optional.ofNullable(stored.get()));
+        when(attendanceMonthRepository.save(any(AttendanceMonth.class)))
+                .thenAnswer(i -> {
+                    AttendanceMonth m = i.getArgument(0);
+                    stored.set(m);
+                    return m;
+                });
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(employee()));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        var table = attendanceService.updateStandardDays(
+                new AttendanceStandardDaysRequest("2026-09", 24));
+        verify(attendanceMonthRepository).save(any(AttendanceMonth.class));
+        assertEquals("2026-09", stored.get().getPeriod());
+        assertEquals(24, table.standardDays());
     }
 
     @Test
-    void confirmImport_giuSoDongGocCuaFe() {
-        when(employeeRepository.findByCodeInAndIsDeletedFalse(any())).thenReturn(List.of(employee()));
-        when(attendanceRepository.findByEmployeeIdAndWorkDate(any(), any())).thenReturn(Optional.empty());
-        AttendanceImportConfirmRequest req = new AttendanceImportConfirmRequest("2026-09", List.of(
-                new AttendanceUpsertItem("NV-00001", LocalDate.of(2026, 9, 5),
-                        BigDecimal.ONE, BigDecimal.ZERO, null, 42),
-                new AttendanceUpsertItem("NV-XXX", LocalDate.of(2026, 9, 6),
-                        BigDecimal.ONE, BigDecimal.ZERO, null, 43)));
-        var result = attendanceService.confirmImport(req);
-        assertEquals(1, result.importedCount());
-        assertEquals(1, result.skippedCount());
-        // lỗi phải giữ số dòng gốc FE gửi lên (43), không đánh lại 1..N
-        assertEquals(43, result.errors().get(0).rowNumber());
+    void updateStandardDays_guiNull_tinhLaiTheoLich() {
+        AttendanceMonth month = monthWith("2026-09", 20, "[]");
+        when(attendanceMonthRepository.findById("2026-09")).thenReturn(Optional.of(month));
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(employee()));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        var table = attendanceService.updateStandardDays(
+                new AttendanceStandardDaysRequest("2026-09", null));
+        assertEquals(26, month.getStandardDays());
+        assertEquals(26, table.standardDays());
     }
 
-    private void row(org.apache.poi.ss.usermodel.Sheet sheet, int idx, String code,
-            String date, double work, double ot, String status) {
-        org.apache.poi.ss.usermodel.Row r = sheet.createRow(idx);
-        r.createCell(0).setCellValue(code);
-        r.createCell(2).setCellValue(date);
-        r.createCell(3).setCellValue(work);
-        r.createCell(4).setCellValue(ot);
-        if (status != null) {
-            r.createCell(5).setCellValue(status);
+    @Test
+    void updateStandardDays_ngoaiKhoang_baoLoi() {
+        for (int days : new int[] { 0, 32 }) {
+            AppException e = assertThrows(AppException.class, () -> attendanceService.updateStandardDays(
+                    new AttendanceStandardDaysRequest("2026-09", days)));
+            assertEquals("INVALID_STANDARD_DAYS", e.getCode());
+            assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
         }
+    }
+
+    @Test
+    void updateStandardDays_thangDaCoLuongDuyet_baoLoi() {
+        when(payrollLockChecker.isLocked("2026-09")).thenReturn(true);
+        AppException e = assertThrows(AppException.class, () -> attendanceService.updateStandardDays(
+                new AttendanceStandardDaysRequest("2026-09", 24)));
+        assertEquals("PAYROLL_LOCKED", e.getCode());
+        assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    }
+
+    @Test
+    void updateWeeklyRest_luuCsv_vaCapNhatBang() {
+        CompanyInfo company = company("SUNDAY");
+        when(companyInfoRepository.findById(1L)).thenReturn(Optional.of(company));
+        when(employeeRepository.findByIsDeletedFalseOrderByCodeAsc()).thenReturn(List.of(employee()));
+        when(attendanceRepository.findByWorkDateBetween(any(), any())).thenReturn(List.of());
+        var table = attendanceService.updateWeeklyRest(
+                new AttendanceWeeklyRestRequest(List.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)), "2026-09");
+        assertEquals("SATURDAY,SUNDAY", company.getWeeklyRestDays());
+        verify(companyInfoRepository).save(company);
+        assertEquals(22, table.standardDays());
+        assertEquals(List.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), table.weeklyRestDays());
+    }
+
+    @Test
+    void updateWeeklyRest_danhSachRong_baoLoi() {
+        AppException e = assertThrows(AppException.class, () -> attendanceService.updateWeeklyRest(
+                new AttendanceWeeklyRestRequest(List.of()), "2026-09"));
+        assertEquals("INVALID_WEEKLY_REST", e.getCode());
+    }
+
+    @Test
+    void updateWeeklyRest_chuaCoHoSoCongTy_baoLoi() {
+        when(companyInfoRepository.findById(1L)).thenReturn(Optional.empty());
+        AppException e = assertThrows(AppException.class, () -> attendanceService.updateWeeklyRest(
+                new AttendanceWeeklyRestRequest(List.of(DayOfWeek.SUNDAY)), "2026-09"));
+        assertEquals("COMPANY_NOT_CONFIGURED", e.getCode());
+        assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
     }
 }
