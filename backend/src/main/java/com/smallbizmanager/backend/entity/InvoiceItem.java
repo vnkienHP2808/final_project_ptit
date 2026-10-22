@@ -65,6 +65,10 @@ public class InvoiceItem {
     @NotNull(message = "Mức thuế không được để trống")
     Long taxCategoryId;
 
+    @Column(name = "tax_rate", precision = 5, scale = 2, nullable = false)
+    @NotNull(message = "Thuế suất không được để trống")
+    BigDecimal taxRate = BigDecimal.ZERO;
+
     @Column(name = "tax_amount", precision = 15, scale = 2, nullable = false)
     @NotNull
     BigDecimal taxAmount = BigDecimal.ZERO;

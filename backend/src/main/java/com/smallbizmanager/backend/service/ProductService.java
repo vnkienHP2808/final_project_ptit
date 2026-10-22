@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -37,7 +38,6 @@ import com.smallbizmanager.backend.repository.AttachmentRepository;
 import com.smallbizmanager.backend.repository.CategoryRepository;
 import com.smallbizmanager.backend.repository.ProductRepository;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
-import com.smallbizmanager.backend.repository.TaxCategoryRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +55,7 @@ public class ProductService {
     ProductRepository productRepository;
     ProductVariantRepository productVariantRepository;
     CategoryRepository categoryRepository;
-    TaxCategoryRepository taxCategoryRepository;
+    TaxCategoryValidator taxCategoryValidator;
     AttachmentRepository attachmentRepository;
     AttachmentService attachmentService;
 
@@ -156,8 +156,7 @@ public class ProductService {
             category = categoryRepository.findById(productRequest.categoryId())
                     .orElseThrow(() -> new AppException("CATEGORY_NOT_FOUND", "Không tìm thấy nhóm sản phẩm", HttpStatus.NOT_FOUND));
         }
-        TaxCategory taxCategory = taxCategoryRepository.findById(productRequest.taxCategoryId())
-                .orElseThrow(() -> new AppException("TAX_CATEGORY_NOT_FOUND", "Không tìm thấy mức thuế", HttpStatus.NOT_FOUND));
+        TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(productRequest.taxCategoryId(), LocalDate.now());
 
         List<String> skus = request.createProductVariants().stream()
                 .map(variant -> variant.sku().trim())
@@ -251,8 +250,7 @@ public class ProductService {
             product.setUnit(request.unit().trim());
         }
         if (request.taxCategoryId() != null) {
-            TaxCategory taxCategory = taxCategoryRepository.findById(request.taxCategoryId())
-                    .orElseThrow(() -> new AppException("TAX_CATEGORY_NOT_FOUND", "Không tìm thấy mức thuế", HttpStatus.NOT_FOUND));
+            TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(request.taxCategoryId(), LocalDate.now());
             product.setTaxCategory(taxCategory);
         }
         productRepository.save(product);

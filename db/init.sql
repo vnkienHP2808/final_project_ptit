@@ -60,15 +60,17 @@ CREATE TABLE IF NOT EXISTS roles (
 );
 
 -- 16. tax_categories — danh mục thuế suất (tạo sớm vì products tham chiếu)
+-- "Phiên bản hóa": cùng một tên có thể có nhiều dòng theo từng khoảng hiệu lực
 CREATE TABLE IF NOT EXISTS tax_categories (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name        VARCHAR(100) NOT NULL UNIQUE,
-    rate        DECIMAL(5, 2) NOT NULL CONSTRAINT ck_tax_categories_rate CHECK (rate >= 0),
+    name        VARCHAR(100) NOT NULL,
+    rate        DECIMAL(5, 2) NOT NULL CONSTRAINT ck_tax_categories_rate CHECK (rate >= 0 AND rate <= 100),
     effective_from DATE NOT NULL,
     effective_to   DATE CONSTRAINT ck_tax_categories_dates CHECK (effective_to IS NULL OR effective_to >= effective_from),
     description TEXT,
     created_at  TIMESTAMP NOT NULL DEFAULT now(),
-    updated_at  TIMESTAMP NOT NULL DEFAULT now()
+    updated_at  TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_tax_categories_name_from UNIQUE (name, effective_from)
 );
 
 -- ============================ PHẦN II ================================
@@ -148,7 +150,6 @@ ON CONFLICT (customer_group) DO NOTHING;
 CREATE TABLE IF NOT EXISTS categories (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name            VARCHAR(100) NOT NULL UNIQUE,
-    tax_category_id BIGINT REFERENCES tax_categories (id),
     max_discount_rate DECIMAL(5, 2) CONSTRAINT ck_categories_max_disc CHECK (max_discount_rate IS NULL OR max_discount_rate BETWEEN 0 AND 100),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
@@ -257,6 +258,7 @@ CREATE TABLE IF NOT EXISTS purchase_order_items (
     quantity            DECIMAL(15, 3) NOT NULL CONSTRAINT ck_poi_quantity CHECK (quantity > 0),
     unit_cost           DECIMAL(15, 2) NOT NULL CONSTRAINT ck_poi_cost CHECK (unit_cost >= 0),
     tax_category_id     BIGINT NOT NULL REFERENCES tax_categories (id),
+    tax_rate            DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_poi_tax_rate CHECK (tax_rate >= 0 AND tax_rate <= 100),
     tax_amount          DECIMAL(15, 2) NOT NULL DEFAULT 0,
     line_total          DECIMAL(15, 2) NOT NULL
 );
@@ -291,6 +293,7 @@ CREATE TABLE IF NOT EXISTS invoice_items (
     discount_rate   DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_disc_rate CHECK (discount_rate >= 0 AND discount_rate <= 50),
     discount_amount DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_disc_amt CHECK (discount_amount >= 0),
     tax_category_id BIGINT NOT NULL REFERENCES tax_categories (id),
+    tax_rate        DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_tax_rate CHECK (tax_rate >= 0 AND tax_rate <= 100),
     tax_amount      DECIMAL(15, 2) NOT NULL DEFAULT 0,
     line_total      DECIMAL(15, 2) NOT NULL
 );
@@ -630,7 +633,7 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO tax_categories (name, rate, effective_from, description)
 VALUES ('VAT 10%', 10, '2024-01-01', 'Thuế suất phổ thông cho hàng hóa')
-ON CONFLICT (name) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 INSERT INTO categories (name)
 VALUES ('Do uong')
@@ -669,13 +672,13 @@ VALUES ('HD-TEST-01',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 
-INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_amount, line_total)
+INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
     (SELECT id FROM invoices WHERE code = 'HD-TEST-01'),
     (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
     100, 100000,
     (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
-    1000000, 11000000
+    10, 1000000, 11000000
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-01' AND id IN (SELECT invoice_id FROM invoice_items));
 
 -- HD-TEST-02: KH-00002 (trả đủ, không công nợ)
@@ -687,13 +690,13 @@ VALUES ('HD-TEST-02',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 
-INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_amount, line_total)
+INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
     (SELECT id FROM invoices WHERE code = 'HD-TEST-02'),
     (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
     50, 100000,
     (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
-    500000, 5500000
+    10, 500000, 5500000
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-02' AND id IN (SELECT invoice_id FROM invoice_items));
 
 -- HD-TEST-03: KH-00003 (trả đủ, xóa mềm vẫn được)
@@ -705,13 +708,13 @@ VALUES ('HD-TEST-03',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 
-INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_amount, line_total)
+INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
     (SELECT id FROM invoices WHERE code = 'HD-TEST-03'),
     (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
     20, 100000,
     (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
-    200000, 2200000
+    10, 200000, 2200000
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-03' AND id IN (SELECT invoice_id FROM invoice_items));
 
 -- =====================================================================
@@ -735,13 +738,13 @@ VALUES ('PN-TEST-01',
     (SELECT id FROM users WHERE username = 'admin'))
 ON CONFLICT (code) DO NOTHING;
 
-INSERT INTO purchase_order_items (purchase_order_id, variant_id, quantity, unit_cost, tax_category_id, tax_amount, line_total)
+INSERT INTO purchase_order_items (purchase_order_id, variant_id, quantity, unit_cost, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
     (SELECT id FROM purchase_orders WHERE code = 'PN-TEST-01'),
     (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
     100, 100000,
     (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
-    1000000, 11000000
+    10, 1000000, 11000000
 WHERE NOT EXISTS (SELECT 1 FROM purchase_orders WHERE code = 'PN-TEST-01' AND id IN (SELECT purchase_order_id FROM purchase_order_items));
 
 -- PC-TEST-01: phiếu chi 3tr phân bổ hết vào PN-TEST-01

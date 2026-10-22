@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.smallbizmanager.backend.dto.request.CreateTaxCategoryRequest;
-import com.smallbizmanager.backend.dto.request.SetTaxForCategory;
 import com.smallbizmanager.backend.dto.request.SetTaxForProducts;
+import com.smallbizmanager.backend.dto.request.UpdateTaxCategoryRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.TaxCategoryResponse;
 import com.smallbizmanager.backend.service.TaxCategoryService;
@@ -68,17 +68,15 @@ public class TaxCategoryController {
                         .build();
     }
 
-    @PutMapping("/{id}/categories")
-    public ApiResponse<Void> setTaxForCategories(
+    @PutMapping("/{id}")
+    public ApiResponse<TaxCategoryResponse> updateTaxCategory(
         @PathVariable(name = "id") Long id,
-        @Valid @RequestBody SetTaxForCategory request
+        @Valid @RequestBody UpdateTaxCategoryRequest request
     ){
-        taxCategoryService.setTaxForCategories(id, request.categoryIds());
-
-        return ApiResponse.<Void>builder()
+        return ApiResponse.<TaxCategoryResponse>builder()
                         .code(200)
-                        .message("Gán thuế thành công cho các loại sản phẩm")
-                        .data(null)
+                        .message("Cập nhật mức thuế thành công")
+                        .data(taxCategoryService.updateTaxCategory(id, request))
                         .build();
     }
 
