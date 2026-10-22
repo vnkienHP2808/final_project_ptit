@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -75,6 +76,12 @@ public record CreateEmployeeRequest(
 
     @Size(max = 50, message = "Số tài khoản tối đa 50 ký tự")
     String bankAccount,
+
+    @Min(value = 0, message = "Số người phụ thuộc không được âm")
+    Integer dependentsCount,
+
+    @DecimalMin(value = "0", message = "Lương đóng BHXH không được âm")
+    BigDecimal insuranceSalary,
 
     boolean createAccount,
 
