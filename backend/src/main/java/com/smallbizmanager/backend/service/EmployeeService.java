@@ -1,7 +1,9 @@
 package com.smallbizmanager.backend.service;
 
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -60,6 +62,7 @@ public class EmployeeService {
     ApplicationEventPublisher eventPublisher;
     JwtUtil jwtUtil;
     PayrollProperties payrollProperties;
+    SalaryRuleService salaryRuleService;
 
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -109,7 +112,7 @@ public class EmployeeService {
                 && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
             throw new AppException("ID_NUMBER_ALREADY_EXISTS", "Số CMND/CCCD đã được đăng ký cho nhân viên khác", HttpStatus.CONFLICT);
         }
-        if (request.baseSalary().compareTo(payrollProperties.minimumWage()) < 0) {
+        if (request.baseSalary().compareTo(minimumWage()) < 0) {
             throw new AppException("SALARY_BELOW_MINIMUM",
                     "Lương cơ bản thấp hơn mức lương tối thiểu vùng "
                             + payrollProperties.getRegion().name(),
@@ -457,7 +460,7 @@ public class EmployeeService {
             employee.setContractType(request.contractType());
         }
         if (request.baseSalary() != null) {
-            if (request.baseSalary().compareTo(payrollProperties.minimumWage()) < 0) {
+            if (request.baseSalary().compareTo(minimumWage()) < 0) {
                 throw new AppException("SALARY_BELOW_MINIMUM",
                         "Lương cơ bản thấp hơn mức lương tối thiểu vùng "
                                 + payrollProperties.getRegion().name(),
@@ -636,5 +639,11 @@ public class EmployeeService {
         userRepository.save(user);
 
         jwtUtil.deleteAllRefreshTokens(user.getUsername());
+    }
+
+    // Mức tối thiểu vùng: quy tắc trong DB (nếu có hiệu lực) ưu tiên hơn YAML.
+    private BigDecimal minimumWage() {
+        return salaryRuleService.minimumWage(payrollProperties.getRegion(), LocalDate.now(),
+                payrollProperties.minimumWage());
     }
 }

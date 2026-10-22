@@ -51,7 +51,9 @@ minio:
   secret-key: ${MINIO_SECRET_KEY:minioadmin}
   bucket: ${MINIO_BUCKET:smallbiz-attachments}
 
-# Tham số tính lương — sửa ở đây, không hardcode trong service.
+# Tham số tính lương mặc định — sửa ở đây, không hardcode trong service.
+# Quy tắc trong bảng salary_rules (API /api/salary-rules) có hiệu lực theo ngày
+# sẽ được ưu tiên hơn các giá trị mặc định dưới đây.
 # Căn cứ: BLLĐ 2019 (Đ.98 làm thêm), NĐ 293/2025/NĐ-CP (LTTV vùng),
 # Luật BHXH/BHYT, Luật Việc làm, Luật TNCN 109/2025/QH15,
 # NĐ 253/2026/NĐ-CP (thuế TNCN/thử việc).
