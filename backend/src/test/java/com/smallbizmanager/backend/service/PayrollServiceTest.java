@@ -33,14 +33,19 @@ import com.smallbizmanager.backend.dto.response.PayrollTableResponse;
 import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Payroll;
+import com.smallbizmanager.backend.entity.SalaryRule;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.PayrollStatus;
 import com.smallbizmanager.backend.enums.Region;
+import com.smallbizmanager.backend.enums.SalaryRuleKey;
+import com.smallbizmanager.backend.enums.SalaryRuleType;
+import com.smallbizmanager.backend.enums.SalaryRuleUnit;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.PayrollRepository;
+import com.smallbizmanager.backend.repository.SalaryRuleRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PayrollServiceTest {
@@ -58,19 +63,25 @@ class PayrollServiceTest {
     AttendanceRepository attendanceRepository;
     @Mock
     AttendanceCalendarService attendanceCalendarService;
+    @Mock
+    SalaryRuleRepository salaryRuleRepository;
 
+    SalaryRuleService salaryRuleService;
     PayrollService payrollService;
 
     @BeforeEach
     void setUp() {
+        salaryRuleService = new SalaryRuleService(salaryRuleRepository);
         payrollService = new PayrollService(payrollRepository, employeeRepository,
-                attendanceRepository, attendanceCalendarService, testProperties(Region.I));
+                attendanceRepository, attendanceCalendarService, testProperties(Region.I),
+                salaryRuleService);
     }
 
     // dựng lại service theo vùng khác (trần BHTN khác) mà không cần mock thêm
     private PayrollService serviceWith(Region region) {
         return new PayrollService(payrollRepository, employeeRepository,
-                attendanceRepository, attendanceCalendarService, testProperties(region));
+                attendanceRepository, attendanceCalendarService, testProperties(region),
+                salaryRuleService);
     }
 
     // giữ đúng bộ tham số đang cấu hình trong application.yaml để test số liệu nghiệp vụ
@@ -318,6 +329,27 @@ class PayrollServiceTest {
         assertTrue(note.contains("được miễn thuế TNCN"));
         assertTrue(note.contains("ô thưởng"));
         assertTrue(note.contains("ban đêm"));
+    }
+
+    @Test
+    void quyTacLuongTrongDb_uuTienHonCauHinh() {
+        // salary_rules ghi đè hệ số OT ngày thường 1.5 -> 2.0
+        SalaryRule rule = new SalaryRule();
+        rule.setRuleType(SalaryRuleType.OVERTIME);
+        rule.setRuleKey(SalaryRuleKey.OVERTIME_NORMAL_RATE);
+        rule.setRuleValue(new BigDecimal("2.0"));
+        rule.setUnit(SalaryRuleUnit.MULTIPLIER);
+        rule.setEffectiveFrom(LocalDate.of(2026, 1, 1));
+        when(salaryRuleRepository.findEffectiveAt(any())).thenReturn(List.of(rule));
+
+        Employee emp = employee("NV-RULE", "20000000", ContractType.INDEFINITE, 0);
+        List<Attendance> records = presentDays(emp, 24);
+        records.get(9).setOtHours(new BigDecimal("2.5"));
+        mockCalculate(emp, 26, records, List.of(), Optional.empty());
+        payrollService.calculate(PERIOD);
+        Payroll row = savedRow();
+        // 2,5 x 96.153,8462 x 200% = 480.769 (thay vì 360.577 của mặc định 150%)
+        assertEquals(0, new BigDecimal("480769").compareTo(row.getOtAmount()));
     }
 
     @Test

@@ -27,6 +27,7 @@ import com.smallbizmanager.backend.entity.Payroll;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.enums.PayrollStatus;
+import com.smallbizmanager.backend.enums.SalaryRuleKey;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
@@ -68,19 +69,23 @@ public class PayrollService {
     AttendanceRepository attendanceRepository;
     // lịch tháng: ngày công chuẩn, ngày nghỉ hằng tuần (Đ.111), ngày lễ (Đ.112)
     AttendanceCalendarService attendanceCalendarService;
-    // toàn bộ tham số tính lương nằm trong application.yaml -> payroll.*
+    // tham số mặc định nằm trong application.yaml -> payroll.*
     PayrollProperties payrollProperties;
+    // quy tắc lương trong DB (nếu có) được ưu tiên hơn mặc định ở trên
+    SalaryRuleService salaryRuleService;
 
     public PayrollService(PayrollRepository payrollRepository,
             EmployeeRepository employeeRepository,
             AttendanceRepository attendanceRepository,
             AttendanceCalendarService attendanceCalendarService,
-            PayrollProperties payrollProperties) {
+            PayrollProperties payrollProperties,
+            SalaryRuleService salaryRuleService) {
         this.payrollRepository = payrollRepository;
         this.employeeRepository = employeeRepository;
         this.attendanceRepository = attendanceRepository;
         this.attendanceCalendarService = attendanceCalendarService;
         this.payrollProperties = payrollProperties;
+        this.salaryRuleService = salaryRuleService;
     }
 
     // ==================== API cho controller ====================
@@ -103,6 +108,8 @@ public class PayrollService {
                 .map(AttendanceHolidayResponse::date)
                 .collect(Collectors.toSet());
         Map<String, Attendance> records = attendanceMap(ym);
+        // nạp 1 lần cho cả bảng lương; key không có trong DB sẽ fallback về payroll.*
+        SalaryRuleSnapshot rules = salaryRuleService.snapshot(ym.atEndOfMonth());
         for (Employee emp : employeeRepository.findByIsDeletedFalseOrderByCodeAsc()) {
             Payroll row = payrollRepository.findByEmployeeIdAndPeriod(emp.getId(), ym.toString())
                     .orElseGet(() -> {
@@ -115,7 +122,7 @@ public class PayrollService {
             if (row.getStatus() != PayrollStatus.DRAFT) {
                 continue;
             }
-            applyAttendance(emp, row, ym, standardDays, records, weeklyRest, holidays);
+            applyAttendance(emp, row, ym, standardDays, records, weeklyRest, holidays, rules);
             payrollRepository.save(row);
         }
         return buildTable(ym, standardDays);
@@ -141,7 +148,7 @@ public class PayrollService {
         if (request.otherDeduction() != null) {
             row.setOtherDeduction(request.otherDeduction());
         }
-        recalcTotals(row);
+        recalcTotals(row, salaryRuleService.snapshot(periodEnd(row.getPeriod())));
         return toRow(payrollRepository.save(row));
     }
 
@@ -184,8 +191,10 @@ public class PayrollService {
     // - Tiền làm thêm (ban ngày) = lương giờ x giờ OT x hệ số ngày; công nhập vào ngày
     //   nghỉ hằng tuần quy đổi 8 giờ/công (đồng bộ cách hiển thị của màn chấm công).
     void applyAttendance(Employee emp, Payroll row, YearMonth ym, int standardDays,
-            Map<String, Attendance> records, Set<DayOfWeek> weeklyRest, Set<LocalDate> holidays) {
-        BigDecimal hoursPerWorkDay = payrollProperties.getWork().getHoursPerDay();
+            Map<String, Attendance> records, Set<DayOfWeek> weeklyRest, Set<LocalDate> holidays,
+            SalaryRuleSnapshot rules) {
+        BigDecimal hoursPerWorkDay = rules.value(SalaryRuleKey.WORK_HOURS_PER_DAY,
+                payrollProperties.getWork().getHoursPerDay());
         // lương giờ = lương tháng / (ngày công chuẩn x số giờ/ngày) — quy đổi theo Đ.55 NĐ 145/2020
         BigDecimal hourly = emp.getBaseSalary()
                 .divide(BigDecimal.valueOf(standardDays).multiply(hoursPerWorkDay), 4, RoundingMode.HALF_UP);
@@ -206,7 +215,8 @@ public class PayrollService {
                 BigDecimal hours = work.multiply(hoursPerWorkDay).add(ot);
                 otHours = otHours.add(hours);
                 otAmount = otAmount.add(otAmountOf(hours, hourly,
-                        payrollProperties.getOvertime().getWeeklyRestRate()));
+                        rules.value(SalaryRuleKey.OVERTIME_WEEKLY_REST_RATE,
+                                payrollProperties.getOvertime().getWeeklyRestRate())));
                 continue;
             }
             // ngày lễ giữ 1 công hưởng nguyên lương (Đ.112); phép năm nguyên ngày (Đ.113)
@@ -217,8 +227,10 @@ public class PayrollService {
                 otHours = otHours.add(ot);
                 otAmount = otAmount.add(otAmountOf(ot, hourly,
                         paidDayOff
-                                ? payrollProperties.getOvertime().getHolidayRate()
-                                : payrollProperties.getOvertime().getNormalRate()));
+                                ? rules.value(SalaryRuleKey.OVERTIME_HOLIDAY_RATE,
+                                        payrollProperties.getOvertime().getHolidayRate())
+                                : rules.value(SalaryRuleKey.OVERTIME_NORMAL_RATE,
+                                        payrollProperties.getOvertime().getNormalRate())));
             }
         }
         row.setBaseSalary(emp.getBaseSalary());
@@ -229,7 +241,7 @@ public class PayrollService {
         row.setAttendanceSalary(emp.getBaseSalary()
                 .multiply(actual)
                 .divide(BigDecimal.valueOf(standardDays), 0, RoundingMode.HALF_UP));
-        recalcTotals(row);
+        recalcTotals(row, rules);
     }
 
     private static BigDecimal otAmountOf(BigDecimal hours, BigDecimal hourly, BigDecimal rate) {
@@ -238,7 +250,7 @@ public class PayrollService {
 
     // Bước 4-8: tổng thu nhập -> bảo hiểm -> thuế TNCN -> khấu trừ khác -> thực nhận.
     // Dùng chung cho cả tính mới lẫn sửa tay phụ cấp/thưởng/khấu trừ.
-    void recalcTotals(Payroll row) {
+    void recalcTotals(Payroll row, SalaryRuleSnapshot rules) {
         BigDecimal allowance = orZero(row.getAllowance());
         BigDecimal bonus = orZero(row.getBonus());
         row.setAllowance(allowance);
@@ -249,8 +261,8 @@ public class PayrollService {
 
         Employee emp = row.getEmployee();
         boolean probation = emp.getContractType() == ContractType.PROBATION;
-        BigDecimal insurance = insuranceOf(emp, row.getWorkDays(), row.getStandardDays());
-        row.setInsuranceBase(insuranceBaseOf(emp));
+        BigDecimal insurance = insuranceOf(emp, row.getWorkDays(), row.getStandardDays(), rules);
+        row.setInsuranceBase(insuranceBaseOf(emp, rules));
         row.setInsuranceDeduction(insurance);
 
         // Đ.26 NĐ 253/2026/NĐ-CP: tiền làm thêm giờ trả đúng mức luật (150%/200%/300%
@@ -262,18 +274,24 @@ public class PayrollService {
         BigDecimal taxable = BigDecimal.ZERO;
         if (probation) {
             // thử việc: khấu trừ theo cấu hình payroll.tax.probation-* (NĐ 253/2026/NĐ-CP)
-            pit = taxableBase.compareTo(payrollProperties.getTax().getProbationThreshold()) >= 0
-                    ? taxableBase.multiply(payrollProperties.getTax().getProbationRate())
-                            .setScale(0, RoundingMode.HALF_UP)
+            BigDecimal probationThreshold = rules.value(SalaryRuleKey.TAX_PROBATION_THRESHOLD,
+                    payrollProperties.getTax().getProbationThreshold());
+            BigDecimal probationRate = rules.value(SalaryRuleKey.TAX_PROBATION_RATE,
+                    payrollProperties.getTax().getProbationRate());
+            pit = taxableBase.compareTo(probationThreshold) >= 0
+                    ? taxableBase.multiply(probationRate).setScale(0, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO;
         } else {
             // thu nhập tính thuế = tổng - tiền làm thêm miễn thuế - BH - giảm trừ gia cảnh
             // (Đ.8-10 Luật 109/2025/QH15)
             int dependents = emp.getDependentsCount() == null ? 0 : emp.getDependentsCount();
+            BigDecimal selfDeduction = rules.value(SalaryRuleKey.TAX_SELF_DEDUCTION,
+                    payrollProperties.getTax().getSelfDeduction());
+            BigDecimal dependentDeduction = rules.value(SalaryRuleKey.TAX_DEPENDENT_DEDUCTION,
+                    payrollProperties.getTax().getDependentDeduction());
             taxable = taxableBase.subtract(insurance)
-                    .subtract(payrollProperties.getTax().getSelfDeduction())
-                    .subtract(payrollProperties.getTax().getDependentDeduction()
-                            .multiply(BigDecimal.valueOf(dependents)));
+                    .subtract(selfDeduction)
+                    .subtract(dependentDeduction.multiply(BigDecimal.valueOf(dependents)));
             if (taxable.compareTo(BigDecimal.ZERO) < 0) {
                 taxable = BigDecimal.ZERO;
             }
@@ -285,7 +303,8 @@ public class PayrollService {
         // khấu trừ khác không quá tỷ lệ cấu hình trên phần còn lại sau BH + thuế (Đ.102 BLLĐ 2019)
         BigDecimal other = orZero(row.getOtherDeduction());
         BigDecimal afterTax = total.subtract(insurance).subtract(pit);
-        BigDecimal maxOtherRate = payrollProperties.getTax().getMaxOtherDeductionRate();
+        BigDecimal maxOtherRate = rules.value(SalaryRuleKey.TAX_MAX_OTHER_DEDUCTION_RATE,
+                payrollProperties.getTax().getMaxOtherDeductionRate());
         BigDecimal maxOther = afterTax.multiply(maxOtherRate)
                 .setScale(0, RoundingMode.HALF_UP);
         if (other.compareTo(maxOther) > 0) {
@@ -300,9 +319,19 @@ public class PayrollService {
 
     // Lương làm căn cứ đóng BH (snapshot hiển thị): ưu tiên lương đóng BH khai riêng,
     // mặc định lương cơ bản; kẹp sàn/trần BHXH-BHYT theo cấu hình (BHTN có trần riêng theo vùng).
-    private BigDecimal insuranceBaseOf(Employee emp) {
+    private BigDecimal insuranceBaseOf(Employee emp, SalaryRuleSnapshot rules) {
         return clamp(rawInsuranceSalary(emp),
-                payrollProperties.getInsurance().getFloor(),
+                insuranceFloor(rules),
+                insuranceBhxhBhytCap(rules));
+    }
+
+    private BigDecimal insuranceFloor(SalaryRuleSnapshot rules) {
+        return rules.value(SalaryRuleKey.INSURANCE_FLOOR,
+                payrollProperties.getInsurance().getFloor());
+    }
+
+    private BigDecimal insuranceBhxhBhytCap(SalaryRuleSnapshot rules) {
+        return rules.value(SalaryRuleKey.INSURANCE_BHXH_BHYT_CAP,
                 payrollProperties.getInsurance().getBhxhBhytCap());
     }
 
@@ -322,34 +351,43 @@ public class PayrollService {
 
     // Trần BHTN = bhtn-cap-multiplier x LTTV tháng của vùng
     // (Luật Việc làm; NĐ 293/2025/NĐ-CP).
-    private BigDecimal bhtnCap() {
-        return payrollProperties.minimumWage()
-                .multiply(payrollProperties.getInsurance().getBhtnCapMultiplier());
+    private BigDecimal bhtnCap(SalaryRuleSnapshot rules) {
+        BigDecimal minimumWage = rules.minimumWage(payrollProperties.getRegion(),
+                payrollProperties.minimumWage());
+        BigDecimal multiplier = rules.value(SalaryRuleKey.INSURANCE_BHTN_CAP_MULTIPLIER,
+                payrollProperties.getInsurance().getBhtnCapMultiplier());
+        return minimumWage.multiply(multiplier);
     }
 
     // Người lao động đóng BHXH+BHYT và BHTN theo tỷ lệ cấu hình trên lương đóng BH
     // (kẹp sàn/trần). Không đóng khi: thử việc (chưa thuộc đối tượng BHXH bắt buộc)
     // hoặc nghỉ không hưởng lương từ số ngày cấu hình trở lên trong tháng (NĐ 145/2020/NĐ-CP).
     // Tiền làm thêm giờ không thuộc lương đóng BH nên không ảnh hưởng mức đóng.
-    private BigDecimal insuranceOf(Employee emp, BigDecimal workDays, int standardDays) {
+    private BigDecimal insuranceOf(Employee emp, BigDecimal workDays, int standardDays,
+            SalaryRuleSnapshot rules) {
         if (emp.getContractType() == ContractType.PROBATION) {
             return BigDecimal.ZERO;
         }
         BigDecimal unpaid = BigDecimal.valueOf(standardDays).subtract(
                 workDays == null ? BigDecimal.ZERO : workDays);
-        if (unpaid.compareTo(BigDecimal.valueOf(
-                payrollProperties.getInsurance().getUnpaidDaysNoInsurance())) >= 0) {
+        int unpaidDaysNoInsurance = rules.intValue(
+                SalaryRuleKey.INSURANCE_UNPAID_DAYS_NO_INSURANCE,
+                payrollProperties.getInsurance().getUnpaidDaysNoInsurance());
+        if (unpaid.compareTo(BigDecimal.valueOf(unpaidDaysNoInsurance)) >= 0) {
             return BigDecimal.ZERO;
         }
         BigDecimal raw = rawInsuranceSalary(emp);
+        BigDecimal floor = insuranceFloor(rules);
         BigDecimal bhxhBhyt = clamp(raw,
-                payrollProperties.getInsurance().getFloor(),
-                payrollProperties.getInsurance().getBhxhBhytCap())
-                .multiply(payrollProperties.getInsurance().getBhxhBhytRate());
+                floor,
+                insuranceBhxhBhytCap(rules))
+                .multiply(rules.value(SalaryRuleKey.INSURANCE_BHXH_BHYT_RATE,
+                        payrollProperties.getInsurance().getBhxhBhytRate()));
         BigDecimal bhtn = clamp(raw,
-                payrollProperties.getInsurance().getFloor(),
-                bhtnCap())
-                .multiply(payrollProperties.getInsurance().getBhtnRate());
+                floor,
+                bhtnCap(rules))
+                .multiply(rules.value(SalaryRuleKey.INSURANCE_BHTN_RATE,
+                        payrollProperties.getInsurance().getBhtnRate()));
         return bhxhBhyt.add(bhtn).setScale(0, RoundingMode.HALF_UP);
     }
 
@@ -452,15 +490,19 @@ public class PayrollService {
         if (otHours.signum() <= 0) {
             return List.of();
         }
+        SalaryRuleSnapshot rules = salaryRuleService.snapshot(ym.atEndOfMonth());
         return List.of(("Chấm công tháng %s có %s giờ làm thêm ban ngày đã tính vào cột tiền "
                 + "làm thêm (ngày thường x%s%%, nghỉ hằng tuần x%s%%, lễ x%s%%). Tiền "
                 + "làm thêm trả đúng mức luật được miễn thuế TNCN (Đ.26 NĐ 253/2026/NĐ-CP) "
                 + "— không nhập tay vào ô thưởng (sẽ bị tính thuế đủ). Làm việc/làm thêm "
                 + "ban đêm (22h-6h, Đ.106 BLLĐ 2019) chưa thuộc phạm vi UC19, cần chi trả riêng")
                         .formatted(ym, otHours.stripTrailingZeros().toPlainString(),
-                                percentOf(payrollProperties.getOvertime().getNormalRate()),
-                                percentOf(payrollProperties.getOvertime().getWeeklyRestRate()),
-                                percentOf(payrollProperties.getOvertime().getHolidayRate())));
+                                percentOf(rules.value(SalaryRuleKey.OVERTIME_NORMAL_RATE,
+                                        payrollProperties.getOvertime().getNormalRate())),
+                                percentOf(rules.value(SalaryRuleKey.OVERTIME_WEEKLY_REST_RATE,
+                                        payrollProperties.getOvertime().getWeeklyRestRate())),
+                                percentOf(rules.value(SalaryRuleKey.OVERTIME_HOLIDAY_RATE,
+                                        payrollProperties.getOvertime().getHolidayRate()))));
     }
 
     private static String percentOf(BigDecimal rate) {
@@ -487,6 +529,16 @@ public class PayrollService {
         }
         try {
             return YearMonth.parse(month.trim());
+        } catch (Exception e) {
+            throw new AppException("INVALID_MONTH",
+                    "Kỳ lương phải dạng yyyy-MM (ví dụ 2026-09)", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    // Quy tắc lương áp theo ngày cuối kỳ: thay đổi trong tháng có hiệu lực ngay tháng đó.
+    private LocalDate periodEnd(String period) {
+        try {
+            return YearMonth.parse(period).atEndOfMonth();
         } catch (Exception e) {
             throw new AppException("INVALID_MONTH",
                     "Kỳ lương phải dạng yyyy-MM (ví dụ 2026-09)", HttpStatus.BAD_REQUEST);

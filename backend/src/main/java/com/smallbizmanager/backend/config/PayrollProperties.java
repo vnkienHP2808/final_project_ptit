@@ -18,8 +18,10 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
-// Tham số tính lương nằm trong application.yaml (payroll.*), không hardcode trong service.
-// Khi luật thay đổi chỉ cần sửa cấu hình; có thể override bằng biến môi trường ở từng mục.
+// Tham số tính lương mặc định nằm trong application.yaml (payroll.*), không hardcode
+// trong service. Bảng salary_rules có thể ghi đè từng key theo thời gian; key không có
+// dòng hiệu lực mới dùng giá trị mặc định ở đây. Khi luật thay đổi có thể sửa cấu hình
+// hoặc thêm quy tắc mới mà không cần deploy lại code.
 @Getter
 @Setter
 @Component

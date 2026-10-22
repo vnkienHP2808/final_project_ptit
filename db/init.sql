@@ -435,9 +435,32 @@ ALTER TABLE attendance_months ADD COLUMN IF NOT EXISTS holidays_json TEXT NOT NU
 -- CSV tên DayOfWeek, mặc định nghỉ Chủ nhật
 ALTER TABLE company_info ADD COLUMN IF NOT EXISTS weekly_rest_days VARCHAR(50) NOT NULL DEFAULT 'SUNDAY';
 
--- 19. salary_rules — UC19 rút gọn: bỏ bảng quy tắc lương tự định nghĩa
--- (hằng số theo luật nằm trong code). DB cũ đã chạy bản trước thì dọn tại đây.
-DROP TABLE IF EXISTS salary_rules;
+-- 19. salary_rules — quy tắc lương có hiệu lực theo thời gian.
+-- Key không có dòng hiệu lực tại ngày tính lương thì dùng mặc định
+-- application.yaml -> payroll.* (xem SalaryRuleService).
+CREATE TABLE IF NOT EXISTS salary_rules (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    rule_type       VARCHAR(30) NOT NULL
+        CONSTRAINT ck_salary_rules_type CHECK (rule_type IN
+            ('MINIMUM_WAGE', 'INSURANCE', 'TAX', 'OVERTIME', 'WORK')),
+    rule_key        VARCHAR(50) NOT NULL,
+    rule_value      DECIMAL(15, 4) NOT NULL
+        CONSTRAINT ck_salary_rules_value CHECK (rule_value >= 0),
+    unit            VARCHAR(20) NOT NULL
+        CONSTRAINT ck_salary_rules_unit CHECK (unit IN
+            ('VND', 'RATE', 'MULTIPLIER', 'DAYS', 'HOURS')),
+    effective_from  DATE NOT NULL,
+    effective_to    DATE,
+    description     TEXT,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_salary_rules UNIQUE (rule_type, rule_key, effective_from),
+    CONSTRAINT ck_salary_rules_dates CHECK (effective_to IS NULL OR effective_to >= effective_from)
+);
+CREATE INDEX IF NOT EXISTS ix_salary_rules_lookup
+    ON salary_rules (rule_type, rule_key, effective_from, effective_to);
+-- DB cũ từng có bảng này với precision nhỏ hơn: nới kiểu để khớp entity
+ALTER TABLE salary_rules ALTER COLUMN rule_value TYPE DECIMAL(15, 4);
 
 -- 20. payrolls — bảng lương theo kỳ (UC19: lương tháng 8 bước; có tiền làm thêm BAN NGÀY
 -- theo hệ số 150%/200%/300% — Đ.98 BLLĐ 2019; làm thêm ban đêm không thuộc phạm vi UC19)
