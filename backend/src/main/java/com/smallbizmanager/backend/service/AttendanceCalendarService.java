@@ -269,6 +269,29 @@ public class AttendanceCalendarService {
         return workingDays;
     }
 
+    // ngày làm việc theo lịch công ty: không phải ngày nghỉ hằng tuần (Điều 111 BLLĐ 2019)
+    // và không phải ngày lễ đã tick (Điều 112). Dùng để trừ quỹ phép năm đúng luật
+    // (Điều 113: ngày nghỉ hằng tuần, ngày lễ không tính vào ngày nghỉ hằng năm) và
+    // đồng bộ chấm công theo đơn nghỉ đã duyệt.
+    public boolean isWorkingDay(LocalDate date) {
+        if (weeklyRestDays().contains(date.getDayOfWeek())) {
+            return false;
+        }
+        return monthCalendar(YearMonth.from(date)).holidays().stream()
+                .noneMatch(holiday -> date.equals(holiday.date()));
+    }
+
+    // số ngày làm việc trong khoảng [startDate, endDate] để trừ quỹ phép năm
+    public long workingDaysBetween(LocalDate startDate, LocalDate endDate) {
+        long days = 0;
+        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+            if (isWorkingDay(date)) {
+                days++;
+            }
+        }
+        return days;
+    }
+
     // đọc cấu hình nghỉ hằng tuần; chưa cấu hình thì mặc định nghỉ Chủ nhật
     private Set<DayOfWeek> weeklyRestDays() {
         return companyInfoRepository.findById(COMPANY_INFO_ID)

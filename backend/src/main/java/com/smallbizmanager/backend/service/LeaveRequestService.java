@@ -44,6 +44,7 @@ public class LeaveRequestService {
     EmployeeRepository employeeRepository;
     UserRepository userRepository;
     AttendanceRepository attendanceRepository;
+    AttendanceCalendarService attendanceCalendarService;
     ApplicationEventPublisher eventPublisher;
 
     // tự đăng ký cho mình (nhân viên có tài khoản)
@@ -69,7 +70,9 @@ public class LeaveRequestService {
             throw new AppException("DAY_CONFLICT", "Ngày bắt đầu không được sau ngày kết thúc", HttpStatus.CONFLICT);
         }
 
-        Long leaveDays = ChronoUnit.DAYS.between(request.startDate(), request.endDate()) + 1 ;
+        // quỹ phép trừ theo NGÀY LÀM VIỆC: ngày nghỉ hằng tuần (Đ.111 BLLĐ 2019), ngày lễ
+        // (Đ.112) không tính vào ngày nghỉ hằng năm (Đ.113) nên không trừ quỹ
+        long leaveDays = attendanceCalendarService.workingDaysBetween(request.startDate(), request.endDate());
 
         if (request.leaveType() == LeaveType.ANNUAL && employee.getLeaveBalance().compareTo(BigDecimal.valueOf(leaveDays)) < 0) {
             throw new AppException("DAY_NOT_EOUNGH", "Bạn không còn đủ số ngày nghỉ phép", HttpStatus.BAD_REQUEST);
@@ -114,7 +117,11 @@ public class LeaveRequestService {
         }
 
         Employee employee = leaveRequest.getEmployee();
-        long leaveDays = ChronoUnit.DAYS.between(leaveRequest.getStartDate(), leaveRequest.getEndDate()) + 1;
+        // thông báo đếm toàn bộ ngày trong đơn; quỹ phép trừ theo ngày làm việc
+        // (ngày nghỉ hằng tuần Đ.111, ngày lễ Đ.112 không tính vào phép năm Đ.113)
+        long rangeDays = ChronoUnit.DAYS.between(leaveRequest.getStartDate(), leaveRequest.getEndDate()) + 1;
+        long leaveDays = attendanceCalendarService.workingDaysBetween(
+                leaveRequest.getStartDate(), leaveRequest.getEndDate());
         if (leaveRequest.getLeaveType() == LeaveType.ANNUAL) {
             if (employee.getLeaveBalance().compareTo(BigDecimal.valueOf(leaveDays)) < 0) {
                 throw new AppException("LEAVE_BALANCE_NOT_ENOUGH", "Quỹ phép còn lại không đủ cho đơn này", HttpStatus.CONFLICT);
@@ -126,7 +133,7 @@ public class LeaveRequestService {
         leaveRequest.setApprovedBy(getExistingUser(approverUserId));
         leaveRequestRepository.save(leaveRequest);
 
-        syncAttendances(employee, leaveRequest.getStartDate(), leaveRequest.getEndDate());
+        syncAttendances(leaveRequest);
 
         sendLeaveMail(employee,
                 "Đơn xin nghỉ phép của bạn đã được duyệt",
@@ -134,7 +141,7 @@ public class LeaveRequestService {
                         .formatted(leaveTypeName(leaveRequest.getLeaveType()),
                             leaveRequest.getStartDate(),
                             leaveRequest.getEndDate(),
-                            leaveDays));
+                            rangeDays));
 
         return toCreateLeaveRequestResponse(leaveRequest, employee);
     }
@@ -163,8 +170,21 @@ public class LeaveRequestService {
         return toCreateLeaveRequestResponse(leaveRequest, employee);
     }
 
-    private void syncAttendances(Employee employee, LocalDate startDate, LocalDate endDate) {
-        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+    // Đồng bộ chấm công theo đơn nghỉ đã duyệt:
+    // - phép năm (ANNUAL): LEAVE — hưởng nguyên lương (Đ.113 BLLĐ 2019); bảng lương
+    //   vẫn tính đủ 1 công cho ngày LEAVE.
+    // - không lương/ốm/thai sản (UNPAID/SICK/MATERNITY): ABSENT, 0 công — không hưởng
+    //   lương (Đ.115 BLLĐ 2019); ốm đau/thai sản hưởng chế độ BHXH riêng, không qua lương.
+    // - bỏ qua ngày nghỉ hằng tuần (Đ.111) và ngày lễ (Đ.112): không đi làm cũng không
+    //   bị trừ lương nên không cần ghi công.
+    // Chỉ đổi status + công, KHÔNG đụng check_in/check_out để giữ bằng chứng chấm tay.
+    private void syncAttendances(LeaveRequest leaveRequest) {
+        Employee employee = leaveRequest.getEmployee();
+        boolean annual = leaveRequest.getLeaveType() == LeaveType.ANNUAL;
+        for (LocalDate date = leaveRequest.getStartDate(); !date.isAfter(leaveRequest.getEndDate()); date = date.plusDays(1)) {
+            if (!attendanceCalendarService.isWorkingDay(date)) {
+                continue;
+            }
             LocalDate workDate = date;
             Attendance attendance = attendanceRepository
                     .findByEmployeeIdAndWorkDate(employee.getId(), workDate)
@@ -174,8 +194,7 @@ public class LeaveRequestService {
                         fresh.setWorkDate(workDate);
                         return fresh;
                     });
-            // chỉ đổi status + công, KHÔNG đụng check_in/check_out để giữ bằng chứng chấm tay
-            attendance.setStatus(AttendanceStatus.LEAVE);
+            attendance.setStatus(annual ? AttendanceStatus.LEAVE : AttendanceStatus.ABSENT);
             attendance.setWorkAmount(BigDecimal.ZERO);
             attendanceRepository.save(attendance);
         }

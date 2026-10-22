@@ -26,6 +26,9 @@ public record EmployeeResponse(
     String personalTaxCode,
     String bankAccount,
 
+    Integer dependentsCount,
+    BigDecimal insuranceSalary,
+
     // Link xem/tải hợp đồng lao động (presigned URL, null nếu chưa upload)
     String urlContract,
 

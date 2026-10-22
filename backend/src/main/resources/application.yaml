@@ -51,9 +51,65 @@ minio:
   secret-key: ${MINIO_SECRET_KEY:minioadmin}
   bucket: ${MINIO_BUCKET:smallbiz-attachments}
 
-# Lương tối thiểu vùng I (áp từ 01/07/2024) — Nhà nước điều chỉnh thì đổi env là xong
+# Tham số tính lương — sửa ở đây, không hardcode trong service.
+# Căn cứ: BLLĐ 2019 (Đ.98 làm thêm), NĐ 293/2025/NĐ-CP (LTTV vùng),
+# Luật BHXH/BHYT, Luật Việc làm, Luật TNCN 109/2025/QH15,
+# NĐ 253/2026/NĐ-CP (thuế TNCN/thử việc).
 payroll:
-  minimum-wage: ${MINIMUM_WAGE:4960000}
+  region: ${PAYROLL_REGION:I}
+
+  # Lương tối thiểu tháng theo vùng (VND), NĐ 293/2025/NĐ-CP áp từ 01/01/2026.
+  # Trần BHTN = bhtn-cap-multiplier x mức lương tối thiểu của vùng đang chọn.
+  minimum-wages:
+    I: 5310000
+    II: 4730000
+    III: 4140000
+    IV: 3700000
+
+  insurance:
+    # NLĐ đóng BHXH 8% + BHYT 1,5%
+    bhxh-bhyt-rate: 0.095
+    # NLĐ đóng BHTN 1%
+    bhtn-rate: 0.01
+    # mức tham chiếu/sàn đóng
+    floor: 2530000
+    # trần BHXH/BHYT = 20 lần mức tham chiếu
+    bhxh-bhyt-cap: 50600000
+    # trần BHTN = 20 lần lương tối thiểu vùng
+    bhtn-cap-multiplier: 20
+    # nghỉ không lương từ 14 ngày làm việc trở lên thì không đóng BH tháng đó
+    unpaid-days-no-insurance: 14
+
+  tax:
+    # giảm trừ gia cảnh
+    self-deduction: 15500000
+    dependent-deduction: 6200000
+    # thử việc: khấu trừ 10% khi chi trả từ 5 triệu/lần
+    probation-threshold: 5000000
+    probation-rate: 0.10
+    # khấu trừ khác tối đa 30% phần còn lại sau BH + thuế
+    max-other-deduction-rate: 0.30
+    # biểu thuế lũy tiến từng phần; bậc cuối không có up-to = không giới hạn
+    brackets:
+      - up-to: 10000000
+        rate: 0.05
+      - up-to: 30000000
+        rate: 0.10
+      - up-to: 60000000
+        rate: 0.20
+      - up-to: 100000000
+        rate: 0.30
+      - rate: 0.35
+
+  overtime:
+    # hệ số làm thêm ban ngày (Đ.98 BLLĐ 2019)
+    normal-rate: 1.5
+    weekly-rest-rate: 2
+    holiday-rate: 3
+
+  work:
+    # 1 ngày công = 8 giờ, dùng quy đổi lương tháng -> lương giờ
+    hours-per-day: 8
 
 jwt:
   secret: ${JWT_SECRET:toilavunhankientoilavunhankienhehe}

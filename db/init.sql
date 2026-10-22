@@ -439,23 +439,53 @@ ALTER TABLE company_info ADD COLUMN IF NOT EXISTS weekly_rest_days VARCHAR(50) N
 -- (hằng số theo luật nằm trong code). DB cũ đã chạy bản trước thì dọn tại đây.
 DROP TABLE IF EXISTS salary_rules;
 
--- 20. payrolls — bảng lương theo kỳ
+-- 20. payrolls — bảng lương theo kỳ (UC19: lương tháng 8 bước; có tiền làm thêm BAN NGÀY
+-- theo hệ số 150%/200%/300% — Đ.98 BLLĐ 2019; làm thêm ban đêm không thuộc phạm vi UC19)
 CREATE TABLE IF NOT EXISTS payrolls (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     employee_id         BIGINT NOT NULL REFERENCES employees (id),
     period              VARCHAR(7) NOT NULL,
     base_salary         DECIMAL(15, 2) NOT NULL,
+    standard_days       INTEGER NOT NULL DEFAULT 26,
+    work_days           DECIMAL(5, 1) NOT NULL DEFAULT 0,
     attendance_salary   DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    ot_hours            DECIMAL(5, 2) NOT NULL DEFAULT 0,
     ot_amount           DECIMAL(15, 2) NOT NULL DEFAULT 0,
     allowance           DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    bonus_amount        DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    total_income        DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    insurance_base      DECIMAL(15, 2) NOT NULL DEFAULT 0,
     insurance_deduction DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    taxable_income      DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    pit_amount          DECIMAL(15, 2) NOT NULL DEFAULT 0,
     other_deduction     DECIMAL(15, 2) NOT NULL DEFAULT 0,
     net_salary          DECIMAL(15, 2) NOT NULL DEFAULT 0,
     status              VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
-        CONSTRAINT ck_payrolls_status CHECK (status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PAID')),
+        CONSTRAINT ck_payrolls_status CHECK (status IN ('DRAFT', 'APPROVED', 'PAID')),
+    paid_at             TIMESTAMP,
     created_at          TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT uq_payrolls_employee_period UNIQUE (employee_id, period)
 );
+-- DB đã có từ trước: thêm cột mới chạy lại an toàn
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS standard_days INTEGER NOT NULL DEFAULT 26;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS work_days DECIMAL(5, 1) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS ot_hours DECIMAL(5, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS bonus_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS total_income DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS insurance_base DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS taxable_income DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS pit_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
+ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT now();
+-- UC19: bỏ trạng thái PENDING_APPROVAL thừa (luồng duyệt: DRAFT -> APPROVED -> PAID)
+ALTER TABLE payrolls DROP CONSTRAINT IF EXISTS ck_payrolls_status;
+-- dữ liệu cũ còn PENDING_APPROVAL thì đưa về DRAFT cho qua được ràng buộc mới
+UPDATE payrolls SET status = 'DRAFT' WHERE status NOT IN ('DRAFT', 'APPROVED', 'PAID');
+ALTER TABLE payrolls ADD CONSTRAINT ck_payrolls_status CHECK (status IN ('DRAFT', 'APPROVED', 'PAID'));
+-- UC19: số người phụ thuộc + lương đóng BHXH riêng (mặc định = lương cơ bản)
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS dependents_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS insurance_salary DECIMAL(15, 2);
 
 -- 21b. leave_requests — đơn nghỉ phép (tự đăng ký hoặc quản lý đăng ký hộ)
 CREATE TABLE IF NOT EXISTS leave_requests (

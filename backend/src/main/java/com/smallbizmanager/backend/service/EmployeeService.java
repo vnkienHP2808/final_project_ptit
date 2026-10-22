@@ -1,6 +1,5 @@
 package com.smallbizmanager.backend.service;
 
-import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
@@ -8,7 +7,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -19,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.smallbizmanager.backend.config.PayrollProperties;
 import com.smallbizmanager.backend.constant.AttachmentEntityType;
 import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateEmployeeRequest;
@@ -43,7 +42,6 @@ import com.smallbizmanager.backend.util.JwtUtil;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -61,10 +59,7 @@ public class EmployeeService {
     PasswordEncoder passwordEncoder;
     ApplicationEventPublisher eventPublisher;
     JwtUtil jwtUtil;
-
-    @Value("${payroll.minimum-wage:4960000}")
-    @NonFinal
-    BigDecimal minimumWage;
+    PayrollProperties payrollProperties;
 
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -102,6 +97,8 @@ public class EmployeeService {
                 employee.getInsuranceNo(),
                 employee.getPersonalTaxCode(),
                 employee.getBankAccount(),
+                employee.getDependentsCount(),
+                employee.getInsuranceSalary(),
                 null,
                 attachmentUrl(photoKeys.get(employee.getId()))));
     }
@@ -112,8 +109,11 @@ public class EmployeeService {
                 && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
             throw new AppException("ID_NUMBER_ALREADY_EXISTS", "Số CMND/CCCD đã được đăng ký cho nhân viên khác", HttpStatus.CONFLICT);
         }
-        if (request.baseSalary().compareTo(minimumWage) < 0) {
-            throw new AppException("SALARY_BELOW_MINIMUM", "Lương cơ bản thấp hơn mức tối thiểu", HttpStatus.BAD_REQUEST);
+        if (request.baseSalary().compareTo(payrollProperties.minimumWage()) < 0) {
+            throw new AppException("SALARY_BELOW_MINIMUM",
+                    "Lương cơ bản thấp hơn mức lương tối thiểu vùng "
+                            + payrollProperties.getRegion().name(),
+                    HttpStatus.BAD_REQUEST);
         }
 
         if (contractFile != null && !contractFile.isEmpty()) {
@@ -172,6 +172,8 @@ public class EmployeeService {
         employee.setInsuranceJoinDate(request.insuranceJoinDate());
         employee.setPersonalTaxCode(request.personalTaxCode());
         employee.setBankAccount(request.bankAccount());
+        employee.setDependentsCount(request.dependentsCount() == null ? 0 : request.dependentsCount());
+        employee.setInsuranceSalary(request.insuranceSalary());
 
         Employee savedEmployee;
         try {
@@ -246,6 +248,8 @@ public class EmployeeService {
                 savedEmployee.getInsuranceNo(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
+                savedEmployee.getDependentsCount(),
+                savedEmployee.getInsuranceSalary(),
                 attachmentUrl(contract != null ? contract.getFileKey() : null),
                 attachmentUrl(photoAttachment != null ? photoAttachment.getFileKey() : null));
     }
@@ -327,6 +331,8 @@ public class EmployeeService {
                 employee.getInsuranceNo(),
                 employee.getPersonalTaxCode(),
                 employee.getBankAccount(),
+                employee.getDependentsCount(),
+                employee.getInsuranceSalary(),
                 attachmentUrl(fresh.getFileKey()),
                 attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, id)));
     }
@@ -451,8 +457,11 @@ public class EmployeeService {
             employee.setContractType(request.contractType());
         }
         if (request.baseSalary() != null) {
-            if (request.baseSalary().compareTo(minimumWage) < 0) {
-                throw new AppException("SALARY_BELOW_MINIMUM", "Lương cơ bản thấp hơn mức tối thiểu vùng", HttpStatus.BAD_REQUEST);
+            if (request.baseSalary().compareTo(payrollProperties.minimumWage()) < 0) {
+                throw new AppException("SALARY_BELOW_MINIMUM",
+                        "Lương cơ bản thấp hơn mức lương tối thiểu vùng "
+                                + payrollProperties.getRegion().name(),
+                        HttpStatus.BAD_REQUEST);
             }
             employee.setBaseSalary(request.baseSalary());
         }
@@ -467,6 +476,12 @@ public class EmployeeService {
         }
         if (request.bankAccount() != null) {
             employee.setBankAccount(request.bankAccount().isBlank() ? null : request.bankAccount());
+        }
+        if (request.dependentsCount() != null) {
+            employee.setDependentsCount(request.dependentsCount());
+        }
+        if (request.insuranceSalary() != null) {
+            employee.setInsuranceSalary(request.insuranceSalary());
         }
 
         // ảnh thẻ mới thay thế ảnh cũ (1 nhân viên 1 ảnh thẻ)
@@ -494,6 +509,8 @@ public class EmployeeService {
                 savedEmployee.getInsuranceNo(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
+                savedEmployee.getDependentsCount(),
+                savedEmployee.getInsuranceSalary(),
                 attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, savedEmployee.getId())),
                 attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, savedEmployee.getId())));
     }

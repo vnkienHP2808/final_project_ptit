@@ -108,6 +108,15 @@ public class Employee {
     @Column(name = "bank_account", length = 50)
     String bankAccount;
 
+    // số người phụ thuộc giảm trừ gia cảnh TNCN
+    @Column(name = "dependents_count", nullable = false)
+    @NotNull
+    Integer dependentsCount = 0;
+
+    // lương làm căn cứ đóng BHXH (null = lấy theo lương cơ bản)
+    @Column(name = "insurance_salary", precision = 15, scale = 2)
+    BigDecimal insuranceSalary;
+
     @Column(name = "leave_balance", precision = 5, scale = 1, nullable = false)
     @NotNull
     @DecimalMin(value = "0", message = "Quỹ phép không được âm")
