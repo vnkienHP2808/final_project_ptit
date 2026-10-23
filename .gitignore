@@ -11,6 +11,8 @@ node_modules/
 frontend/dist/
 frontend/build/
 
+frontend/docs/
+
 .idea/
 *.iml
 .vscode/
