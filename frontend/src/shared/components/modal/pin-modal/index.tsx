@@ -19,7 +19,7 @@ const PinInputModal = ({ open, onSubmit, onCancel }: Props) => {
       footer={[
         <Button
           key='pinButton'
-          className='border-2 !border-[#000] text-base font-normal !m-0 border-systemShockBlue !bg-white hover:!bg-[#202FA3] hover:!text-white !text-[#000] w-[100px] shadow-none rounded-3xl'
+          className='border-systemShockBlue !m-0 w-[100px] rounded-3xl border-2 !border-[#000] !bg-white text-base font-normal !text-[#000] shadow-none hover:!bg-[#202FA3] hover:!text-white'
           size='large'
           onClick={() => {
             onSubmit(code)

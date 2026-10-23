@@ -3,7 +3,10 @@ class _StorageService {
     localStorage.setItem(key, value)
   }
   public get(key: string) {
-    localStorage.getItem(key)
+    return localStorage.getItem(key)
+  }
+  public remove(key: string) {
+    localStorage.removeItem(key)
   }
 }
 

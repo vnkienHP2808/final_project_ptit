@@ -1,5 +1,5 @@
 import { Spin } from 'antd'
-import useLoadingHook from '@/hooks/useLoadingHook'
+import useLoadingHook from '@/shared/hook/useLoadingHook'
 
 const GlobalLoading = () => {
   const { isLoading } = useLoadingHook()
@@ -7,16 +7,8 @@ const GlobalLoading = () => {
   if (!isLoading) return null
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      background: 'rgba(0,0,0,0.35)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 9999
-    }}>
-      <Spin size="large" />
+    <div className='fixed inset-0 z-[9999] flex items-center justify-center bg-black/35'>
+      <Spin size='large' />
     </div>
   )
 }
