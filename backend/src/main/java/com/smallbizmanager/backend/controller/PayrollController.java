@@ -24,7 +24,7 @@ import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/payrolls")
-@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+@PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 @Validated

@@ -33,7 +33,7 @@ import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/admin/users")
-@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'OWNER', 'HR_STAFF')")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Validated 
@@ -59,12 +59,12 @@ public class AdminUserController {
                         .build();
     }
 
-    @PostMapping("/")
+    @PostMapping("")
     public ApiResponse<AdminUserResponse> createUser(
             @AuthenticationPrincipal CustomUserDetails me,
             @Valid @RequestBody CreateUserRequest request){
 
-        AdminUserResponse data = adminUserService.createUser(me.getUserId(), request);
+        AdminUserResponse data = adminUserService.createUser(me.getUserId(), me.getRoleCodes(), request);
         return ApiResponse.<AdminUserResponse>builder()
                         .code(201)
                         .message("Thêm mới người dùng thành công")
@@ -78,7 +78,7 @@ public class AdminUserController {
             @Valid @RequestBody UpdateUserRequest request,
             @PathVariable(name = "userId") Long userId){
 
-        AdminUserResponse data = adminUserService.updateUser(me.getUserId(), request, userId);
+        AdminUserResponse data = adminUserService.updateUser(me.getUserId(), me.getRoleCodes(), request, userId);
         return ApiResponse.<AdminUserResponse>builder()
                     .code(200)
                     .message("Cập nhật thông tin người dùng thành công")
@@ -92,7 +92,7 @@ public class AdminUserController {
         @AuthenticationPrincipal CustomUserDetails me
     ){
 
-        adminUserService.lockUser(me.getUserId(), userId);
+        adminUserService.lockUser(me.getUserId(), me.getRoleCodes(), userId);
         return ApiResponse.<Void>builder()
                         .code(200)
                         .message("Khóa tài khoản thành công")
@@ -106,7 +106,7 @@ public class AdminUserController {
         @AuthenticationPrincipal CustomUserDetails me
     ){
 
-        adminUserService.unlockUser(me.getUserId(), userId);
+        adminUserService.unlockUser(me.getUserId(), me.getRoleCodes(), userId);
         return ApiResponse.<Void>builder()
                         .code(200)
                         .message("Mở khóa tài khoản thành công")

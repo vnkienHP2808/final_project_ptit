@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Quy tắc tính lương
+  version: 1.0.0
+  description: >
+    Danh mục tham số tiền lương–bảo hiểm–thuế (min wage theo vùng, tỷ lệ BHXH/BHYT/BHTN,
+    giảm trừ gia cảnh, hệ số OT, số giờ làm/ngày...) hiệu lực theo khoảng ngày.
+    Mỗi key chỉ cho phép 1 quy tắc có khoảng hiệu lực không chồng lấn; thay đổi giá trị
+    thay vì sửa bản cũ thì đóng bản cũ (set effectiveTo = hôm nay) và tạo bản mới.
+    # Seed sẵn 19 quy tắc = mặc định payroll.* trong application.yaml.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: SalaryRules
+    description: Cấu hình tham số tính lương (ACCOUNTANT, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    SalaryRuleType:
+      type: string
+      enum: [MINIMUM_WAGE, INSURANCE, TAX, OVERTIME, WORK]
+    SalaryRuleKey:
+      type: string
+      description: >-
+        MINIMUM_WAGE_I..IV | INSURANCE_BHXH_BHYT_RATE | INSURANCE_BHTN_RATE |
+        INSURANCE_FLOOR | INSURANCE_BHXH_BHYT_CAP | INSURANCE_BHTN_CAP_MULTIPLIER |
+        INSURANCE_UNPAID_DAYS_NO_INSURANCE | TAX_SELF_DEDUCTION |
+        TAX_DEPENDENT_DEDUCTION | TAX_PROBATION_THRESHOLD | TAX_PROBATION_RATE |
+        TAX_MAX_OTHER_DEDUCTION_RATE | OVERTIME_NORMAL_RATE |
+        OVERTIME_WEEKLY_REST_RATE | OVERTIME_HOLIDAY_RATE | WORK_HOURS_PER_DAY
+      example: "TAX_SELF_DEDUCTION"
+    SalaryRuleUnit:
+      type: string
+      enum: [VND, RATE, MULTIPLIER, DAYS, HOURS]
+    SalaryRuleResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        ruleType: { $ref: '#/components/schemas/SalaryRuleType' }
+        ruleKey: { $ref: '#/components/schemas/SalaryRuleKey' }
+        label: { type: string, description: "Tên hiển thị (VD: Giảm trừ bản thân/tháng)" }
+        ruleValue: { type: number, description: "Ý nghĩa theo unit: VND (đ), RATE (0–1), MULTIPLIER (>0), DAYS (0–31), HOURS (>0–24)" }
+        unit: { $ref: '#/components/schemas/SalaryRuleUnit' }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date, nullable: true, description: "null = vẫn còn hiệu lực vô thời hạn" }
+        description: { type: string, maxLength: 500 }
+    CreateSalaryRuleRequest:
+      type: object
+      required: [ruleKey, ruleValue, effectiveFrom]
+      properties:
+        ruleKey: { $ref: '#/components/schemas/SalaryRuleKey' }
+        ruleValue: { type: number, minimum: 0, description: "Giới hạn theo loại key (RATE 0–1, HOURS ≤ 24, DAYS ≤ 31, VND ≤ 99.999.999.999,9999)" }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date, nullable: true }
+        description: { type: string, maxLength: 500 }
+    UpdateSalaryRuleRequest:
+      type: object
+      required: [ruleValue, effectiveFrom]
+      properties:
+        ruleValue: { type: number, minimum: 0 }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date, nullable: true }
+        description: { type: string, maxLength: 500 }
+paths:
+  /api/salary-rules:
+    get:
+      tags: [SalaryRules]
+      summary: Danh sách quy tắc tính lương (lọc theo loại/key)
+      operationId: getSalaryRules
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: type, in: query, required: false, schema: { $ref: '#/components/schemas/SalaryRuleType' } }
+        - { name: key, in: query, required: false, schema: { $ref: '#/components/schemas/SalaryRuleKey' } }
+      responses:
+        '200': { description: "Lấy danh sách quy tắc tính lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: array, items: { $ref: '#/components/schemas/SalaryRuleResponse' } } } } } } }
+    post:
+      tags: [SalaryRules]
+      summary: Tạo mới quy tắc hiệu lực
+      operationId: createSalaryRule
+      description: Từ chối nếu trùm vào khoảng hiệu lực của quy tắc cùng key (OVERLAP). ruleKey tự suy ra ruleType.
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSalaryRuleRequest' }
+      responses:
+        '201': { description: "Tạo quy tắc tính lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/SalaryRuleResponse' } } } } } }
+        '400': { description: VALUE_INVALID (ngoài giới hạn theo unit) / DATE_INVALID (effectiveTo < effectiveFrom) / OVERLAP }
+  /api/salary-rules/effective:
+    get:
+      tags: [SalaryRules]
+      summary: Danh sách quy tắc đang hiệu lực tại một ngày
+      operationId: getEffectiveSalaryRules
+      description: Mỗi key trả về bản chậm nhất có effectiveFrom ≤ date và (effectiveTo rỗng hoặc ≥ date) — chính là bản tính lương sẽ dùng.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: date, in: query, required: false, schema: { type: string, format: date }, example: "2026-08-31" }
+      responses:
+        '200': { description: "Lấy quy tắc hiệu lực thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: array, items: { $ref: '#/components/schemas/SalaryRuleResponse' } } } } } } }
+  /api/salary-rules/{id}:
+    get:
+      tags: [SalaryRules]
+      summary: Chi tiết 1 quy tắc
+      operationId: getSalaryRule
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Lấy quy tắc tính lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/SalaryRuleResponse' } } } } } }
+        '404': { description: SALARY_RULE_NOT_FOUND }
+    put:
+      tags: [SalaryRules]
+      summary: Sửa quy tắc (giá trị + khoảng hiệu lực)
+      operationId: updateSalaryRule
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateSalaryRuleRequest' }
+      responses:
+        '200': { description: "Cập nhật quy tắc tính lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/SalaryRuleResponse' } } } } } }
+        '400': { description: VALUE_INVALID / DATE_INVALID / OVERLAP }
+        '404': { description: SALARY_RULE_NOT_FOUND }
+    delete:
+      tags: [SalaryRules]
+      summary: Xóa/đóng hiệu lực quy tắc
+      operationId: deleteSalaryRule
+      description: >
+        Quy tắc chưa được dùng để tính bảng lương nào → xóa cứng.
+        Đã phát sinh dữ liệu lương → "đóng hiệu lực" (set effectiveTo = hôm nay),
+        message trả về sẽ báo là đã ngưng hiệu lực thay vì thao tác xóa.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Xóa quy tắc tính lương thành công / đã đóng hiệu lực" }
+        '404': { description: SALARY_RULE_NOT_FOUND }

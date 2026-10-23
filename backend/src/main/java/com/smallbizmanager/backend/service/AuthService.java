@@ -105,12 +105,11 @@ public class AuthService {
             throw new AppException("TOKEN_UNAUTHORIZED", "Token không hợp lệ", HttpStatus.UNAUTHORIZED);
         }
 
-        UserDetails userDetails;
-        try {
-            userDetails = userDetailsService.loadUserByUsername(username);
-        } catch (LockedException ex) {
+        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+        if (!userDetails.isAccountNonLocked()) {
             throw new AppException("ACCOUNT_LOCKED", "Tài khoản đã bị khóa", HttpStatus.FORBIDDEN);
-        } catch (DisabledException ex) {
+        }
+        if (!userDetails.isEnabled()) {
             throw new AppException("ACCOUNT_DISABLED", "Tài khoản đã bị vô hiệu hóa", HttpStatus.FORBIDDEN);
         }
 

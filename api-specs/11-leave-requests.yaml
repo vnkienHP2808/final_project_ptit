@@ -1,0 +1,171 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Đơn xin nghỉ phép
+  version: 1.0.0
+  description: >
+    Nhân viên tự tạo đơn nghỉ / HR_STAFF hoặc OWNER tạo hộ và duyệt đơn. Trạng thái
+    PENDING → APPROVED/REJECTED (kèm lý do khi từ chối). Yêu cầu được kiểm tra số
+    ngày phép còn lại (phép năm = 12 ngày, tự làm tròn lên theo Điều 65 BLLĐ 2019).
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: LeaveRequests
+    description: "Quản lý xin nghỉ phép (tự gửi: mọi tài khoản đã đăng nhập; tạo hộ/duyệt: HR_STAFF, OWNER)"
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    LeaveType:
+      type: string
+      enum: [ANNUAL, UNPAID, SICK, MATERNITY]
+    LeaveStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED]
+    EmployeeRecord:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "NV-#####" }
+        fullName: { type: string }
+        gender: { type: string, enum: [MALE, FEMALE, OTHER] }
+        dob: { type: string, format: date }
+        phone: { type: string }
+        email: { type: string }
+        department: { type: string }
+        position: { type: string }
+    CreateLeaveRequestResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        leaveType: { $ref: '#/components/schemas/LeaveType' }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        reason: { type: string, maxLength: 500 }
+        status: { $ref: '#/components/schemas/LeaveStatus' }
+        createdAt: { type: string, format: date-time }
+        requestedBy: { type: string, description: "Username của tài khoản gửi đơn" }
+        employee: { $ref: '#/components/schemas/EmployeeRecord' }
+    RequestLeave:
+      type: object
+      required: [leaveType, startDate, endDate, reason]
+      properties:
+        leaveType: { $ref: '#/components/schemas/LeaveType' }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        reason: { type: string, maxLength: 500 }
+    RejectLeaveRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 500 }
+paths:
+  /api/leave-requests:
+    post:
+      tags: [LeaveRequests]
+      summary: Tạo đơn xin nghỉ (nhân viên tự gửi)
+      operationId: createLeaveRequest
+      description: Đơn mặc định trạng thái PENDING; gắn với nhân viên được liên kết với tài khoản đang đăng nhập. Bị chặn nếu vượt số phép còn lại (LEAVE_BALANCE_NOT_ENOUGH).
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestLeave' }
+      responses:
+        '201': { description: "Tạo đơn xin nghỉ phép thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/CreateLeaveRequestResponse' } } } } } }
+        '400': { description: LEAVE_BALANCE_NOT_ENOUGH / INVALID_DATE (startDate > endDate) }
+        '404': { description: EMPLOYEE_NOT_FOUND (tài khoản chưa gắn nhân viên) }
+  /api/leave-requests/on-behalf:
+    post:
+      tags: [LeaveRequests]
+      summary: Tạo đơn nghỉ hộ nhân viên (HR_STAFF, OWNER)
+      operationId: createOnBehalfLeave
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: employeeId
+          in: query
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestLeave' }
+      responses:
+        '201': { description: "Tạo đơn xin nghỉ phép hộ thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/CreateLeaveRequestResponse' } } } } } }
+        '400': { description: LEAVE_BALANCE_NOT_ENOUGH / INVALID_DATE }
+        '404': { description: EMPLOYEE_NOT_FOUND }
+  /api/leave-requests/admin:
+    get:
+      tags: [LeaveRequests]
+      summary: Danh sách đơn nghỉ (quản trị, lọc theo trạng thái)
+      operationId: getListLeaveRequests
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/LeaveStatus' } }
+      responses:
+        '200': { description: "Lấy danh sách nghỉ phép thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/CreateLeaveRequestResponse' } }, totalElements: { type: integer }, totalPages: { type: integer }, size: { type: integer }, number: { type: integer } } } } } } } }
+  /api/leave-requests/employee:
+    get:
+      tags: [LeaveRequests]
+      summary: Lịch sử xin nghỉ của chính mình (tài khoản đang đăng nhập)
+      operationId: getMyLeaveRequests
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/LeaveStatus' } }
+      responses:
+        '200': { description: "Lấy danh sách lịch sử nghỉ phép thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/CreateLeaveRequestResponse' } }, totalElements: { type: integer }, totalPages: { type: integer } } } } } } } }
+        '404': { description: EMPLOYEE_NOT_FOUND }
+  /api/leave-requests/{id}:
+    get:
+      tags: [LeaveRequests]
+      summary: Chi tiết đơn nghỉ
+      operationId: getLeaveRequestDetail
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Lấy chi tiết nghỉ phép thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/CreateLeaveRequestResponse' } } } } } }
+        '404': { description: LEAVE_REQUEST_NOT_FOUND }
+  /api/leave-requests/approve/{id}:
+    put:
+      tags: [LeaveRequests]
+      summary: Duyệt đơn nghỉ phép
+      operationId: approveLeaveRequest
+      description: PENDING → APPROVED; trừ số ngày phép còn lại của nhân viên.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Duyệt nghỉ phép thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/CreateLeaveRequestResponse' } } } } } }
+        '400': { description: LEAVE_REQUEST_ALREADY_PROCESSED (đã duyệt/từ chối trước đó) }
+        '404': { description: LEAVE_REQUEST_NOT_FOUND }
+  /api/leave-requests/reject/{id}:
+    put:
+      tags: [LeaveRequests]
+      summary: Từ chối đơn nghỉ phép
+      operationId: rejectLeaveRequest
+      description: Yêu cầu lý do từ chối (bắt buộc, ≤ 500 ký tự).
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectLeaveRequest' }
+      responses:
+        '200': { description: "Từ chối nghỉ phép thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/CreateLeaveRequestResponse' } } } } } }
+        '400': { description: LEAVE_REQUEST_ALREADY_PROCESSED }
+        '404': { description: LEAVE_REQUEST_NOT_FOUND }

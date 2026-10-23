@@ -66,7 +66,8 @@ public class EmployeeService {
 
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final Set<String> STAFF_ASSIGNABLE_ROLES = Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT");
+    private static final Set<String> STAFF_ASSIGNABLE_ROLES =
+            Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT", "HR_STAFF");
 
     @Transactional(readOnly = true)
     public Page<EmployeeResponse> getEmployees(String search, String department,

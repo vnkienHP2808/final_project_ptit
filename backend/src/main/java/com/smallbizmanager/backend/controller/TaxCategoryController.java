@@ -37,12 +37,13 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor 
 @Validated
-@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
 public class TaxCategoryController {
 
     TaxCategoryService taxCategoryService;
 
+    // Nhân viên kho cần đọc danh mục thuế khi tạo/cập nhật sản phẩm.
     @GetMapping("")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT', 'WAREHOUSE_STAFF')")
     public ApiResponse<Page<TaxCategoryResponse>> getTaxCategories(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(50) int size
@@ -58,6 +59,7 @@ public class TaxCategoryController {
     }
 
     @PostMapping("")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<TaxCategoryResponse> createTaxCategory(@Valid @RequestBody CreateTaxCategoryRequest request){
 
@@ -69,6 +71,7 @@ public class TaxCategoryController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<TaxCategoryResponse> updateTaxCategory(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody UpdateTaxCategoryRequest request
@@ -81,6 +84,7 @@ public class TaxCategoryController {
     }
 
     @PutMapping("/{id}/products")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<Void> setTaxForproducts(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody SetTaxForProducts request
@@ -96,6 +100,7 @@ public class TaxCategoryController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<Void> deleteTaxCategory(@PathVariable(name = "id") Long id) {
 
         boolean hardDeleted = taxCategoryService.deleteTaxCategory(id);

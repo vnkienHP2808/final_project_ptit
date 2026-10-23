@@ -1,0 +1,194 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Khách hàng
+  version: 1.0.0
+  description: >
+    Quản lý khách hàng theo nhóm RETAIL/WHOLESALE/VIP (quyết định chiết khấu
+    mặc định), tích điểm = floor(tổng tiền hóa đơn / 10.000), tra cứu nhanh
+    theo SĐT khi bán hàng ở quầy.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Customers
+    description: CRUD khách hàng + lịch sử đơn (SALES_STAFF, OWNER)
+  - name: PosLookup
+    description: Tra cứu khách theo SĐT khi bán hàng (SALES_STAFF, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    CustomerGroup:
+      type: string
+      enum: [RETAIL, WHOLESALE, VIP]
+    CustomerResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "KH-#####" }
+        name: { type: string }
+        phone: { type: string, format: "^0\\d{9}$" }
+        email: { type: string }
+        address: { type: string }
+        customerGroup: { $ref: '#/components/schemas/CustomerGroup' }
+        point: { type: integer, description: "Điểm tích lũy (không âm)" }
+    CreateCustomerRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 255 }
+        phone: { type: string, pattern: '^0\d{9}$', description: "10 số bắt đầu bằng 0, toàn hệ thống không trùng" }
+        email: { type: string }
+        address: { type: string, maxLength: 500 }
+        customerGroup: { $ref: '#/components/schemas/CustomerGroup' }
+        note: { type: string, maxLength: 500 }
+    UpdateCustomerRequest:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255 }
+        phone: { type: string, pattern: '^0\d{9}$' }
+        email: { type: string }
+        address: { type: string, maxLength: 500 }
+        customerGroup: { $ref: '#/components/schemas/CustomerGroup' }
+        note: { type: string, maxLength: 500 }
+    CustomerPosResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        customerGroup: { $ref: '#/components/schemas/CustomerGroup' }
+        point: { type: integer }
+        defaultDiscountRate: { type: number, description: "% chiết khấu mặc định theo nhóm" }
+        maxDiscountRate: { type: number, description: "Trần % chiết khấu cho khách này" }
+    InvoiceSummary:
+      type: object
+      properties:
+        invoiceId: { type: integer }
+        code: { type: string }
+        createdAt: { type: string, format: date-time }
+        type: { type: string, enum: [SALE, RETURN] }
+        paymentMethod: { type: string, enum: [CASH, TRANSFER], nullable: true }
+        subtotal: { type: number }
+        discountAmount: { type: number }
+        taxAmount: { type: number }
+        totalAmount: { type: number }
+        status: { type: string, enum: [DRAFT, COMPLETED, CANCELLED] }
+        itemCount: { type: integer }
+    InvoiceDetail:
+      type: object
+      properties:
+        customerId: { type: integer }
+        customerName: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        totalElements: { type: integer, description: "Tổng số hóa đơn của khách" }
+        totalPages: { type: integer }
+        invoices: { type: array, items: { $ref: '#/components/schemas/InvoiceSummary' } }
+paths:
+  /api/customers:
+    get:
+      tags: [Customers]
+      summary: Danh sách khách hàng (phân trang, tím theo tên, xếp theo id tăng dần)
+      operationId: getCustomers
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: search, in: query, schema: { type: string }, description: "Tìm theo tên khách hàng" }
+        - { name: group, in: query, schema: { $ref: '#/components/schemas/CustomerGroup' } }
+      responses:
+        '200':
+          description: Lấy danh sách khách hàng thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      content: { type: array, items: { $ref: '#/components/schemas/CustomerResponse' } }
+                      totalElements: { type: integer }
+                      totalPages: { type: integer }
+                      size: { type: integer }
+                      number: { type: integer }
+        '403': { description: Không phải SALES_STAFF/OWNER }
+    post:
+      tags: [Customers]
+      summary: Tạo mới khách hàng
+      operationId: createCustomer
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCustomerRequest' }
+      responses:
+        '201': { description: "Tạo mới khách hàng thành công (mã tự sinh KH-#####)", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/CustomerResponse' } } } } } }
+        '409': { description: CUSTOMER_ALREADY_EXISTS (SĐT đã dùng) }
+  /api/customers/{id}:
+    put:
+      tags: [Customers]
+      summary: Cập nhật khách hàng
+      operationId: updateCustomer
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCustomerRequest' }
+      responses:
+        '200': { description: Cập nhật khách hàng thành công, content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/CustomerResponse' } } } } } }
+        '404': { description: CUSTOMER_NOT_FOUND }
+        '409': { description: CUSTOMER_DELETED (đã xóa trước đó) }
+    delete:
+      tags: [Customers]
+      summary: Xóa khách hàng (xóa mềm)
+      operationId: deleteCustomer
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Xóa khách hàng thành công }
+        '404': { description: CUSTOMER_NOT_FOUND }
+        '409': { description: CUSTOMER_DELETED (đã xóa trước đó) }
+  /api/customers/{id}/invoices:
+    get:
+      tags: [Customers]
+      summary: Lịch sử hóa đơn của khách (sắp theo createdAt giảm dần)
+      operationId: getCustomerInvoices
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+      responses:
+        '200': { description: Lấy danh sách đơn hàng của khách hàng thành công, content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/InvoiceDetail' } } } } } }
+        '404': { description: CUSTOMER_NOT_FOUND }
+  /api/customers/pos:
+    get:
+      tags: [PosLookup]
+      summary: Tìm khách theo SĐT khi bán hàng
+      operationId: getCustomerPos
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: phone
+          in: query
+          required: true
+          schema: { type: string }
+          example: "0900000014"
+      responses:
+        '200': { description: Lấy thông tin khách mua hàng thành công, content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/CustomerPosResponse' } } } } } }
+        '404': { description: CUSTOMER_NOT_FOUND / CUSTOMER_DELETED }

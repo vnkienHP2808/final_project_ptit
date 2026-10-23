@@ -2,8 +2,6 @@ package com.smallbizmanager.backend.service;
 
 import java.util.List;
 
-import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -12,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.User;
+import com.smallbizmanager.backend.enums.UserStatus;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.security.CustomUserDetails;
@@ -33,12 +32,8 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản: " + username));
 
-        switch (user.getStatus()) {
-            case LOCKED -> throw new LockedException("Tài khoản đã bị khóa");
-            case INACTIVE -> throw new DisabledException("Tài khoản đã bị vô hiệu hóa");
-            default -> {
-            }
-        }
+        boolean accountNonLocked = user.getStatus() != UserStatus.LOCKED;
+        boolean enabled = user.getStatus() == UserStatus.ACTIVE;
 
         List<SimpleGrantedAuthority> authorities = userRepository.findRoleCodesByUsername(username)
                 .stream()
@@ -54,6 +49,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                 user.getUsername(),
                 user.getPassword(),
                 authorities,
-                employeeId);
+                employeeId,
+                accountNonLocked,
+                enabled);
     }
 }

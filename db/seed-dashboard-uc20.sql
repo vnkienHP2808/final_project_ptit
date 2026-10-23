@@ -1,5 +1,6 @@
 -- Seed test UC20 Dashboard (dev only). Mọi mã đều prefix DASH- để dễ dọn.
--- Chạy: docker exec -i smallbiz-postgres psql -U postgres -d smallbiz_manager < db/seed-dashboard-uc20.sql
+-- Chạy sau db/seed.sql:
+--   docker exec -i smallbiz-postgres psql -U postgres -d smallbiz_manager < db/seed-dashboard-uc20.sql
 -- Chạy lại an toàn (mọi INSERT đều có guard).
 
 -- 1. Nhân viên: 2 đang làm + 1 đã nghỉ 20/09/2026 (để test loại trừ khỏi lương tháng 10)

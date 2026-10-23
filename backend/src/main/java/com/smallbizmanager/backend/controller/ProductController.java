@@ -38,7 +38,7 @@ import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/products")
-@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+@PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 @Validated
@@ -46,7 +46,9 @@ public class ProductController {
 
     ProductService productService;
 
+    // Kế toán cần xem sản phẩm để gán mức thuế; nhân viên kho quản lý sản phẩm.
     @GetMapping("")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF', 'ACCOUNTANT')")
     public ApiResponse<Page<ProductSumary>> getProducts(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
@@ -64,6 +66,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF', 'ACCOUNTANT')")
     public ApiResponse<ProductDetailResponse> getProductDetail(@PathVariable(name = "id") Long id){
 
         ProductDetailResponse data = productService.getProductDetail(id);
@@ -89,9 +92,9 @@ public class ProductController {
                         .build();
     }
 
-    @PutMapping(value = "/{productId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ProductDetailResponse> updateProduct(
-        @PathVariable(name = "productId") Long productId,
+        @PathVariable(name = "id") Long productId,
         @RequestPart(name = "data") @Valid UpdateProductRequest request,
         @RequestPart(name = "images", required = false) List<MultipartFile> images,
         @AuthenticationPrincipal CustomUserDetails me
@@ -105,8 +108,8 @@ public class ProductController {
                         .build();
     }
 
-    @DeleteMapping("/{productId}")
-    public ApiResponse<Void> deleteProduct(@PathVariable(name = "productId") Long productId) {
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> deleteProduct(@PathVariable(name = "id") Long productId) {
 
         productService.deleteProduct(productId);
         return ApiResponse.<Void>builder()

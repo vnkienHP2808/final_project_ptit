@@ -35,7 +35,7 @@ import lombok.experimental.FieldDefaults;
 // Giá trị ở đây được ưu tiên hơn mặc định payroll.* trong application.yaml.
 @RestController
 @RequestMapping("/api/salary-rules")
-@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+@PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 @Validated

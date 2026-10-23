@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,8 +24,9 @@ public class ProductVariantController {
     
     ProductVariantService productVariantService;
 
-    // chỉ search theo barcode
+    // chỉ search theo barcode - dùng cho màn hình bán hàng POS
     @GetMapping("/pos")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<VariantPosResponse> getVariantPos(
         @RequestParam(name = "keysearch", required = true) String keysearch
     ){

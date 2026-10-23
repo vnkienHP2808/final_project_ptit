@@ -42,7 +42,7 @@ public class CustomerController {
     CustomerService customerService;
 
     @GetMapping("")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<Page<CustomerResponse>> getCustomers(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
@@ -60,7 +60,7 @@ public class CustomerController {
     }
 
     @PostMapping("")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<CustomerResponse> createCustomer(@Valid @RequestBody CreateCustomerRequest request){
 
         CustomerResponse data = customerService.createCustomer(request);
@@ -72,7 +72,7 @@ public class CustomerController {
     }
 
     @PutMapping ("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<CustomerResponse> updateCustomer(
         @Valid @RequestBody UpdateCustomerRequest request,
         @PathVariable(name = "id") Long id
@@ -87,7 +87,7 @@ public class CustomerController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<Void> deleteCustomer(@PathVariable(name = "id") Long id){
 
         customerService.deleteCustomer(id);
@@ -99,7 +99,7 @@ public class CustomerController {
     }
 
     @GetMapping("/{id}/invoices")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<InvoiceDetail> getCustomerInvoices(
             @PathVariable(name = "id") Long id,
             @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
@@ -117,6 +117,7 @@ public class CustomerController {
 
     // api tìm khách khi mua hàng
     @GetMapping("/pos")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<CustomerPosResponse> getCustomerPos(
         @RequestParam(name = "phone", required = true) String phone
     ){
