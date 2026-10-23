@@ -10,7 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.User;
-import com.smallbizmanager.backend.enums.UserStatus;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
@@ -37,8 +36,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 OR LOWER(u.username) LIKE :keyword
                 OR LOWER(u.email) LIKE :keyword
                 OR u.phone LIKE :keyword)
-              AND (:status IS NULL OR u.status = :status)
-              AND (:role IS NULL OR r.code = :role)
+              AND (CAST(u.status AS string) = COALESCE(:status, CAST(u.status AS string)))
+              AND (r.code = COALESCE(:role, r.code))
             """,
             countQuery = """
             SELECT COUNT(DISTINCT u) FROM User u
@@ -49,12 +48,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 OR LOWER(u.username) LIKE :keyword
                 OR LOWER(u.email) LIKE :keyword
                 OR u.phone LIKE :keyword)
-              AND (:status IS NULL OR u.status = :status)
-              AND (:role IS NULL OR r.code = :role)
+              AND (CAST(u.status AS string) = COALESCE(:status, CAST(u.status AS string)))
+              AND (r.code = COALESCE(:role, r.code))
             """)
     Page<User> searchUsers(
             @Param("keyword") String keyword,
-            @Param("status") UserStatus status,
+            @Param("status") String status,
             @Param("role") String role,
             Pageable pageable);
 }

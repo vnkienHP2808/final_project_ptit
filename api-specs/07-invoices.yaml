@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Bán hàng POS (Hóa đơn)
+  version: 1.0.0
+  description: >
+    Bán hàng tại quầy: tiền mặt (COMPLETED ngay, trừ kho + cộng điểm) hoặc
+    chuyển khoản (lưu nháp + QR VietQR, đợi webhook SePay xác nhận).
+    Hóa đơn DRAFT chuyển khoản quá hạn 10 phút sẽ bị scheduler tự hủy
+    (chạy mỗi 5 phút) và ghi giao dịch ngân hàng thành NEEDS_REFUND nếu tiền đã về.
+    Điểm tích lũy cho khách = floor(totalAmount / 10.000).
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Invoices
+    description: Tạo/hủy hóa đơn bán hàng (SALES_STAFF, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    InvoiceItemRequest:
+      type: object
+      required: [variantId, quantity]
+      properties:
+        variantId: { type: integer }
+        quantity: { type: number, minimum: 1 }
+        discountRate: { type: number, minimum: 0, maximum: 50, nullable: true, description: "Chiết khấu % ghi đè; null = dùng chiết khấu nhóm khách" }
+    CreateInvoiceRequest:
+      type: object
+      required: [warehouseId, items]
+      properties:
+        customerId: { type: integer, nullable: true, description: "Khách lẻ có thể để trống" }
+        warehouseId: { type: integer }
+        items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/InvoiceItemRequest' } }
+    InvoiceItemDetailResponse:
+      type: object
+      properties:
+        variantId: { type: integer }
+        sku: { type: string }
+        variantName: { type: string }
+        quantity: { type: number }
+        unitPrice: { type: number }
+        discountRate: { type: number }
+        discountAmount: { type: number }
+        taxRate: { type: number, description: "Thuế suất VAT áp dụng cho dòng" }
+        taxAmount: { type: number }
+        lineTotal: { type: number }
+    StockWarningResponse:
+      type: object
+      properties:
+        variantId: { type: integer }
+        sku: { type: string }
+        variantName: { type: string }
+        requestedQuantity: { type: number }
+        availableStock: { type: number, description: "Tồn còn lại sau khi bán" }
+    InvoiceDetailResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "HDyyyyMMdd###" }
+        type: { type: string, enum: [SALE, RETURN] }
+        customerName: { type: string, nullable: true }
+        customerPhone: { type: string, nullable: true }
+        warehouseName: { type: string }
+        subtotal: { type: number }
+        discountAmount: { type: number }
+        taxAmount: { type: number }
+        totalAmount: { type: number }
+        paymentMethod: { type: string, enum: [CASH, TRANSFER], description: "Hình thức thanh toán" }
+        status: { type: string, enum: [DRAFT, COMPLETED, CANCELLED] }
+        createdAt: { type: string, format: date-time }
+        createdByName: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/InvoiceItemDetailResponse' } }
+        stockWarnings: { type: array, description: "Cảnh báo biến thể nào bị âm tồn (chỉ tham khảo)", items: { $ref: '#/components/schemas/StockWarningResponse' } }
+    InitTransferResponse:
+      type: object
+      properties:
+        invoiceId: { type: integer }
+        invoiceCode: { type: string }
+        qrPayload: { type: string, description: "QR VietQR đợi khách chuyển tiền" }
+        amount: { type: number, description: "Số tiền khách phải chuyển (amount)" }
+        totalAmount: { type: number }
+        description: { type: string }
+        expiresAt: { type: string, format: date-time, description: "Hết hạn 10 phút từ lúc tạo" }
+paths:
+  /api/invoices/cash:
+    post:
+      tags: [Invoices]
+      summary: Tạo hóa đơn bán tiền mặt (COMPLETED ngay)
+      operationId: createInvoiceCash
+      description: >
+        Trừ tồn kho theo từng biến thể, cộng điểm khách, sinh mã HDyyyyMMdd###.
+        Nếu khách lẻ không tìm theo SĐT có thể để customerId = null.
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateInvoiceRequest' }
+      responses:
+        '201': { description: "Tạo phiếu đơn hàng thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/InvoiceDetailResponse' } } } } } }
+        '400': { description: "DISCOUNT_EXCEED_MAX (vượt trần nhóm/danh mục sản phẩm), INVALID_QUANTITY" }
+        '404': { description: CUSTOMER_NOT_FOUND / WAREHOUSE_NOT_FOUND / VARIANT_NOT_FOUND }
+        '409': { description: VARIANT_HAS_STOCK (thiếu tồn kho) }
+  /api/invoices/transfer/init:
+    post:
+      tags: [Invoices]
+      summary: Tạo hóa đơn nháp + QR chuyển khoản
+      operationId: initInvoiceTransfer
+      description: >
+        Lưu DRAFT, không trừ kho. Sinh QR VietQR từ thông tin tài khoản công ty
+        (BANK_NOT_CONFIGURED nếu công ty chưa config bank). Đợi webhook SePay
+        khớp tiền hoặc admin xác nhận tay bằng confirm.
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateInvoiceRequest' }
+      responses:
+        '200': { description: "Lưu hóa đơn nháp và tạo QR thanh toán thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 200 }, message: { type: string }, data: { $ref: '#/components/schemas/InitTransferResponse' } } } } } }
+        '400': { description: DISCOUNT_EXCEED_MAX }
+        '404': { description: CUSTOMER_NOT_FOUND / WAREHOUSE_NOT_FOUND / VARIANT_NOT_FOUND }
+        '409': { description: COMPANY_NOT_CONFIGURED (thiếu thông tin tài khoản/VietQR) / BANK_NOT_CONFIGURED }
+  /api/invoices/transfer/{id}/confirm:
+    post:
+      tags: [Invoices]
+      summary: Xác nhận thủ công hóa đơn chuyển khoản đã nhận đủ tiền
+      operationId: confirmInvoiceTransfer
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '201': { description: "Tạo phiếu đơn hàng thành công (DRAFT → COMPLETED, trừ kho, cộng điểm)", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/InvoiceDetailResponse' } } } } } }
+        '400': { description: STATUS_NOT_CORRECT (không phải DRAFT) }
+        '404': { description: INVOICE_NOT_FOUND }
+  /api/invoices/transfer/{id}/cancel:
+    post:
+      tags: [Invoices]
+      summary: Hủy hóa đơn DRAFT chuyển khoản
+      operationId: cancelInvoiceTransfer
+      description: Nếu tiền đã về trước đó, giao dịch ngân hàng tương ứng được đánh dấu NEEDS_REFUND (cần hoàn tiền).
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Hủy đơn thành công" }
+        '400': { description: STATUS_NOT_CORRECT (không phải DRAFT) }
+        '404': { description: INVOICE_NOT_FOUND }

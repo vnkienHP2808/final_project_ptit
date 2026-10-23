@@ -1,6 +1,7 @@
 -- =====================================================================
--- Script khởi tạo database SmallBiz Manager (PostgreSQL 15+)
--- Đủ 23 bảng theo tài liệu "GiaiThich_CoSoDuLieu_Full_v3".
+-- Script khởi tạo schema database SmallBiz Manager (PostgreSQL 15+)
+-- Chứa toàn bộ bảng, index, constraint và trigger; không chứa dữ liệu mẫu.
+-- Dữ liệu dev/test nằm ở db/seed.sql (chạy sau file này).
 -- File này được mount vào /docker-entrypoint-initdb.d/ của container
 -- Postgres nên CHỈ CHẠY 1 LẦN duy nhất khi volume postgres_data còn trống.
 -- Muốn chạy lại từ đầu: docker compose down -v  (XÓA HẾT DỮ LIỆU) rồi up lại.
@@ -29,6 +30,7 @@ CREATE TABLE IF NOT EXISTS company_info (
     bank_bin         VARCHAR(10),
     bank_account_no  VARCHAR(30),
     bank_account_name VARCHAR(100),
+    weekly_rest_days VARCHAR(50) NOT NULL DEFAULT 'SUNDAY',
     created_at  TIMESTAMP NOT NULL DEFAULT now(),
     updated_at  TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT ck_company_info_single_row CHECK (id = 1)
@@ -138,14 +140,6 @@ CREATE TABLE IF NOT EXISTS customer_group_policies (
     updated_at              TIMESTAMP NOT NULL DEFAULT now()
 );
 
--- Seed default policies
-INSERT INTO customer_group_policies (customer_group, default_discount_rate, max_discount_rate)
-VALUES
-    ('RETAIL', 0, 10),
-    ('WHOLESALE', 10, 30),
-    ('VIP', 15, 50)
-ON CONFLICT (customer_group) DO NOTHING;
-
 -- 6. categories — danh mục sản phẩm (thay cho gõ tự do)
 CREATE TABLE IF NOT EXISTS categories (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -238,17 +232,6 @@ CREATE TABLE IF NOT EXISTS supplier_payment_allocations (
     purchase_order_id   BIGINT NOT NULL REFERENCES purchase_orders (id),
     amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_spa_amount CHECK (amount > 0)
 );
--- DB cũ chưa có cột kind: thêm + backfill theo allocation hiện có
--- (đặt sau khi tạo bảng allocations vì UPDATE tham chiếu tới nó;
--- DB mới bảng rỗng nên UPDATE là no-op)
-ALTER TABLE supplier_payments ADD COLUMN IF NOT EXISTS kind VARCHAR(20);
-UPDATE supplier_payments sp SET kind = CASE
-        WHEN EXISTS (SELECT 1 FROM supplier_payment_allocations a WHERE a.payment_id = sp.id)
-        THEN 'ORDER' ELSE 'OPENING' END
-WHERE sp.kind IS NULL;
-ALTER TABLE supplier_payments ALTER COLUMN kind SET NOT NULL;
-ALTER TABLE supplier_payments DROP CONSTRAINT IF EXISTS ck_sp_kind;
-ALTER TABLE supplier_payments ADD CONSTRAINT ck_sp_kind CHECK (kind IN ('ORDER', 'OPENING'));
 
 -- 10. purchase_order_items — chi tiết hóa đơn nhập
 CREATE TABLE IF NOT EXISTS purchase_order_items (
@@ -345,9 +328,6 @@ CREATE TABLE IF NOT EXISTS stocktakes (
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );
 
--- DB cũ tạo từ init.sql trước đây có cột decided_by: đảm bảo approved_by tồn tại
-ALTER TABLE stocktakes ADD COLUMN IF NOT EXISTS approved_by BIGINT REFERENCES users (id);
-
 -- 28. stocktake_items — chi tiết chênh lệch kiểm kê (UC6)
 CREATE TABLE IF NOT EXISTS stocktake_items (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -382,6 +362,8 @@ CREATE TABLE IF NOT EXISTS employees (
     insurance_join_date DATE,
     personal_tax_code VARCHAR(20),
     bank_account    VARCHAR(50),
+    dependents_count INTEGER NOT NULL DEFAULT 0,
+    insurance_salary DECIMAL(15, 2),
     leave_balance   DECIMAL(5, 1) NOT NULL DEFAULT 12 CONSTRAINT ck_employees_leave CHECK (leave_balance >= 0),
     is_deleted      BOOLEAN NOT NULL DEFAULT false,
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
@@ -398,6 +380,8 @@ CREATE TABLE IF NOT EXISTS attendances (
     check_in    TIME,
     check_out   TIME,
     ot_hours    DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_att_ot CHECK (ot_hours >= 0),
+    late_minutes INTEGER NOT NULL DEFAULT 0,
+    early_leave_minutes INTEGER NOT NULL DEFAULT 0,
     status      VARCHAR(30) NOT NULL
         CONSTRAINT ck_att_status CHECK (status IN ('PRESENT', 'ABSENT', 'LEAVE', 'HOLIDAY')),
     created_at  TIMESTAMP NOT NULL DEFAULT now(),
@@ -405,19 +389,6 @@ CREATE TABLE IF NOT EXISTS attendances (
 );
 CREATE INDEX IF NOT EXISTS ix_attendances_employee_date
     ON attendances (employee_id, work_date);
-
--- UC17 chấm công: phút muộn/sớm giữ cột cho tương thích dữ liệu cũ
--- (bản rút gọn không suy từ máy quẹt nên luôn 0, chỉ xem)
-ALTER TABLE attendances ADD COLUMN IF NOT EXISTS late_minutes INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE attendances ADD COLUMN IF NOT EXISTS early_leave_minutes INTEGER NOT NULL DEFAULT 0;
-
--- UC17 rút gọn: khóa công suy từ bảng lương (tháng có lương APPROVED/PAID
--- thì không sửa công), không dùng bảng chốt riêng attendance_periods.
--- UC19 rút gọn: chỉ lương tháng, không ca làm việc (bỏ work_shifts/shift_id).
--- DB cũ đã chạy bản trước thì dọn tại đây: bỏ cột tham chiếu trước rồi mới bỏ bảng.
-ALTER TABLE employees DROP COLUMN IF EXISTS shift_id;
-DROP TABLE IF EXISTS attendance_periods;
-DROP TABLE IF EXISTS work_shifts;
 
 -- UC17: ngày công chuẩn tự tính = số ngày trong tháng - số ngày nghỉ hằng tuần
 -- (Điều 111 BLLĐ 2019), người dùng vẫn sửa tay được; bảng lương lấy đây làm mẫu số.
@@ -432,11 +403,6 @@ CREATE TABLE IF NOT EXISTS attendance_months (
     CONSTRAINT ck_att_month_format CHECK (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
     CONSTRAINT ck_att_month_days CHECK (standard_days >= 1 AND standard_days <= 31)
 );
-ALTER TABLE attendance_months ADD COLUMN IF NOT EXISTS holidays_json TEXT NOT NULL DEFAULT '[]';
-
--- UC17: thứ nghỉ hằng tuần cố định của công ty (Điều 111 BLLĐ 2019),
--- CSV tên DayOfWeek, mặc định nghỉ Chủ nhật
-ALTER TABLE company_info ADD COLUMN IF NOT EXISTS weekly_rest_days VARCHAR(50) NOT NULL DEFAULT 'SUNDAY';
 
 -- 19. salary_rules — quy tắc lương có hiệu lực theo thời gian.
 -- Key không có dòng hiệu lực tại ngày tính lương thì dùng mặc định
@@ -462,8 +428,6 @@ CREATE TABLE IF NOT EXISTS salary_rules (
 );
 CREATE INDEX IF NOT EXISTS ix_salary_rules_lookup
     ON salary_rules (rule_type, rule_key, effective_from, effective_to);
--- DB cũ từng có bảng này với precision nhỏ hơn: nới kiểu để khớp entity
-ALTER TABLE salary_rules ALTER COLUMN rule_value TYPE DECIMAL(15, 4);
 
 -- 20. payrolls — bảng lương theo kỳ (UC19: lương tháng 8 bước; có tiền làm thêm BAN NGÀY
 -- theo hệ số 150%/200%/300% — Đ.98 BLLĐ 2019; làm thêm ban đêm không thuộc phạm vi UC19)
@@ -493,25 +457,6 @@ CREATE TABLE IF NOT EXISTS payrolls (
     updated_at          TIMESTAMP NOT NULL DEFAULT now(),
     CONSTRAINT uq_payrolls_employee_period UNIQUE (employee_id, period)
 );
--- DB đã có từ trước: thêm cột mới chạy lại an toàn
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS standard_days INTEGER NOT NULL DEFAULT 26;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS work_days DECIMAL(5, 1) NOT NULL DEFAULT 0;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS ot_hours DECIMAL(5, 2) NOT NULL DEFAULT 0;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS bonus_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS total_income DECIMAL(15, 2) NOT NULL DEFAULT 0;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS insurance_base DECIMAL(15, 2) NOT NULL DEFAULT 0;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS taxable_income DECIMAL(15, 2) NOT NULL DEFAULT 0;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS pit_amount DECIMAL(15, 2) NOT NULL DEFAULT 0;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
-ALTER TABLE payrolls ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT now();
--- UC19: bỏ trạng thái PENDING_APPROVAL thừa (luồng duyệt: DRAFT -> APPROVED -> PAID)
-ALTER TABLE payrolls DROP CONSTRAINT IF EXISTS ck_payrolls_status;
--- dữ liệu cũ còn PENDING_APPROVAL thì đưa về DRAFT cho qua được ràng buộc mới
-UPDATE payrolls SET status = 'DRAFT' WHERE status NOT IN ('DRAFT', 'APPROVED', 'PAID');
-ALTER TABLE payrolls ADD CONSTRAINT ck_payrolls_status CHECK (status IN ('DRAFT', 'APPROVED', 'PAID'));
--- UC19: số người phụ thuộc + lương đóng BHXH riêng (mặc định = lương cơ bản)
-ALTER TABLE employees ADD COLUMN IF NOT EXISTS dependents_count INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE employees ADD COLUMN IF NOT EXISTS insurance_salary DECIMAL(15, 2);
 
 -- 21b. leave_requests — đơn nghỉ phép (tự đăng ký hoặc quản lý đăng ký hộ)
 CREATE TABLE IF NOT EXISTS leave_requests (
@@ -588,177 +533,3 @@ CREATE TABLE IF NOT EXISTS attachments (
 );
 CREATE INDEX IF NOT EXISTS ix_attachments_entity
     ON attachments (entity_type, entity_id);
-
--- =====================================================================
--- DỮ LIỆU MẪU PHỤC VỤ DEV/TEST (không phải dữ liệu nghiệp vụ thật)
--- Mật khẩu cả 2 tài khoản là "123456" (đã băm BCrypt) — ĐỔI NGAY ở môi
--- trường production. Chạy lại script cũng an toàn nhờ ON CONFLICT.
--- =====================================================================
-
--- Vai trò mẫu tối thiểu (tài liệu chưa chốt danh mục roles)
-INSERT INTO roles (name, code, description)
-VALUES
-    (N'Quản trị viên', 'ADMIN', N'Toàn quyền hệ thống'),
-    (N'Chủ doanh nghiệp', 'OWNER', N'Chủ sở hữu, toàn quyền cao nhất'),
-    (N'Nhân viên kho', 'WAREHOUSE_STAFF', N'Quản lý nhập/xuất/kiểm kê kho'),
-    (N'Nhân viên bán hàng', 'SALES_STAFF', N'Bán hàng tại quầy'),
-    (N'Kế toán', 'ACCOUNTANT', N'Quản lý công nợ, thu chi')
-ON CONFLICT (code) DO NOTHING;
-
--- 2 tài khoản mẫu: created_by NULL vì là tài khoản khởi tạo đầu tiên
-INSERT INTO users (full_name, username, password, email, phone, status)
-VALUES
-    (N'Vũ Nhân Kiên', 'nhankien', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'kien@smallbiz.local', NULL, 'ACTIVE'),
-    (N'Admin', 'admin', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'admin@smallbiz.local', NULL, 'ACTIVE')
-ON CONFLICT (username) DO NOTHING;
-
--- Gán quyền ADMIN cho tài khoản admin, OWNER cho Vũ Nhân Kiên
-INSERT INTO user_roles (user_id, role_id)
-SELECT u.id, r.id
-FROM users u CROSS JOIN roles r
-WHERE (u.username = 'admin' AND r.code = 'ADMIN')
-   OR (u.username = 'nhankien' AND r.code = 'OWNER')
-ON CONFLICT DO NOTHING;
-
--- Hồ sơ công ty mặc định (id = 1): ADMIN sửa lại tên/mã số thuế + TK nhận QR ở màn hình cài đặt
-INSERT INTO company_info (id, name, tax_code, bank_bin, bank_account_no, bank_account_name)
-    OVERRIDING SYSTEM VALUE
-VALUES (1, 'SmallBiz', '0000000000', NULL, NULL, NULL)
-ON CONFLICT (id) DO NOTHING;
-
--- =====================================================================
--- SEED PHỤC VỤ TEST API KHÁCH HÀNG (dev only)
--- Khách: 1 lẻ chưa mua gì (xóa được), 1 sỉ đang nợ, 1 sỉ đã trả hết.
--- =====================================================================
-
-INSERT INTO tax_categories (name, rate, effective_from, description)
-VALUES ('VAT 10%', 10, '2024-01-01', 'Thuế suất phổ thông cho hàng hóa')
-ON CONFLICT DO NOTHING;
-
-INSERT INTO categories (name)
-VALUES ('Do uong')
-ON CONFLICT (name) DO NOTHING;
-
-INSERT INTO warehouses (name, address, is_default)
-VALUES ('Kho trung tam', 'Quan 7, TP.HCM', true)
-ON CONFLICT (name) DO NOTHING;
-
-INSERT INTO products (name, category_id, unit, tax_category_id)
-VALUES ('Nuoc suoi', (SELECT id FROM categories WHERE name = 'Do uong'), 'chai',
-    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'));
-
-INSERT INTO product_variants (product_id, sku, variant_name, cost_price, sale_price, minimum_stock)
-VALUES (
-    (SELECT id FROM products WHERE name = 'Nuoc suoi' LIMIT 1),
-    'TEST-WATER-500', 'Chai 500ml', 6000, 100000, 10)
-ON CONFLICT (sku) DO NOTHING;
-
--- KH-00001: khách lẻ, chưa mua gì -> test xóa thành công
--- KH-00002: khách sỉ, đã mua hàng (trả đủ, không công nợ)
--- KH-00003: khách sỉ, đã mua hàng -> test xóa mềm dù có lịch sử
-INSERT INTO customers (code, name, phone, email, customer_group)
-VALUES
-    ('KH-00001', 'Nguyen Van An', '0900000001', 'an@smallbiz.local', 'RETAIL'),
-    ('KH-00002', 'Tran Thi Bich', '0900000002', 'bich@smallbiz.local', 'WHOLESALE'),
-    ('KH-00003', 'Le Van Cuong', '0900000003', 'cuong@smallbiz.local', 'WHOLESALE')
-ON CONFLICT (code) DO NOTHING;
-
--- HD-TEST-01: KH-00002 (trả đủ, không công nợ)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
-VALUES ('HD-TEST-01',
-    (SELECT id FROM customers WHERE code = 'KH-00002'),
-    (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    10000000, 1000000, 11000000, 'COMPLETED',
-    (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
-SELECT
-    (SELECT id FROM invoices WHERE code = 'HD-TEST-01'),
-    (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
-    100, 100000,
-    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
-    10, 1000000, 11000000
-WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-01' AND id IN (SELECT invoice_id FROM invoice_items));
-
--- HD-TEST-02: KH-00002 (trả đủ, không công nợ)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
-VALUES ('HD-TEST-02',
-    (SELECT id FROM customers WHERE code = 'KH-00002'),
-    (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    5000000, 500000, 5500000, 'COMPLETED',
-    (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
-SELECT
-    (SELECT id FROM invoices WHERE code = 'HD-TEST-02'),
-    (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
-    50, 100000,
-    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
-    10, 500000, 5500000
-WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-02' AND id IN (SELECT invoice_id FROM invoice_items));
-
--- HD-TEST-03: KH-00003 (trả đủ, xóa mềm vẫn được)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
-VALUES ('HD-TEST-03',
-    (SELECT id FROM customers WHERE code = 'KH-00003'),
-    (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    2000000, 200000, 2200000, 'COMPLETED',
-    (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
-SELECT
-    (SELECT id FROM invoices WHERE code = 'HD-TEST-03'),
-    (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
-    20, 100000,
-    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
-    10, 200000, 2200000
-WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-03' AND id IN (SELECT invoice_id FROM invoice_items));
-
--- =====================================================================
--- SEED PHỤC VỤ TEST API NHÀ CUNG CẤP (dev only)
--- NCC-00001: dư đầu kỳ 5tr + 1 phiếu COMPLETED nợ 8tr (tổng nợ 13tr)
--- =====================================================================
-
-INSERT INTO suppliers (code, name, tax_code, address, phone, email, contact_person, payment_term, opening_balance, status)
-VALUES ('NCC-00001', 'Cong ty TNHH An Phat', '0312345678', 'KCN Tan Binh, TP.HCM',
-    '0900000011', 'anphat@smallbiz.local', 'Anh Tuan', 'NET_30', 5000000, 'ACTIVE')
-ON CONFLICT (code) DO NOTHING;
-
--- PN-TEST-01: tổng 11tr, đã trả 3tr (còn nợ 8tr)
-INSERT INTO purchase_orders (code, supplier_id, warehouse_id, supplier_invoice_no, note, date, due_date,
-    subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
-VALUES ('PN-TEST-01',
-    (SELECT id FROM suppliers WHERE code = 'NCC-00001'),
-    (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    'HD-NCC-0001', 'Phieu nhap test', CURRENT_DATE, CURRENT_DATE + 30,
-    10000000, 1000000, 11000000, 3000000, 'PARTIAL', 'COMPLETED',
-    (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO purchase_order_items (purchase_order_id, variant_id, quantity, unit_cost, tax_category_id, tax_rate, tax_amount, line_total)
-SELECT
-    (SELECT id FROM purchase_orders WHERE code = 'PN-TEST-01'),
-    (SELECT id FROM product_variants WHERE sku = 'TEST-WATER-500'),
-    100, 100000,
-    (SELECT id FROM tax_categories WHERE name = 'VAT 10%'),
-    10, 1000000, 11000000
-WHERE NOT EXISTS (SELECT 1 FROM purchase_orders WHERE code = 'PN-TEST-01' AND id IN (SELECT purchase_order_id FROM purchase_order_items));
-
--- PC-TEST-01: phiếu chi 3tr phân bổ hết vào PN-TEST-01
-INSERT INTO supplier_payments (code, supplier_id, amount, payment_method, payment_date, note, kind, created_by)
-VALUES ('PC-TEST-01',
-    (SELECT id FROM suppliers WHERE code = 'NCC-00001'),
-    3000000, 'TRANSFER', CURRENT_DATE, 'Thanh toan dot 1', 'ORDER',
-    (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
-
-INSERT INTO supplier_payment_allocations (payment_id, purchase_order_id, amount)
-SELECT
-    (SELECT id FROM supplier_payments WHERE code = 'PC-TEST-01'),
-    (SELECT id FROM purchase_orders WHERE code = 'PN-TEST-01'),
-    3000000
-WHERE NOT EXISTS (SELECT 1 FROM supplier_payment_allocations
-    WHERE payment_id = (SELECT id FROM supplier_payments WHERE code = 'PC-TEST-01'));
