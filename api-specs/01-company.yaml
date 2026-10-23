@@ -34,6 +34,32 @@ components:
         bankAccountNo: { type: string, example: "190006123456" }
         bankAccountName: { type: string, example: "CÔNG TY TNHH SMALLBIZ" }
         bankConfigured: { type: boolean, description: "Đã cấu hình đủ tài khoản nhận tiền chưa" }
+    UpdateCompanyRequest:
+      type: object
+      required: [name, taxCode]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: "Cửa hàng tiện lợi SmallBiz"
+        taxCode:
+          type: string
+          pattern: '^\d{10}(-\d{3})?$'
+          example: "0312345678"
+        address:
+          type: string
+          maxLength: 500
+          example: "12 Nguyễn Văn Cừ, Quận 5, TP.HCM"
+        phone:
+          type: string
+          maxLength: 20
+          pattern: '^$|^(0|\+84)\d{9,10}$'
+          example: "0901234567"
+        email:
+          type: string
+          format: email
+          maxLength: 100
+          example: "lienhe@smallbiz.vn"
     UpdateBankAccountRequest:
       type: object
       required: [bankBin, accountNo, accountName]
@@ -66,6 +92,37 @@ paths:
                   message: { type: string, example: "Lấy hồ sơ công ty thành công" }
                   data: { $ref: '#/components/schemas/CompanyResponse' }
         '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/company/{id}:
+    put:
+      tags: [Company]
+      summary: Cập nhật thông tin doanh nghiệp
+      operationId: updateCompany
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCompanyRequest' }
+      responses:
+        '200':
+          description: Cập nhật thông tin doanh nghiệp thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Cập nhật thông tin doanh nghiệp thành công" }
+                  data: { $ref: '#/components/schemas/CompanyResponse' }
+        '400': { description: Tên/MST/số điện thoại/email sai định dạng }
+        '403': { description: Không phải ADMIN/OWNER }
+        '404': { description: Không tìm thấy hồ sơ công ty }
   /api/company/{id}/bank-account:
     put:
       tags: [Company]
