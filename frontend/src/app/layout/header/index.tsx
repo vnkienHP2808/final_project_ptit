@@ -13,13 +13,14 @@ import ChangePasswordModal from './components/change-password-modal'
 const Header = () => {
   const { user, logout } = useAuthenHook()
   const navigate = useNavigate()
-  const { showError } = useNotificationHook()
+  const { showSuccess, showError } = useNotificationHook()
   const [isPasswordModalOpen, setPasswordModalOpen] = useState(false)
   const [isAccountMenuOpen, setAccountMenuOpen] = useState(false)
 
   const handleLogout = async () => {
     try {
       await logout()
+      showSuccess('Bạn đã đăng xuất')
     } catch (error) {
       // Đăng xuất thất bại phía backend thì phiên ở máy vẫn bị xoá, vẫn phải cho về trang đăng nhập
       showError(getErrorMessage(error))

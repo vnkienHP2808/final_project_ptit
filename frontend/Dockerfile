@@ -1,5 +1,5 @@
 # ---- Build stage ----
-FROM node:18-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 
 # Biến môi trường lúc build: base URL axios gọi đến (khớp VITE_BACKEND_URL trong .env.example)

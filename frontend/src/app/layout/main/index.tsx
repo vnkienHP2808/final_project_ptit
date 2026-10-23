@@ -14,7 +14,8 @@ const MainLayout = () => {
       <main className={`flex-1 ${isFullBleed ? 'flex flex-col' : 'px-6 py-6'}`}>
         <Outlet />
       </main>
-      <Footer />
+      {/* Trang chủ dùng sidebar chạm đáy nên ẩn footer để không bị lệch khối */}
+      {!isFullBleed && <Footer />}
     </div>
   )
 }
