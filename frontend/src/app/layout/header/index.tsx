@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Avatar, Dropdown, Flex, Tag } from 'antd'
 import { DownOutlined, KeyOutlined, LogoutOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons'
-import { useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
+import { MENU_ITEMS } from '@/shared/constants/menu.constant'
 import { ROLE_COLORS, ROLE_LABELS } from '@/shared/constants/role.constant'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import type { RoleCode } from '@/shared/types/auth.type'
@@ -28,15 +29,36 @@ const Header = () => {
 
   if (!user) return null
 
+  const menuItems = MENU_ITEMS.filter((item) => !item.roles || item.roles.some((role) => user.roles.includes(role)))
+
   return (
     <header className='flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 sm:px-6'>
-      <Flex align='center' gap={10}>
-        <Flex align='center' justify='center' className='size-9 rounded-lg bg-blue-600 text-white'>
-          <ShopOutlined className='text-lg' />
+      <Flex align='center' gap={16} className='min-w-0'>
+        <Flex align='center' gap={10} className='shrink-0'>
+          <Flex align='center' justify='center' className='size-9 rounded-lg bg-blue-600 text-white'>
+            <ShopOutlined className='text-lg' />
+          </Flex>
+          <span className='hidden text-base font-semibold tracking-tight text-slate-800 sm:inline-block'>
+            Hệ thống hỗ trợ quản lý doanh nghiệp
+          </span>
         </Flex>
-        <span className='inline-block max-w-[190px] truncate text-sm font-semibold tracking-tight text-slate-800 sm:max-w-none sm:text-base'>
-          Hệ thống hỗ trợ quản lý doanh nghiệp
-        </span>
+
+        <nav className='flex items-center gap-1'>
+          {menuItems.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.path === '/'}
+              className={({ isActive }) =>
+                `rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors sm:px-3 sm:text-sm ${
+                  isActive ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
       </Flex>
 
       <Dropdown
@@ -64,7 +86,7 @@ const Header = () => {
         <button
           type='button'
           aria-label='Mở menu tài khoản'
-          className='flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 transition-colors hover:bg-slate-100'
+          className='flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 transition-colors hover:bg-slate-100'
         >
           <Avatar icon={<UserOutlined />} size={34} className='!bg-blue-600' />
           <Flex vertical align='start' className='hidden leading-tight sm:flex'>
