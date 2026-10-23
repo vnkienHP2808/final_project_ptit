@@ -85,17 +85,21 @@ services:
     volumes:
       - ./attendance-inbox:/data/attendance-inbox
 
-  # --- Bật lên khi frontend đã có code + Dockerfile ---
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: smallbiz-frontend
-  #   restart: unless-stopped
-  #   depends_on:
-  #     - backend
-  #   ports:
-  #     - "3000:80"
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_BACKEND_URL=http://localhost:8080/api
+    container_name: smallbiz-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_BACKEND_URL=http://localhost:8080/api
 
 volumes:
   postgres_data:

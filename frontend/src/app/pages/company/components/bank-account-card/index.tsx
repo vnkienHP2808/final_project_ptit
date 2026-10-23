@@ -46,7 +46,7 @@ const toFormValues = (company: Company): UpdateBankAccountRequest => ({
 
 const BANK_SELECT_OPTIONS = BANKS.map((bank) => ({
   value: bank.bin,
-  label: `${bank.name} — ${bank.bin}`
+  label: `${bank.name} • ${bank.bin}`
 }))
 
 const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
@@ -115,11 +115,7 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
           <FormField
             label='Ngân hàng'
             error={errors.bankBin?.message}
-            hint={
-              matchedBank
-                ? `Ngân hàng: ${matchedBank.name}`
-                : 'Chọn tên ngân hàng trong danh sách hoặc nhập mã BIN 6 số.'
-            }
+            hint='Chọn tên ngân hàng trong danh sách hoặc nhập mã BIN 6 số.'
           >
             <Controller
               control={control}
@@ -128,20 +124,39 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
                 required: 'Vui lòng chọn ngân hàng hoặc nhập mã BIN',
                 pattern: { value: /^\d{6}$/, message: 'Mã BIN phải gồm đúng 6 chữ số' }
               }}
-              render={({ field }) => (
-                <AutoComplete
-                  {...field}
-                  options={BANK_SELECT_OPTIONS}
-                  filterOption={(inputValue, option) =>
-                    String(option?.label ?? '')
-                      .toLowerCase()
-                      .includes(inputValue.trim().toLowerCase())
+              render={({ field }) => {
+                const displayValue = matchedBank
+                  ? `${matchedBank.name} • ${matchedBank.bin}`
+                  : field.value
+
+                const handleInputChange = (input: string) => {
+                  if (!input) {
+                    field.onChange('')
+                    return
                   }
-                  placeholder='Ví dụ: MB Bank hoặc 970422'
-                  allowClear
-                  status={errors.bankBin ? 'error' : undefined}
-                />
-              )}
+                  // Người dùng gõ/chọn chuỗi có chứa mã BIN 6 số -> chỉ lưu mã BIN
+                  const bin = input.match(/\d{6}/)?.[0]
+                  field.onChange(bin ?? input)
+                }
+
+                return (
+                  <AutoComplete
+                    {...field}
+                    value={displayValue}
+                    onChange={handleInputChange}
+                    onSelect={(value: string) => field.onChange(value)}
+                    options={BANK_SELECT_OPTIONS}
+                    filterOption={(inputValue, option) =>
+                      String(option?.label ?? '')
+                        .toLowerCase()
+                        .includes(inputValue.trim().toLowerCase())
+                    }
+                    placeholder='Ví dụ: MB Bank hoặc 970422'
+                    allowClear
+                    status={errors.bankBin ? 'error' : undefined}
+                  />
+                )
+              }}
             />
           </FormField>
 
@@ -171,7 +186,7 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
         <FormField
           label='Tên chủ tài khoản'
           error={errors.accountName?.message}
-          hint='Viết như trên tài khoản ngân hàng — hệ thống tự chuyển thành chữ in hoa, không dấu.'
+          hint='Hệ thống tự chuyển thành chữ in hoa, không dấu.'
         >
           <Controller
             control={control}

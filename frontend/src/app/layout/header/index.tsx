@@ -15,6 +15,7 @@ const Header = () => {
   const navigate = useNavigate()
   const { showError } = useNotificationHook()
   const [isPasswordModalOpen, setPasswordModalOpen] = useState(false)
+  const [isAccountMenuOpen, setAccountMenuOpen] = useState(false)
 
   const handleLogout = async () => {
     try {
@@ -39,7 +40,7 @@ const Header = () => {
             <ShopOutlined className='text-lg' />
           </Flex>
           <span className='hidden text-base font-semibold tracking-tight text-slate-800 sm:inline-block'>
-            Hệ thống hỗ trợ quản lý doanh nghiệp
+            SmallBiz - Hệ thống hỗ trợ quản lý doanh nghiệp
           </span>
         </Flex>
 
@@ -82,6 +83,8 @@ const Header = () => {
         }}
         placement='bottomRight'
         trigger={['click']}
+        open={isAccountMenuOpen}
+        onOpenChange={setAccountMenuOpen}
       >
         <button
           type='button'
@@ -99,7 +102,11 @@ const Header = () => {
               ))}
             </Flex>
           </Flex>
-          <DownOutlined className='text-xs text-slate-400' />
+          <DownOutlined
+            className={`text-xs text-slate-400 transition-transform duration-200 ${
+              isAccountMenuOpen ? 'rotate-180' : ''
+            }`}
+          />
         </button>
       </Dropdown>
       <ChangePasswordModal open={isPasswordModalOpen} onClose={() => setPasswordModalOpen(false)} />

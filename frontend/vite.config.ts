@@ -7,10 +7,9 @@ import tailwindcss from '@tailwindcss/vite'
 // và khi app code đổi cache người dùng không phải tải lại cả thư viện UI
 const manualChunks = (id: string) => {
   if (!id.includes('node_modules')) return undefined
-  // Tách các gói nền rc-* (modal, select, table...) khỏi antd: mỗi chunk đều dưới 500 kB
-  // (antd ~393 kB, rc-* ~182 kB) và trình duyệt cache riêng phần ít thay đổi
-  if (id.includes('/rc-') || id.includes('@rc-component')) return 'antd-rc'
-  if (id.includes('antd') || id.includes('@ant-design') || id.includes('dayjs')) return 'antd'
+  // Gộp antd + tất cả rc-*/@rc-component/datejs vào 1 chunk 'antd' để tránh
+  // lỗi "Cannot access 'X' before initialization" do import vòng lẫn giữa antd và rc-*
+  if (id.includes('/rc-') || id.includes('@rc-component') || id.includes('antd') || id.includes('@ant-design') || id.includes('dayjs')) return 'antd'
   if (id.includes('react-dom') || id.includes('react-router') || id.includes('/react/') || id.includes('/scheduler/') || id.includes('react-hook-form')) {
     return 'react'
   }

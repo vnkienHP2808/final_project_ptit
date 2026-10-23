@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Button, Flex, Input, Modal } from 'antd'
+import { App, Button, Flex, Input, Modal } from 'antd'
 import { LockOutlined } from '@ant-design/icons'
 import { Controller, useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
 import authService from '@/shared/services/auth.service'
+import useAuthenHook from '@/shared/hook/useAuthenHook'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import type { ChangePasswordRequest } from '@/shared/types/auth.type'
@@ -13,6 +15,8 @@ interface ChangePasswordModalProps {
 }
 
 const ChangePasswordModal = ({ open, onClose }: ChangePasswordModalProps) => {
+  const navigate = useNavigate()
+  const { clearSession } = useAuthenHook()
   const {
     control,
     handleSubmit,
@@ -20,6 +24,7 @@ const ChangePasswordModal = ({ open, onClose }: ChangePasswordModalProps) => {
     formState: { errors }
   } = useForm<ChangePasswordRequest>()
   const { showSuccess, showError } = useNotificationHook()
+  const { modal } = App.useApp()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const closeModal = () => {
@@ -31,8 +36,21 @@ const ChangePasswordModal = ({ open, onClose }: ChangePasswordModalProps) => {
     try {
       setIsSubmitting(true)
       const response = await authService.changePassword(values)
-      showSuccess(response.data.message)
       closeModal()
+      showSuccess(response.data.message)
+
+      modal.info({
+        title: 'Đổi mật khẩu thành công',
+        content: 'Bạn sẽ được đăng xuất và cần đăng nhập lại bằng mật khẩu mới.',
+        okText: 'Đăng nhập lại',
+        centered: true,
+        keyboard: false,
+        maskClosable: false,
+        onOk: () => {
+          navigate('/login', { replace: true })
+          clearSession()
+        }
+      })
     } catch (error) {
       showError(getErrorMessage(error))
     } finally {

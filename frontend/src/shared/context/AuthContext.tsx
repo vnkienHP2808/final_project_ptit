@@ -10,6 +10,7 @@ type AuthContextType = {
   user: CurrentUser | null
   login: (payload: LoginRequest) => Promise<void>
   logout: () => Promise<void>
+  clearSession: () => void
 }
 
 // 2. Tạo Context
@@ -70,7 +71,11 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   // 4. Những chỗ nào cần sử dụng giá trị của context => Bọc AuthProvider bên ngoài (app/index.tsx)
-  return <AuthContext.Provider value={{ isLogin: user !== null, user, login, logout }}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={{ isLogin: user !== null, user, login, logout, clearSession }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export { AuthContext, AuthProvider, type AuthContextType }

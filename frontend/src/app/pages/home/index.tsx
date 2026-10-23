@@ -1,108 +1,164 @@
-import { Avatar, Card, Flex, Tag, Typography } from 'antd'
+import { useState, type ReactNode } from 'react'
+import { Alert, Card, Tooltip } from 'antd'
 import {
   DashboardOutlined,
   InboxOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   ProfileOutlined,
   ShopOutlined,
   ShoppingCartOutlined,
-  TeamOutlined,
-  UserOutlined
+  TeamOutlined
 } from '@ant-design/icons'
-import useAuthenHook from '@/shared/hook/useAuthenHook'
-import { ROLE_LABELS } from '@/shared/constants/role.constant'
-import { formatDate } from '@/shared/utils/date.util'
-import { DATE_FORMAT_ENUM } from '@/shared/types/date.type'
-import dayjs from 'dayjs'
-import type { ReactNode } from 'react'
 
-interface ModuleTileProps {
+interface HomeModule {
+  key: string
   title: string
   description: string
   icon: ReactNode
 }
 
-// Ô phân hệ: chỉ báo sắp ra mắt, chưa bấm được nên không giả lập hiệu ứng hover như nút
-const ModuleTile = ({ title, description, icon }: ModuleTileProps) => {
-  return (
-    <Card className='!shadow-sm'>
-      <Flex vertical gap={8}>
-        <Flex align='center' gap={12}>
-          <Flex align='center' justify='center' className='size-10 rounded-lg bg-blue-50 text-blue-600'>
-            {icon}
-          </Flex>
-          <Typography.Text strong>{title}</Typography.Text>
-          <Tag color='default' className='ml-auto text-[11px]'>
-            Sắp ra mắt
-          </Tag>
-        </Flex>
-        <Typography.Text type='secondary' className='text-sm'>
-          {description}
-        </Typography.Text>
-      </Flex>
-    </Card>
-  )
+const MODULES: HomeModule[] = [
+  {
+    key: 'dashboard',
+    title: 'Thống kê',
+    description: 'Doanh thu, tồn kho và dashboard tổng quan',
+    icon: <DashboardOutlined />
+  },
+  {
+    key: 'products',
+    title: 'Sản phẩm',
+    description: 'Quản lý hàng hoá, biến thể và giá bán',
+    icon: <ShopOutlined />
+  },
+  {
+    key: 'pos',
+    title: 'Bán hàng - POS',
+    description: 'Bán hàng tại quầy và xuất hoá đơn',
+    icon: <ProfileOutlined />
+  },
+  {
+    key: 'purchase-orders',
+    title: 'Đơn mua hàng',
+    description: 'Đặt hàng nhà cung cấp và nhập kho',
+    icon: <ShoppingCartOutlined />
+  },
+  {
+    key: 'stocktake',
+    title: 'Kiểm kê',
+    description: 'Chốt số lượng tồn kho theo định kỳ',
+    icon: <InboxOutlined />
+  },
+  {
+    key: 'employees',
+    title: 'Nhân sự & chấm công',
+    description: 'Quản lý nhân viên, chấm công và đơn nghỉ phép',
+    icon: <TeamOutlined />
+  }
+]
+
+const SIDEBAR_STORAGE_KEY = 'home-sidebar-collapsed'
+
+// Mặc định thu gọn trên màn hình nhỏ, ghi nhớ lựa chọn của người dùng ở các lần sau
+const getInitialCollapsed = () => {
+  const stored = window.localStorage.getItem(SIDEBAR_STORAGE_KEY)
+  if (stored !== null) return stored === '1'
+  return window.innerWidth < 1024
 }
 
 const HomePage = () => {
-  const { user } = useAuthenHook()
+  const [isCollapsed, setIsCollapsed] = useState(getInitialCollapsed)
+  const [activeKey, setActiveKey] = useState(MODULES[0].key)
 
-  if (!user) return null
-
-  const roles = user.roles.map((role) => ROLE_LABELS[role]).join(', ')
+  const toggleSidebar = () => {
+    setIsCollapsed((collapsed) => {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? '0' : '1')
+      return !collapsed
+    })
+  }
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-6'>
-      <Card>
-        <Flex align='center' gap={16} wrap>
-          <Avatar icon={<UserOutlined />} size={52} className='!bg-blue-600' />
-          <Flex vertical gap={2}>
-            <Typography.Title level={4} className='!mb-0'>
-              Xin chào, {user.fullName}
-            </Typography.Title>
-            <Flex align='center' gap={8} wrap>
-              <Typography.Text type='secondary'>{roles}</Typography.Text>
-              <span className='text-slate-300'>•</span>
-              <Typography.Text type='secondary'>
-                {formatDate(dayjs(), DATE_FORMAT_ENUM.DD_MM_YYYY_HH_MM)}
-              </Typography.Text>
-            </Flex>
-          </Flex>
-        </Flex>
-      </Card>
+    <div className='flex flex-1 overflow-hidden bg-white'>
+      {/* Sidebar trái: sát mép màn hình, thu gọn còn icon hoặc mở rộng đầy đủ */}
+      <aside
+        className={`flex shrink-0 flex-col border-r border-slate-800 bg-slate-900 text-slate-200 transition-[width] duration-300 ease-in-out ${
+          isCollapsed ? 'w-[76px]' : 'w-64'
+        }`}
+      >
+        <nav className='flex flex-1 flex-col gap-1 overflow-y-auto p-2'>
+          {MODULES.map((module) => {
+            const isActive = module.key === activeKey
 
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3'>
-        <ModuleTile
-          title='Sản phẩm'
-          description='Quản lý hàng hoá, biến thể và giá bán'
-          icon={<ShopOutlined className='text-lg' />}
-        />
-        <ModuleTile
-          title='Hoá đơn'
-          description='Bán hàng tại quầy và xuất hoá đơn'
-          icon={<ProfileOutlined className='text-lg' />}
-        />
-        <ModuleTile
-          title='Đơn mua hàng'
-          description='Đặt hàng nhà cung cấp và nhập kho'
-          icon={<ShoppingCartOutlined className='text-lg' />}
-        />
-        <ModuleTile
-          title='Kiểm kê'
-          description='Chốt số lượng tồn kho theo định kỳ'
-          icon={<InboxOutlined className='text-lg' />}
-        />
-        <ModuleTile
-          title='Nhân sự & chấm công'
-          description='Quản lý nhân viên, chấm công và đơn nghỉ phép'
-          icon={<TeamOutlined className='text-lg' />}
-        />
-        <ModuleTile
-          title='Thống kê'
-          description='Doanh thu, tồn kho và dashboard tổng quan'
-          icon={<DashboardOutlined className='text-lg' />}
-        />
-      </div>
+            return (
+              <Tooltip key={module.key} title={isCollapsed ? module.title : undefined} placement='right'>
+                <button
+                  type='button'
+                  aria-label={module.title}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => setActiveKey(module.key)}
+                  className={`flex w-full items-center justify-start rounded-lg py-2.5 text-sm font-medium transition-all duration-300 ease-in-out ${
+                    isCollapsed ? 'pl-[22px] pr-0' : 'pl-3 pr-3'
+                  } ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className='text-base leading-none'>{module.icon}</span>
+                  {/* Luôn giữ nhãn trong DOM, chỉ co giãn để tránh nhấp nháy khi thu gọn */}
+                  <span
+                    aria-hidden={isCollapsed}
+                    className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
+                      isCollapsed ? 'ml-0 max-w-0 opacity-0' : 'ml-3 max-w-[180px] opacity-100'
+                    }`}
+                  >
+                    {module.title}
+                  </span>
+                </button>
+              </Tooltip>
+            )
+          })}
+        </nav>
+
+        <div className='border-t border-white/10 p-2'>
+          <Tooltip title={isCollapsed ? 'Mở rộng menu' : undefined} placement='right'>
+            <button
+              type='button'
+              onClick={toggleSidebar}
+              aria-label={isCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+              className={`flex w-full items-center justify-start rounded-lg py-2.5 text-sm font-medium text-slate-300 transition-all duration-300 ease-in-out hover:bg-white/10 hover:text-white ${
+                isCollapsed ? 'pl-[22px] pr-0' : 'pl-3 pr-3'
+              }`}
+            >
+              {isCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              <span
+                aria-hidden={isCollapsed}
+                className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
+                  isCollapsed ? 'ml-0 max-w-0 opacity-0' : 'ml-3 max-w-[180px] opacity-100'
+                }`}
+              >
+                Thu gọn
+              </span>
+            </button>
+          </Tooltip>
+        </div>
+      </aside>
+
+      {/* Nội dung bên phải */}
+      <section className='flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6'>
+        <div className='flex flex-col gap-5'>
+          <Card className='!shadow-sm'>
+            <Alert
+              type='info'
+              showIcon
+              message='Phân hệ đang được hoàn thiện'
+              description='Chọn phân hệ khác ở menu bên trái để xem mô tả. Khi hoàn thiện, nội dung sẽ được hiển thị ngay tại đây.'
+            />
+          </Card>
+        </div>
+      </section>
     </div>
   )
 }
+
 export default HomePage
