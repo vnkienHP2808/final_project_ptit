@@ -1,4 +1,3 @@
-// Khớp với CompanyResponse của backend (GET /api/company)
 interface Company {
   id: number
   name: string
@@ -12,11 +11,18 @@ interface Company {
   bankConfigured: boolean
 }
 
-// Khớp với UpdateBankAccountRequest (PUT /api/company/{id}/bank-account)
 interface UpdateBankAccountRequest {
   bankBin: string
   accountNo: string
   accountName: string
 }
 
-export type { Company, UpdateBankAccountRequest }
+interface UpdateCompanyRequest {
+  name: string
+  taxCode: string
+  address: string | null
+  phone: string | null
+  email: string | null
+}
+
+export type { Company, UpdateBankAccountRequest, UpdateCompanyRequest }

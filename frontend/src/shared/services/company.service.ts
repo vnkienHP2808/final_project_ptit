@@ -1,10 +1,14 @@
 import http from '@/shared/services/http.service'
 import type { ApiResponse } from '@/shared/types/http.type'
-import type { Company, UpdateBankAccountRequest } from '@/shared/types/company.type'
+import type { Company, UpdateBankAccountRequest, UpdateCompanyRequest } from '@/shared/types/company.type'
 
 const companyService = {
   // GET /company – hồ sơ doanh nghiệp (chỉ 1 dòng dữ liệu)
   get: () => http.get<ApiResponse<Company>>('/company'),
+
+  // PUT /company/{id} – cập nhật thông tin doanh nghiệp (tên, MST, địa chỉ, SĐT, email)
+  update: (id: number, payload: UpdateCompanyRequest) =>
+    http.put<ApiResponse<Company>>(`/company/${id}`, payload),
 
   // PUT /company/{id}/bank-account – cập nhật tài khoản nhận chuyển khoản
   updateBankAccount: (id: number, payload: UpdateBankAccountRequest) =>
