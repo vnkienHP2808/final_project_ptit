@@ -46,8 +46,8 @@ const RolePicker = ({ control, availableRoles, actorIsPrivileged, error }: RoleP
                   <Checkbox
                     key={role}
                     value={role}
-                    className={`!m-0 !flex !items-start gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
-                      isChecked ? '!border-blue-400 !bg-blue-50/70' : '!border-slate-200 hover:!border-blue-300'
+                    className={`!m-0 !flex !items-start gap-2 rounded-xl px-3 py-2.5 transition-colors ${
+                      isChecked ? '!bg-blue-50/70' : 'hover:!bg-slate-50'
                     }`}
                   >
                     <div className='min-w-0'>

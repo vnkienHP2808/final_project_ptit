@@ -14,8 +14,8 @@ const MainLayout = () => {
       <Header />
       <div className='flex flex-1 overflow-hidden'>
         <Sidebar />
-        <div className='flex min-w-0 flex-1 flex-col overflow-hidden'>
-          <main className={`flex-1 overflow-y-auto ${isHome ? 'bg-slate-50 p-4 sm:p-6' : 'px-6 py-6'}`}>
+        <div className='flex min-w-0 flex-1 flex-col overflow-y-auto'>
+          <main className={`flex-1 ${isHome ? 'bg-slate-50 p-4 sm:p-6' : 'px-6 py-6'}`}>
             <Outlet />
           </main>
           {!isHome && <Footer />}

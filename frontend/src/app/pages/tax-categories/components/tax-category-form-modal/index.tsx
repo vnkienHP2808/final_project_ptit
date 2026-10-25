@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { Alert, Button, Flex, Modal, Typography } from 'antd'
-import { InfoCircleOutlined, PercentageOutlined, TagOutlined } from '@ant-design/icons'
+import { Alert, Button, Flex, Modal } from 'antd'
+import { InfoCircleOutlined, TagOutlined } from '@ant-design/icons'
 import { useForm } from 'react-hook-form'
 import type { CreateTaxCategoryRequest } from '@/shared/types/tax-category.type'
 import { toFormValues } from './tax-category-form.util'
@@ -88,11 +88,6 @@ const TaxCategoryFormModal = ({ open, category, onCancel, onSubmit }: TaxCategor
           message='Lưu ý khi xóa'
           description='Mức thuế đã được dùng cho sản phẩm hoặc hóa đơn sẽ không bị xóa cứng, hệ thống chỉ đóng hiệu lực từ hôm nay để bảo toàn dữ liệu.'
         />
-
-        <Typography.Text className='flex items-center gap-1.5 text-xs text-slate-400'>
-          <PercentageOutlined />
-          Thuế suất được dùng để tính tiền thuế trên hóa đơn bán hàng.
-        </Typography.Text>
       </form>
     </Modal>
   )

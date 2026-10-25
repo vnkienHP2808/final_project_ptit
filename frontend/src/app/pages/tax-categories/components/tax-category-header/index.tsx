@@ -29,9 +29,7 @@ const TaxCategoryHeader = ({ isLoading, canWrite, onReload, onCreate }: TaxCateg
     </Flex>
 
     <Flex align='center' gap={8} wrap>
-      <Button icon={<ReloadOutlined />} onClick={onReload} loading={isLoading}>
-        Tải lại
-      </Button>
+      <Button icon={<ReloadOutlined />} onClick={onReload} loading={isLoading}></Button>
       {canWrite && (
         <Button type='primary' icon={<PlusOutlined />} onClick={onCreate}>
           Thêm mức thuế

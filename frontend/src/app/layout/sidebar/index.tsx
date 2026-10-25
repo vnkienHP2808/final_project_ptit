@@ -47,6 +47,19 @@ const getInitialCollapsed = () => {
   return window.innerWidth < 1024
 }
 
+
+const itemClassName = (isCollapsed: boolean, isActive: boolean) =>
+  `flex w-full items-center justify-start rounded-lg py-2.5 text-sm font-medium transition-all duration-300 ease-in-out ${
+    isCollapsed ? 'pr-0 pl-[22px]' : 'pr-3 pl-3'
+  } ${
+    isActive ? 'bg-white/10 !text-white' : '!text-slate-300 hover:bg-white/10 hover:!text-white'
+  }`
+
+const labelClassName = (isCollapsed: boolean) =>
+  `overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
+    isCollapsed ? 'ml-0 max-w-0 opacity-0' : 'ml-3 max-w-[180px] opacity-100'
+  }`
+
 const AppSidebar = () => {
   const { user } = useAuthenHook()
   const { pathname } = useLocation()
@@ -59,6 +72,11 @@ const AppSidebar = () => {
       MANAGEMENT_MENU_PATHS.includes(item.path) &&
       (!item.roles || item.roles.some((role) => user?.roles.includes(role)))
   )
+
+  // Tài khoản luôn nằm cuối danh sách; các mục quản lý còn lại xếp ngay phía trên
+  const accountItem = managementItems.find((item) => item.path === '/admin/users')
+  const otherManagementItems = managementItems.filter((item) => item.path !== '/admin/users')
+  const bottomItems = accountItem ? [...otherManagementItems, accountItem] : otherManagementItems
 
   const toggleSidebar = () => {
     setIsCollapsed((collapsed) => {
@@ -74,31 +92,7 @@ const AppSidebar = () => {
       }`}
     >
       <nav className='flex flex-1 flex-col gap-1 overflow-y-auto p-2'>
-        {managementItems.map((item) => (
-          <Tooltip key={item.path} title={isCollapsed ? item.label : undefined} placement='right'>
-            <NavLink
-              to={item.path}
-              className={({ isActive }) =>
-                `flex w-full items-center justify-start rounded-lg py-2.5 text-sm font-medium transition-all duration-300 ease-in-out ${
-                  isCollapsed ? 'pr-0 pl-[22px]' : 'pr-3 pl-3'
-                } ${
-                  isActive ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                }`
-              }
-            >
-              <span className='text-base leading-none'>{MENU_ICONS[item.path] ?? <DashboardOutlined />}</span>
-              <span
-                aria-hidden={isCollapsed}
-                className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
-                  isCollapsed ? 'ml-0 max-w-0 opacity-0' : 'ml-3 max-w-[180px] opacity-100'
-                }`}
-              >
-                {item.label}
-              </span>
-            </NavLink>
-          </Tooltip>
-        ))}
-
+        {/* Các phân hệ nghiệp vụ */}
         {HOME_MODULES.map((module) => {
           const isActive = isHome && module.key === activeModule
 
@@ -109,23 +103,28 @@ const AppSidebar = () => {
                 aria-label={module.title}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => setActiveModule(module.key)}
-                className={`flex w-full items-center justify-start rounded-lg py-2.5 text-sm font-medium transition-all duration-300 ease-in-out ${
-                  isCollapsed ? 'pr-0 pl-[22px]' : 'pr-3 pl-3'
-                } ${isActive ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
+                className={itemClassName(isCollapsed, isActive)}
               >
                 <span className='text-base leading-none'>{module.icon}</span>
-                <span
-                  aria-hidden={isCollapsed}
-                  className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
-                    isCollapsed ? 'ml-0 max-w-0 opacity-0' : 'ml-3 max-w-[180px] opacity-100'
-                  }`}
-                >
+                <span aria-hidden={isCollapsed} className={labelClassName(isCollapsed)}>
                   {module.title}
                 </span>
               </button>
             </Tooltip>
           )
         })}
+
+        {/* Các mục quản lý, Tài khoản nằm cuối cùng */}
+        {bottomItems.map((item) => (
+          <Tooltip key={item.path} title={isCollapsed ? item.label : undefined} placement='right'>
+            <NavLink to={item.path} className={({ isActive }) => itemClassName(isCollapsed, isActive)}>
+              <span className='text-base leading-none'>{MENU_ICONS[item.path] ?? <DashboardOutlined />}</span>
+              <span aria-hidden={isCollapsed} className={labelClassName(isCollapsed)}>
+                {item.label}
+              </span>
+            </NavLink>
+          </Tooltip>
+        ))}
       </nav>
 
       <div className='border-t border-white/10 p-2'>

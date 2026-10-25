@@ -186,7 +186,7 @@ const AdminUserFormModal = ({
           )}
 
           <Typography.Text className='text-xs text-slate-400'>
-            Tên đăng nhập và email không thể thay đổi sau khi tạo. Liên hệ ADMIN hoặc OWNER nếu cần cấp lại tài khoản.
+            Tên đăng nhập và email không thể thay đổi sau khi tạo. Liên hệ Quản trị viên nếu cần cấp lại tài khoản.
           </Typography.Text>
         </form>
       </div>

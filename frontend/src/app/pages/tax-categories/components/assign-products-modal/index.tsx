@@ -156,9 +156,6 @@ const AssignProductsModal = ({ open, category, onCancel, onSubmit }: AssignProdu
             }))}
             suffixIcon={isLoading ? <Spin size='small' /> : <SearchOutlined />}
           />
-          <div className='mt-1.5 text-xs text-slate-400'>
-            Tìm kiếm trực tiếp trên máy chủ, hiển thị tối đa 100 sản phẩm phù hợp.
-          </div>
         </div>
 
         {loadError && (

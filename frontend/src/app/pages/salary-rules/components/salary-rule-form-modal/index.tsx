@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Alert, Button, Flex, Modal, Typography } from 'antd'
+import { Alert, Button, Flex, Modal } from 'antd'
 import { InfoCircleOutlined, SettingOutlined } from '@ant-design/icons'
 import { useForm } from 'react-hook-form'
 import type { CreateSalaryRuleRequest } from '@/shared/types/salary-rule.type'
@@ -96,10 +96,6 @@ const SalaryRuleFormModal = ({ open, rule, onCancel, onSubmit }: SalaryRuleFormM
           message='Quy tắc cùng mã không được chồng khoảng hiệu lực'
           description='Nếu cần đổi giá trị theo thời gian, hãy đóng quy tắc cũ và tạo quy tắc mới với ngày bắt đầu phù hợp để giữ lại lịch sử tính lương.'
         />
-
-        <Typography.Text className='text-xs text-slate-400'>
-          Hệ thống tự suy ra nhóm và đơn vị từ mã quy tắc. Chỉ Kế toán và Chủ doanh nghiệp được thay đổi tham số này.
-        </Typography.Text>
       </form>
     </Modal>
   )
