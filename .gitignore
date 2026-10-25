@@ -22,6 +22,7 @@ GiaiThich_CoSoDuLieu_Full_v3.md
 # UC17: file may cham cong tu nhan (chi giu cau truc thu muc)
 attendance-inbox/*
 !attendance-inbox/.gitkeep
+!attendance-inbox/cham-cong-mau-*.csv
 !attendance-inbox/processed/
 !attendance-inbox/error/
 attendance-inbox/processed/*
