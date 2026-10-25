@@ -66,58 +66,26 @@ public class EmployeeController {
                         .build();
     }
 
-    // gửi multipart/form-data: "data" là JSON, "contractFile"/"photo" là file
-    @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ApiResponse<EmployeeResponse> createEmployee(
-            @AuthenticationPrincipal CustomUserDetails me,
-            @RequestPart(name = "data") @Valid CreateEmployeeRequest request,
-            @RequestPart(name = "contractFile", required = false) MultipartFile contractFile,
-            @RequestPart(name = "photo", required = false) MultipartFile photo) {
-
-        EmployeeResponse data = employeeService.createEmployee(request, contractFile, photo, me.getUserId());
-        return ApiResponse.<EmployeeResponse>builder()
-                        .code(201)
-                        .message("Tạo hồ sơ nhân viên thành công")
-                        .data(data)
-                        .build();
-    }
-
-    // Hồ sơ JSON thuần (frontend hiện dùng); file tải lên qua các endpoint riêng bên dưới
+    // Hồ sơ nhân viên gửi JSON; hợp đồng/ảnh tải lên qua các endpoint riêng bên dưới.
     @PostMapping(value = "", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ApiResponse<EmployeeResponse> createEmployeeJson(
+    public ApiResponse<EmployeeResponse> createEmployee(
             @AuthenticationPrincipal CustomUserDetails me,
             @Valid @RequestBody CreateEmployeeRequest request) {
 
-        EmployeeResponse data = employeeService.createEmployee(request, null, null, me.getUserId());
+        EmployeeResponse data = employeeService.createEmployee(request, me.getUserId());
         return ApiResponse.<EmployeeResponse>builder()
                         .code(201)
                         .message("Tạo hồ sơ nhân viên thành công")
-                        .data(data)
-                        .build();
-    }
-
-    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ApiResponse<EmployeeResponse> updateEmployee(
-        @PathVariable(name = "id") Long id,
-        @RequestPart(name = "data") @Valid UpdateEmployeeRequest request,
-        @RequestPart(name = "photo", required = false) MultipartFile photo,
-        @AuthenticationPrincipal CustomUserDetails me) {
-
-        EmployeeResponse data = employeeService.updateEmployee(id, request, photo, me.getUserId());
-        return ApiResponse.<EmployeeResponse>builder()
-                        .code(200)
-                        .message("Cập nhật hồ sơ nhân viên thành công")
                         .data(data)
                         .build();
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ApiResponse<EmployeeResponse> updateEmployeeJson(
+    public ApiResponse<EmployeeResponse> updateEmployee(
         @PathVariable(name = "id") Long id,
-        @Valid @RequestBody UpdateEmployeeRequest request,
-        @AuthenticationPrincipal CustomUserDetails me) {
+        @Valid @RequestBody UpdateEmployeeRequest request) {
 
-        EmployeeResponse data = employeeService.updateEmployee(id, request, null, me.getUserId());
+        EmployeeResponse data = employeeService.updateEmployee(id, request);
         return ApiResponse.<EmployeeResponse>builder()
                         .code(200)
                         .message("Cập nhật hồ sơ nhân viên thành công")

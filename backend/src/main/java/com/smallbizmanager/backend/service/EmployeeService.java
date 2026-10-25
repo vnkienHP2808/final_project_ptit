@@ -112,8 +112,8 @@ public class EmployeeService {
                 employee.getUser() != null ? employee.getUser().getUsername() : null));
     }
 
-    @Transactional 
-    public EmployeeResponse createEmployee(CreateEmployeeRequest request, MultipartFile contractFile, MultipartFile photo, Long uploaderId) {
+    @Transactional
+    public EmployeeResponse createEmployee(CreateEmployeeRequest request, Long uploaderId) {
         if (request.idNumber() != null && !request.idNumber().isBlank()
                 && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
             throw new AppException("ID_NUMBER_ALREADY_EXISTS", "Số CMND/CCCD đã được đăng ký cho nhân viên khác", HttpStatus.CONFLICT);
@@ -123,13 +123,6 @@ public class EmployeeService {
                     "Lương cơ bản thấp hơn mức lương tối thiểu vùng "
                             + payrollProperties.getRegion().name(),
                     HttpStatus.BAD_REQUEST);
-        }
-
-        if (contractFile != null && !contractFile.isEmpty()) {
-            attachmentService.validate(contractFile, false);
-        }
-        if (photo != null && !photo.isEmpty()) {
-            attachmentService.validate(photo, true);
         }
 
         String employeeCode = nextEmployeeCode();
@@ -228,16 +221,6 @@ public class EmployeeService {
                     content));
         }
 
-        Attachment contract = null;
-        if (contractFile != null && !contractFile.isEmpty()) {
-            contract = attachmentService.upload(contractFile, AttachmentEntityType.EMPLOYEE, savedEmployee.getId(), uploaderId, true, false);
-        }
-
-        Attachment photoAttachment = null;
-        if (photo != null && !photo.isEmpty()) {
-            photoAttachment = attachmentService.upload(photo, AttachmentEntityType.EMPLOYEE_PHOTO, savedEmployee.getId(), uploaderId, true, true);
-        }
-
         return new EmployeeResponse(
                 savedEmployee.getId(),
                 savedEmployee.getCode(),
@@ -260,8 +243,8 @@ public class EmployeeService {
                 savedEmployee.getBankAccount(),
                 savedEmployee.getDependentsCount(),
                 savedEmployee.getInsuranceSalary(),
-                attachmentUrl(contract != null ? contract.getFileKey() : null),
-                attachmentUrl(photoAttachment != null ? photoAttachment.getFileKey() : null),
+                null,
+                null,
                 savedEmployee.getUser() != null ? savedEmployee.getUser().getId() : null,
                 savedEmployee.getUser() != null ? savedEmployee.getUser().getUsername() : null);
     }
@@ -425,17 +408,12 @@ public class EmployeeService {
         employeeRepository.save(employee);
     }
 
-    // thứ tự với ảnh: validate → thêm → xóa → flag → tay chọn
     @Transactional
-    public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request, MultipartFile photo, Long uploaderId) {
+    public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
         if (Boolean.TRUE.equals(employee.getIsDeleted())) {
             throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
-        }
-
-        if (photo != null && !photo.isEmpty()) {
-            attachmentService.validate(photo, true);
         }
 
         if (request.fullName() != null && !request.fullName().isBlank()) {
@@ -540,11 +518,6 @@ public class EmployeeService {
         }
         if (request.insuranceSalary() != null) {
             employee.setInsuranceSalary(request.insuranceSalary());
-        }
-
-        // ảnh thẻ mới thay thế ảnh cũ (1 nhân viên 1 ảnh thẻ)
-        if (photo != null && !photo.isEmpty()) {
-            attachmentService.replaceSinglePhoto(AttachmentEntityType.EMPLOYEE_PHOTO, employee.getId(), photo, uploaderId);
         }
 
         Employee savedEmployee = employeeRepository.save(employee);
