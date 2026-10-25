@@ -7,19 +7,25 @@ import type {
   UpdateEmployeeRequest
 } from '@/shared/types/employee.type'
 
-export interface LinkUserResult {
-  username: string
-  // true khi liên kết lại vào tài khoản cũ đã bị gỡ trước đó
-  reused: boolean
-}
-
 const employeeService = {
   getList: (params: EmployeeListParams) => http.get<ApiResponse<SpringPage<Employee>>>('/employees', { params }),
 
-  // Hồ sơ gửi JSON thuần; file hợp đồng/ảnh tải lên bằng endpoint multipart riêng.
-  create: (payload: CreateEmployeeRequest) => http.post<ApiResponse<Employee>>('/employees', payload),
+  // multipart/form-data: "data" là JSON (phải có type application/json), "contractFile"/"photo" là file
+  create: (payload: CreateEmployeeRequest, contractFile?: File | null, photo?: File | null) => {
+    const formData = new FormData()
+    formData.append('data', new Blob([JSON.stringify(payload)], { type: 'application/json' }))
+    if (contractFile) formData.append('contractFile', contractFile)
+    if (photo) formData.append('photo', photo)
+    return http.post<ApiResponse<Employee>>('/employees', formData)
+  },
 
-  update: (id: number, payload: UpdateEmployeeRequest) => http.put<ApiResponse<Employee>>(`/employees/${id}`, payload),
+  // hợp đồng thay riêng qua replaceContract; ở đây chỉ nhận ảnh thẻ
+  update: (id: number, payload: UpdateEmployeeRequest, photo?: File | null) => {
+    const formData = new FormData()
+    formData.append('data', new Blob([JSON.stringify(payload)], { type: 'application/json' }))
+    if (photo) formData.append('photo', photo)
+    return http.put<ApiResponse<Employee>>(`/employees/${id}`, formData)
+  },
 
   delete: (id: number) => http.delete<ApiResponse<null>>(`/employees/${id}`),
 
@@ -29,14 +35,8 @@ const employeeService = {
     return http.put<ApiResponse<Employee>>(`/employees/${id}/contract`, formData)
   },
 
-  replacePhoto: (id: number, file: File) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return http.put<ApiResponse<Employee>>(`/employees/${id}/photo`, formData)
-  },
-
   linkUser: (id: number, roleCodes: string[]) =>
-    http.post<ApiResponse<LinkUserResult>>(`/employees/${id}/link-user`, { roleCodes }),
+    http.post<ApiResponse<null>>(`/employees/${id}/link-user`, { roleCodes }),
 
   unlink: (id: number) => http.post<ApiResponse<null>>(`/employees/${id}/unlink`)
 }

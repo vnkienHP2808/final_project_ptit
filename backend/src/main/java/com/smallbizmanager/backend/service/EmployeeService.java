@@ -296,6 +296,43 @@ public class EmployeeService {
         }
     }
 
+    // multipart: validate file trước -> tạo hồ sơ -> gắn hợp đồng/ảnh (cùng 1 transaction)
+    @Transactional
+    public EmployeeResponse createEmployee(CreateEmployeeRequest request, MultipartFile contractFile, MultipartFile photo, Long uploaderId) {
+        boolean hasContract = contractFile != null && !contractFile.isEmpty();
+        boolean hasPhoto = photo != null && !photo.isEmpty();
+        if (hasContract) {
+            attachmentService.validate(contractFile, false);
+        }
+        if (hasPhoto) {
+            attachmentService.validate(photo, true);
+        }
+
+        EmployeeResponse result = createEmployee(request, uploaderId);
+        if (hasContract) {
+            result = replaceContract(result.id(), contractFile, uploaderId);
+        }
+        if (hasPhoto) {
+            result = replacePhoto(result.id(), photo, uploaderId);
+        }
+        return result;
+    }
+
+    // multipart: ảnh thẻ mới thay ảnh cũ
+    @Transactional
+    public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request, MultipartFile photo, Long uploaderId) {
+        boolean hasPhoto = photo != null && !photo.isEmpty();
+        if (hasPhoto) {
+            attachmentService.validate(photo, true);
+        }
+
+        EmployeeResponse result = updateEmployee(id, request);
+        if (hasPhoto) {
+            result = replacePhoto(id, photo, uploaderId);
+        }
+        return result;
+    }
+
     public EmployeeResponse replaceContract(Long id, MultipartFile file, Long uploaderId) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));

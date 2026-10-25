@@ -25,7 +25,6 @@ import com.smallbizmanager.backend.dto.request.LinkUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateEmployeeRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.EmployeeResponse;
-import com.smallbizmanager.backend.dto.response.LinkUserResponse;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.EmployeeService;
@@ -66,13 +65,15 @@ public class EmployeeController {
                         .build();
     }
 
-    // Hồ sơ nhân viên gửi JSON; hợp đồng/ảnh tải lên qua các endpoint riêng bên dưới.
-    @PostMapping(value = "", consumes = MediaType.APPLICATION_JSON_VALUE)
+    // gửi multipart/form-data: "data" là JSON, "contractFile"/"photo" là file
+    @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<EmployeeResponse> createEmployee(
             @AuthenticationPrincipal CustomUserDetails me,
-            @Valid @RequestBody CreateEmployeeRequest request) {
+            @RequestPart(name = "data") @Valid CreateEmployeeRequest request,
+            @RequestPart(name = "contractFile", required = false) MultipartFile contractFile,
+            @RequestPart(name = "photo", required = false) MultipartFile photo) {
 
-        EmployeeResponse data = employeeService.createEmployee(request, me.getUserId());
+        EmployeeResponse data = employeeService.createEmployee(request, contractFile, photo, me.getUserId());
         return ApiResponse.<EmployeeResponse>builder()
                         .code(201)
                         .message("Tạo hồ sơ nhân viên thành công")
@@ -80,12 +81,14 @@ public class EmployeeController {
                         .build();
     }
 
-    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<EmployeeResponse> updateEmployee(
         @PathVariable(name = "id") Long id,
-        @Valid @RequestBody UpdateEmployeeRequest request) {
+        @RequestPart(name = "data") @Valid UpdateEmployeeRequest request,
+        @RequestPart(name = "photo", required = false) MultipartFile photo,
+        @AuthenticationPrincipal CustomUserDetails me) {
 
-        EmployeeResponse data = employeeService.updateEmployee(id, request);
+        EmployeeResponse data = employeeService.updateEmployee(id, request, photo, me.getUserId());
         return ApiResponse.<EmployeeResponse>builder()
                         .code(200)
                         .message("Cập nhật hồ sơ nhân viên thành công")
@@ -120,31 +123,17 @@ public class EmployeeController {
                         .build();
     }
 
-    @PutMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ApiResponse<EmployeeResponse> replacePhoto(
-            @AuthenticationPrincipal CustomUserDetails me,
-            @PathVariable(name = "id") Long id,
-            @RequestPart(name = "file") MultipartFile file) {
-
-        EmployeeResponse data = employeeService.replacePhoto(id, file, me.getUserId());
-        return ApiResponse.<EmployeeResponse>builder()
-                        .code(200)
-                        .message("Cập nhật ảnh nhân viên thành công")
-                        .data(data)
-                        .build();
-    }
-
     @PostMapping("/{id}/link-user")
-    public ApiResponse<LinkUserResponse> linkUser(
+    public ApiResponse<Void> linkUser(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody LinkUserRequest request,
         @AuthenticationPrincipal CustomUserDetails me
     ){
-        LinkUserResponse data = employeeService.linkUser(id, request, me.getUserId());
-        return ApiResponse.<LinkUserResponse>builder()
+        employeeService.linkUser(id, request, me.getUserId());
+        return ApiResponse.<Void>builder()
                         .code(200)
                         .message("Thêm tài khoản hệ thống cho nhân viên thành công")
-                        .data(data)
+                        .data(null)
                         .build();
     }
 

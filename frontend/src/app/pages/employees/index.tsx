@@ -235,13 +235,9 @@ const EmployeesPage = () => {
 
     setLinking(true)
     try {
-      const response = await employeeService.linkUser(linkTarget.id, values.roleCodes)
-      const result = response.data.data
-      const username = result?.username ?? linkTarget.code
+      await employeeService.linkUser(linkTarget.id, values.roleCodes)
       message.success(
-        result?.reused
-          ? `Đã liên kết lại tài khoản ${username} cho ${linkTarget.fullName}. Mật khẩu mới đã được gửi tới ${linkTarget.email}`
-          : `Đã tạo tài khoản ${username} cho ${linkTarget.fullName} và gửi thông tin đăng nhập tới ${linkTarget.email}`
+        `Đã liên kết tài khoản cho ${linkTarget.fullName} và gửi thông tin đăng nhập tới ${linkTarget.email}`
       )
       closeLink()
       load()
@@ -273,25 +269,6 @@ const EmployeesPage = () => {
     }
   }
 
-  const uploadAttachments = async (id: number) => {
-    const failed: string[] = []
-    if (contractFile) {
-      try {
-        await employeeService.replaceContract(id, contractFile)
-      } catch {
-        failed.push('hợp đồng')
-      }
-    }
-    if (photoFile) {
-      try {
-        await employeeService.replacePhoto(id, photoFile)
-      } catch {
-        failed.push('ảnh')
-      }
-    }
-    return failed
-  }
-
   const handleSubmit = async () => {
     const values = await form.validateFields().catch(() => null)
     if (!values) return
@@ -321,7 +298,7 @@ const EmployeesPage = () => {
         roleCodes: values.createAccount ? (values.roleCodes ?? []) : []
       }
 
-      let employeeId: number
+      let contractFailed = false
       if (editing) {
         const updatePayload: UpdateEmployeeRequest = {
           fullName: payload.fullName,
@@ -344,22 +321,25 @@ const EmployeesPage = () => {
           dependentsCount: payload.dependentsCount,
           insuranceSalary: payload.insuranceSalary
         }
-        const response = await employeeService.update(editing.id, updatePayload)
-        employeeId = response.data.data.id
+        await employeeService.update(editing.id, updatePayload, photoFile)
+        // update không nhận hợp đồng, thay riêng qua endpoint /contract
+        if (contractFile) {
+          try {
+            await employeeService.replaceContract(editing.id, contractFile)
+          } catch {
+            contractFailed = true
+          }
+        }
       } else {
-        const response = await employeeService.create(payload)
-        employeeId = response.data.data.id
+        await employeeService.create(payload, contractFile, photoFile)
       }
 
-      const failedUploads = await uploadAttachments(employeeId)
       setIsModalOpen(false)
       setContractFile(null)
       setPhotoFile(null)
 
-      if (failedUploads.length > 0) {
-        message.warning(
-          `Đã lưu hồ sơ nhưng tải ${failedUploads.join(' và ')} thất bại. Mở lại nhân viên để thử tải lại.`
-        )
+      if (contractFailed) {
+        message.warning('Đã lưu hồ sơ nhưng tải hợp đồng thất bại. Mở lại nhân viên để thử tải lại.')
       } else {
         message.success(editing ? 'Cập nhật nhân viên thành công' : 'Tạo nhân viên thành công')
       }
