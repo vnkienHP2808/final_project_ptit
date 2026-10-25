@@ -188,9 +188,7 @@ const CompanyInfoCard = ({ company, onSave }: CompanyInfoCardProps) => {
               rules={{
                 maxLength: { value: 20, message: 'Số điện thoại tối đa 20 ký tự' },
                 validate: (value) =>
-                  value.trim().length === 0 ||
-                  /^(0|\+84)\d{9,10}$/.test(value.trim()) ||
-                  'Số điện thoại không hợp lệ'
+                  value.trim().length === 0 || /^(0|\+84)\d{9,10}$/.test(value.trim()) || 'Số điện thoại không hợp lệ'
               }}
               render={({ field }) => (
                 <Input
@@ -212,9 +210,7 @@ const CompanyInfoCard = ({ company, onSave }: CompanyInfoCardProps) => {
             rules={{
               maxLength: { value: 100, message: 'Email tối đa 100 ký tự' },
               validate: (value) =>
-                value.trim().length === 0 ||
-                /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ||
-                'Email không hợp lệ'
+                value.trim().length === 0 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) || 'Email không hợp lệ'
             }}
             render={({ field }) => (
               <Input

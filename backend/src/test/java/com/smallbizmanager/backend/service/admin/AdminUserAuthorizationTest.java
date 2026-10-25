@@ -103,6 +103,42 @@ class AdminUserAuthorizationTest {
     }
 
     @Test
+    void hrStaffCannotDeactivateOwnerAccount() {
+        when(userRepository.findById(5L)).thenReturn(Optional.of(target));
+        when(userRepository.findRoleCodesByUsername("sales1")).thenReturn(List.of("OWNER"));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> adminUserService.deactivateUser(1L, Set.of("HR_STAFF"), 5L));
+
+        assertEquals("NOT_ALLOW", ex.getCode());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void adminCannotDeactivateSelf() {
+        AppException ex = assertThrows(AppException.class,
+                () -> adminUserService.deactivateUser(5L, Set.of("ADMIN"), 5L));
+
+        assertEquals("NOT_ALLOW", ex.getCode());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        verify(userRepository, never()).findById(any());
+    }
+
+    @Test
+    void adminCanDeactivateStaffAccount() {
+        when(userRepository.findById(5L)).thenReturn(Optional.of(target));
+        when(userRepository.findRoleCodesByUsername("sales1")).thenReturn(List.of("SALES_STAFF"));
+        when(userRepository.getReferenceById(1L)).thenReturn(actor);
+
+        adminUserService.deactivateUser(1L, Set.of("ADMIN"), 5L);
+
+        assertEquals(UserStatus.INACTIVE, target.getStatus());
+        verify(userRepository).save(target);
+        verify(jwtUtil).deleteAllRefreshTokens("sales1");
+    }
+
+    @Test
     void hrStaffCannotAssignAdminRoleWhileUpdatingStaffAccount() {
         when(userRepository.findById(5L)).thenReturn(Optional.of(target));
         when(userRepository.findRoleCodesByUsername("sales1")).thenReturn(List.of("SALES_STAFF"));

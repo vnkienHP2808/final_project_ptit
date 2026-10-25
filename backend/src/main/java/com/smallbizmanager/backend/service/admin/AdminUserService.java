@@ -55,7 +55,7 @@ public class AdminUserService {
             Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT", "HR_STAFF");
 
     @Transactional(readOnly = true)
-    public Page<AdminUserResponse> getUsers(String search, UserStatus status, String role, Pageable pageable) {
+    public Page<AdminUserResponse> getUsers(String search, UserStatus status, String role, boolean includeInactive, Pageable pageable) {
         String keyword = (search == null || search.isBlank())
                 ? null
                 : "%" + search.trim().toLowerCase() + "%";
@@ -64,7 +64,7 @@ public class AdminUserService {
                 : role.trim().toUpperCase();
         String statusCode = status == null ? null : status.name();
 
-        Page<User> page = userRepository.searchUsers(keyword, statusCode, roleCode, pageable);
+        Page<User> page = userRepository.searchUsers(keyword, statusCode, roleCode, includeInactive, pageable);
 
         List<String> usernames = page.map(User::getUsername).toList();
         Map<String, List<String>> rolesByUser = usernames.isEmpty()
@@ -427,6 +427,47 @@ public class AdminUserService {
             eventPublisher.publishEvent(new SendMailEvent(
                     user.getEmail(),
                     "Thông báo mở khóa tài khoản",
+                    content)
+                );
+        }
+    }
+
+    @Transactional
+    public void deactivateUser(Long updaterId, Set<String> actorRoles, Long userId){
+        if(updaterId.equals(userId)){
+            throw new AppException("NOT_ALLOW", "Admin không tự vô hiệu hoá tài khoản mình đang đăng nhập", HttpStatus.FORBIDDEN);
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
+
+        Set<String> targetRoles = new HashSet<>(userRepository.findRoleCodesByUsername(user.getUsername()));
+        assertCanManageTarget(actorRoles, targetRoles);
+
+        if (user.getStatus() == UserStatus.INACTIVE) {
+            return;
+        }
+
+        user.setStatus(UserStatus.INACTIVE);
+        user.setUpdatedBy(userRepository.getReferenceById(updaterId));
+        userRepository.save(user);
+
+        // Thu hồi toàn bộ phiên đăng nhập để tài khoản không tiếp tục sử dụng token cũ
+        jwtUtil.deleteAllRefreshTokens(user.getUsername());
+
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            String content = """
+                    Xin chào %s,
+                    Tài khoản %s của bạn đã được vô hiệu hoá và không thể đăng nhập vào hệ thống.
+
+                    Dữ liệu tài khoản vẫn được lưu lại. Vui lòng liên hệ quản trị viên nếu cần kích hoạt lại.
+
+                    Trân trọng!
+                    """.formatted(user.getFullName(), user.getUsername());
+
+            eventPublisher.publishEvent(new SendMailEvent(
+                    user.getEmail(),
+                    "Thông báo vô hiệu hoá tài khoản",
                     content)
                 );
         }

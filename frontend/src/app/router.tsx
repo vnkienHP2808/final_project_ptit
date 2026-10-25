@@ -1,6 +1,11 @@
 import type { RouteObject } from 'react-router-dom'
 import ProtectedRoute from '@/shared/components/protected-routes'
-import { COMPANY_ROLES } from '@/shared/constants/menu.constant'
+import {
+  ADMIN_USER_ROLES,
+  COMPANY_ROLES,
+  SALARY_RULE_ROLES,
+  TAX_CATEGORY_ROLES
+} from '@/shared/constants/menu.constant'
 import MainLayout from './layout/main'
 
 // /login và /403 trang công khai; các trang còn lại qua ProtectedRoute rồi vào MainLayout (header đăng xuất + footer)
@@ -19,6 +24,33 @@ const router: RouteObject[] = [
         // Route chặn theo vai trò, trang con vẫn lazy-load bình thường
         element: <ProtectedRoute roles={COMPANY_ROLES} />,
         children: [{ path: 'company', lazy: () => import('./pages/company').then((m) => ({ Component: m.default })) }]
+      },
+      {
+        element: <ProtectedRoute roles={TAX_CATEGORY_ROLES} />,
+        children: [
+          {
+            path: 'tax-categories',
+            lazy: () => import('./pages/tax-categories').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={SALARY_RULE_ROLES} />,
+        children: [
+          {
+            path: 'salary-rules',
+            lazy: () => import('./pages/salary-rules').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={ADMIN_USER_ROLES} />,
+        children: [
+          {
+            path: 'admin/users',
+            lazy: () => import('./pages/admin-users').then((m) => ({ Component: m.default }))
+          }
+        ]
       }
     ]
   },

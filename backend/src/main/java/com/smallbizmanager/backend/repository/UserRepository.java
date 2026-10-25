@@ -38,6 +38,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 OR u.phone LIKE :keyword)
               AND (CAST(u.status AS string) = COALESCE(:status, CAST(u.status AS string)))
               AND (r.code = COALESCE(:role, r.code))
+              AND (:includeInactive = TRUE OR :status IS NOT NULL OR CAST(u.status AS string) <> 'INACTIVE')
             """,
             countQuery = """
             SELECT COUNT(DISTINCT u) FROM User u
@@ -50,10 +51,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 OR u.phone LIKE :keyword)
               AND (CAST(u.status AS string) = COALESCE(:status, CAST(u.status AS string)))
               AND (r.code = COALESCE(:role, r.code))
+              AND (:includeInactive = TRUE OR :status IS NOT NULL OR CAST(u.status AS string) <> 'INACTIVE')
             """)
     Page<User> searchUsers(
             @Param("keyword") String keyword,
             @Param("status") String status,
             @Param("role") String role,
+            @Param("includeInactive") boolean includeInactive,
             Pageable pageable);
 }

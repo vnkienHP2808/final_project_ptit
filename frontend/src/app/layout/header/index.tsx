@@ -5,6 +5,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import { MENU_ITEMS } from '@/shared/constants/menu.constant'
+import { MANAGEMENT_MENU_PATHS } from '@/app/layout/sidebar/management-menu.constant'
 import { ROLE_COLORS, ROLE_LABELS } from '@/shared/constants/role.constant'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import type { RoleCode } from '@/shared/types/auth.type'
@@ -31,7 +32,11 @@ const Header = () => {
 
   if (!user) return null
 
-  const menuItems = MENU_ITEMS.filter((item) => !item.roles || item.roles.some((role) => user.roles.includes(role)))
+  const menuItems = MENU_ITEMS.filter(
+    (item) =>
+      !MANAGEMENT_MENU_PATHS.includes(item.path) &&
+      (!item.roles || item.roles.some((role) => user.roles.includes(role)))
+  )
 
   return (
     <header className='flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 sm:px-6'>

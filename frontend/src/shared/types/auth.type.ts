@@ -1,5 +1,5 @@
 // Mã vai trò theo bảng roles trong db/init.sql
-type RoleCode = 'ADMIN' | 'OWNER' | 'WAREHOUSE_STAFF' | 'SALES_STAFF' | 'ACCOUNTANT'
+type RoleCode = 'ADMIN' | 'OWNER' | 'HR_STAFF' | 'WAREHOUSE_STAFF' | 'SALES_STAFF' | 'ACCOUNTANT'
 
 interface LoginRequest {
   username: string
