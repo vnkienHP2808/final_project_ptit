@@ -82,7 +82,7 @@ class AdminUserAuthorizationTest {
 
         AppException ex = assertThrows(AppException.class,
                 () -> adminUserService.updateUser(1L, Set.of("HR_STAFF"),
-                        new UpdateUserRequest("Tên mới", null, null), 5L));
+                        new UpdateUserRequest("Tên mới", null, null, null), 5L));
 
         assertEquals("NOT_ALLOW", ex.getCode());
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
@@ -145,7 +145,7 @@ class AdminUserAuthorizationTest {
 
         AppException ex = assertThrows(AppException.class,
                 () -> adminUserService.updateUser(1L, Set.of("HR_STAFF"),
-                        new UpdateUserRequest(null, null, List.of("ADMIN")), 5L));
+                        new UpdateUserRequest(null, null, List.of("ADMIN"), null), 5L));
 
         assertEquals("ROLE_NOT_ALLOWED", ex.getCode());
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
@@ -160,7 +160,7 @@ class AdminUserAuthorizationTest {
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AdminUserResponse response = adminUserService.updateUser(1L, Set.of("HR_STAFF"),
-                new UpdateUserRequest("Tên mới", null, null), 5L);
+                new UpdateUserRequest("Tên mới", null, null, null), 5L);
 
         assertEquals("Tên mới", response.fullName());
         verify(userRepository).save(target);

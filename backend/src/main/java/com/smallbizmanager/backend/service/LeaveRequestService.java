@@ -202,8 +202,10 @@ public class LeaveRequestService {
 
     @Transactional(readOnly = true)
     public Page<CreateLeaveRequestResponse> getLeaveRequestsEmployee(Long id, LeaveStatus status, Pageable pageable){
+        // Tài khoản chưa liên kết hồ sơ nhân viên thì không thể có đơn nghỉ cá nhân,
+        // trả về danh sách rỗng thay vì báo lỗi để màn hình không hiện thông báo sai.
         if (id == null) {
-            throw new AppException("EMPLOYEE_NOT_LINKED", "Tài khoản chưa liên kết hồ sơ nhân viên", HttpStatus.BAD_REQUEST);
+            return Page.empty(pageable);
         }
 
         return leaveRequestRepository.searchLeaveRequestsEmployee(id, status, pageable)
@@ -239,6 +241,7 @@ public class LeaveRequestService {
             leaveRequest.getEndDate(),
             leaveRequest.getReason(),
             leaveRequest.getStatus(),
+            leaveRequest.getRejectReason(),
             leaveRequest.getCreatedAt(),
             requestedBy != null ? requestedBy.getUsername() : null,
             new EmployeeRecord(

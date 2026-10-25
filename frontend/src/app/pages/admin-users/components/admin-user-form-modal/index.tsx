@@ -8,12 +8,18 @@ import {
   UserAddOutlined
 } from '@ant-design/icons'
 import { useForm } from 'react-hook-form'
-import type { AdminUser, CreateAdminUserRequest, UpdateAdminUserRequest } from '@/shared/types/admin-user.type'
+import type {
+  AdminUser,
+  CreateAdminUserRequest,
+  EmployeeLinkOption,
+  UpdateAdminUserRequest
+} from '@/shared/types/admin-user.type'
 import { ALL_ROLES, HR_ASSIGNABLE_ROLES } from '../../admin-user.constant'
 import { buildDefaultValues, generatePassword } from './admin-user-form.util'
 import type { AdminUserFormValues } from './admin-user-form.type'
 import AccountSummary from './components/account-summary'
 import AccountFields from './components/account-fields'
+import EmployeeLinkPicker from './components/employee-link-picker'
 import RolePicker from './components/role-picker'
 
 interface AdminUserFormModalProps {
@@ -77,12 +83,22 @@ const AdminUserFormModal = ({
     }
   }
 
+  const handleSelectEmployee = (employee: EmployeeLinkOption | null) => {
+    if (!employee || isEditing) return
+    setValue('fullname', employee.fullName, { shouldDirty: true, shouldValidate: true })
+    if (employee.email) setValue('email', employee.email, { shouldDirty: true, shouldValidate: true })
+    if (!getValues('username')) {
+      setValue('username', employee.code.toLowerCase(), { shouldDirty: true, shouldValidate: true })
+    }
+  }
+
   const handleSave = handleSubmit(async (values) => {
     if (user) {
       const isSaved = await onUpdate(user.id, {
         fullname: values.fullname.trim(),
         phone: values.phone.trim() || undefined,
-        roles: values.roles
+        roles: values.roles,
+        employeeId: values.employeeId ?? null
       })
       if (isSaved) onCancel()
       return
@@ -94,7 +110,8 @@ const AdminUserFormModal = ({
       password: values.password,
       email: values.email.trim(),
       phone: values.phone.trim() || null,
-      roles: values.roles
+      roles: values.roles,
+      employeeId: values.employeeId ?? null
     })
     if (isSaved) onCancel()
   })
@@ -146,6 +163,16 @@ const AdminUserFormModal = ({
             isEditing={isEditing}
             onGeneratePassword={handleGeneratePassword}
             onCopyPassword={handleCopyPassword}
+          />
+
+          <EmployeeLinkPicker
+            control={control}
+            setValue={setValue}
+            open={open}
+            isEditing={isEditing}
+            targetUserId={user?.id}
+            onSelectEmployee={handleSelectEmployee}
+            error={errors.employeeId?.message}
           />
 
           <RolePicker

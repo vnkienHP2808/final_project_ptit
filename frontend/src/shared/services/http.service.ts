@@ -34,6 +34,11 @@ class _Http {
         if (accessToken && !isPublicAuthRequest(config.url)) {
           config.headers.Authorization = `Bearer ${accessToken}`
         }
+        // Axios mặc định đang là application/json nên sẽ tự serialize FormData thành JSON
+        // trước khi adapter kịp bỏ Content-Type. Xóa sớm để trình duyệt tự thêm boundary.
+        if (config.data instanceof FormData) {
+          config.headers.delete('Content-Type')
+        }
         return config
       },
       (error) => Promise.reject(error)

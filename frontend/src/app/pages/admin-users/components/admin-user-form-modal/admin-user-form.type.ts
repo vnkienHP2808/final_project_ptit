@@ -7,6 +7,7 @@ interface AdminUserFormValues {
   email: string
   phone: string
   roles: RoleCode[]
+  employeeId: number | null
 }
 
 export type { AdminUserFormValues }

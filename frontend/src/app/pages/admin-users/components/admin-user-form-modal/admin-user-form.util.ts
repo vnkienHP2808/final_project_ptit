@@ -37,7 +37,8 @@ const buildDefaultValues = (user: AdminUser | null): AdminUserFormValues => {
       password: generatePassword(),
       email: '',
       phone: '',
-      roles: []
+      roles: [],
+      employeeId: null
     }
   }
 
@@ -47,7 +48,8 @@ const buildDefaultValues = (user: AdminUser | null): AdminUserFormValues => {
     password: '',
     email: user.email,
     phone: user.phone ?? '',
-    roles: user.roles
+    roles: user.roles,
+    employeeId: null
   }
 }
 
