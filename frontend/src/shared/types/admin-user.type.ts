@@ -31,15 +31,33 @@ interface CreateAdminUserRequest {
   email: string
   phone?: string | null
   roles: RoleCode[]
-  // Liên kết hồ sơ nhân viên chưa có tài khoản, hiện màn hình quản trị chưa dùng tới
+  // Liên kết hồ sơ nhân viên chưa có tài khoản (optional)
   employeeId?: number | null
 }
 
-// Backend chỉ nhận fullname, phone và roles; username/email/password không đổi qua API này
+// Backend chỉ nhận fullname, phone, roles và employeeId; username/email/password không đổi qua API này
 interface UpdateAdminUserRequest {
   fullname?: string
   phone?: string | null
   roles?: RoleCode[]
+  // Gắn tài khoản với hồ sơ nhân viên (optional)
+  employeeId?: number | null
 }
 
-export type { UserStatus, AdminUser, AdminUserListParams, CreateAdminUserRequest, UpdateAdminUserRequest }
+// Hồ sơ nhân viên dùng cho picker liên kết tài khoản
+interface EmployeeLinkOption {
+  id: number
+  code: string
+  fullName: string
+  email: string | null
+  userId: number | null
+}
+
+export type {
+  UserStatus,
+  AdminUser,
+  AdminUserListParams,
+  CreateAdminUserRequest,
+  UpdateAdminUserRequest,
+  EmployeeLinkOption
+}

@@ -21,6 +21,7 @@ import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateUserRequest;
 import com.smallbizmanager.backend.dto.response.AdminUserResponse;
+import com.smallbizmanager.backend.dto.response.EmployeeLinkOption;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Role;
 import com.smallbizmanager.backend.entity.User;
@@ -86,6 +87,18 @@ public class AdminUserService {
                         rolesByUser.getOrDefault(user.getUsername(), List.of()),
                         user.getCreatedAt())
                     );
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmployeeLinkOption> getLinkableEmployees() {
+        return employeeRepository.findByIsDeletedFalseOrderByCodeAsc().stream()
+                .map(employee -> new EmployeeLinkOption(
+                        employee.getId(),
+                        employee.getCode(),
+                        employee.getFullName(),
+                        employee.getEmail(),
+                        employee.getUser() != null ? employee.getUser().getId() : null))
+                .toList();
     }
 
     @Transactional
@@ -222,6 +235,39 @@ public class AdminUserService {
                 && !Objects.equals(request.phone().trim(), user.getPhone())) {
             user.setPhone(request.phone().trim());
             changed = true;
+        }
+
+        if (request.employeeId() != null) {
+            Employee target = employeeRepository.findByIdForUpdate(request.employeeId())
+                    .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+
+            if (Boolean.TRUE.equals(target.getIsDeleted())) {
+                throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+            }
+            if (target.getUser() != null && !target.getUser().getId().equals(userId)) {
+                throw new AppException("EMPLOYEE_ALREADY_LINKED", "Nhân viên đã có tài khoản khác", HttpStatus.CONFLICT);
+            }
+            if (target.getEmail() != null && !target.getEmail().isBlank()
+                    && !target.getEmail().equalsIgnoreCase(user.getEmail())) {
+                throw new AppException("EMAIL_MISMATCH",
+                        "Email tài khoản phải trùng email hồ sơ nhân viên", HttpStatus.BAD_REQUEST);
+            }
+
+            Employee current = employeeRepository.findByUserId(userId).orElse(null);
+            if (current != null && !current.getId().equals(target.getId())) {
+                // mỗi tài khoản chỉ gắn tối đa một hồ sơ: gỡ hồ sơ cũ trước khi gắn hồ sơ mới
+                current.setUser(null);
+                employeeRepository.saveAndFlush(current);
+                changed = true;
+            }
+            if (target.getUser() == null) {
+                if (target.getEmail() == null || target.getEmail().isBlank()) {
+                    target.setEmail(user.getEmail());
+                }
+                target.setUser(user);
+                employeeRepository.save(target);
+                changed = true;
+            }
         }
 
         if (request.roles() != null && !request.roles().isEmpty()) {

@@ -20,6 +20,7 @@ import com.smallbizmanager.backend.dto.request.CreateUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateUserRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.AdminUserResponse;
+import com.smallbizmanager.backend.dto.response.EmployeeLinkOption;
 import com.smallbizmanager.backend.enums.UserStatus;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.admin.AdminUserService;
@@ -57,6 +58,15 @@ public class AdminUserController {
                         .code(200)
                         .message("Lấy danh sách người dùng thành công")
                         .data(data)
+                        .build();
+    }
+
+    @GetMapping("/linkable-employees")
+    public ApiResponse<java.util.List<EmployeeLinkOption>> getLinkableEmployees() {
+        return ApiResponse.<java.util.List<EmployeeLinkOption>>builder()
+                        .code(200)
+                        .message("Lấy danh sách nhân viên có thể liên kết thành công")
+                        .data(adminUserService.getLinkableEmployees())
                         .build();
     }
 
