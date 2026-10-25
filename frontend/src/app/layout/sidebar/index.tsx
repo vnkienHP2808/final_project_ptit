@@ -1,16 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { Tooltip } from 'antd'
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import {
   CalculatorOutlined,
+  CalendarOutlined,
   DashboardOutlined,
-  InboxOutlined,
+  FileTextOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   PercentageOutlined,
-  ProfileOutlined,
-  ShopOutlined,
-  ShoppingCartOutlined,
   TeamOutlined,
   UserOutlined
 } from '@ant-design/icons'
@@ -18,24 +16,12 @@ import useAuthenHook from '@/shared/hook/useAuthenHook'
 import { MENU_ITEMS } from '@/shared/constants/menu.constant'
 import { MANAGEMENT_MENU_PATHS } from './management-menu.constant'
 
-interface HomeModule {
-  key: string
-  title: string
-  icon: ReactNode
-}
-
-const HOME_MODULES: HomeModule[] = [
-  { key: 'dashboard', title: 'Thống kê', icon: <DashboardOutlined /> },
-  { key: 'products', title: 'Sản phẩm', icon: <ShopOutlined /> },
-  { key: 'pos', title: 'Bán hàng - POS', icon: <ProfileOutlined /> },
-  { key: 'purchase-orders', title: 'Đơn mua hàng', icon: <ShoppingCartOutlined /> },
-  { key: 'stocktake', title: 'Kiểm kê', icon: <InboxOutlined /> },
-  { key: 'employees', title: 'Nhân sự & chấm công', icon: <TeamOutlined /> }
-]
-
 const MENU_ICONS: Record<string, ReactNode> = {
   '/tax-categories': <PercentageOutlined />,
   '/salary-rules': <CalculatorOutlined />,
+  '/employees': <TeamOutlined />,
+  '/attendances': <CalendarOutlined />,
+  '/leave-requests': <FileTextOutlined />,
   '/admin/users': <UserOutlined />
 }
 
@@ -47,13 +33,10 @@ const getInitialCollapsed = () => {
   return window.innerWidth < 1024
 }
 
-
 const itemClassName = (isCollapsed: boolean, isActive: boolean) =>
   `flex w-full items-center justify-start rounded-lg py-2.5 text-sm font-medium transition-all duration-300 ease-in-out ${
     isCollapsed ? 'pr-0 pl-[22px]' : 'pr-3 pl-3'
-  } ${
-    isActive ? 'bg-white/10 !text-white' : '!text-slate-300 hover:bg-white/10 hover:!text-white'
-  }`
+  } ${isActive ? 'bg-white/10 !text-white' : '!text-slate-300 hover:bg-white/10 hover:!text-white'}`
 
 const labelClassName = (isCollapsed: boolean) =>
   `overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
@@ -62,10 +45,7 @@ const labelClassName = (isCollapsed: boolean) =>
 
 const AppSidebar = () => {
   const { user } = useAuthenHook()
-  const { pathname } = useLocation()
   const [isCollapsed, setIsCollapsed] = useState(getInitialCollapsed)
-  const [activeModule, setActiveModule] = useState(HOME_MODULES[0].key)
-  const isHome = pathname === '/'
 
   const managementItems = MENU_ITEMS.filter(
     (item) =>
@@ -92,28 +72,6 @@ const AppSidebar = () => {
       }`}
     >
       <nav className='flex flex-1 flex-col gap-1 overflow-y-auto p-2'>
-        {/* Các phân hệ nghiệp vụ */}
-        {HOME_MODULES.map((module) => {
-          const isActive = isHome && module.key === activeModule
-
-          return (
-            <Tooltip key={module.key} title={isCollapsed ? module.title : undefined} placement='right'>
-              <button
-                type='button'
-                aria-label={module.title}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => setActiveModule(module.key)}
-                className={itemClassName(isCollapsed, isActive)}
-              >
-                <span className='text-base leading-none'>{module.icon}</span>
-                <span aria-hidden={isCollapsed} className={labelClassName(isCollapsed)}>
-                  {module.title}
-                </span>
-              </button>
-            </Tooltip>
-          )
-        })}
-
         {/* Các mục quản lý, Tài khoản nằm cuối cùng */}
         {bottomItems.map((item) => (
           <Tooltip key={item.path} title={isCollapsed ? item.label : undefined} placement='right'>

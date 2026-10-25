@@ -2,7 +2,9 @@ import type { RouteObject } from 'react-router-dom'
 import ProtectedRoute from '@/shared/components/protected-routes'
 import {
   ADMIN_USER_ROLES,
+  ATTENDANCE_ROLES,
   COMPANY_ROLES,
+  EMPLOYEE_ROLES,
   SALARY_RULE_ROLES,
   TAX_CATEGORY_ROLES
 } from '@/shared/constants/menu.constant'
@@ -40,6 +42,33 @@ const router: RouteObject[] = [
           {
             path: 'salary-rules',
             lazy: () => import('./pages/salary-rules').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={EMPLOYEE_ROLES} />,
+        children: [
+          {
+            path: 'employees',
+            lazy: () => import('./pages/employees').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={ATTENDANCE_ROLES} />,
+        children: [
+          {
+            path: 'attendances',
+            lazy: () => import('./pages/attendances').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: 'leave-requests',
+            lazy: () => import('./pages/leave-requests').then((m) => ({ Component: m.default }))
           }
         ]
       },

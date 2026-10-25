@@ -25,6 +25,7 @@ import com.smallbizmanager.backend.dto.request.LinkUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateEmployeeRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.EmployeeResponse;
+import com.smallbizmanager.backend.dto.response.LinkUserResponse;
 import com.smallbizmanager.backend.enums.ContractType;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.EmployeeService;
@@ -124,16 +125,16 @@ public class EmployeeController {
     }
 
     @PostMapping("/{id}/link-user")
-    public ApiResponse<Void> linkUser(
+    public ApiResponse<LinkUserResponse> linkUser(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody LinkUserRequest request,
         @AuthenticationPrincipal CustomUserDetails me
     ){
-        employeeService.linkUser(id, request, me.getUserId());
-        return ApiResponse.<Void>builder()
+        LinkUserResponse data = employeeService.linkUser(id, request, me.getUserId());
+        return ApiResponse.<LinkUserResponse>builder()
                         .code(200)
                         .message("Thêm tài khoản hệ thống cho nhân viên thành công")
-                        .data(null)
+                        .data(data)
                         .build();
     }
 

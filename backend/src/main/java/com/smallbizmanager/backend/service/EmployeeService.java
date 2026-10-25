@@ -26,6 +26,7 @@ import com.smallbizmanager.backend.dto.request.CreateEmployeeRequest;
 import com.smallbizmanager.backend.dto.request.LinkUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateEmployeeRequest;
 import com.smallbizmanager.backend.dto.response.EmployeeResponse;
+import com.smallbizmanager.backend.dto.response.LinkUserResponse;
 import com.smallbizmanager.backend.entity.Attachment;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Role;
@@ -104,7 +105,9 @@ public class EmployeeService {
                 employee.getDependentsCount(),
                 employee.getInsuranceSalary(),
                 null,
-                attachmentUrl(photoKeys.get(employee.getId()))));
+                attachmentUrl(photoKeys.get(employee.getId())),
+                employee.getUser() != null ? employee.getUser().getId() : null,
+                employee.getUser() != null ? employee.getUser().getUsername() : null));
     }
 
     @Transactional 
@@ -255,7 +258,9 @@ public class EmployeeService {
                 savedEmployee.getDependentsCount(),
                 savedEmployee.getInsuranceSalary(),
                 attachmentUrl(contract != null ? contract.getFileKey() : null),
-                attachmentUrl(photoAttachment != null ? photoAttachment.getFileKey() : null));
+                attachmentUrl(photoAttachment != null ? photoAttachment.getFileKey() : null),
+                savedEmployee.getUser() != null ? savedEmployee.getUser().getId() : null,
+                savedEmployee.getUser() != null ? savedEmployee.getUser().getUsername() : null);
     }
 
     private List<Role> resolveAccountRoles(List<String> roleCodes) {
@@ -338,7 +343,9 @@ public class EmployeeService {
                 employee.getDependentsCount(),
                 employee.getInsuranceSalary(),
                 attachmentUrl(fresh.getFileKey()),
-                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, id)));
+                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, id)),
+                employee.getUser() != null ? employee.getUser().getId() : null,
+                employee.getUser() != null ? employee.getUser().getUsername() : null);
     }
 
 
@@ -516,11 +523,13 @@ public class EmployeeService {
                 savedEmployee.getDependentsCount(),
                 savedEmployee.getInsuranceSalary(),
                 attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, savedEmployee.getId())),
-                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, savedEmployee.getId())));
+                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, savedEmployee.getId())),
+                savedEmployee.getUser() != null ? savedEmployee.getUser().getId() : null,
+                savedEmployee.getUser() != null ? savedEmployee.getUser().getUsername() : null);
     }
 
     @Transactional 
-    public void linkUser(Long employeeId, LinkUserRequest request, Long requesterId){
+    public LinkUserResponse linkUser(Long employeeId, LinkUserRequest request, Long requesterId){
         Employee employee = employeeRepository.findByIdForUpdate(employeeId)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
 
@@ -576,6 +585,8 @@ public class EmployeeService {
             if (reused) {
                 // xóa role cũ rồi gán lại theo request hiện tại
                 userRoleRepository.deleteAllByUser_Id(savedUser.getId());
+                // flush để DELETE chạy trước INSERT, tránh vi phạm unique (user_id, role_id)
+                userRoleRepository.flush();
             }
             List<UserRole> userRoles = accountRoles.stream()
                     .map(role -> {
@@ -614,6 +625,8 @@ public class EmployeeService {
                 employee.getEmail(),
                 "Thông báo về tài khoản sử dụng hệ thống",
                 content));
+
+        return new LinkUserResponse(targetUser.getUsername(), reused);
     }
 
     // gỡ link tài khoản, dùng khi gán nhầm, 0 dùng để sa thải

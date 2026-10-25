@@ -7,8 +7,8 @@ const HomePage = () => {
         <Alert
           type='info'
           showIcon
-          message='Phân hệ đang được hoàn thiện'
-          description='Chọn phân hệ khác ở menu bên trái để xem mô tả. Khi hoàn thiện, nội dung sẽ được hiển thị ngay tại đây.'
+          message='Trang chủ đang được hoàn thiện'
+          description='Chọn mục cần dùng ở menu bên trái.'
         />
       </Card>
     </div>

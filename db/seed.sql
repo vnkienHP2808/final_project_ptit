@@ -283,3 +283,114 @@ VALUES
     ('WORK', 'WORK_HOURS_PER_DAY', 8, 'HOURS', '2021-01-01',
         'Một ngày công chuẩn = 8 giờ (BLLĐ 2019)')
 ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
+
+-- =====================================================================
+-- SEED PHỤC VỤ TEST API NHÂN VIÊN / CHẤM CÔNG / NGHỈ PHÉP (dev only)
+-- =====================================================================
+
+-- Nhân viên mẫu, liên kết với tài khoản hr01 và ketoan01 để test chấm công/nghỉ phép.
+INSERT INTO employees (code, user_id, full_name, dob, gender, phone, email, department, position,
+    contract_type, start_date, base_salary, dependents_count, insurance_salary, leave_balance)
+SELECT 'NV-00001', u.id, N'Nguyễn Thị Hồng', '1995-05-12', 'FEMALE', '0912345678',
+    'hr01@smallbiz.local', N'Nhân sự', N'Chuyên viên nhân sự', 'INDEFINITE', '2024-01-02',
+    15000000, 1, 15000000, 12
+FROM users u WHERE u.username = 'hr01'
+  AND NOT EXISTS (SELECT 1 FROM employees WHERE code = 'NV-00001');
+
+INSERT INTO employees (code, user_id, full_name, dob, gender, phone, email, department, position,
+    contract_type, start_date, base_salary, dependents_count, insurance_salary, leave_balance)
+SELECT 'NV-00002', u.id, N'Trần Văn Kế', '1992-09-20', 'MALE', '0912345679',
+    'ketoan01@smallbiz.local', N'Kế toán', N'Kế toán viên', 'INDEFINITE', '2023-06-15',
+    18000000, 0, 18000000, 12
+FROM users u WHERE u.username = 'ketoan01'
+  AND NOT EXISTS (SELECT 1 FROM employees WHERE code = 'NV-00002');
+
+INSERT INTO employees (code, full_name, dob, gender, phone, email, department, position,
+    contract_type, start_date, base_salary, dependents_count, insurance_salary, leave_balance)
+VALUES ('NV-00003', N'Lê Thị Mai', '1998-03-08', 'FEMALE', '0912345680',
+    'mai@smallbiz.local', N'Bán hàng', N'Nhân viên bán hàng', 'PROBATION', '2025-09-01',
+    9000000, 0, 9000000, 12)
+ON CONFLICT (code) DO NOTHING;
+
+-- Bảng chấm công tháng hiện tại (2026-10) và tháng 2026-09 kèm ngày lễ mẫu
+-- Nghỉ hằng tuần mặc định là Chủ nhật, nên ngày công chuẩn = số ngày không phải Chủ nhật.
+INSERT INTO attendance_months (period, standard_days, holidays_json)
+VALUES
+    ('2026-09', 26, '[{"date":"2026-09-02","name":"Quốc khánh"},{"date":"2026-09-03","name":"Quốc khánh (ngày liền kề)"}]'),
+    ('2026-10', 27, '[{"date":"2026-10-10","name":"Ngày Giải phóng Thủ đô"}]')
+ON CONFLICT (period) DO UPDATE
+SET holidays_json = EXCLUDED.holidays_json,
+    standard_days = EXCLUDED.standard_days
+WHERE attendance_months.holidays_json = '[]'
+  AND attendance_months.standard_days = 22;
+
+-- NV-00002 nghỉ phép 1 ngày + vắng 1 ngày
+INSERT INTO attendances (employee_id, work_date, work_amount, ot_hours, status)
+SELECT e.id, '2026-10-06'::date, 0, 0, 'LEAVE'
+FROM employees e WHERE e.code = 'NV-00002'
+  AND NOT EXISTS (SELECT 1 FROM attendances a WHERE a.employee_id = e.id AND a.work_date = '2026-10-06'::date);
+
+INSERT INTO attendances (employee_id, work_date, work_amount, ot_hours, status)
+SELECT e.id, '2026-10-07'::date, 0, 0, 'ABSENT'
+FROM employees e WHERE e.code = 'NV-00002'
+  AND NOT EXISTS (SELECT 1 FROM attendances a WHERE a.employee_id = e.id AND a.work_date = '2026-10-07'::date);
+
+-- Ngày lễ 2026-10-10: mọi nhân viên đang làm được tính 1 công hưởng nguyên lương
+INSERT INTO attendances (employee_id, work_date, work_amount, ot_hours, status)
+SELECT e.id, '2026-10-10'::date, 1, 0, 'HOLIDAY'
+FROM employees e
+WHERE e.code IN ('NV-00001', 'NV-00002', 'NV-00003')
+  AND NOT EXISTS (SELECT 1 FROM attendances a WHERE a.employee_id = e.id AND a.work_date = '2026-10-10'::date);
+
+-- Chấm công mẫu cho các ngày làm việc còn lại trong tháng 2026-10 (nghỉ Chủ nhật)
+INSERT INTO attendances (employee_id, work_date, work_amount, ot_hours, status)
+SELECT e.id, d::date, 1,
+    CASE WHEN e.code = 'NV-00001' AND d::date IN ('2026-10-02'::date, '2026-10-09'::date) THEN 2 ELSE 0 END,
+    'PRESENT'
+FROM employees e
+CROSS JOIN generate_series('2026-10-01'::date, '2026-10-31'::date, '1 day') AS d
+WHERE e.code IN ('NV-00001', 'NV-00002', 'NV-00003')
+  AND EXTRACT(ISODOW FROM d) <> 7
+  AND NOT EXISTS (SELECT 1 FROM attendances a WHERE a.employee_id = e.id AND a.work_date = d::date);
+
+-- Chấm công mẫu tháng 2026-09 (nghỉ Chủ nhật, ngày lễ vẫn tính công)
+INSERT INTO attendances (employee_id, work_date, work_amount, ot_hours, status)
+SELECT e.id, d::date, 1,
+    CASE WHEN e.code = 'NV-00001' AND d::date = '2026-09-18'::date THEN 1.5 ELSE 0 END,
+    CASE WHEN d::date IN ('2026-09-02'::date, '2026-09-03'::date) THEN 'HOLIDAY' ELSE 'PRESENT' END
+FROM employees e
+CROSS JOIN generate_series('2026-09-01'::date, '2026-09-30'::date, '1 day') AS d
+WHERE e.code IN ('NV-00001', 'NV-00002', 'NV-00003')
+  AND EXTRACT(ISODOW FROM d) <> 7
+  AND NOT EXISTS (SELECT 1 FROM attendances a WHERE a.employee_id = e.id AND a.work_date = d::date);
+
+-- Đơn nghỉ phép mẫu cho NV-00001 (chờ duyệt)
+INSERT INTO leave_requests (employee_id, leave_type, start_date, end_date, reason, status, requested_by)
+SELECT e.id, 'ANNUAL', '2026-10-20', '2026-10-22', N'Nghỉ phép năm', 'PENDING', u.id
+FROM employees e JOIN users u ON u.username = 'hr01'
+WHERE e.code = 'NV-00001'
+  AND NOT EXISTS (
+        SELECT 1 FROM leave_requests lr
+        WHERE lr.employee_id = e.id AND lr.start_date = '2026-10-20' AND lr.end_date = '2026-10-22'
+  );
+
+-- Đơn nghỉ phép mẫu cho NV-00002 (đã duyệt) và NV-00003 (từ chối)
+INSERT INTO leave_requests (employee_id, leave_type, start_date, end_date, reason, status, requested_by, approved_by)
+SELECT e.id, 'ANNUAL', '2026-10-06', '2026-10-06', N'Việc gia đình', 'APPROVED', u.id, a.id
+FROM employees e
+JOIN users u ON u.username = 'ketoan01'
+JOIN users a ON a.username = 'hr01'
+WHERE e.code = 'NV-00002'
+  AND NOT EXISTS (
+        SELECT 1 FROM leave_requests lr
+        WHERE lr.employee_id = e.id AND lr.start_date = '2026-10-06' AND lr.end_date = '2026-10-06'
+  );
+
+INSERT INTO leave_requests (employee_id, leave_type, start_date, end_date, reason, status, requested_by, reject_reason)
+SELECT e.id, 'SICK', '2026-10-15', '2026-10-16', N'Khám bệnh', 'REJECTED', u.id, N'Thiếu giấy xác nhận của bác sĩ'
+FROM employees e JOIN users u ON u.username = 'khovu01'
+WHERE e.code = 'NV-00003'
+  AND NOT EXISTS (
+        SELECT 1 FROM leave_requests lr
+        WHERE lr.employee_id = e.id AND lr.start_date = '2026-10-15' AND lr.end_date = '2026-10-16'
+  );

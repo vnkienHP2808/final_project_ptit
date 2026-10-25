@@ -33,7 +33,13 @@ public record EmployeeResponse(
     String urlContract,
 
     // link ảnh thẻ (presigned URL, null nếu chưa có)
-    String photoUrl
+    String photoUrl,
+
+    // Tài khoản người dùng đã liên kết (null nếu chưa có)
+    Long userId,
+
+    // Tên đăng nhập của tài khoản đã liên kết (null nếu chưa có)
+    String accountUsername
 ) {
 
 }
