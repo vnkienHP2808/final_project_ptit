@@ -84,7 +84,144 @@ public class EmployeeService {
         Map<Long, String> contractKeys = attachmentService.primaryFileKeys(AttachmentEntityType.EMPLOYEE, ids);
         Map<Long, String> photoKeys = attachmentService.primaryFileKeys(AttachmentEntityType.EMPLOYEE_PHOTO, ids);
 
-        return page.map(employee -> new EmployeeResponse(
+        return page.map(employee -> toResponse(employee,
+                attachmentUrl(contractKeys.get(employee.getId())),
+                attachmentUrl(photoKeys.get(employee.getId()))));
+    }
+
+    // multipart: validate file trước -> tạo hồ sơ -> gắn hợp đồng/ảnh
+    @Transactional
+    public EmployeeResponse createEmployee(CreateEmployeeRequest request, MultipartFile contractFile, MultipartFile photo, Long uploaderId) {
+        boolean hasContract = contractFile != null && !contractFile.isEmpty();
+        boolean hasPhoto = photo != null && !photo.isEmpty();
+        if (hasContract) {
+            attachmentService.validate(contractFile, false);
+        }
+        if (hasPhoto) {
+            attachmentService.validate(photo, true);
+        }
+
+        Employee saved = saveNewEmployee(request, uploaderId);
+
+        String contractKey = hasContract ? saveContract(saved.getId(), contractFile, uploaderId) : null;
+        String photoKey = hasPhoto ? savePhoto(saved.getId(), photo, uploaderId) : null;
+
+        return toResponse(saved, attachmentUrl(contractKey), attachmentUrl(photoKey));
+    }
+
+    // multipart: ảnh thẻ mới thay ảnh cũ
+    @Transactional
+    public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request, MultipartFile photo, Long uploaderId) {
+        boolean hasPhoto = photo != null && !photo.isEmpty();
+        if (hasPhoto) {
+            attachmentService.validate(photo, true);
+        }
+
+        Employee saved = applyUpdate(id, request);
+
+        String photoKey = hasPhoto
+                ? savePhoto(id, photo, uploaderId)
+                : attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, id);
+
+        return toResponse(saved,
+                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, id)),
+                attachmentUrl(photoKey));
+    }
+
+    @Transactional
+    public EmployeeResponse replaceContract(Long id, MultipartFile file, Long uploaderId) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
+            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+        }
+
+        String contractKey = saveContract(id, file, uploaderId);
+
+        return toResponse(employee,
+                attachmentUrl(contractKey),
+                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, id)));
+    }
+
+    @Transactional
+    public EmployeeResponse replacePhoto(Long id, MultipartFile file, Long uploaderId) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
+            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+        }
+
+        if (file == null || file.isEmpty()) {
+            throw new AppException("FILE_REQUIRED", "Vui lòng chọn ảnh nhân viên", HttpStatus.BAD_REQUEST);
+        }
+
+        String photoKey = savePhoto(id, file, uploaderId);
+
+        return toResponse(employee,
+                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, id)),
+                attachmentUrl(photoKey));
+    }
+
+    private List<Role> resolveAccountRoles(List<String> roleCodes) {
+        List<String> codes = (roleCodes == null ? List.<String>of() : roleCodes).stream()
+                .filter(code -> code != null && !code.isBlank())
+                .map(code -> code.trim().toUpperCase())
+                .distinct()
+                .toList();
+        if (codes.isEmpty()) {
+            throw new AppException("ROLE_REQUIRED", "Tạo tài khoản thì vai trò không được để trống", HttpStatus.BAD_REQUEST);
+        }
+        List<String> notAllowed = codes.stream()
+                .filter(code -> !STAFF_ASSIGNABLE_ROLES.contains(code))
+                .toList();
+        if (!notAllowed.isEmpty()) {
+            throw new AppException("ROLE_NOT_ALLOWED",
+                    "Vai trò không được gán từ màn hình nhân sự: " + String.join(", ", notAllowed),
+                    HttpStatus.FORBIDDEN);
+        }
+        List<Role> roles = roleRepository.findByCodeIn(codes);
+        if (roles.size() != codes.size()) {
+            List<String> notExists = codes.stream()
+                    .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
+                    .toList();
+            throw new AppException("ROLE_NOT_FOUND", "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
+        }
+        return roles;
+    }
+
+    private String generatePassword() {
+        StringBuilder sb = new StringBuilder(10);
+        for (int i = 0; i < 10; i++) {
+            sb.append(PASSWORD_CHARS.charAt(RANDOM.nextInt(PASSWORD_CHARS.length())));
+        }
+        return sb.toString();
+    }
+
+    private String attachmentUrl(String fileKey) {
+        if (fileKey == null) {
+            return null;
+        }
+        try {
+            return attachmentService.presignedUrl(fileKey);
+        } catch (Exception ex) {
+            log.error("Không tạo được contractUrl cho fileKey={}: {}", fileKey, ex.getMessage());
+            return null;
+        }
+    }
+
+    private String saveContract(Long employeeId, MultipartFile file, Long uploaderId) {
+        Attachment fresh = attachmentService.upload(file, AttachmentEntityType.EMPLOYEE, employeeId, uploaderId, true, false);
+        attachmentService.demoteOthers(AttachmentEntityType.EMPLOYEE, employeeId, fresh.getId());
+        return fresh.getFileKey();
+    }
+
+    private String savePhoto(Long employeeId, MultipartFile file, Long uploaderId) {
+        Attachment fresh = attachmentService.replaceSinglePhoto(AttachmentEntityType.EMPLOYEE_PHOTO, employeeId, file, uploaderId);
+        return fresh.getFileKey();
+    }
+
+    private EmployeeResponse toResponse(Employee employee, String contractUrl, String photoUrl) {
+        return new EmployeeResponse(
                 employee.getId(),
                 employee.getCode(),
                 employee.getFullName(),
@@ -106,14 +243,13 @@ public class EmployeeService {
                 employee.getBankAccount(),
                 employee.getDependentsCount(),
                 employee.getInsuranceSalary(),
-                attachmentUrl(contractKeys.get(employee.getId())),
-                attachmentUrl(photoKeys.get(employee.getId())),
+                contractUrl,
+                photoUrl,
                 employee.getUser() != null ? employee.getUser().getId() : null,
-                employee.getUser() != null ? employee.getUser().getUsername() : null));
+                employee.getUser() != null ? employee.getUser().getUsername() : null);
     }
 
-    @Transactional
-    public EmployeeResponse createEmployee(CreateEmployeeRequest request, Long uploaderId) {
+    private Employee saveNewEmployee(CreateEmployeeRequest request, Long uploaderId) {
         if (request.idNumber() != null && !request.idNumber().isBlank()
                 && employeeRepository.existsByIdNumberAndIsDeletedFalse(request.idNumber())) {
             throw new AppException("ID_NUMBER_ALREADY_EXISTS", "Số CMND/CCCD đã được đăng ký cho nhân viên khác", HttpStatus.CONFLICT);
@@ -221,232 +357,10 @@ public class EmployeeService {
                     content));
         }
 
-        return new EmployeeResponse(
-                savedEmployee.getId(),
-                savedEmployee.getCode(),
-                savedEmployee.getFullName(),
-                savedEmployee.getDob(),
-                savedEmployee.getGender(),
-                savedEmployee.getIdNumber(),
-                savedEmployee.getAddress(),
-                savedEmployee.getPhone(),
-                savedEmployee.getEmail(),
-                savedEmployee.getDepartment(),
-                savedEmployee.getPosition(),
-                savedEmployee.getContractType(),
-                savedEmployee.getStartDate(),
-                savedEmployee.getEndDate(),
-                savedEmployee.getBaseSalary(),
-                savedEmployee.getInsuranceNo(),
-                savedEmployee.getInsuranceJoinDate(),
-                savedEmployee.getPersonalTaxCode(),
-                savedEmployee.getBankAccount(),
-                savedEmployee.getDependentsCount(),
-                savedEmployee.getInsuranceSalary(),
-                null,
-                null,
-                savedEmployee.getUser() != null ? savedEmployee.getUser().getId() : null,
-                savedEmployee.getUser() != null ? savedEmployee.getUser().getUsername() : null);
+        return savedEmployee;
     }
 
-    private List<Role> resolveAccountRoles(List<String> roleCodes) {
-        List<String> codes = (roleCodes == null ? List.<String>of() : roleCodes).stream()
-                .filter(code -> code != null && !code.isBlank())
-                .map(code -> code.trim().toUpperCase())
-                .distinct()
-                .toList();
-        if (codes.isEmpty()) {
-            throw new AppException("ROLE_REQUIRED", "Tạo tài khoản thì vai trò không được để trống", HttpStatus.BAD_REQUEST);
-        }
-        List<String> notAllowed = codes.stream()
-                .filter(code -> !STAFF_ASSIGNABLE_ROLES.contains(code))
-                .toList();
-        if (!notAllowed.isEmpty()) {
-            throw new AppException("ROLE_NOT_ALLOWED",
-                    "Vai trò không được gán từ màn hình nhân sự: " + String.join(", ", notAllowed),
-                    HttpStatus.FORBIDDEN);
-        }
-        List<Role> roles = roleRepository.findByCodeIn(codes);
-        if (roles.size() != codes.size()) {
-            List<String> notExists = codes.stream()
-                    .filter(code -> roles.stream().noneMatch(role -> role.getCode().equals(code)))
-                    .toList();
-            throw new AppException("ROLE_NOT_FOUND", "Role không tồn tại: " + String.join(", ", notExists), HttpStatus.BAD_REQUEST);
-        }
-        return roles;
-    }
-
-    private String generatePassword() {
-        StringBuilder sb = new StringBuilder(10);
-        for (int i = 0; i < 10; i++) {
-            sb.append(PASSWORD_CHARS.charAt(RANDOM.nextInt(PASSWORD_CHARS.length())));
-        }
-        return sb.toString();
-    }
-
-    private String attachmentUrl(String fileKey) {
-        if (fileKey == null) {
-            return null;
-        }
-        try {
-            return attachmentService.presignedUrl(fileKey);
-        } catch (Exception ex) {
-            log.error("Không tạo được contractUrl cho fileKey={}: {}", fileKey, ex.getMessage());
-            return null;
-        }
-    }
-
-    // multipart: validate file trước -> tạo hồ sơ -> gắn hợp đồng/ảnh (cùng 1 transaction)
-    @Transactional
-    public EmployeeResponse createEmployee(CreateEmployeeRequest request, MultipartFile contractFile, MultipartFile photo, Long uploaderId) {
-        boolean hasContract = contractFile != null && !contractFile.isEmpty();
-        boolean hasPhoto = photo != null && !photo.isEmpty();
-        if (hasContract) {
-            attachmentService.validate(contractFile, false);
-        }
-        if (hasPhoto) {
-            attachmentService.validate(photo, true);
-        }
-
-        EmployeeResponse result = createEmployee(request, uploaderId);
-        if (hasContract) {
-            result = replaceContract(result.id(), contractFile, uploaderId);
-        }
-        if (hasPhoto) {
-            result = replacePhoto(result.id(), photo, uploaderId);
-        }
-        return result;
-    }
-
-    // multipart: ảnh thẻ mới thay ảnh cũ
-    @Transactional
-    public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request, MultipartFile photo, Long uploaderId) {
-        boolean hasPhoto = photo != null && !photo.isEmpty();
-        if (hasPhoto) {
-            attachmentService.validate(photo, true);
-        }
-
-        EmployeeResponse result = updateEmployee(id, request);
-        if (hasPhoto) {
-            result = replacePhoto(id, photo, uploaderId);
-        }
-        return result;
-    }
-
-    public EmployeeResponse replaceContract(Long id, MultipartFile file, Long uploaderId) {
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
-
-        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
-            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
-        }
-
-        Attachment fresh = attachmentService.upload(file, AttachmentEntityType.EMPLOYEE, id, uploaderId, true, false);
-        attachmentService.demoteOthers(AttachmentEntityType.EMPLOYEE, id, fresh.getId());
-
-        return new EmployeeResponse(
-                employee.getId(),
-                employee.getCode(),
-                employee.getFullName(),
-                employee.getDob(),
-                employee.getGender(),
-                employee.getIdNumber(),
-                employee.getAddress(),
-                employee.getPhone(),
-                employee.getEmail(),
-                employee.getDepartment(),
-                employee.getPosition(),
-                employee.getContractType(),
-                employee.getStartDate(),
-                employee.getEndDate(),
-                employee.getBaseSalary(),
-                employee.getInsuranceNo(),
-                employee.getInsuranceJoinDate(),
-                employee.getPersonalTaxCode(),
-                employee.getBankAccount(),
-                employee.getDependentsCount(),
-                employee.getInsuranceSalary(),
-                attachmentUrl(fresh.getFileKey()),
-                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, id)),
-                employee.getUser() != null ? employee.getUser().getId() : null,
-                employee.getUser() != null ? employee.getUser().getUsername() : null);
-    }
-
-
-    @Transactional
-    public EmployeeResponse replacePhoto(Long id, MultipartFile file, Long uploaderId) {
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
-
-        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
-            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
-        }
-        if (file == null || file.isEmpty()) {
-            throw new AppException("FILE_REQUIRED", "Vui lòng chọn ảnh nhân viên", HttpStatus.BAD_REQUEST);
-        }
-
-        Attachment fresh = attachmentService.replaceSinglePhoto(
-                AttachmentEntityType.EMPLOYEE_PHOTO, id, file, uploaderId);
-
-        return new EmployeeResponse(
-                employee.getId(),
-                employee.getCode(),
-                employee.getFullName(),
-                employee.getDob(),
-                employee.getGender(),
-                employee.getIdNumber(),
-                employee.getAddress(),
-                employee.getPhone(),
-                employee.getEmail(),
-                employee.getDepartment(),
-                employee.getPosition(),
-                employee.getContractType(),
-                employee.getStartDate(),
-                employee.getEndDate(),
-                employee.getBaseSalary(),
-                employee.getInsuranceNo(),
-                employee.getInsuranceJoinDate(),
-                employee.getPersonalTaxCode(),
-                employee.getBankAccount(),
-                employee.getDependentsCount(),
-                employee.getInsuranceSalary(),
-                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, id)),
-                attachmentUrl(fresh.getFileKey()),
-                employee.getUser() != null ? employee.getUser().getId() : null,
-                employee.getUser() != null ? employee.getUser().getUsername() : null);
-    }
-
-    private String nextEmployeeCode() {
-        return codeGenerator.nextCode("employee:seq", "NV-",
-                employeeRepository::findMaxCodeNumber, employeeRepository::existsByCode);
-    }
-
-    @Transactional
-    public void deleteEmployee(Long id, Long updaterId) {
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
-        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
-            return;
-        }
-
-        User user = employee.getUser();
-        if(user != null){
-            user.setStatus(UserStatus.INACTIVE);
-            user.setUpdatedAt(Instant.now());
-            user.setUpdatedBy(userRepository.getReferenceById(updaterId));
-
-            userRepository.save(user);
-
-            // thu hồi token
-            jwtUtil.deleteAllRefreshTokens(user.getUsername());
-        }
-
-        employee.setIsDeleted(true);
-        employeeRepository.save(employee);
-    }
-
-    @Transactional
-    public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request) {
+    private Employee applyUpdate(Long id, UpdateEmployeeRequest request) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
         if (Boolean.TRUE.equals(employee.getIsDeleted())) {
@@ -557,33 +471,40 @@ public class EmployeeService {
             employee.setInsuranceSalary(request.insuranceSalary());
         }
 
-        Employee savedEmployee = employeeRepository.save(employee);
-        return new EmployeeResponse(
-                savedEmployee.getId(),
-                savedEmployee.getCode(),
-                savedEmployee.getFullName(),
-                savedEmployee.getDob(),
-                savedEmployee.getGender(),
-                savedEmployee.getIdNumber(),
-                savedEmployee.getAddress(),
-                savedEmployee.getPhone(),
-                savedEmployee.getEmail(),
-                savedEmployee.getDepartment(),
-                savedEmployee.getPosition(),
-                savedEmployee.getContractType(),
-                savedEmployee.getStartDate(),
-                savedEmployee.getEndDate(),
-                savedEmployee.getBaseSalary(),
-                savedEmployee.getInsuranceNo(),
-                savedEmployee.getInsuranceJoinDate(),
-                savedEmployee.getPersonalTaxCode(),
-                savedEmployee.getBankAccount(),
-                savedEmployee.getDependentsCount(),
-                savedEmployee.getInsuranceSalary(),
-                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, savedEmployee.getId())),
-                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, savedEmployee.getId())),
-                savedEmployee.getUser() != null ? savedEmployee.getUser().getId() : null,
-                savedEmployee.getUser() != null ? savedEmployee.getUser().getUsername() : null);
+        return employeeRepository.save(employee);
+    }
+
+    private String nextEmployeeCode() {
+        return codeGenerator.nextCode(
+            "employee:seq",
+            "NV-",
+            employeeRepository::findMaxCodeNumber, 
+            employeeRepository::existsByCode
+        );
+    }
+
+    @Transactional
+    public void deleteEmployee(Long id, Long updaterId) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
+            return;
+        }
+
+        User user = employee.getUser();
+        if(user != null){
+            user.setStatus(UserStatus.INACTIVE);
+            user.setUpdatedAt(Instant.now());
+            user.setUpdatedBy(userRepository.getReferenceById(updaterId));
+
+            userRepository.save(user);
+
+            // thu hồi token
+            jwtUtil.deleteAllRefreshTokens(user.getUsername());
+        }
+
+        employee.setIsDeleted(true);
+        employeeRepository.save(employee);
     }
 
     @Transactional 
