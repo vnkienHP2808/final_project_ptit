@@ -544,15 +544,22 @@ const LeaveRequestsPage = () => {
         okText='Từ chối'
         cancelText='Hủy'
         okButtonProps={{ danger: true }}
+        styles={{ body: { paddingBottom: 20 } }}
       >
-        <Input.TextArea
-          rows={3}
-          maxLength={500}
-          showCount
-          placeholder='Nhập lý do từ chối (bắt buộc)'
-          value={rejectReason}
-          onChange={(e) => setRejectReason(e.target.value)}
-        />
+        <div className='mt-2'>
+          <Input.TextArea
+            rows={3}
+            maxLength={500}
+            autoFocus
+            placeholder='Nhập lý do từ chối (bắt buộc)'
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+          />
+          <div className='mt-1.5 flex items-center justify-between gap-3 text-xs text-slate-400'>
+            <span>Lý do sẽ được gửi tới nhân viên.</span>
+            <span className={rejectReason.length >= 480 ? 'text-amber-600' : undefined}>{rejectReason.length}/500</span>
+          </div>
+        </div>
       </Modal>
     </div>
   )
