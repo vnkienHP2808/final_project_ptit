@@ -125,9 +125,7 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
                 pattern: { value: /^\d{6}$/, message: 'Mã BIN phải gồm đúng 6 chữ số' }
               }}
               render={({ field }) => {
-                const displayValue = matchedBank
-                  ? `${matchedBank.name} • ${matchedBank.bin}`
-                  : field.value
+                const displayValue = matchedBank ? `${matchedBank.name} • ${matchedBank.bin}` : field.value
 
                 const handleInputChange = (input: string) => {
                   if (!input) {

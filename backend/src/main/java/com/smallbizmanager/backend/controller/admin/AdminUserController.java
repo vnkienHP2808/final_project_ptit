@@ -47,11 +47,12 @@ public class AdminUserController {
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
         @RequestParam(name = "search", required = false) String search,
         @RequestParam(name = "status", required = false) UserStatus status,
-        @RequestParam(name = "role", required = false) String role
+        @RequestParam(name = "role", required = false) String role,
+        @RequestParam(name = "includeInactive", required = false, defaultValue = "false") boolean includeInactive
     ){
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
 
-        Page<AdminUserResponse> data = adminUserService.getUsers(search, status, role, pageable);
+        Page<AdminUserResponse> data = adminUserService.getUsers(search, status, role, includeInactive, pageable);
         return ApiResponse.<Page<AdminUserResponse>>builder()
                         .code(200)
                         .message("Lấy danh sách người dùng thành công")
@@ -110,6 +111,19 @@ public class AdminUserController {
         return ApiResponse.<Void>builder()
                         .code(200)
                         .message("Mở khóa tài khoản thành công")
+                        .data(null)
+                        .build();
+    }
+
+    @PostMapping("/deactivate/{userId}")
+    public ApiResponse<?> deactivateUser(
+        @PathVariable(name = "userId") Long userId,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+        adminUserService.deactivateUser(me.getUserId(), me.getRoleCodes(), userId);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Vô hiệu hoá tài khoản thành công")
                         .data(null)
                         .build();
     }

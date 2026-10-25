@@ -46,6 +46,33 @@ WHERE (u.username = 'admin' AND r.code = 'ADMIN')
    OR (u.username = 'nhankien' AND r.code = 'OWNER')
 ON CONFLICT DO NOTHING;
 
+-- Tài khoản nghiệp vụ mẫu để test màn hình quản lý tài khoản.
+-- Mật khẩu chung: 123456 (đã băm BCrypt).
+INSERT INTO users (full_name, username, password, email, phone, status)
+VALUES
+    (N'Nguyễn Thị Hồng', 'hr01',
+        '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW',
+        'hr01@smallbiz.local', '0912345678', 'ACTIVE'),
+    (N'Trần Văn Kế', 'ketoan01',
+        '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW',
+        'ketoan01@smallbiz.local', '0912345679', 'ACTIVE'),
+    (N'Lê Thị Mai', 'banhang01',
+        '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW',
+        'banhang01@smallbiz.local', '0912345680', 'LOCKED'),
+    (N'Phạm Văn Kho', 'khovu01',
+        '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW',
+        'khovu01@smallbiz.local', '0912345681', 'INACTIVE')
+ON CONFLICT (username) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u CROSS JOIN roles r
+WHERE (u.username = 'hr01' AND r.code = 'HR_STAFF')
+   OR (u.username = 'ketoan01' AND r.code = 'ACCOUNTANT')
+   OR (u.username = 'banhang01' AND r.code = 'SALES_STAFF')
+   OR (u.username = 'khovu01' AND r.code = 'WAREHOUSE_STAFF')
+ON CONFLICT DO NOTHING;
+
 -- Hồ sơ công ty mặc định (id = 1): ADMIN sửa lại tên/mã số thuế + TK nhận QR ở màn hình cài đặt
 INSERT INTO company_info (id, name, tax_code, bank_bin, bank_account_no, bank_account_name)
     OVERRIDING SYSTEM VALUE
@@ -59,6 +86,17 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO tax_categories (name, rate, effective_from, description)
 VALUES ('VAT 10%', 10, '2024-01-01', 'Thuế suất phổ thông cho hàng hóa')
+ON CONFLICT (name, effective_from) DO NOTHING;
+
+-- Các mức thuế GTGT phổ biến theo Luật Thuế GTGT (mốc hiện hành 2026)
+INSERT INTO tax_categories (name, rate, effective_from, description)
+VALUES
+    ('VAT 0%', 0, '2026-01-01',
+        'Hàng hóa, dịch vụ xuất khẩu; vận tải quốc tế và các trường hợp áp dụng thuế suất 0% theo Luật Thuế GTGT.'),
+    ('VAT 5%', 5, '2026-01-01',
+        'Hàng hóa, dịch vụ thiết yếu thuộc nhóm áp dụng thuế suất 5% theo Luật Thuế GTGT.'),
+    ('VAT 8%', 8, '2026-07-01',
+        'Hàng hóa, dịch vụ được giảm thuế GTGT theo nghị quyết hiện hành; chỉ áp dụng cho danh mục đủ điều kiện.')
 ON CONFLICT (name, effective_from) DO NOTHING;
 
 INSERT INTO categories (name)
@@ -189,3 +227,59 @@ SELECT
     3000000
 WHERE NOT EXISTS (SELECT 1 FROM supplier_payment_allocations
     WHERE payment_id = (SELECT id FROM supplier_payments WHERE code = 'PC-TEST-01'));
+
+-- =====================================================================
+-- SEED QUY TẮC LƯƠNG CHUẨN LUẬT (19 key = mặc định payroll.*)
+-- Căn cứ: BLLĐ 2019; NĐ 293/2025/NĐ-CP; Luật BHXH/BHYT; Luật Việc làm;
+-- Luật TNCN 109/2025/QH15; NQ 110/2025/UBTVQH15; NĐ 253/2026/NĐ-CP.
+-- =====================================================================
+INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, description)
+VALUES
+    -- Lương tối thiểu vùng: NĐ 293/2025/NĐ-CP, hiệu lực 01/01/2026
+    ('MINIMUM_WAGE', 'MINIMUM_WAGE_I', 5310000, 'VND', '2026-01-01',
+        'Lương tối thiểu vùng I theo NĐ 293/2025/NĐ-CP'),
+    ('MINIMUM_WAGE', 'MINIMUM_WAGE_II', 4730000, 'VND', '2026-01-01',
+        'Lương tối thiểu vùng II theo NĐ 293/2025/NĐ-CP'),
+    ('MINIMUM_WAGE', 'MINIMUM_WAGE_III', 4140000, 'VND', '2026-01-01',
+        'Lương tối thiểu vùng III theo NĐ 293/2025/NĐ-CP'),
+    ('MINIMUM_WAGE', 'MINIMUM_WAGE_IV', 3700000, 'VND', '2026-01-01',
+        'Lương tối thiểu vùng IV theo NĐ 293/2025/NĐ-CP'),
+
+    -- Bảo hiểm: NLĐ đóng BHXH 8% + BHYT 1,5% + BHTN 1%
+    ('INSURANCE', 'INSURANCE_BHXH_BHYT_RATE', 0.095, 'RATE', '2026-01-01',
+        'NLĐ đóng BHXH 8% + BHYT 1,5% theo Luật BHXH, Luật BHYT'),
+    ('INSURANCE', 'INSURANCE_BHTN_RATE', 0.01, 'RATE', '2026-01-01',
+        'NLĐ đóng BHTN 1% theo Luật Việc làm'),
+    ('INSURANCE', 'INSURANCE_FLOOR', 2530000, 'VND', '2026-07-01',
+        'Mức tham chiếu 2.530.000 đ/tháng từ 01/07/2026'),
+    ('INSURANCE', 'INSURANCE_BHXH_BHYT_CAP', 50600000, 'VND', '2026-07-01',
+        'Trần BHXH/BHYT = 20 lần mức tham chiếu = 50.600.000 đ/tháng'),
+    ('INSURANCE', 'INSURANCE_BHTN_CAP_MULTIPLIER', 20, 'MULTIPLIER', '2026-01-01',
+        'Trần BHTN = 20 lần lương tối thiểu vùng'),
+    ('INSURANCE', 'INSURANCE_UNPAID_DAYS_NO_INSURANCE', 14, 'DAYS', '2026-01-01',
+        'Nghỉ không lương từ 14 ngày làm việc trở lên thì tháng đó không đóng BH'),
+
+    -- Thuế TNCN: Luật 109/2025/QH15, hiệu lực 01/07/2026
+    ('TAX', 'TAX_SELF_DEDUCTION', 15500000, 'VND', '2026-07-01',
+        'Giảm trừ gia cảnh bản thân 15,5 triệu đ/tháng (NQ 110/2025/UBTVQH15)'),
+    ('TAX', 'TAX_DEPENDENT_DEDUCTION', 6200000, 'VND', '2026-07-01',
+        'Giảm trừ gia cảnh 6,2 triệu đ/tháng cho mỗi người phụ thuộc'),
+    ('TAX', 'TAX_PROBATION_THRESHOLD', 5000000, 'VND', '2026-07-01',
+        'Ngưỡng chi trả 5 triệu đ/lần để khấu trừ thuế thử việc (NĐ 253/2026/NĐ-CP)'),
+    ('TAX', 'TAX_PROBATION_RATE', 0.10, 'RATE', '2026-07-01',
+        'Tỷ lệ khấu trừ thuế thử việc 10% (NĐ 253/2026/NĐ-CP)'),
+    ('TAX', 'TAX_MAX_OTHER_DEDUCTION_RATE', 0.30, 'RATE', '2026-07-01',
+        'Khấu trừ khác tối đa 30% phần còn lại sau bảo hiểm và thuế (BLLĐ Đ.102)'),
+
+    -- Làm thêm giờ: BLLĐ 2019, Đ.98
+    ('OVERTIME', 'OVERTIME_NORMAL_RATE', 1.5, 'MULTIPLIER', '2021-01-01',
+        'Làm thêm ngày thường: 150% (BLLĐ 2019, Đ.98)'),
+    ('OVERTIME', 'OVERTIME_WEEKLY_REST_RATE', 2, 'MULTIPLIER', '2021-01-01',
+        'Làm thêm ngày nghỉ hằng tuần: 200% (BLLĐ 2019, Đ.98)'),
+    ('OVERTIME', 'OVERTIME_HOLIDAY_RATE', 3, 'MULTIPLIER', '2021-01-01',
+        'Làm thêm ngày lễ, Tết: 300% (BLLĐ 2019, Đ.98)'),
+
+    -- Thời gian làm việc
+    ('WORK', 'WORK_HOURS_PER_DAY', 8, 'HOURS', '2021-01-01',
+        'Một ngày công chuẩn = 8 giờ (BLLĐ 2019)')
+ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;

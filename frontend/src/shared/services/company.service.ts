@@ -7,8 +7,7 @@ const companyService = {
   get: () => http.get<ApiResponse<Company>>('/company'),
 
   // PUT /company/{id} – cập nhật thông tin doanh nghiệp (tên, MST, địa chỉ, SĐT, email)
-  update: (id: number, payload: UpdateCompanyRequest) =>
-    http.put<ApiResponse<Company>>(`/company/${id}`, payload),
+  update: (id: number, payload: UpdateCompanyRequest) => http.put<ApiResponse<Company>>(`/company/${id}`, payload),
 
   // PUT /company/{id}/bank-account – cập nhật tài khoản nhận chuyển khoản
   updateBankAccount: (id: number, payload: UpdateBankAccountRequest) =>

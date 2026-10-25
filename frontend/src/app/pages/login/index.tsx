@@ -55,7 +55,7 @@ const LoginPage = () => {
 
   return (
     <div
-      className='min-h-dvh w-full flex items-center justify-center px-4 md:px-0'
+      className='flex min-h-dvh w-full items-center justify-center px-4 md:px-0'
       style={{
         backgroundImage: `url(${loginBg})`,
         backgroundSize: 'cover',
@@ -67,12 +67,12 @@ const LoginPage = () => {
       <div className='absolute inset-0 bg-black/40' />
 
       <Card
-        className='relative z-10 w-full max-w-sm bg-white/90 backdrop-blur-md border border-white/40 rounded-3xl shadow-2xl p-8 md:p-12'
+        className='relative z-10 w-full max-w-sm rounded-3xl border border-white/40 bg-white/90 p-8 shadow-2xl backdrop-blur-md md:p-12'
         bodyStyle={{ padding: 0 }}
       >
         <div className='px-6 pt-6 text-center'>
           <Flex align='center' justify='center' className='mb-4'>
-            <Typography.Title level={2} className='text-slate-900 font-bold tracking-tight'>
+            <Typography.Title level={2} className='font-bold tracking-tight text-slate-900'>
               SmallBiz Manager
             </Typography.Title>
           </Flex>
@@ -101,9 +101,7 @@ const LoginPage = () => {
                   />
                 )}
               />
-              {errors.username && (
-                <span className='text-xs text-red-500 font-medium'>{errors.username.message}</span>
-              )}
+              {errors.username && <span className='text-xs font-medium text-red-500'>{errors.username.message}</span>}
             </label>
 
             <label className='flex flex-col gap-2'>
@@ -123,9 +121,7 @@ const LoginPage = () => {
                   />
                 )}
               />
-              {errors.password && (
-                <span className='text-xs text-red-500 font-medium'>{errors.password.message}</span>
-              )}
+              {errors.password && <span className='text-xs font-medium text-red-500'>{errors.password.message}</span>}
             </label>
 
             {/* loading của Button đã kèm disabled, chống double-submit */}
@@ -135,14 +131,14 @@ const LoginPage = () => {
               size='large'
               block
               loading={isSubmitting}
-              className='text-slate-900 font-semibold'
+              className='font-semibold text-slate-900'
             >
               Đăng nhập
             </Button>
           </form>
         </div>
 
-        <div className='px-6 pb-6 text-center border-t border-slate-200/40'>
+        <div className='border-t border-slate-200/40 px-6 pb-6 text-center'>
           <Typography.Text type='secondary' className='text-xs text-slate-500'>
             © {new Date().getFullYear()} SmallBiz
           </Typography.Text>
