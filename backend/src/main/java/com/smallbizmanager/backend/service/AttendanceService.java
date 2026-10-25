@@ -160,6 +160,7 @@ public class AttendanceService {
         }
         List<AttendanceRowResponse> rows = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
+        LocalDate today = LocalDate.now();
         for (Employee emp : employees) {
             List<AttendanceCellResponse> cells = new ArrayList<>();
             // contract với UC19 (PayrollService): totalWork/totalOt là tổng theo ô nhập để hiển thị;
@@ -174,10 +175,12 @@ public class AttendanceService {
             for (int d = 1; d <= ym.lengthOfMonth(); d++) {
                 LocalDate date = ym.atDay(d);
                 DayType dayType = dayTypeOf(date, weeklyRest, holidays);
-                Attendance a = records.get(emp.getId() + "|" + date);
+                // Ngày tương lai chưa phát sinh chấm công: bỏ qua dữ liệu seed/nhập trước,
+                // tránh hiển thị 1 công hoặc tính vắng cho ngày chưa tới.
+                Attendance a = date.isAfter(today) ? null : records.get(emp.getId() + "|" + date);
                 if (a == null) {
-                    // ngày nghỉ tuần / ngày lễ không phải đi làm nên không tính vắng
-                    if (dayType == DayType.NORMAL) {
+                    // ngày nghỉ tuần / ngày lễ / ngày tương lai không phải đi làm nên không tính vắng
+                    if (dayType == DayType.NORMAL && !date.isAfter(today)) {
                         absentDays++;
                     }
                     cells.add(new AttendanceCellResponse(date, null, null, null,

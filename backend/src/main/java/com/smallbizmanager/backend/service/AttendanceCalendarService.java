@@ -226,8 +226,13 @@ public class AttendanceCalendarService {
     // NV làm thật ngày lễ thì giữ nguyên dữ liệu công/OT của họ.
     public void syncHolidayRecords(MonthCalendar calendar, List<Employee> employees,
             Map<String, Attendance> records) {
+        LocalDate today = LocalDate.now();
         for (AttendanceHolidayResponse holiday : calendar.holidays()) {
             LocalDate date = holiday.date();
+            // ngày lễ tương lai chưa hưởng công, chờ tới ngày mới tự sinh bản ghi
+            if (date.isAfter(today)) {
+                continue;
+            }
             if (calendar.weeklyRestDays().contains(date.getDayOfWeek())) {
                 continue;
             }

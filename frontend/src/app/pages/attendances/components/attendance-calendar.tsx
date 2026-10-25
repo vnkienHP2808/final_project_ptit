@@ -135,7 +135,7 @@ const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: Att
         </div>
 
         {isHolidayType && (
-          <div className='text-[11px] leading-tight text-red-600'>
+          <div className='text-[11px] leading-tight text-violet-700'>
             Ngày lễ hưởng nguyên lương (1 công). Có làm thêm thì nhập OT.
           </div>
         )}

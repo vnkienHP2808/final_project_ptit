@@ -335,20 +335,26 @@ SELECT e.id, '2026-10-07'::date, 0, 0, 'ABSENT'
 FROM employees e WHERE e.code = 'NV-00002'
   AND NOT EXISTS (SELECT 1 FROM attendances a WHERE a.employee_id = e.id AND a.work_date = '2026-10-07'::date);
 
+-- Dọn dữ liệu chấm công tương lai do lần seed trước (nếu chạy lại trên DB cũ)
+DELETE FROM attendances
+WHERE work_date > CURRENT_DATE
+  AND employee_id IN (SELECT id FROM employees WHERE code IN ('NV-00001', 'NV-00002', 'NV-00003'));
+
 -- Ngày lễ 2026-10-10: mọi nhân viên đang làm được tính 1 công hưởng nguyên lương
 INSERT INTO attendances (employee_id, work_date, work_amount, ot_hours, status)
 SELECT e.id, '2026-10-10'::date, 1, 0, 'HOLIDAY'
 FROM employees e
 WHERE e.code IN ('NV-00001', 'NV-00002', 'NV-00003')
+  AND '2026-10-10'::date <= CURRENT_DATE
   AND NOT EXISTS (SELECT 1 FROM attendances a WHERE a.employee_id = e.id AND a.work_date = '2026-10-10'::date);
 
--- Chấm công mẫu cho các ngày làm việc còn lại trong tháng 2026-10 (nghỉ Chủ nhật)
+-- Chấm công mẫu cho các ngày làm việc đã qua trong tháng 2026-10 (nghỉ Chủ nhật)
 INSERT INTO attendances (employee_id, work_date, work_amount, ot_hours, status)
 SELECT e.id, d::date, 1,
     CASE WHEN e.code = 'NV-00001' AND d::date IN ('2026-10-02'::date, '2026-10-09'::date) THEN 2 ELSE 0 END,
     'PRESENT'
 FROM employees e
-CROSS JOIN generate_series('2026-10-01'::date, '2026-10-31'::date, '1 day') AS d
+CROSS JOIN generate_series('2026-10-01'::date, LEAST('2026-10-31'::date, CURRENT_DATE), '1 day') AS d
 WHERE e.code IN ('NV-00001', 'NV-00002', 'NV-00003')
   AND EXTRACT(ISODOW FROM d) <> 7
   AND NOT EXISTS (SELECT 1 FROM attendances a WHERE a.employee_id = e.id AND a.work_date = d::date);

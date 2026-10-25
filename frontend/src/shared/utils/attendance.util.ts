@@ -34,7 +34,12 @@ const resolveAttendanceCellDisplay = (
   status: AttendanceStatus | null = cell.status
 ): AttendanceCellDisplay => {
   if (cell.dayType === 'HOLIDAY') {
-    return { bgClass: 'bg-red-50', borderClass: 'border-red-200', label: 'Lễ', labelClass: 'text-red-600' }
+    return {
+      bgClass: 'bg-violet-50',
+      borderClass: 'border-violet-200',
+      label: 'Lễ',
+      labelClass: 'text-violet-700'
+    }
   }
   if (status === 'LEAVE') {
     return { bgClass: 'bg-amber-50', borderClass: 'border-amber-200', label: 'Phép', labelClass: 'text-amber-700' }
@@ -74,7 +79,7 @@ const ATTENDANCE_LEGEND: AttendanceLegendItem[] = [
   { label: 'Có công', swatchClass: 'border-emerald-200 bg-emerald-50' },
   { label: 'Phép', swatchClass: 'border-amber-200 bg-amber-50' },
   { label: 'Không phép', swatchClass: 'border-rose-200 bg-rose-50' },
-  { label: 'Ngày lễ', swatchClass: 'border-red-200 bg-red-50' },
+  { label: 'Ngày lễ', swatchClass: 'border-violet-200 bg-violet-50' },
   { label: 'Nghỉ hằng tuần', swatchClass: 'border-slate-200 bg-slate-100' },
   { label: 'Làm thêm ngày nghỉ', swatchClass: 'border-orange-200 bg-orange-50' },
   { label: 'Ô chưa lưu', swatchClass: 'border-amber-400 bg-white ring-1 ring-amber-400' }

@@ -322,7 +322,7 @@ const AttendancePage = () => {
         <div className='text-center leading-tight'>
           <div
             className={`text-[10px] font-normal ${
-              isHoliday ? 'text-red-500' : isWeeklyRest ? 'text-slate-400' : 'text-slate-500'
+              isHoliday ? 'text-violet-500' : isWeeklyRest ? 'text-slate-400' : 'text-slate-500'
             }`}
           >
             {WEEKDAY_SHORT_LABELS[date.day()]}
@@ -330,7 +330,7 @@ const AttendancePage = () => {
           <div
             className={`${
               isHoliday
-                ? 'font-bold text-red-600'
+                ? 'font-bold text-violet-600'
                 : isWeeklyRest
                   ? 'font-medium text-slate-400'
                   : 'font-semibold text-slate-700'
