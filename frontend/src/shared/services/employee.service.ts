@@ -1,6 +1,11 @@
 import http from '@/shared/services/http.service'
 import type { ApiResponse, SpringPage } from '@/shared/types/http.type'
-import type { Employee, EmployeeListParams } from '@/shared/types/employee.type'
+import type {
+  CreateEmployeeRequest,
+  Employee,
+  EmployeeListParams,
+  UpdateEmployeeRequest
+} from '@/shared/types/employee.type'
 
 export interface LinkUserResult {
   username: string
@@ -11,24 +16,23 @@ export interface LinkUserResult {
 const employeeService = {
   getList: (params: EmployeeListParams) => http.get<ApiResponse<SpringPage<Employee>>>('/employees', { params }),
 
-  create: (formData: FormData) =>
-    http.post<ApiResponse<Employee>>('/employees', formData, {
-      headers: { 'Content-Type': undefined }
-    }),
+  // Hồ sơ gửi JSON thuần; file hợp đồng/ảnh tải lên bằng endpoint multipart riêng.
+  create: (payload: CreateEmployeeRequest) => http.post<ApiResponse<Employee>>('/employees', payload),
 
-  update: (id: number, formData: FormData) =>
-    http.put<ApiResponse<Employee>>(`/employees/${id}`, formData, {
-      headers: { 'Content-Type': undefined }
-    }),
+  update: (id: number, payload: UpdateEmployeeRequest) => http.put<ApiResponse<Employee>>(`/employees/${id}`, payload),
 
   delete: (id: number) => http.delete<ApiResponse<null>>(`/employees/${id}`),
 
   replaceContract: (id: number, file: File) => {
     const formData = new FormData()
     formData.append('file', file)
-    return http.put<ApiResponse<Employee>>(`/employees/${id}/contract`, formData, {
-      headers: { 'Content-Type': undefined }
-    })
+    return http.put<ApiResponse<Employee>>(`/employees/${id}/contract`, formData)
+  },
+
+  replacePhoto: (id: number, file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return http.put<ApiResponse<Employee>>(`/employees/${id}/photo`, formData)
   },
 
   linkUser: (id: number, roleCodes: string[]) =>

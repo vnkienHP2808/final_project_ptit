@@ -15,6 +15,7 @@ import {
   Row,
   Select,
   Space,
+  Switch,
   Table,
   Tag,
   Typography,
@@ -126,6 +127,7 @@ const EmployeesPage = () => {
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [form] = Form.useForm()
   const [linkForm] = Form.useForm()
+  const createAccount = Form.useWatch('createAccount', form)
 
   const load = async (params: Partial<EmployeeListParams> = {}) => {
     setLoading(true)
@@ -176,7 +178,12 @@ const EmployeesPage = () => {
     setContractFile(null)
     setPhotoFile(null)
     form.resetFields()
-    form.setFieldsValue({ contractType: 'PROBATION', startDate: new Date().toISOString().slice(0, 10) })
+    form.setFieldsValue({
+      contractType: 'PROBATION',
+      startDate: new Date().toISOString().slice(0, 10),
+      createAccount: false,
+      roleCodes: []
+    })
     setIsModalOpen(true)
   }
 
@@ -184,18 +191,29 @@ const EmployeesPage = () => {
     setEditing(record)
     setContractFile(null)
     setPhotoFile(null)
+    form.resetFields()
     form.setFieldsValue({
       fullName: record.fullName,
-      department: record.department ?? undefined,
-      position: record.position ?? undefined,
+      dob: record.dob ?? undefined,
+      gender: record.gender ?? undefined,
+      idNumber: record.idNumber ?? undefined,
+      address: record.address ?? undefined,
       phone: record.phone ?? undefined,
       email: record.email ?? undefined,
+      department: record.department ?? undefined,
+      position: record.position ?? undefined,
       startDate: record.startDate,
+      endDate: record.endDate ?? undefined,
       contractType: record.contractType,
       baseSalary: record.baseSalary,
-      dependentsCount: record.dependentsCount ?? undefined,
+      insuranceNo: record.insuranceNo ?? undefined,
+      insuranceJoinDate: record.insuranceJoinDate ?? undefined,
+      personalTaxCode: record.personalTaxCode ?? undefined,
+      bankAccount: record.bankAccount ?? undefined,
+      dependentsCount: record.dependentsCount ?? 0,
       insuranceSalary: record.insuranceSalary ?? undefined,
-      gender: record.gender ?? undefined
+      createAccount: false,
+      roleCodes: []
     })
     setIsModalOpen(true)
   }
@@ -255,16 +273,23 @@ const EmployeesPage = () => {
     }
   }
 
-  const buildFormData = (
-    values: CreateEmployeeRequest | UpdateEmployeeRequest,
-    files?: { contractFile?: File | null; photo?: File | null }
-  ) => {
-    const formData = new FormData()
-    // Gửi part JSON dưới dạng Blob để Spring đọc được bằng @RequestPart (text/plain sẽ bị 415)
-    formData.append('data', new Blob([JSON.stringify(values)], { type: 'application/json' }))
-    if (files?.contractFile) formData.append('contractFile', files.contractFile)
-    if (files?.photo) formData.append('photo', files.photo)
-    return formData
+  const uploadAttachments = async (id: number) => {
+    const failed: string[] = []
+    if (contractFile) {
+      try {
+        await employeeService.replaceContract(id, contractFile)
+      } catch {
+        failed.push('hợp đồng')
+      }
+    }
+    if (photoFile) {
+      try {
+        await employeeService.replacePhoto(id, photoFile)
+      } catch {
+        failed.push('ảnh')
+      }
+    }
+    return failed
   }
 
   const handleSubmit = async () => {
@@ -273,36 +298,71 @@ const EmployeesPage = () => {
 
     setSaving(true)
     try {
-      const payload: CreateEmployeeRequest | UpdateEmployeeRequest = {
-        fullName: values.fullName,
-        department: values.department,
-        position: values.position,
-        phone: values.phone,
-        email: values.email,
+      const payload: CreateEmployeeRequest = {
+        fullName: values.fullName?.trim(),
+        dob: values.dob || null,
+        gender: values.gender,
+        idNumber: values.idNumber?.trim() || null,
+        address: values.address?.trim() || undefined,
+        phone: values.phone?.trim() || undefined,
+        email: values.email?.trim() || undefined,
+        department: values.department?.trim() || undefined,
+        position: values.position?.trim() || undefined,
         startDate: values.startDate,
-        contractType: values.contractType as CreateEmployeeRequest['contractType'],
+        contractType: values.contractType,
         baseSalary: values.baseSalary,
-        dependentsCount: values.dependentsCount,
-        insuranceSalary: values.insuranceSalary,
-        gender: values.gender as CreateEmployeeRequest['gender']
+        insuranceNo: values.insuranceNo?.trim() || undefined,
+        insuranceJoinDate: values.insuranceJoinDate || null,
+        personalTaxCode: values.personalTaxCode?.trim() || null,
+        bankAccount: values.bankAccount?.trim() || undefined,
+        dependentsCount: values.dependentsCount ?? 0,
+        insuranceSalary: values.insuranceSalary ?? null,
+        createAccount: Boolean(values.createAccount),
+        roleCodes: values.createAccount ? (values.roleCodes ?? []) : []
       }
 
+      let employeeId: number
       if (editing) {
-        // API cập nhật chỉ nhận ảnh; hợp đồng thay thế qua endpoint riêng.
-        await employeeService.update(editing.id, buildFormData(payload, { photo: photoFile }))
-        if (contractFile) {
-          await employeeService.replaceContract(editing.id, contractFile)
+        const updatePayload: UpdateEmployeeRequest = {
+          fullName: payload.fullName,
+          dob: payload.dob,
+          gender: payload.gender,
+          idNumber: payload.idNumber,
+          address: payload.address,
+          phone: payload.phone,
+          email: payload.email,
+          department: payload.department,
+          position: payload.position,
+          startDate: payload.startDate,
+          endDate: values.endDate || null,
+          contractType: payload.contractType,
+          baseSalary: payload.baseSalary,
+          insuranceNo: payload.insuranceNo,
+          insuranceJoinDate: payload.insuranceJoinDate,
+          personalTaxCode: payload.personalTaxCode,
+          bankAccount: payload.bankAccount,
+          dependentsCount: payload.dependentsCount,
+          insuranceSalary: payload.insuranceSalary
         }
-        message.success(contractFile ? 'Cập nhật nhân viên và hợp đồng thành công' : 'Cập nhật nhân viên thành công')
+        const response = await employeeService.update(editing.id, updatePayload)
+        employeeId = response.data.data.id
       } else {
-        await employeeService.create(
-          buildFormData(payload as CreateEmployeeRequest, { contractFile, photo: photoFile })
-        )
-        message.success('Tạo nhân viên thành công')
+        const response = await employeeService.create(payload)
+        employeeId = response.data.data.id
       }
+
+      const failedUploads = await uploadAttachments(employeeId)
       setIsModalOpen(false)
       setContractFile(null)
       setPhotoFile(null)
+
+      if (failedUploads.length > 0) {
+        message.warning(
+          `Đã lưu hồ sơ nhưng tải ${failedUploads.join(' và ')} thất bại. Mở lại nhân viên để thử tải lại.`
+        )
+      } else {
+        message.success(editing ? 'Cập nhật nhân viên thành công' : 'Tạo nhân viên thành công')
+      }
       load()
     } catch (error) {
       message.error(getErrorMessage(error))
@@ -595,10 +655,11 @@ const EmployeesPage = () => {
         onCancel={() => setIsModalOpen(false)}
         okText={editing ? 'Lưu thay đổi' : 'Tạo nhân viên'}
         cancelText='Hủy'
-        width={720}
+        width={860}
         destroyOnClose
       >
         <Form form={form} layout='vertical' className='mt-4'>
+          <div className='mb-2 text-sm font-semibold text-slate-800'>Thông tin cá nhân</div>
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item name='fullName' label='Họ tên' rules={[{ required: true, message: 'Nhập họ tên' }]}>
@@ -606,8 +667,22 @@ const EmployeesPage = () => {
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name='email' label='Email' rules={[{ type: 'email', message: 'Email không hợp lệ' }]}>
-                <Input placeholder='nhanvien@congty.vn' />
+              <Form.Item name='dob' label='Ngày sinh'>
+                <Input type='date' />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name='gender' label='Giới tính'>
+                <Select options={genderOptions} allowClear placeholder='Chọn giới tính' />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name='idNumber'
+                label='Số CMND/CCCD'
+                rules={[{ pattern: /^(\d{9}|\d{12})$/, message: 'CMND/CCCD phải là 9 hoặc 12 số' }]}
+              >
+                <Input placeholder='012345678901' maxLength={12} />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
@@ -620,10 +695,19 @@ const EmployeesPage = () => {
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
-              <Form.Item name='gender' label='Giới tính'>
-                <Select options={genderOptions} allowClear placeholder='Chọn giới tính' />
+              <Form.Item name='email' label='Email' rules={[{ type: 'email', message: 'Email không hợp lệ' }]}>
+                <Input placeholder='nhanvien@congty.vn' />
               </Form.Item>
             </Col>
+            <Col xs={24}>
+              <Form.Item name='address' label='Địa chỉ'>
+                <Input placeholder='Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố' />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <div className='mt-2 mb-2 text-sm font-semibold text-slate-800'>Thông tin công việc</div>
+          <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item name='department' label='Phòng ban'>
                 <Input placeholder='Kế toán' />
@@ -643,6 +727,26 @@ const EmployeesPage = () => {
                 <Input type='date' />
               </Form.Item>
             </Col>
+            {editing && (
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name='endDate'
+                  label='Ngày nghỉ việc'
+                  dependencies={['startDate']}
+                  rules={[
+                    ({ getFieldValue }) => ({
+                      validator(_, value) {
+                        const startDate = getFieldValue('startDate')
+                        if (!value || !startDate || value >= startDate) return Promise.resolve()
+                        return Promise.reject(new Error('Ngày nghỉ việc phải sau hoặc bằng ngày bắt đầu'))
+                      }
+                    })
+                  ]}
+                >
+                  <Input type='date' />
+                </Form.Item>
+              </Col>
+            )}
             <Col xs={24} md={12}>
               <Form.Item name='contractType' label='Loại hợp đồng' rules={[{ required: true }]}>
                 <Select options={contractTypeOptions} />
@@ -668,6 +772,77 @@ const EmployeesPage = () => {
               </Form.Item>
             </Col>
           </Row>
+
+          <div className='mt-2 mb-2 text-sm font-semibold text-slate-800'>Bảo hiểm và thuế</div>
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item name='insuranceNo' label='Số sổ BHXH'>
+                <Input placeholder='Số sổ bảo hiểm xã hội' maxLength={30} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name='insuranceJoinDate' label='Ngày tham gia BHXH'>
+                <Input type='date' />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name='personalTaxCode'
+                label='Mã số thuế cá nhân'
+                rules={[{ pattern: /^\d{10}(\d{3})?$/, message: 'Mã số thuế phải là 10 hoặc 13 số' }]}
+              >
+                <Input placeholder='0123456789' maxLength={13} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name='bankAccount' label='Số tài khoản ngân hàng'>
+                <Input placeholder='Số tài khoản nhận lương' maxLength={50} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <div className='mt-2 mb-2 text-sm font-semibold text-slate-800'>Tài khoản đăng nhập</div>
+          {editing ? (
+            editing.userId ? (
+              <Alert
+                type='success'
+                showIcon
+                message={`Đã liên kết tài khoản: ${editing.accountUsername ?? editing.code}`}
+                description='Tài khoản được quản lý tại màn hình Tài khoản, hoặc dùng nút gỡ liên kết trong danh sách nhân viên.'
+              />
+            ) : (
+              <Alert
+                type='info'
+                showIcon
+                message='Nhân viên chưa có tài khoản đăng nhập'
+                description='Dùng nút “Liên kết tài khoản” trong danh sách nhân viên để cấp tài khoản và vai trò.'
+              />
+            )
+          ) : (
+            <Row gutter={16}>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name='createAccount'
+                  label='Tạo tài khoản đăng nhập'
+                  valuePropName='checked'
+                  extra='Hệ thống gửi tên đăng nhập và mật khẩu tạm thời tới email nhân viên.'
+                >
+                  <Switch />
+                </Form.Item>
+              </Col>
+              {createAccount && (
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name='roleCodes'
+                    label='Vai trò tài khoản'
+                    rules={[{ required: true, message: 'Chọn ít nhất một vai trò' }]}
+                  >
+                    <Select mode='multiple' placeholder='Chọn vai trò' options={linkRoleOptions} />
+                  </Form.Item>
+                </Col>
+              )}
+            </Row>
+          )}
 
           <div className='mt-2 rounded-xl border border-slate-200 bg-slate-50/60 p-4'>
             <div className='text-sm font-semibold text-slate-800'>Tài liệu đính kèm</div>
