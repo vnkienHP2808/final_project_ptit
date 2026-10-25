@@ -81,6 +81,7 @@ public class EmployeeService {
         Page<Employee> page = employeeRepository.searchEmployees(keyword, dept, contractType, workingOnly, pageable);
 
         List<Long> ids = page.map(Employee::getId).toList();
+        Map<Long, String> contractKeys = attachmentService.primaryFileKeys(AttachmentEntityType.EMPLOYEE, ids);
         Map<Long, String> photoKeys = attachmentService.primaryFileKeys(AttachmentEntityType.EMPLOYEE_PHOTO, ids);
 
         return page.map(employee -> new EmployeeResponse(
@@ -100,11 +101,12 @@ public class EmployeeService {
                 employee.getEndDate(),
                 employee.getBaseSalary(),
                 employee.getInsuranceNo(),
+                employee.getInsuranceJoinDate(),
                 employee.getPersonalTaxCode(),
                 employee.getBankAccount(),
                 employee.getDependentsCount(),
                 employee.getInsuranceSalary(),
-                null,
+                attachmentUrl(contractKeys.get(employee.getId())),
                 attachmentUrl(photoKeys.get(employee.getId())),
                 employee.getUser() != null ? employee.getUser().getId() : null,
                 employee.getUser() != null ? employee.getUser().getUsername() : null));
@@ -253,6 +255,7 @@ public class EmployeeService {
                 savedEmployee.getEndDate(),
                 savedEmployee.getBaseSalary(),
                 savedEmployee.getInsuranceNo(),
+                savedEmployee.getInsuranceJoinDate(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
                 savedEmployee.getDependentsCount(),
@@ -338,6 +341,7 @@ public class EmployeeService {
                 employee.getEndDate(),
                 employee.getBaseSalary(),
                 employee.getInsuranceNo(),
+                employee.getInsuranceJoinDate(),
                 employee.getPersonalTaxCode(),
                 employee.getBankAccount(),
                 employee.getDependentsCount(),
@@ -348,6 +352,49 @@ public class EmployeeService {
                 employee.getUser() != null ? employee.getUser().getUsername() : null);
     }
 
+
+    @Transactional
+    public EmployeeResponse replacePhoto(Long id, MultipartFile file, Long uploaderId) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+
+        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
+            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+        }
+        if (file == null || file.isEmpty()) {
+            throw new AppException("FILE_REQUIRED", "Vui lòng chọn ảnh nhân viên", HttpStatus.BAD_REQUEST);
+        }
+
+        Attachment fresh = attachmentService.replaceSinglePhoto(
+                AttachmentEntityType.EMPLOYEE_PHOTO, id, file, uploaderId);
+
+        return new EmployeeResponse(
+                employee.getId(),
+                employee.getCode(),
+                employee.getFullName(),
+                employee.getDob(),
+                employee.getGender(),
+                employee.getIdNumber(),
+                employee.getAddress(),
+                employee.getPhone(),
+                employee.getEmail(),
+                employee.getDepartment(),
+                employee.getPosition(),
+                employee.getContractType(),
+                employee.getStartDate(),
+                employee.getEndDate(),
+                employee.getBaseSalary(),
+                employee.getInsuranceNo(),
+                employee.getInsuranceJoinDate(),
+                employee.getPersonalTaxCode(),
+                employee.getBankAccount(),
+                employee.getDependentsCount(),
+                employee.getInsuranceSalary(),
+                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, id)),
+                attachmentUrl(fresh.getFileKey()),
+                employee.getUser() != null ? employee.getUser().getId() : null,
+                employee.getUser() != null ? employee.getUser().getUsername() : null);
+    }
 
     private String nextEmployeeCode() {
         return codeGenerator.nextCode("employee:seq", "NV-",
@@ -518,6 +565,7 @@ public class EmployeeService {
                 savedEmployee.getEndDate(),
                 savedEmployee.getBaseSalary(),
                 savedEmployee.getInsuranceNo(),
+                savedEmployee.getInsuranceJoinDate(),
                 savedEmployee.getPersonalTaxCode(),
                 savedEmployee.getBankAccount(),
                 savedEmployee.getDependentsCount(),

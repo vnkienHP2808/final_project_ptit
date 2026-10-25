@@ -82,6 +82,20 @@ public class EmployeeController {
                         .build();
     }
 
+    // Hồ sơ JSON thuần (frontend hiện dùng); file tải lên qua các endpoint riêng bên dưới
+    @PostMapping(value = "", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ApiResponse<EmployeeResponse> createEmployeeJson(
+            @AuthenticationPrincipal CustomUserDetails me,
+            @Valid @RequestBody CreateEmployeeRequest request) {
+
+        EmployeeResponse data = employeeService.createEmployee(request, null, null, me.getUserId());
+        return ApiResponse.<EmployeeResponse>builder()
+                        .code(201)
+                        .message("Tạo hồ sơ nhân viên thành công")
+                        .data(data)
+                        .build();
+    }
+
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<EmployeeResponse> updateEmployee(
         @PathVariable(name = "id") Long id,
@@ -90,6 +104,20 @@ public class EmployeeController {
         @AuthenticationPrincipal CustomUserDetails me) {
 
         EmployeeResponse data = employeeService.updateEmployee(id, request, photo, me.getUserId());
+        return ApiResponse.<EmployeeResponse>builder()
+                        .code(200)
+                        .message("Cập nhật hồ sơ nhân viên thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ApiResponse<EmployeeResponse> updateEmployeeJson(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody UpdateEmployeeRequest request,
+        @AuthenticationPrincipal CustomUserDetails me) {
+
+        EmployeeResponse data = employeeService.updateEmployee(id, request, null, me.getUserId());
         return ApiResponse.<EmployeeResponse>builder()
                         .code(200)
                         .message("Cập nhật hồ sơ nhân viên thành công")
@@ -120,6 +148,20 @@ public class EmployeeController {
         return ApiResponse.<EmployeeResponse>builder()
                         .code(200)
                         .message("Cập nhật hợp đồng lao động thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PutMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<EmployeeResponse> replacePhoto(
+            @AuthenticationPrincipal CustomUserDetails me,
+            @PathVariable(name = "id") Long id,
+            @RequestPart(name = "file") MultipartFile file) {
+
+        EmployeeResponse data = employeeService.replacePhoto(id, file, me.getUserId());
+        return ApiResponse.<EmployeeResponse>builder()
+                        .code(200)
+                        .message("Cập nhật ảnh nhân viên thành công")
                         .data(data)
                         .build();
     }

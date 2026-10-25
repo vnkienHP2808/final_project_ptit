@@ -23,6 +23,7 @@ public record EmployeeResponse(
     LocalDate endDate,
     BigDecimal baseSalary,
     String insuranceNo,
+    LocalDate insuranceJoinDate,
     String personalTaxCode,
     String bankAccount,
 
