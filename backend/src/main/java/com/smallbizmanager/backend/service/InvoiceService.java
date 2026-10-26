@@ -41,7 +41,6 @@ import com.smallbizmanager.backend.enums.StockMovementType;
 import com.smallbizmanager.backend.enums.StockReferenceType;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.CompanyInfoRepository;
-import com.smallbizmanager.backend.repository.CustomerGroupPolicyRepository;
 import com.smallbizmanager.backend.repository.CustomerRepository;
 import com.smallbizmanager.backend.repository.InvoiceItemRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
@@ -70,7 +69,6 @@ public class InvoiceService {
     CustomerRepository customerRepository;
     ProductVariantRepository productVariantRepository;
     WarehouseRepository warehouseRepository;
-    CustomerGroupPolicyRepository customerGroupPolicyRepository;
     CompanyInfoRepository companyInfoRepository;
     UserRepository userRepository;
     StockMovementRepository stockMovementRepository;
@@ -292,8 +290,7 @@ public class InvoiceService {
                 throw new AppException("CUSTOMER_DELETED", "Khách hàng không tồn tại", HttpStatus.BAD_REQUEST);
             }
 
-            customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup())
-                                .orElse(null);
+            customerGroupPolicy = customer.getCustomerGroupPolicy();
         }
 
         List<Long> variantIds = lines.stream()

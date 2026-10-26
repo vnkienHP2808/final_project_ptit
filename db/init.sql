@@ -107,24 +107,6 @@ CREATE TABLE IF NOT EXISTS suppliers (
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );
 
--- 13. customers — khách hàng
-CREATE TABLE IF NOT EXISTS customers (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    code            VARCHAR(20) NOT NULL UNIQUE,
-    name            VARCHAR(255) NOT NULL,
-    phone           VARCHAR(20) UNIQUE,
-    email           VARCHAR(100),
-    address         VARCHAR(500),
-    customer_group  VARCHAR(30) NOT NULL DEFAULT 'RETAIL'
-        CONSTRAINT ck_customers_group CHECK (customer_group IN ('RETAIL', 'WHOLESALE', 'VIP')),
-    point           INTEGER NOT NULL DEFAULT 0 CONSTRAINT ck_customers_point CHECK (point >= 0),
-    note            VARCHAR(500),
-    is_deleted      BOOLEAN NOT NULL DEFAULT false,
-    created_at      TIMESTAMP NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMP NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS ix_customers_phone ON customers (phone);
-
 -- customer_group_policies — cấu hình chiết khấu theo nhóm khách hàng
 CREATE TABLE IF NOT EXISTS customer_group_policies (
     id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -139,6 +121,24 @@ CREATE TABLE IF NOT EXISTS customer_group_policies (
     created_at              TIMESTAMP NOT NULL DEFAULT now(),
     updated_at              TIMESTAMP NOT NULL DEFAULT now()
 );
+
+-- 13. customers — khách hàng
+CREATE TABLE IF NOT EXISTS customers (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code                    VARCHAR(20) NOT NULL UNIQUE,
+    name                    VARCHAR(255) NOT NULL,
+    phone                   VARCHAR(20) UNIQUE,
+    email                   VARCHAR(100),
+    address                 VARCHAR(500),
+    customer_group_policy_id BIGINT NOT NULL
+        CONSTRAINT fk_customers_group_policy REFERENCES customer_group_policies(id),
+    point                   INTEGER NOT NULL DEFAULT 0 CONSTRAINT ck_customers_point CHECK (point >= 0),
+    note                    VARCHAR(500),
+    is_deleted              BOOLEAN NOT NULL DEFAULT false,
+    created_at              TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at              TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_customers_phone ON customers (phone);
 
 -- 6. categories — danh mục sản phẩm (thay cho gõ tự do)
 CREATE TABLE IF NOT EXISTS categories (

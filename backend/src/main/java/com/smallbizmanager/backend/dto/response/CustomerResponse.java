@@ -10,6 +10,7 @@ public record CustomerResponse(
     String email,
     String address,
     CustomerGroup customerGroup,
+    Long customerGroupPolicyId,
     Integer point
 
 ) {

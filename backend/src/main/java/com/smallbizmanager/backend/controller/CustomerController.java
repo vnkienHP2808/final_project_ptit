@@ -4,6 +4,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+
+import java.util.List;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.smallbizmanager.backend.dto.request.CreateCustomerRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCustomerRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.CustomerGroupPolicyResponse;
 import com.smallbizmanager.backend.dto.response.CustomerPosResponse;
 import com.smallbizmanager.backend.dto.response.CustomerResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetail;
@@ -126,6 +130,17 @@ public class CustomerController {
                         .code(200)
                         .message("Lấy thông tin khách mua hàng thành công")
                         .data(customerService.getCustomerPos(phone))
+                        .build();
+    }
+
+    @GetMapping("/group-policies")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
+    public ApiResponse<List<CustomerGroupPolicyResponse>> getGroupPolicies(){
+        List<CustomerGroupPolicyResponse> data = customerService.getGroupPolicies();
+        return ApiResponse.<List<CustomerGroupPolicyResponse>>builder()
+                        .code(200)
+                        .message("Lấy danh sách chính sách nhóm khách hàng thành công")
+                        .data(data)
                         .build();
     }
 }
