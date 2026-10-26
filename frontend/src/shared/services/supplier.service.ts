@@ -42,6 +42,10 @@ const supplierService = {
   getPayments: (id: number, page: number, size: number) =>
     http.get<ApiResponse<SpringPage<SupplierPayment>>>(`/suppliers/${id}/payments`, { params: { page, size } }),
 
+  // GET /suppliers/payments/{paymentId} – chi tiết phiếu chi kèm phân bổ vào các phiếu nhập
+  getPaymentDetail: (paymentId: number) =>
+    http.get<ApiResponse<SupplierPaymentDetail>>(`/suppliers/payments/${paymentId}`),
+
   // GET /suppliers/debts – danh sách công nợ phải trả
   getDebts: (page: number, size: number, search?: string) =>
     http.get<ApiResponse<SpringPage<SupplierDebtSummary>>>('/suppliers/debts', { params: { page, size, search } }),

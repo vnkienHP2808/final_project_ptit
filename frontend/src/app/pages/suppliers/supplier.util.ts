@@ -43,6 +43,8 @@ const SUPPLIER_PAYMENT_STATUS_META: Record<SupplierPaymentStatus, { label: strin
 
 const formatSupplierDate = (value?: string | null) => (value ? dayjs(value).format('DD/MM/YYYY') : '—')
 
+const formatSupplierDateTime = (value?: string | null) => (value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—')
+
 export {
   PAYMENT_TERM_META,
   SUPPLIER_STATUS_META,
@@ -50,5 +52,6 @@ export {
   SUPPLIER_PAYMENT_KIND_META,
   SUPPLIER_PO_STATUS_META,
   SUPPLIER_PAYMENT_STATUS_META,
-  formatSupplierDate
+  formatSupplierDate,
+  formatSupplierDateTime
 }

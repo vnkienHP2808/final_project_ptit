@@ -123,6 +123,17 @@ public class SupplierService {
     }
 
     @Transactional(readOnly = true)
+    public SupplierPaymentDetailResponse getSupplierPaymentDetail(Long paymentId) {
+        SupplierPayment payment = supplierPaymentRepository.findById(paymentId)
+                .orElseThrow(() -> new AppException("SUPPLIER_PAYMENT_NOT_FOUND", "Không tìm thấy phiếu chi", HttpStatus.NOT_FOUND));
+
+        List<SupplierPaymentAllocation> allocations =
+                supplierPaymentAllocationRepository.findByPaymentIdWithPurchaseOrder(paymentId);
+
+        return toPaymentDetailResponse(payment, allocations);
+    }
+
+    @Transactional(readOnly = true)
     public Page<SupplierDebtSummaryResponse> getSuppliersWithDebt(String search, Pageable pageable) {
         String keyword = (search == null || search.isBlank())
                 ? null
@@ -398,20 +409,32 @@ public class SupplierService {
 
     private SupplierPaymentDetailResponse toPaymentDetailResponse(SupplierPayment payment, List<SupplierPaymentAllocation> allocations) {
         List<SupplierPaymentDetailResponse.AllocationDetail> allocDetails = allocations.stream()
-                .map(a -> new SupplierPaymentDetailResponse.AllocationDetail(
-                        a.getPurchaseOrder().getId(),
-                        a.getPurchaseOrder().getCode(),
-                        a.getAmount()))
+                .map(a -> {
+                    PurchaseOrder po = a.getPurchaseOrder();
+                    return new SupplierPaymentDetailResponse.AllocationDetail(
+                            po.getId(),
+                            po.getCode(),
+                            po.getDate(),
+                            po.getTotalAmount(),
+                            a.getAmount());
+                })
                 .toList();
+
+        Supplier supplier = payment.getSupplier();
 
         return new SupplierPaymentDetailResponse(
                 payment.getId(),
                 payment.getCode(),
-                payment.getSupplier().getName(),
+                supplier.getId(),
+                supplier.getCode(),
+                supplier.getName(),
                 payment.getAmount(),
                 payment.getPaymentMethod(),
                 payment.getPaymentDate(),
+                payment.getKind(),
                 payment.getNote(),
+                payment.getCreatedBy().getUsername(),
+                payment.getCreatedAt(),
                 allocDetails);
     }
 

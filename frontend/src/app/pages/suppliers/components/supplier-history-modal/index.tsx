@@ -352,8 +352,8 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
 
       <SupplierPaymentDetailModal
         open={Boolean(detailPayment)}
-        supplier={supplier}
-        payment={detailPayment}
+        paymentId={detailPayment?.id ?? null}
+        paymentCode={detailPayment?.code}
         onCancel={() => setDetailPayment(null)}
       />
     </Modal>

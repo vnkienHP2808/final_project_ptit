@@ -89,17 +89,25 @@ interface SupplierPayment {
 interface SupplierPaymentAllocation {
   purchaseOrderId: number
   purchaseOrderCode: string
+  purchaseOrderDate: string
+  purchaseOrderTotalAmount: number
   amount: number
 }
 
+// Khớp với SupplierPaymentDetailResponse; dùng cho cả POST /suppliers/payments và GET /suppliers/payments/{id}
 interface SupplierPaymentDetail {
   id: number
   code: string
+  supplierId: number
+  supplierCode: string
   supplierName: string
   amount: number
   paymentMethod: SupplierPaymentMethod
   paymentDate: string
+  kind: SupplierPaymentKind
   note: string | null
+  createdBy: string
+  createdAt: string
   allocations: SupplierPaymentAllocation[]
 }
 
