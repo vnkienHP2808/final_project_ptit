@@ -84,6 +84,7 @@ public class BankWebhookService {
         BankTransaction bankTransaction = new BankTransaction();
         bankTransaction.setTxnId(txnId);
         bankTransaction.setReferenceCode(payload.referenceCode());
+        bankTransaction.setAccountNumber(payload.accountNumber());
         bankTransaction.setAmount(payload.transferAmount());
         bankTransaction.setContent(payload.content());
         bankTransaction.setBankTime(parseBankTime(payload.transactionDate()));
