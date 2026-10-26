@@ -1,5 +1,9 @@
 const formatNumber = (value: number) => {
-  return value.toLocaleString()
+  return value.toLocaleString('vi-VN')
 }
 
-export { formatNumber }
+const formatCurrency = (value: number) => {
+  return `${value.toLocaleString('vi-VN')} đ`
+}
+
+export { formatNumber, formatCurrency }

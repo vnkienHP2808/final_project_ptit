@@ -4,6 +4,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+
+import java.util.List;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.smallbizmanager.backend.dto.request.CreateCustomerRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCustomerRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
+import com.smallbizmanager.backend.dto.response.CustomerGroupPolicyResponse;
 import com.smallbizmanager.backend.dto.response.CustomerPosResponse;
 import com.smallbizmanager.backend.dto.response.CustomerResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetail;
@@ -42,7 +46,7 @@ public class CustomerController {
     CustomerService customerService;
 
     @GetMapping("")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<Page<CustomerResponse>> getCustomers(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
@@ -60,7 +64,7 @@ public class CustomerController {
     }
 
     @PostMapping("")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<CustomerResponse> createCustomer(@Valid @RequestBody CreateCustomerRequest request){
 
         CustomerResponse data = customerService.createCustomer(request);
@@ -72,7 +76,7 @@ public class CustomerController {
     }
 
     @PutMapping ("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<CustomerResponse> updateCustomer(
         @Valid @RequestBody UpdateCustomerRequest request,
         @PathVariable(name = "id") Long id
@@ -87,7 +91,7 @@ public class CustomerController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<Void> deleteCustomer(@PathVariable(name = "id") Long id){
 
         customerService.deleteCustomer(id);
@@ -99,7 +103,7 @@ public class CustomerController {
     }
 
     @GetMapping("/{id}/invoices")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<InvoiceDetail> getCustomerInvoices(
             @PathVariable(name = "id") Long id,
             @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
@@ -117,6 +121,7 @@ public class CustomerController {
 
     // api tìm khách khi mua hàng
     @GetMapping("/pos")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<CustomerPosResponse> getCustomerPos(
         @RequestParam(name = "phone", required = true) String phone
     ){
@@ -125,6 +130,17 @@ public class CustomerController {
                         .code(200)
                         .message("Lấy thông tin khách mua hàng thành công")
                         .data(customerService.getCustomerPos(phone))
+                        .build();
+    }
+
+    @GetMapping("/group-policies")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
+    public ApiResponse<List<CustomerGroupPolicyResponse>> getGroupPolicies(){
+        List<CustomerGroupPolicyResponse> data = customerService.getGroupPolicies();
+        return ApiResponse.<List<CustomerGroupPolicyResponse>>builder()
+                        .code(200)
+                        .message("Lấy danh sách chính sách nhóm khách hàng thành công")
+                        .data(data)
                         .build();
     }
 }

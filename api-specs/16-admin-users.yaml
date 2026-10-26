@@ -1,0 +1,248 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Quản lý tài khoản
+  version: 1.0.0
+  description: >
+    Quản lý tài khoản đăng nhập, gán vai trò, khóa/mở khóa. ADMIN và OWNER được
+    quản lý mọi tài khoản. HR_STAFF chỉ được tạo/cập nhật tài khoản nghiệp vụ và
+    không được gán hoặc thao tác trên tài khoản ADMIN/OWNER.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: AdminUsers
+    description: Quản lý tài khoản (ADMIN, OWNER, HR_STAFF)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    UserStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE, LOCKED]
+    AdminUserResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        fullName: { type: string }
+        username: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/UserStatus' }
+        roles:
+          type: array
+          items: { type: string, example: "SALES_STAFF" }
+        createdAt: { type: string, format: date-time }
+    PageAdminUserResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/AdminUserResponse' }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        size: { type: integer }
+        number: { type: integer }
+        first: { type: boolean }
+        last: { type: boolean }
+    CreateUserRequest:
+      type: object
+      required: [fullname, username, password, email, roles]
+      properties:
+        fullname: { type: string, maxLength: 255, example: "Nguyễn Văn An" }
+        username:
+          type: string
+          maxLength: 50
+          example: "nvan"
+          description: "Tên đăng nhập duy nhất"
+        password: { type: string, minLength: 6, format: password }
+        email: { type: string, format: email }
+        phone:
+          type: string
+          pattern: '^0\d{9}$'
+          nullable: true
+          description: "10 số, bắt đầu bằng 0"
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [ADMIN, OWNER, HR_STAFF, WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT]
+          description: "HR_STAFF chỉ được gán các role nghiệp vụ"
+        employeeId:
+          type: integer
+          format: int64
+          nullable: true
+          description: "Liên kết với hồ sơ nhân viên chưa có tài khoản (tùy chọn)"
+    UpdateUserRequest:
+      type: object
+      properties:
+        fullname: { type: string, maxLength: 255, nullable: true }
+        phone: { type: string, pattern: '^0\d{9}$', nullable: true }
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum: [ADMIN, OWNER, HR_STAFF, WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT]
+          description: "Truyền danh sách mới để thay toàn bộ role; bỏ trống để giữ nguyên"
+paths:
+  /api/admin/users:
+    get:
+      tags: [AdminUsers]
+      summary: Danh sách tài khoản
+      operationId: getAdminUsers
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, HR_STAFF]
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: search, in: query, required: false, schema: { type: string }, description: "Tìm theo họ tên hoặc username" }
+        - { name: status, in: query, required: false, schema: { $ref: '#/components/schemas/UserStatus' } }
+        - { name: role, in: query, required: false, schema: { type: string }, description: "Lọc theo mã role, ví dụ SALES_STAFF" }
+        - name: includeInactive
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+          description: "Bao gồm tài khoản đã vô hiệu hoá (INACTIVE); mặc định ẩn khỏi danh sách"
+      responses:
+        '200':
+          description: Lấy danh sách người dùng thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy danh sách người dùng thành công" }
+                  data: { $ref: '#/components/schemas/PageAdminUserResponse' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER/HR_STAFF (ACCESS_DENIED) }
+    post:
+      tags: [AdminUsers]
+      summary: Tạo tài khoản mới
+      operationId: createAdminUser
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, HR_STAFF]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUserRequest' }
+      responses:
+        '201':
+          description: Tạo tài khoản thành công; email chứa mật khẩu được gửi cho người dùng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 201 }
+                  message: { type: string, example: "Thêm mới người dùng thành công" }
+                  data: { $ref: '#/components/schemas/AdminUserResponse' }
+        '400': { description: "Dữ liệu không hợp lệ hoặc ROLE_NOT_FOUND" }
+        '403': { description: "Không phải ADMIN/OWNER/HR_STAFF (ACCESS_DENIED); HR_STAFF gán role quản trị (ROLE_NOT_ALLOWED)" }
+        '409': { description: "USERNAME_ALREADY_EXISTS / EMAIL_ALREADY_EXISTS / EMPLOYEE_ALREADY_LINKED" }
+  /api/admin/users/{userId}:
+    put:
+      tags: [AdminUsers]
+      summary: Cập nhật hồ sơ hoặc vai trò tài khoản
+      operationId: updateAdminUser
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, HR_STAFF]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserRequest' }
+      responses:
+        '200':
+          description: Cập nhật tài khoản thành công; đổi role sẽ thu hồi refresh token cũ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Cập nhật thông tin người dùng thành công" }
+                  data: { $ref: '#/components/schemas/AdminUserResponse' }
+        '400': { description: "Dữ liệu không hợp lệ hoặc ROLE_NOT_FOUND" }
+        '403': { description: "HR_STAFF thao tác tài khoản ADMIN/OWNER hoặc gán role quản trị (NOT_ALLOW / ROLE_NOT_ALLOWED)" }
+        '404': { description: USER_NOT_FOUND }
+  /api/admin/users/lock/{userId}:
+    post:
+      tags: [AdminUsers]
+      summary: Khóa tài khoản
+      operationId: lockAdminUser
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, HR_STAFF]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Khóa tài khoản thành công; refresh token bị thu hồi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Khóa tài khoản thành công" }
+                  data: { type: object, nullable: true }
+        '403': { description: "Tự khóa tài khoản mình hoặc HR_STAFF khóa ADMIN/OWNER (NOT_ALLOW)" }
+        '404': { description: USER_NOT_FOUND }
+  /api/admin/users/unlock/{userId}:
+    post:
+      tags: [AdminUsers]
+      summary: Mở khóa tài khoản
+      operationId: unlockAdminUser
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, HR_STAFF]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Mở khóa tài khoản thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Mở khóa tài khoản thành công" }
+                  data: { type: object, nullable: true }
+        '403': { description: "HR_STAFF mở khóa ADMIN/OWNER (NOT_ALLOW)" }
+        '404': { description: USER_NOT_FOUND }
+  /api/admin/users/deactivate/{userId}:
+    post:
+      tags: [AdminUsers]
+      summary: Vô hiệu hoá tài khoản (soft delete)
+      description: >
+        Chuyển tài khoản sang trạng thái INACTIVE và thu hồi toàn bộ refresh token.
+        Tài khoản không bị xoá khỏi database, có thể kích hoạt lại bằng API mở khóa.
+      operationId: deactivateAdminUser
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, HR_STAFF]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Vô hiệu hoá tài khoản thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Vô hiệu hoá tài khoản thành công" }
+                  data: { type: object, nullable: true }
+        '403': { description: "Tự vô hiệu hoá tài khoản mình hoặc HR_STAFF thao tác ADMIN/OWNER (NOT_ALLOW)" }
+        '404': { description: USER_NOT_FOUND }

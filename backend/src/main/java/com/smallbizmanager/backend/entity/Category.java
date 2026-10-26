@@ -8,12 +8,9 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -39,10 +36,6 @@ public class Category {
     @Column(name = "name", length = 100, nullable = false, unique = true)
     @NotBlank(message = "Tên nhóm sản phẩm không được để trống")
     String name;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "tax_category_id")
-    TaxCategory taxCategory;
 
     // giới hạn chiết khấu % tối đa cho toàn bộ danh mục, null = không giới hạn
     @Column(name = "max_discount_rate", precision = 5, scale = 2)

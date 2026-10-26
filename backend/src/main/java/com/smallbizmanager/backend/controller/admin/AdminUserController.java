@@ -20,6 +20,7 @@ import com.smallbizmanager.backend.dto.request.CreateUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateUserRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.AdminUserResponse;
+import com.smallbizmanager.backend.dto.response.EmployeeLinkOption;
 import com.smallbizmanager.backend.enums.UserStatus;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.admin.AdminUserService;
@@ -33,7 +34,7 @@ import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/admin/users")
-@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'OWNER', 'HR_STAFF')")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Validated 
@@ -47,11 +48,12 @@ public class AdminUserController {
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
         @RequestParam(name = "search", required = false) String search,
         @RequestParam(name = "status", required = false) UserStatus status,
-        @RequestParam(name = "role", required = false) String role
+        @RequestParam(name = "role", required = false) String role,
+        @RequestParam(name = "includeInactive", required = false, defaultValue = "false") boolean includeInactive
     ){
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
 
-        Page<AdminUserResponse> data = adminUserService.getUsers(search, status, role, pageable);
+        Page<AdminUserResponse> data = adminUserService.getUsers(search, status, role, includeInactive, pageable);
         return ApiResponse.<Page<AdminUserResponse>>builder()
                         .code(200)
                         .message("Lấy danh sách người dùng thành công")
@@ -59,12 +61,21 @@ public class AdminUserController {
                         .build();
     }
 
-    @PostMapping("/")
+    @GetMapping("/linkable-employees")
+    public ApiResponse<java.util.List<EmployeeLinkOption>> getLinkableEmployees() {
+        return ApiResponse.<java.util.List<EmployeeLinkOption>>builder()
+                        .code(200)
+                        .message("Lấy danh sách nhân viên có thể liên kết thành công")
+                        .data(adminUserService.getLinkableEmployees())
+                        .build();
+    }
+
+    @PostMapping("")
     public ApiResponse<AdminUserResponse> createUser(
             @AuthenticationPrincipal CustomUserDetails me,
             @Valid @RequestBody CreateUserRequest request){
 
-        AdminUserResponse data = adminUserService.createUser(me.getUserId(), request);
+        AdminUserResponse data = adminUserService.createUser(me.getUserId(), me.getRoleCodes(), request);
         return ApiResponse.<AdminUserResponse>builder()
                         .code(201)
                         .message("Thêm mới người dùng thành công")
@@ -78,7 +89,7 @@ public class AdminUserController {
             @Valid @RequestBody UpdateUserRequest request,
             @PathVariable(name = "userId") Long userId){
 
-        AdminUserResponse data = adminUserService.updateUser(me.getUserId(), request, userId);
+        AdminUserResponse data = adminUserService.updateUser(me.getUserId(), me.getRoleCodes(), request, userId);
         return ApiResponse.<AdminUserResponse>builder()
                     .code(200)
                     .message("Cập nhật thông tin người dùng thành công")
@@ -92,7 +103,7 @@ public class AdminUserController {
         @AuthenticationPrincipal CustomUserDetails me
     ){
 
-        adminUserService.lockUser(me.getUserId(), userId);
+        adminUserService.lockUser(me.getUserId(), me.getRoleCodes(), userId);
         return ApiResponse.<Void>builder()
                         .code(200)
                         .message("Khóa tài khoản thành công")
@@ -106,10 +117,23 @@ public class AdminUserController {
         @AuthenticationPrincipal CustomUserDetails me
     ){
 
-        adminUserService.unlockUser(me.getUserId(), userId);
+        adminUserService.unlockUser(me.getUserId(), me.getRoleCodes(), userId);
         return ApiResponse.<Void>builder()
                         .code(200)
                         .message("Mở khóa tài khoản thành công")
+                        .data(null)
+                        .build();
+    }
+
+    @PostMapping("/deactivate/{userId}")
+    public ApiResponse<?> deactivateUser(
+        @PathVariable(name = "userId") Long userId,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+        adminUserService.deactivateUser(me.getUserId(), me.getRoleCodes(), userId);
+        return ApiResponse.<Void>builder()
+                        .code(200)
+                        .message("Vô hiệu hoá tài khoản thành công")
                         .data(null)
                         .build();
     }

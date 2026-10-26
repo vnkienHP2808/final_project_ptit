@@ -1,26 +1,32 @@
 package com.smallbizmanager.backend.controller;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.smallbizmanager.backend.dto.request.CreateProductRequest;
 import com.smallbizmanager.backend.dto.request.UpdateProductRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.ProductDetailResponse;
 import com.smallbizmanager.backend.dto.response.ProductSumary;
+import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.ProductService;
 
 import jakarta.validation.Valid;
@@ -32,7 +38,7 @@ import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/products")
-@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+@PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 @Validated
@@ -40,7 +46,9 @@ public class ProductController {
 
     ProductService productService;
 
+    // Kế toán cần xem sản phẩm để gán mức thuế; nhân viên kho quản lý sản phẩm.
     @GetMapping("")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF', 'ACCOUNTANT')")
     public ApiResponse<Page<ProductSumary>> getProducts(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
@@ -58,6 +66,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF', 'ACCOUNTANT')")
     public ApiResponse<ProductDetailResponse> getProductDetail(@PathVariable(name = "id") Long id){
 
         ProductDetailResponse data = productService.getProductDetail(id);
@@ -68,12 +77,14 @@ public class ProductController {
                         .build();
     }
 
-    @PostMapping("")
+    @PostMapping(value = "", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ProductDetailResponse> createProduct(
-        @Valid @RequestBody CreateProductRequest request
+        @RequestPart(name = "data") @Valid CreateProductRequest request,
+        @RequestPart(name = "images", required = false) List<MultipartFile> images,
+        @AuthenticationPrincipal CustomUserDetails me
     ){
 
-        ProductDetailResponse data = productService.createProduct(request);
+        ProductDetailResponse data = productService.createProduct(request, images, me.getUserId());
         return ApiResponse.<ProductDetailResponse>builder()
                         .code(201)
                         .message("Tạo mới sản phẩm thành công")
@@ -81,13 +92,15 @@ public class ProductController {
                         .build();
     }
 
-    @PutMapping("/{productId}")
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ProductDetailResponse> updateProduct(
-        @PathVariable(name = "productId") Long productId,
-        @Valid @RequestBody UpdateProductRequest request
+        @PathVariable(name = "id") Long productId,
+        @RequestPart(name = "data") @Valid UpdateProductRequest request,
+        @RequestPart(name = "images", required = false) List<MultipartFile> images,
+        @AuthenticationPrincipal CustomUserDetails me
     ){
 
-        ProductDetailResponse data = productService.updateProduct(productId, request);
+        ProductDetailResponse data = productService.updateProduct(productId, request, images, me.getUserId());
         return ApiResponse.<ProductDetailResponse>builder()
                         .code(200)
                         .message("Cập nhật thông tin sản phẩm thành công")
@@ -95,8 +108,8 @@ public class ProductController {
                         .build();
     }
 
-    @DeleteMapping("/{productId}")
-    public ApiResponse<Void> deleteProduct(@PathVariable(name = "productId") Long productId) {
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> deleteProduct(@PathVariable(name = "id") Long productId) {
 
         productService.deleteProduct(productId);
         return ApiResponse.<Void>builder()

@@ -6,7 +6,6 @@ import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,16 +69,6 @@ public final class ImportFileUtil {
         return parseDate(cellString(cell), rowNumber);
     }
 
-    public static LocalDateTime cellDateTime(Cell cell, int rowNumber) {
-        if (cell == null || cell.getCellType() == CellType.BLANK || cellString(cell).isBlank()) {
-            return null;
-        }
-        if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-            return cell.getLocalDateTimeCellValue();
-        }
-        return parseDateTime(cellString(cell), rowNumber);
-    }
-
     public static boolean isBlankRow(Row row) {
         for (int c = 0; c <= 5; c++) {
             Cell cell = row.getCell(c);
@@ -138,19 +127,6 @@ public final class ImportFileUtil {
         }
     }
 
-    public static LocalDateTime parseDateTime(String text, int rowNumber) {
-        for (String pattern : new String[]{"yyyy-MM-dd HH:mm:ss", "dd/MM/yyyy HH:mm:ss",
-                "yyyy-MM-dd HH:mm", "dd/MM/yyyy HH:mm"}) {
-            try {
-                return LocalDateTime.parse(text, DateTimeFormatter.ofPattern(pattern));
-            } catch (Exception ignored) {
-            }
-        }
-        throw new AppException("INVALID_DATETIME",
-                "Dòng %d: thời gian không hợp lệ (dùng yyyy-MM-dd HH:mm:ss)".formatted(rowNumber),
-                HttpStatus.BAD_REQUEST);
-    }
-
     public static BigDecimal parseDecimal(String text, String fieldName, int rowNumber) {
         try {
             return new BigDecimal(text.replace(",", "."));
@@ -158,21 +134,6 @@ public final class ImportFileUtil {
             throw new AppException("INVALID_NUMBER",
                     "Dòng %d: %s không phải số".formatted(rowNumber, fieldName), HttpStatus.BAD_REQUEST);
         }
-    }
-
-    public static String parseDirection(String text, int rowNumber) {
-        if (text == null || text.isBlank()) {
-            return null;
-        }
-        String dir = text.trim().toUpperCase();
-        if (dir.equals("IN") || dir.equals("I") || dir.equals("VAO") || dir.equals("VÀO")) {
-            return "IN";
-        }
-        if (dir.equals("OUT") || dir.equals("O") || dir.equals("RA")) {
-            return "OUT";
-        }
-        throw new AppException("INVALID_DIRECTION",
-                "Dòng %d: kiểu quẹt không hợp lệ (IN/OUT)".formatted(rowNumber), HttpStatus.BAD_REQUEST);
     }
 
     // khung đọc sheet đầu của file excel: bỏ dòng tiêu đề + dòng trống,

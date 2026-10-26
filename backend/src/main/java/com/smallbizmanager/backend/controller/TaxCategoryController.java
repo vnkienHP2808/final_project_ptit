@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.smallbizmanager.backend.dto.request.CreateTaxCategoryRequest;
-import com.smallbizmanager.backend.dto.request.SetTaxForCategory;
 import com.smallbizmanager.backend.dto.request.SetTaxForProducts;
+import com.smallbizmanager.backend.dto.request.UpdateTaxCategoryRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.TaxCategoryResponse;
 import com.smallbizmanager.backend.service.TaxCategoryService;
@@ -37,12 +37,13 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor 
 @Validated
-@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
 public class TaxCategoryController {
 
     TaxCategoryService taxCategoryService;
 
+    // Nhân viên kho cần đọc danh mục thuế khi tạo/cập nhật sản phẩm.
     @GetMapping("")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT', 'WAREHOUSE_STAFF')")
     public ApiResponse<Page<TaxCategoryResponse>> getTaxCategories(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(50) int size
@@ -58,6 +59,7 @@ public class TaxCategoryController {
     }
 
     @PostMapping("")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<TaxCategoryResponse> createTaxCategory(@Valid @RequestBody CreateTaxCategoryRequest request){
 
@@ -68,21 +70,21 @@ public class TaxCategoryController {
                         .build();
     }
 
-    @PutMapping("/{id}/categories")
-    public ApiResponse<Void> setTaxForCategories(
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
+    public ApiResponse<TaxCategoryResponse> updateTaxCategory(
         @PathVariable(name = "id") Long id,
-        @Valid @RequestBody SetTaxForCategory request
+        @Valid @RequestBody UpdateTaxCategoryRequest request
     ){
-        taxCategoryService.setTaxForCategories(id, request.categoryIds());
-
-        return ApiResponse.<Void>builder()
+        return ApiResponse.<TaxCategoryResponse>builder()
                         .code(200)
-                        .message("Gán thuế thành công cho các loại sản phẩm")
-                        .data(null)
+                        .message("Cập nhật mức thuế thành công")
+                        .data(taxCategoryService.updateTaxCategory(id, request))
                         .build();
     }
 
     @PutMapping("/{id}/products")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<Void> setTaxForproducts(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody SetTaxForProducts request
@@ -98,6 +100,7 @@ public class TaxCategoryController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<Void> deleteTaxCategory(@PathVariable(name = "id") Long id) {
 
         boolean hardDeleted = taxCategoryService.deleteTaxCategory(id);

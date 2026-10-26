@@ -11,8 +11,11 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Dev: nạp schema rồi seed mẫu. Bỏ dòng seed nếu chỉ muốn schema trống.
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./db/migrations/002_ai_inputs.sql:/docker-entrypoint-initdb.d/02-ai-inputs.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      # Add/backfill AI fields after seed rows exist (e.g. tax_categories.code).
+      - ./db/migrations/002_ai_inputs.sql:/docker-entrypoint-initdb.d/03-ai-inputs.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -84,17 +87,21 @@ services:
     volumes:
       - ./attendance-inbox:/data/attendance-inbox
 
-  # --- Bật lên khi frontend đã có code + Dockerfile ---
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: smallbiz-frontend
-  #   restart: unless-stopped
-  #   depends_on:
-  #     - backend
-  #   ports:
-  #     - "3000:80"
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_BACKEND_URL=http://localhost:8080/api
+    container_name: smallbiz-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_BACKEND_URL=http://localhost:8080/api
 
 volumes:
   postgres_data:

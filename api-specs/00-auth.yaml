@@ -1,0 +1,151 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Xác thực & Tài khoản (Auth)
+  version: 1.0.0
+  description: >
+    Đăng nhập JWT (access + refresh), đăng xuất, làm mới token, đổi mật khẩu.
+    Access token hiệu lực 15 phút, refresh token 7 ngày.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Auth
+    description: Xác thực và quản lý thông tin đăng nhập của chính mình
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiResponseVoid:
+      type: object
+      properties:
+        code: { type: integer, example: 200 }
+        message: { type: string, example: "Đăng xuất tài khoản thành công" }
+        data: { type: object, nullable: true }
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string, example: "INVALID_CREDENTIALS" }
+        status: { type: integer, example: 401 }
+        message: { type: string, example: "Sai tên đăng nhập hoặc mật khẩu" }
+        timestamp: { type: string, format: date-time }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, example: "admin" }
+        password: { type: string, example: "123456" }
+    LoginResponse:
+      type: object
+      properties:
+        accessToken: { type: string, description: "Gắn vào header Authorization: Bearer <token>" }
+        refreshToken: { type: string }
+        tokenType: { type: string, example: "Bearer" }
+        expiresIn: { type: integer, example: 900, description: "Giây" }
+        userId: { type: integer }
+        username: { type: string }
+        fullName: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        roles: { type: array, items: { type: string, example: "ADMIN" } }
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+    RefreshResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string, description: "Refresh token mới (rotation)" }
+    LogoutRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+    ChangePasswordRequest:
+      type: object
+      required: [oldPassword, newPassword, confirmPassword]
+      properties:
+        oldPassword: { type: string }
+        newPassword: { type: string, minLength: 6 }
+        confirmPassword: { type: string, description: "Phải trùng newPassword" }
+paths:
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Đăng nhập thành công" }
+                  data: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { description: Thiếu dữ liệu (VALIDATION_FAILED), content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '401': { description: Sai tài khoản/mật khẩu (INVALID_CREDENTIALS), content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '403': { description: Tài khoản bị khóa (ACCOUNT_LOCKED) hoặc vô hiệu (ACCOUNT_DISABLED), content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+        '404': { description: Không tìm thấy tài khoản (USERNAME_NOT_FOUND), content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Làm mới access token bằng refresh token
+      operationId: refreshToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: Cấp cặp token mới
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Thành công" }
+                  data: { $ref: '#/components/schemas/RefreshResponse' }
+        '401': { description: Refresh token hết hạn/không hợp lệ (AUTHENTICATION_FAILED / TOKEN_UNAUTHORIZED) }
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Đăng xuất (thu hồi refresh token của session)
+      operationId: logout
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LogoutRequest' }
+      responses:
+        '200': { description: 'Đăng xuất thành công', content: { application/json: { schema: { $ref: '#/components/schemas/ApiResponseVoid' } } } }
+        '401': { description: Chưa xác thực }
+  /api/auth/change-password:
+    post:
+      tags: [Auth]
+      summary: Đổi mật khẩu của chính mình
+      operationId: changePassword
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '200': { description: Đổi mật khẩu thành công, content: { application/json: { schema: { $ref: '#/components/schemas/ApiResponseVoid' } } } }
+        '400': { description: Sai mật khẩu hiện tại (INVALID_OLD_PASSWORD) hoặc confirmPassword không khớp (PASSWORD_CONFLICT) }

@@ -1,0 +1,122 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Phiếu nhập hàng
+  version: 1.0.0
+  description: >
+    Nhập hàng từ nhà cung cấp. Lưu nháp (draft=true) không ảnh hưởng tồn kho/công nợ;
+    chốt COMPLETED thì tăng tồn kho, tính giá vốn trung bình và tăng công nợ NCC.
+    Phiếu nhập không có API sửa/hủy sau khi lưu — sai dữ liệu phải lập phiếu khác
+    (trả hàng nhập là nghiệp vụ riêng).
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: PurchaseOrders
+    description: "Tạo và tra cứu phiếu nhập hàng (tạo: WAREHOUSE_STAFF, OWNER; đọc: WAREHOUSE_STAFF, ACCOUNTANT, OWNER)"
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    ImportItem:
+      type: object
+      required: [variantId, quantity, unitCost, taxCategoryId]
+      properties:
+        variantId: { type: integer }
+        quantity: { type: number, minimum: 1 }
+        unitCost: { type: number, minimum: 0, description: "Đơn giá nhập chưa VAT" }
+        taxCategoryId: { type: integer, description: "Mức VAT của dòng nhập" }
+    ImportProductRequest:
+      type: object
+      required: [supplierId, items]
+      properties:
+        warehouseId: { type: integer, description: "Bỏ trống dùng kho mặc định; lỗi NO_DEFAULT_WAREHOUSE nếu chưa có" }
+        supplierId: { type: integer }
+        date: { type: string, format: date, description: "Mặc định hôm nay; không quá hôm nay" }
+        supplierInvoiceNo: { type: string, maxLength: 100, description: "Số hóa đơn NCC xuất (nên nhập theo TT78/2021)" }
+        note: { type: string, maxLength: 500 }
+        draft: { type: boolean, description: "true = lưu nháp (không đổi tồn kho/công nợ)" }
+        items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ImportItem' } }
+    PurchaseOrderItemResponse:
+      type: object
+      properties:
+        variantId: { type: integer }
+        sku: { type: string }
+        quantity: { type: number }
+        unitCost: { type: number }
+        taxAmount: { type: number }
+        lineTotal: { type: number, description: "quantity × unitCost + taxAmount" }
+    PurchaseOrderDetailResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "PN_yyyyMMdd_###" }
+        supplierName: { type: string }
+        warehouseName: { type: string }
+        date: { type: string, format: date }
+        status: { type: string, enum: [DRAFT, COMPLETED, CANCELLED] }
+        subtotal: { type: number }
+        taxAmount: { type: number }
+        totalAmount: { type: number }
+        note: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/PurchaseOrderItemResponse' } }
+    PurchaseOrderListResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        nameSupplier: { type: string }
+        nameWarehouse: { type: string }
+        supplierInvoiceNo: { type: string, nullable: true }
+        date: { type: string, format: date }
+        dueDate: { type: string, format: date, nullable: true }
+        paidAmount: { type: number }
+        totalAmount: { type: number }
+        paymentStatus: { type: string, enum: [UNPAID, PARTIAL, PAID] }
+        status: { type: string, enum: [DRAFT, COMPLETED, CANCELLED] }
+paths:
+  /api/purchase-orders/import:
+    post:
+      tags: [PurchaseOrders]
+      summary: Tạo phiếu nhập hàng
+      operationId: importProductFromSupplier
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ImportProductRequest' }
+      responses:
+        '201': { description: "Tạo phiếu nhập hàng thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/PurchaseOrderDetailResponse' } } } } } }
+        '400': { description: "EMPTY_ITEMS, INVALID_DATE (ngày tương lai), INVALID_QUANTITY" }
+        '404': { description: SUPPLIER_NOT_FOUND / WAREHOUSE_NOT_FOUND / VARIANT_NOT_FOUND / TAX_CATEGORY_NOT_FOUND }
+  /api/purchase-orders:
+    get:
+      tags: [PurchaseOrders]
+      summary: Danh sách phiếu nhập (createdAt giảm dần, lọc theo NCC/ngày)
+      operationId: getListPurchaseOrder
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: supplierId, in: query, schema: { type: integer } }
+        - { name: date, in: query, schema: { type: string, format: date }, description: "Lọc đúng một ngày nhập" }
+      responses:
+        '200': { description: "Lấy danh sách phiếu nhập hàng thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/PurchaseOrderListResponse' } }, totalElements: { type: integer }, totalPages: { type: integer }, size: { type: integer }, number: { type: integer } } } } } } } }
+        '403': { description: Không phải WAREHOUSE_STAFF/ACCOUNTANT/OWNER }
+  /api/purchase-orders/{id}:
+    get:
+      tags: [PurchaseOrders]
+      summary: Chi tiết phiếu nhập
+      operationId: getDetailPurchaseOrder
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Lấy chi tiết phiếu nhập hàng thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PurchaseOrderDetailResponse' } } } } } }
+        '404': { description: PURCHASE_ORDER_NOT_FOUND }

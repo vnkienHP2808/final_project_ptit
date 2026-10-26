@@ -13,7 +13,10 @@ public record UpdateUserRequest(
     )
     String phone,
 
-    List<String> roles
+    List<String> roles,
+
+    // Liên kết tài khoản với hồ sơ nhân viên (optional)
+    Long employeeId
 ) {
 
 }

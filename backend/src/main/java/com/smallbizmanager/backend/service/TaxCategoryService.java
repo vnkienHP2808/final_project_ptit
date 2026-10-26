@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -11,12 +12,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.request.CreateTaxCategoryRequest;
+import com.smallbizmanager.backend.dto.request.UpdateTaxCategoryRequest;
 import com.smallbizmanager.backend.dto.response.TaxCategoryResponse;
-import com.smallbizmanager.backend.entity.Category;
 import com.smallbizmanager.backend.entity.Product;
 import com.smallbizmanager.backend.entity.TaxCategory;
 import com.smallbizmanager.backend.exception.AppException;
-import com.smallbizmanager.backend.repository.CategoryRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 import com.smallbizmanager.backend.repository.ProductRepository;
 import com.smallbizmanager.backend.repository.PurchaseOrderItemRepository;
@@ -34,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 public class TaxCategoryService {
 
     TaxCategoryRepository taxCategoryRepository;
-    CategoryRepository categoryRepository;
+    TaxCategoryValidator taxCategoryValidator;
     ProductRepository productRepository;
     InvoiceRepository invoiceRepository;
     PurchaseOrderItemRepository purchaseOrderItemRepository;
@@ -52,8 +52,8 @@ public class TaxCategoryService {
 
     @Transactional
     public TaxCategoryResponse createTaxCategory(CreateTaxCategoryRequest request){
-        if (taxCategoryRepository.existsByName(request.name().trim())) {
-            throw new AppException("TAX_NAME_ALREADY_EXISTS", "Tên mức thuế đã tồn tại", HttpStatus.CONFLICT);
+        if (taxCategoryRepository.existsByNameAndEffectiveFrom(request.name().trim(), request.effectiveFrom())) {
+            throw new AppException("TAX_NAME_ALREADY_EXISTS","Đã tồn tại phiên bản mức thuế với (tên, ngày bắt đầu hiệu lực) này", HttpStatus.CONFLICT);
         }
         if (request.effectiveTo() != null && request.effectiveFrom().isAfter(request.effectiveTo())) {
             throw new AppException("DATE_CONFLICT", "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc", HttpStatus.BAD_REQUEST);
@@ -74,35 +74,38 @@ public class TaxCategoryService {
     }
 
     @Transactional
-    public void setTaxForCategories(Long id, List<Long> categoryIds){
-        TaxCategory taxCategory = taxCategoryRepository.findById(id)
-                .orElseThrow(() -> new AppException("TAX_NOT_FOUND", "Không tìm thấy loại thuế", HttpStatus.NOT_FOUND));
-        if (taxCategory.getEffectiveTo() != null && taxCategory.getEffectiveTo().isBefore(LocalDate.now())) {
-            throw new AppException("TAX_EXPIRED", "Mức thuế đã hết hiệu lực, không thể gán mới", HttpStatus.BAD_REQUEST);
+    public TaxCategoryResponse updateTaxCategory(Long id, UpdateTaxCategoryRequest request) {
+        TaxCategory taxCategory = taxCategoryValidator.requireExists(id);
+
+        String newName = request.name() != null ? request.name().trim() : taxCategory.getName();
+        LocalDate newFrom = request.effectiveFrom() != null ? request.effectiveFrom() : taxCategory.getEffectiveFrom();
+        LocalDate newTo = request.effectiveTo() != null ? request.effectiveTo() : taxCategory.getEffectiveTo();
+        BigDecimal newRate = request.rate() != null ? request.rate() : taxCategory.getRate();
+        String newDescription = request.description() != null ? request.description() : taxCategory.getDescription();
+
+        boolean changedIdentity = !newName.equals(taxCategory.getName()) || !newFrom.isEqual(taxCategory.getEffectiveFrom());
+        if (changedIdentity && taxCategoryRepository.existsByNameAndEffectiveFromAndIdNot(newName, newFrom, id)) {
+            throw new AppException("TAX_NAME_ALREADY_EXISTS",
+                    "Đã tồn tại phiên bản mức thuế với (tên, ngày bắt đầu hiệu lực) này", HttpStatus.CONFLICT);
+        }
+        if (newTo != null && newFrom.isAfter(newTo)) {
+            throw new AppException("DATE_CONFLICT", "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc", HttpStatus.BAD_REQUEST);
         }
 
-        List<Long> distinctIds = categoryIds.stream().distinct().toList();
-        List<Category> categories = categoryRepository.findAllById(distinctIds);
+        taxCategory.setName(newName);
+        taxCategory.setRate(newRate);
+        taxCategory.setEffectiveFrom(newFrom);
+        taxCategory.setEffectiveTo(newTo);
+        taxCategory.setDescription(newDescription);
+        taxCategory.setUpdatedAt(Instant.now());
 
-        if(categories.size() != distinctIds.size()){
-            throw new AppException("CATEGORY_NOT_FOUND", "Có loại sản phẩm không tồn tại", HttpStatus.NOT_FOUND);
-        }
-
-        for(Category category : categories){
-            category.setTaxCategory(taxCategory);
-        }
-
-        categoryRepository.saveAll(categories);
+        return toTaxCategoryResponse(taxCategoryRepository.save(taxCategory));
     }
 
     @Transactional
     public void setTaxForProducts(Long id, List<Long> productIds){
-        TaxCategory taxCategory = taxCategoryRepository.findById(id)
-                .orElseThrow(() -> new AppException("TAX_NOT_FOUND", "Không tìm thấy loại thuế", HttpStatus.NOT_FOUND));
-        
-        if (taxCategory.getEffectiveTo() != null && taxCategory.getEffectiveTo().isBefore(LocalDate.now())) {
-            throw new AppException("TAX_EXPIRED", "Mức thuế đã hết hiệu lực, không thể gán mới", HttpStatus.BAD_REQUEST);
-        }
+        // chặn gán mức thuế không còn hiệu lực hôm nay
+        TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(id, LocalDate.now());
 
         List<Long> distinctIds = productIds.stream().distinct().toList();
         List<Product> products = productRepository.findAllById(distinctIds);
@@ -130,7 +133,6 @@ public class TaxCategoryService {
                 .orElseThrow(() -> new AppException("TAX_NOT_FOUND", "Không tìm thấy mức thuế", HttpStatus.NOT_FOUND));
 
         boolean inUse = productRepository.existsByTaxCategory_IdAndIsDeletedFalse(id)
-                || categoryRepository.existsByTaxCategory_Id(id)
                 || invoiceRepository.existsByItemsTaxCategoryId(id)
                 || purchaseOrderItemRepository.existsByTaxCategoryId(id);
         if (!inUse) {

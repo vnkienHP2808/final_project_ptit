@@ -1,0 +1,225 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Dashboard
+  version: 1.0.0
+  description: >
+    Dashboard tổng hợp cho chủ doanh nghiệp và quản trị viên: doanh thu/lợi nhuận,
+    tồn kho, công nợ, biểu đồ doanh thu và chi phí nhân sự. Chỉ ADMIN và OWNER
+    được truy cập.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Dashboard
+    description: Thống kê tổng hợp (ADMIN, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    DashboardPeriod:
+      type: string
+      enum: [TODAY, THIS_WEEK, THIS_MONTH, THIS_QUARTER, THIS_YEAR]
+      default: THIS_MONTH
+    RevenueSummaryResponse:
+      type: object
+      properties:
+        period: { $ref: '#/components/schemas/DashboardPeriod' }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        revenue: { type: number, description: "Doanh thu thuần (VND)" }
+        cogs: { type: number, description: "Giá vốn hàng bán (VND)" }
+        staffCost: { type: number, description: "Chi phí nhân sự trong kỳ (VND)" }
+        profit: { type: number, description: "revenue - cogs - staffCost (VND)" }
+        orderCount: { type: integer, format: int64, description: "Số hóa đơn COMPLETED" }
+    LowStockItem:
+      type: object
+      properties:
+        variantId: { type: integer, format: int64 }
+        sku: { type: string }
+        variantName: { type: string }
+        productName: { type: string }
+        stock: { type: number }
+        minimumStock: { type: number }
+    InventorySummaryResponse:
+      type: object
+      properties:
+        totalValue: { type: number, description: "Tổng giá trị tồn kho theo giá vốn" }
+        lowStockCount: { type: integer, format: int64 }
+        lowStockItems:
+          type: array
+          description: "Tối đa 10 biến thể sắp hết hàng"
+          items: { $ref: '#/components/schemas/LowStockItem' }
+    DebtSummaryResponse:
+      type: object
+      properties:
+        totalReceivable: { type: number, description: "Phải thu khách hàng (hiện luôn 0)" }
+        receivableCount: { type: integer, format: int64 }
+        totalPayable: { type: number, description: "Phải trả nhà cung cấp" }
+        payableCount: { type: integer, format: int64 }
+        payableOverdue: { type: number, description: "Phải trả quá hạn" }
+    DailyRevenuePoint:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        revenue: { type: number }
+        profit: { type: number }
+        orderCount: { type: integer, format: int64 }
+    RevenueChartResponse:
+      type: object
+      properties:
+        days: { type: integer, description: "Số ngày của biểu đồ" }
+        points:
+          type: array
+          items: { $ref: '#/components/schemas/DailyRevenuePoint' }
+    StaffCostResponse:
+      type: object
+      properties:
+        month: { type: string, example: "2026-10" }
+        employeeCount: { type: integer, format: int64 }
+        totalCost: { type: number }
+        estimated: { type: boolean, description: "true nếu tháng chưa chốt lương, đang tạm tính" }
+paths:
+  /api/dashboard/revenue:
+    get:
+      tags: [Dashboard]
+      summary: Doanh thu và lợi nhuận theo kỳ
+      operationId: getDashboardRevenue
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/DashboardPeriod' }
+      responses:
+        '200':
+          description: Lấy doanh thu thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy doanh thu thành công" }
+                  data: { $ref: '#/components/schemas/RevenueSummaryResponse' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/inventory:
+    get:
+      tags: [Dashboard]
+      summary: Tổng giá trị tồn kho và hàng sắp hết
+      operationId: getDashboardInventory
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      responses:
+        '200':
+          description: Lấy tồn kho thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy tồn kho thành công" }
+                  data: { $ref: '#/components/schemas/InventorySummaryResponse' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/debts:
+    get:
+      tags: [Dashboard]
+      summary: Tổng công nợ phải thu/phải trả
+      operationId: getDashboardDebts
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      responses:
+        '200':
+          description: Lấy công nợ thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy công nợ thành công" }
+                  data: { $ref: '#/components/schemas/DebtSummaryResponse' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/revenue-chart:
+    get:
+      tags: [Dashboard]
+      summary: Biểu đồ doanh thu N ngày gần nhất
+      operationId: getDashboardRevenueChart
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 31, default: 7 }
+      responses:
+        '200':
+          description: Lấy biểu đồ doanh thu thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy biểu đồ doanh thu thành công" }
+                  data: { $ref: '#/components/schemas/RevenueChartResponse' }
+        '400': { description: days ngoài khoảng 1-31 }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/staff-cost:
+    get:
+      tags: [Dashboard]
+      summary: Chi phí nhân sự theo tháng
+      operationId: getDashboardStaffCost
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: "2026-10" }
+          description: "Mặc định tháng hiện tại (yyyy-MM)"
+      responses:
+        '200':
+          description: Lấy chi phí nhân sự thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy chi phí nhân sự thành công" }
+                  data: { $ref: '#/components/schemas/StaffCostResponse' }
+        '400': { description: "month sai định dạng (INVALID_MONTH)" }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/refresh:
+    post:
+      tags: [Dashboard]
+      summary: Xóa cache dashboard
+      operationId: refreshDashboardCache
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      responses:
+        '200':
+          description: Làm mới dữ liệu dashboard thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Đã làm mới dữ liệu dashboard" }
+                  data: { type: object, nullable: true }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }

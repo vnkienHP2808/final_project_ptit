@@ -55,7 +55,7 @@ public class LeaveRequestController {
     }
 
     @PostMapping("/on-behalf")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'HR_STAFF')")
     public ApiResponse<CreateLeaveRequestResponse> createOnBehalfLeave(
         @Valid @RequestBody RequestLeave request,
         @RequestParam(name = "employeeId") Long targetEmployeeId,
@@ -69,9 +69,9 @@ public class LeaveRequestController {
                         .build();
     }
 
-    // dành cho admin xem danh sách
+    // dành cho nhân sự xem danh sách
     @GetMapping("/admin")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')") 
+    @PreAuthorize("hasAnyRole('OWNER', 'HR_STAFF')")
     public ApiResponse<Page<CreateLeaveRequestResponse>> getListLeaveRequest(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
@@ -88,7 +88,7 @@ public class LeaveRequestController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'HR_STAFF')")
     public ApiResponse<CreateLeaveRequestResponse> getLeaveRequestDetail(@PathVariable(name = "id") Long id){
 
         return  ApiResponse.<CreateLeaveRequestResponse>builder()
@@ -99,7 +99,7 @@ public class LeaveRequestController {
     }
 
     @PutMapping("/approve/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'HR_STAFF')")
     public ApiResponse<CreateLeaveRequestResponse> approveLeaveRequest(
         @PathVariable(name = "id") Long id,
         @AuthenticationPrincipal CustomUserDetails me){
@@ -113,7 +113,7 @@ public class LeaveRequestController {
     }
 
     @PutMapping("/reject/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'HR_STAFF')")
     public ApiResponse<CreateLeaveRequestResponse> rejectLeaveRequest(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody RejectLeaveRequest request,

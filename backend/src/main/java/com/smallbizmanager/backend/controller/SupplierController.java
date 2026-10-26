@@ -52,8 +52,9 @@ public class SupplierController {
 
     SupplierService supplierService;
 
+    // Nhân viên kho cần danh sách NCC để lập phiếu nhập; kế toán cần để đối chiếu công nợ.
     @GetMapping("")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'WAREHOUSE_STAFF', 'ACCOUNTANT')")
     public ApiResponse<Page<SupplierResponse>> getSuppliers(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(10) @Max(50) int size,
@@ -72,7 +73,7 @@ public class SupplierController {
     }
 
     @PostMapping("")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
     public ApiResponse<SupplierResponse> createSupplier(
         @Valid @RequestBody CreateSupplierRequest request
     ){
@@ -86,7 +87,7 @@ public class SupplierController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
     public ApiResponse<SupplierResponse> updateSupplier(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody UpdateSupplierRequest request
@@ -101,7 +102,7 @@ public class SupplierController {
     }
 
     @PostMapping("/{id}/lock")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
     public ApiResponse<Void> lockSupplier(@PathVariable(name = "id") Long id) {
 
         supplierService.lockSupplier(id);
@@ -113,7 +114,7 @@ public class SupplierController {
     }
 
     @PostMapping("/{id}/unlock")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
     public ApiResponse<Void> unlockSupplier(@PathVariable(name = "id") Long id) {
 
         supplierService.unlockSupplier(id);
@@ -125,7 +126,7 @@ public class SupplierController {
     }
 
     @GetMapping("/{id}/purchase-orders")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'WAREHOUSE_STAFF', 'ACCOUNTANT')")
     public ApiResponse<Page<PurchaseOrderSummaryResponse>> getPurchaseOrders(
         @PathVariable(name = "id") Long id,
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
@@ -142,7 +143,7 @@ public class SupplierController {
     }
 
     @GetMapping("/{id}/payments")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<Page<SupplierPaymentResponse>> getPayments(
         @PathVariable(name = "id") Long id,
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
@@ -159,7 +160,7 @@ public class SupplierController {
     }
 
     @PostMapping("/payments")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'ACCOUNTANT')")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<SupplierPaymentDetailResponse> createSupplierPayment(
         @Valid @RequestBody CreateSupplierPaymentRequest request,
@@ -174,7 +175,7 @@ public class SupplierController {
     }
 
     @GetMapping("/debts")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<Page<SupplierDebtSummaryResponse>> getSuppliersWithDebt(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(50) int size,
@@ -191,7 +192,7 @@ public class SupplierController {
     }
 
     @GetMapping("/{id}/debts")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<SupplierDebtDetailResponse> getSupplierDebtDetail(
         @PathVariable(name = "id") Long id
     ){
@@ -204,7 +205,7 @@ public class SupplierController {
     }
 
     @PostMapping("/{id}/opening-payments")
-    @PreAuthorize ("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize ("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public ApiResponse<OpeningPaymentResponse> paidOpeningBalance(
         @PathVariable(name = "id") Long id,
         @Valid @RequestBody PayOpeningBalanceRequest request,

@@ -112,6 +112,10 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
             @Param("active") String active,
             Pageable pageable);
 
+    // Tổng dư nợ đầu kỳ của NCC (cộng vào phải trả dashboard).
+    @Query(value = "SELECT COALESCE(SUM(s.opening_balance), 0) FROM suppliers s", nativeQuery = true)
+    BigDecimal sumOpeningBalanceTotal();
+
     interface SupplierDebtSummaryProjection {
         Long getId();
         String getCode();

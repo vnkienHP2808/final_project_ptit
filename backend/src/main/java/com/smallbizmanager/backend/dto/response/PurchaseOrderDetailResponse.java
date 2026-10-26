@@ -24,6 +24,7 @@ public record PurchaseOrderDetailResponse(
         String sku,
         BigDecimal quantity,
         BigDecimal unitCost,
+        BigDecimal taxRate,
         BigDecimal taxAmount,
         BigDecimal lineTotal
     ) {}
