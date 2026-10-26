@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom'
 import {
   CalculatorOutlined,
   CalendarOutlined,
+  ContactsOutlined,
   DashboardOutlined,
   FileTextOutlined,
   MenuFoldOutlined,
@@ -17,6 +18,7 @@ import { MENU_ITEMS } from '@/shared/constants/menu.constant'
 import { MANAGEMENT_MENU_PATHS } from './management-menu.constant'
 
 const MENU_ICONS: Record<string, ReactNode> = {
+  '/customers': <ContactsOutlined />,
   '/tax-categories': <PercentageOutlined />,
   '/salary-rules': <CalculatorOutlined />,
   '/employees': <TeamOutlined />,
