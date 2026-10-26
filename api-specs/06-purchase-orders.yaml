@@ -42,6 +42,15 @@ components:
         note: { type: string, maxLength: 500 }
         draft: { type: boolean, description: "true = lưu nháp (không đổi tồn kho/công nợ)" }
         items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ImportItem' } }
+    UpdatePurchaseOrderRequest:
+      type: object
+      properties:
+        warehouseId: { type: integer, description: "Kho nhập hàng (bỏ trống = không đổi)" }
+        supplierId: { type: integer, description: "Nhà cung cấp (bỏ trống = không đổi)" }
+        date: { type: string, format: date, description: "Ngày nhập (bỏ trống = không đổi)" }
+        supplierInvoiceNo: { type: string, maxLength: 100, description: "Số hóa đơn NCC (bỏ trống = không đổi)" }
+        note: { type: string, maxLength: 500, description: "Ghi chú (bỏ trống = không đổi)" }
+        items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ImportItem' }, description: "Danh sách dòng nhập thay thế toàn bộ (bỏ trống = không đổi)" }
     PurchaseOrderItemResponse:
       type: object
       properties:
@@ -120,3 +129,45 @@ paths:
       responses:
         '200': { description: "Lấy chi tiết phiếu nhập hàng thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PurchaseOrderDetailResponse' } } } } } }
         '404': { description: PURCHASE_ORDER_NOT_FOUND }
+  /api/purchase-orders/{id}:
+    put:
+      tags: [PurchaseOrders]
+      summary: Sửa phiếu nhập đang ở trạng thái DRAFT (thay thế items nếu gửi)
+      operationId: updatePurchaseOrder
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdatePurchaseOrderRequest' }
+      responses:
+        '200': { description: "Cập nhật phiếu nhập thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PurchaseOrderDetailResponse' } } } } } }
+        '400': { description: EMPTY_ITEMS, INVALID_IMPORT_DATE, INVALID_QUANTITY }
+        '404': { description: PURCHASE_ORDER_NOT_FOUND / SUPPLIER_NOT_FOUND / WAREHOUSE_NOT_FOUND / VARIANT_NOT_FOUND / TAX_CATEGORY_NOT_FOUND }
+        '409': { description: STATUS_NOT_CORRECT (không phải DRAFT) / SUPPLIER_LOCKED }
+  /api/purchase-orders/{id}/complete:
+    put:
+      tags: [PurchaseOrders]
+      summary: Chốt phiếu nhập DRAFT → COMPLETED (tăng tồn kho, giá vốn trung bình, công nợ NCC)
+      operationId: completePurchaseOrder
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Chốt phiếu nhập thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PurchaseOrderDetailResponse' } } } } } }
+        '404': { description: PURCHASE_ORDER_NOT_FOUND / VARIANT_NOT_FOUND }
+        '409': { description: STATUS_NOT_CORRECT (không phải DRAFT) }
+  /api/purchase-orders/{id}/cancel:
+    put:
+      tags: [PurchaseOrders]
+      summary: Hủy phiếu nhập DRAFT → CANCELLED (không hoàn tồn kho, không điều chỉnh công nợ)
+      operationId: cancelPurchaseOrder
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Hủy phiếu nhập thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PurchaseOrderDetailResponse' } } } } } }
+        '404': { description: PURCHASE_ORDER_NOT_FOUND }
+        '409': { description: STATUS_NOT_CORRECT (không phải DRAFT) }
