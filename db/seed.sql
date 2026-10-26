@@ -121,11 +121,11 @@ ON CONFLICT (sku) DO NOTHING;
 -- KH-00001: khách lẻ, chưa mua gì -> test xóa thành công
 -- KH-00002: khách sỉ, đã mua hàng (trả đủ, không công nợ)
 -- KH-00003: khách sỉ, đã mua hàng -> test xóa mềm dù có lịch sử
-INSERT INTO customers (code, name, phone, email, customer_group)
+INSERT INTO customers (code, name, phone, email, customer_group_policy_id)
 VALUES
-    ('KH-00001', 'Nguyen Van An', '0900000001', 'an@smallbiz.local', 'RETAIL'),
-    ('KH-00002', 'Tran Thi Bich', '0900000002', 'bich@smallbiz.local', 'WHOLESALE'),
-    ('KH-00003', 'Le Van Cuong', '0900000003', 'cuong@smallbiz.local', 'WHOLESALE')
+    ('KH-00001', 'Nguyen Van An', '0900000001', 'an@smallbiz.local', (SELECT id FROM customer_group_policies WHERE customer_group = 'RETAIL')),
+    ('KH-00002', 'Tran Thi Bich', '0900000002', 'bich@smallbiz.local', (SELECT id FROM customer_group_policies WHERE customer_group = 'WHOLESALE')),
+    ('KH-00003', 'Le Van Cuong', '0900000003', 'cuong@smallbiz.local', (SELECT id FROM customer_group_policies WHERE customer_group = 'WHOLESALE'))
 ON CONFLICT (code) DO NOTHING;
 
 -- HD-TEST-01: KH-00002 (trả đủ, không công nợ)

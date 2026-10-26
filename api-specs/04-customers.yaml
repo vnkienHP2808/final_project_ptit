@@ -27,6 +27,13 @@ components:
     CustomerGroup:
       type: string
       enum: [RETAIL, WHOLESALE, VIP]
+    CustomerGroupPolicyResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        customerGroup: { $ref: '#/components/schemas/CustomerGroup' }
+        defaultDiscountRate: { type: number, description: "% chiết khấu mặc định theo nhóm" }
+        maxDiscountRate: { type: number, description: "Trần % chiết khấu cho nhóm" }
     CustomerResponse:
       type: object
       properties:
@@ -37,6 +44,7 @@ components:
         email: { type: string }
         address: { type: string }
         customerGroup: { $ref: '#/components/schemas/CustomerGroup' }
+        customerGroupPolicyId: { type: integer, description: "ID chính sách nhóm khách hàng (liên kết FK)" }
         point: { type: integer, description: "Điểm tích lũy (không âm)" }
     CreateCustomerRequest:
       type: object
@@ -192,3 +200,23 @@ paths:
       responses:
         '200': { description: Lấy thông tin khách mua hàng thành công, content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/CustomerPosResponse' } } } } } }
         '404': { description: CUSTOMER_NOT_FOUND / CUSTOMER_DELETED }
+  /api/customers/group-policies:
+    get:
+      tags: [Customers]
+      summary: Lấy danh sách chính sách nhóm khách hàng dùng cho select tạo/sửa khách hàng
+      operationId: getCustomerGroupPolicies
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: Lấy danh sách chính sách nhóm khách hàng thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/CustomerGroupPolicyResponse' }
+        '403': { description: Không phải SALES_STAFF/OWNER }
