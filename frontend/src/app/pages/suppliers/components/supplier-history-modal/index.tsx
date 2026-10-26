@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Alert, Empty, Flex, Modal, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, Button, Empty, Flex, Modal, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { HistoryOutlined } from '@ant-design/icons'
+import { EyeOutlined, HistoryOutlined } from '@ant-design/icons'
 import supplierService from '@/shared/services/supplier.service'
 import type { SupplierPayment, SupplierPurchaseOrderSummary, SupplierRef } from '@/shared/types/supplier.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import { formatCurrency } from '@/shared/utils/number.util'
+import PurchaseOrderDetailModal from '../../../purchase-orders/components/purchase-order-detail-modal'
 import {
   formatSupplierDate,
   SUPPLIER_PAYMENT_KIND_META,
@@ -27,6 +28,7 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
   const [poPageSize, setPoPageSize] = useState(10)
   const [isPoLoading, setIsPoLoading] = useState(false)
   const [poError, setPoError] = useState<string | null>(null)
+  const [detailOrder, setDetailOrder] = useState<SupplierPurchaseOrderSummary | null>(null)
 
   const [payments, setPayments] = useState<SupplierPayment[]>([])
   const [paymentTotal, setPaymentTotal] = useState(0)
@@ -45,6 +47,7 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
     setPayments([])
     setPoError(null)
     setPaymentError(null)
+    setDetailOrder(null)
   }, [open, supplier?.id])
 
   useEffect(() => {
@@ -151,6 +154,22 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
         const meta = SUPPLIER_PAYMENT_STATUS_META[status]
         return <Tag color={meta.color}>{meta.label}</Tag>
       }
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      width: 80,
+      align: 'right',
+      render: (_, order) => (
+        <Tooltip title='Xem chi tiết phiếu nhập'>
+          <Button
+            type='text'
+            icon={<EyeOutlined />}
+            onClick={() => setDetailOrder(order)}
+            aria-label='Xem chi tiết phiếu nhập'
+          />
+        </Tooltip>
+      )
     }
   ]
 
@@ -240,7 +259,7 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
                 columns={poColumns}
                 dataSource={purchaseOrders}
                 loading={isPoLoading}
-                scroll={{ x: 850 }}
+                scroll={{ x: 900 }}
                 locale={{
                   emptyText: (
                     <Empty
@@ -302,6 +321,13 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
             )
           }
         ]}
+      />
+
+      <PurchaseOrderDetailModal
+        open={Boolean(detailOrder)}
+        orderId={detailOrder?.id ?? null}
+        orderCode={detailOrder?.code}
+        onCancel={() => setDetailOrder(null)}
       />
     </Modal>
   )

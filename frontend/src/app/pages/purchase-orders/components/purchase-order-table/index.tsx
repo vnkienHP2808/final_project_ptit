@@ -37,7 +37,7 @@ const PurchaseOrderTable = ({
       title: 'Mã phiếu',
       dataIndex: 'code',
       key: 'code',
-      width: 160,
+      width: 145,
       render: (code: string) => (
         <Typography.Text strong className='text-slate-800'>
           {code}
@@ -60,21 +60,21 @@ const PurchaseOrderTable = ({
       title: 'Số hóa đơn NCC',
       dataIndex: 'supplierInvoiceNo',
       key: 'supplierInvoiceNo',
-      width: 150,
+      width: 120,
       render: (invoiceNo: string | null) => invoiceNo || <span className='text-slate-400'>—</span>
     },
     {
       title: 'Ngày nhập',
       dataIndex: 'date',
       key: 'date',
-      width: 120,
+      width: 105,
       render: (date: string) => formatPurchaseOrderDate(date)
     },
     {
       title: 'Tổng tiền',
       dataIndex: 'totalAmount',
       key: 'totalAmount',
-      width: 150,
+      width: 130,
       align: 'right',
       render: (amount: number) => <span className='font-medium text-slate-800'>{formatCurrency(Number(amount))}</span>
     },
@@ -82,7 +82,7 @@ const PurchaseOrderTable = ({
       title: 'Đã trả',
       dataIndex: 'paidAmount',
       key: 'paidAmount',
-      width: 140,
+      width: 115,
       align: 'right',
       render: (amount: number) => formatCurrency(Number(amount))
     },
@@ -90,7 +90,7 @@ const PurchaseOrderTable = ({
       title: 'Thanh toán',
       dataIndex: 'paymentStatus',
       key: 'paymentStatus',
-      width: 130,
+      width: 115,
       render: (status: PurchaseOrderListItem['paymentStatus']) => {
         const meta = PURCHASE_ORDER_PAYMENT_STATUS_META[status]
         return <Tag color={meta.color}>{meta.label}</Tag>
@@ -100,7 +100,7 @@ const PurchaseOrderTable = ({
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 120,
+      width: 105,
       render: (status: PurchaseOrderListItem['status']) => {
         const meta = PURCHASE_ORDER_STATUS_META[status]
         return <Tag color={meta.color}>{meta.label}</Tag>
@@ -109,8 +109,9 @@ const PurchaseOrderTable = ({
     {
       title: 'Thao tác',
       key: 'actions',
-      width: 80,
+      width: 64,
       align: 'right',
+      fixed: 'right',
       render: (_, order) => (
         <Tooltip title='Xem chi tiết'>
           <Button type='text' icon={<EyeOutlined />} onClick={() => onDetail(order)} aria-label='Xem chi tiết' />
@@ -137,7 +138,7 @@ const PurchaseOrderTable = ({
         columns={columns}
         dataSource={data}
         loading={isLoading}
-        scroll={{ x: 1180 }}
+        scroll={{ x: 1000 }}
         locale={{
           emptyText: (
             <Empty

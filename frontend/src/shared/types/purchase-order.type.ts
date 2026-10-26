@@ -20,6 +20,7 @@ interface PurchaseOrderItem {
   variantId: number
   sku: string
   quantity: number
+  unit: string
   unitCost: number
   taxRate: number
   taxAmount: number
@@ -31,7 +32,9 @@ interface PurchaseOrderDetail {
   code: string
   supplierName: string
   warehouseName: string
+  supplierInvoiceNo: string | null
   date: string
+  dueDate: string | null
   status: PurchaseOrderStatus
   subtotal: number
   taxAmount: number

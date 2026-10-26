@@ -66,6 +66,13 @@ const useCustomerList = () => {
     setPageSize(nextSize)
   }
 
+  // Xóa toàn bộ bộ lọc để quay về danh sách khách hàng ban đầu
+  const handleResetFilters = () => {
+    setSearch('')
+    setGroup(undefined)
+    setPage(0)
+  }
+
   return {
     customers,
     total,
@@ -78,6 +85,7 @@ const useCustomerList = () => {
     reload,
     handleSearchChange,
     handleGroupChange,
+    handleResetFilters,
     handlePageChange,
     goToFirstPage: () => setPage(0)
   }

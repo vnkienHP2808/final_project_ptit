@@ -48,6 +48,7 @@ components:
         variantId: { type: integer }
         sku: { type: string }
         quantity: { type: number }
+        unit: { type: string, description: "Đơn vị tính của sản phẩm" }
         unitCost: { type: number }
         taxAmount: { type: number }
         lineTotal: { type: number, description: "quantity × unitCost + taxAmount" }
@@ -58,7 +59,9 @@ components:
         code: { type: string, format: "PN_yyyyMMdd_###" }
         supplierName: { type: string }
         warehouseName: { type: string }
+        supplierInvoiceNo: { type: string, nullable: true }
         date: { type: string, format: date }
+        dueDate: { type: string, format: date, nullable: true }
         status: { type: string, enum: [DRAFT, COMPLETED, CANCELLED] }
         subtotal: { type: number }
         taxAmount: { type: number }

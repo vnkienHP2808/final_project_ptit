@@ -87,7 +87,12 @@ const PurchaseOrdersPage = () => {
 
       <PurchaseOrderCreateModal open={isCreateOpen} onCancel={closeCreateModal} onSubmit={handleCreate} />
 
-      <PurchaseOrderDetailModal open={Boolean(detailOrder)} order={detailOrder} onCancel={closeDetailModal} />
+      <PurchaseOrderDetailModal
+        open={Boolean(detailOrder)}
+        orderId={detailOrder?.id ?? null}
+        orderCode={detailOrder?.code}
+        onCancel={closeDetailModal}
+      />
     </div>
   )
 }

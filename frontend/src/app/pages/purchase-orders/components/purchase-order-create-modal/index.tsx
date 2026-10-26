@@ -11,6 +11,7 @@ import type { ImportProductRequest } from '@/shared/types/purchase-order.type'
 import type { TaxCategory } from '@/shared/types/tax-category.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import { formatCurrency } from '@/shared/utils/number.util'
+import { formatPurchaseQuantity } from '../../purchase-order.util'
 import ProductSelect from '../product-select'
 import SupplierSelect from '../supplier-select'
 
@@ -45,6 +46,11 @@ const createEmptyRow = (taxCategoryId?: number): ImportRow => ({
 
 const isRowEmpty = (row: ImportRow) =>
   !row.productId && !row.variantId && row.quantity === null && row.unitCost === null
+
+// Giữ tối đa 3 chữ số thập phân nhưng không ép hiển thị ".000" trong ô nhập
+const normalizeQuantity = (value: number | null) => (value === null ? null : Math.round(value * 1000) / 1000)
+// Đơn giá nhập tối đa 2 chữ số thập phân, không ép hiển thị ".00"
+const normalizeUnitCost = (value: number | null) => (value === null ? null : Math.round(value * 100) / 100)
 
 const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCreateModalProps) => {
   const [supplierId, setSupplierId] = useState<number | undefined>(undefined)
@@ -165,6 +171,7 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
   const subtotal = activeRows.reduce((sum, row) => sum + getRowSubtotal(row), 0)
   const taxAmount = activeRows.reduce((sum, row) => sum + getRowTaxAmount(row), 0)
   const totalAmount = subtotal + taxAmount
+  const totalQuantity = activeRows.reduce((sum, row) => sum + (row.quantity ?? 0), 0)
 
   const taxOptions = taxCategories.map((tax) => ({
     value: tax.id,
@@ -224,7 +231,7 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
     {
       title: 'Sản phẩm',
       key: 'product',
-      width: 240,
+      width: 220,
       render: (_, row) => (
         <ProductSelect
           value={row.productId}
@@ -239,7 +246,7 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
     {
       title: 'Biến thể',
       key: 'variant',
-      width: 230,
+      width: 210,
       render: (_, row) => (
         <Select<number | undefined>
           value={row.variantId}
@@ -260,15 +267,26 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
       )
     },
     {
+      title: 'Đơn vị',
+      key: 'unit',
+      width: 80,
+      align: 'center',
+      render: (_, row) => {
+        const variant = row.variants.find((item) => item.productVariantId === row.variantId)
+        const unit = variant?.unit || row.product?.unit
+        return unit ? <span className='text-slate-600'>{unit}</span> : <span className='text-slate-400'>—</span>
+      }
+    },
+    {
       title: 'Số lượng',
       key: 'quantity',
-      width: 120,
+      width: 110,
       render: (_, row) => (
         <InputNumber
           value={row.quantity}
-          onChange={(value) => updateRow(row.key, { quantity: value })}
+          onChange={(value) => updateRow(row.key, { quantity: normalizeQuantity(value) })}
           min={0}
-          precision={3}
+          step={1}
           placeholder='0'
           className='!w-full'
         />
@@ -277,13 +295,13 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
     {
       title: 'Đơn giá nhập',
       key: 'unitCost',
-      width: 150,
+      width: 140,
       render: (_, row) => (
         <InputNumber
           value={row.unitCost}
-          onChange={(value) => updateRow(row.key, { unitCost: value })}
+          onChange={(value) => updateRow(row.key, { unitCost: normalizeUnitCost(value) })}
           min={0}
-          precision={2}
+          step={1}
           addonAfter='đ'
           placeholder='0'
           className='!w-full'
@@ -293,7 +311,7 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
     {
       title: 'VAT',
       key: 'taxCategoryId',
-      width: 160,
+      width: 150,
       render: (_, row) => (
         <Select<number | undefined>
           value={row.taxCategoryId}
@@ -308,7 +326,7 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
     {
       title: 'Thành tiền',
       key: 'lineTotal',
-      width: 140,
+      width: 130,
       align: 'right',
       render: (_, row) => <span className='font-medium text-slate-700'>{formatCurrency(getRowTotal(row))}</span>
     },
@@ -317,6 +335,7 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
       key: 'remove',
       width: 56,
       align: 'center',
+      fixed: 'right',
       render: (_, row) => (
         <Button
           type='text'
@@ -428,12 +447,28 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
             dataSource={rows}
             pagination={false}
             size='small'
-            scroll={{ x: 1100 }}
+            scroll={{ x: 1096 }}
           />
         </div>
 
-        <Flex justify='flex-end'>
-          <div className='w-full max-w-sm rounded-xl bg-slate-50 p-4'>
+        <Flex
+          justify='space-between'
+          align='center'
+          gap={24}
+          wrap
+          className='rounded-xl border border-slate-200 bg-slate-50/80 p-4'
+        >
+          <div className='flex min-w-[220px] flex-1 flex-col gap-1'>
+            <Typography.Text strong>Tổng kết phiếu nhập</Typography.Text>
+            <span className='text-sm text-slate-600'>
+              {activeRows.length} dòng hàng · {formatPurchaseQuantity(totalQuantity)} sản phẩm
+            </span>
+            <span className='text-xs text-slate-500'>
+              Tiền hàng và thuế GTGT được tính tự động theo từng dòng hàng.
+            </span>
+          </div>
+
+          <div className='w-full max-w-xs shrink-0'>
             <Flex justify='space-between' className='text-sm text-slate-600'>
               <span>Tiền hàng</span>
               <span>{formatCurrency(subtotal)}</span>

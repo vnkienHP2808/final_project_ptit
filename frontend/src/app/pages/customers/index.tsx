@@ -24,6 +24,7 @@ const CustomersPage = () => {
     reload,
     handleSearchChange,
     handleGroupChange,
+    handleResetFilters,
     handlePageChange,
     goToFirstPage
   } = useCustomerList()
@@ -62,6 +63,7 @@ const CustomersPage = () => {
         total={total}
         onSearchChange={handleSearchChange}
         onGroupChange={handleGroupChange}
+        onReset={handleResetFilters}
       />
 
       {loadError ? (
