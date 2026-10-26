@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,6 +25,7 @@ import com.smallbizmanager.backend.dto.request.CreateInvoiceRequest;
 import com.smallbizmanager.backend.dto.request.InitTransferRequest;
 import com.smallbizmanager.backend.dto.response.InitTransferResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetailResponse;
+import com.smallbizmanager.backend.dto.response.InvoiceSummaryResponse;
 import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.entity.Customer;
 import com.smallbizmanager.backend.entity.CustomerGroupPolicy;
@@ -273,6 +276,50 @@ public class InvoiceService {
 
         invoice.setStatus(InvoiceStatus.CANCELLED);
         invoiceRepository.save(invoice);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<InvoiceSummaryResponse> getInvoices(
+            Instant from,
+            Instant to,
+            Long customerId,
+            PaymentMethod paymentMethod,
+            Pageable pageable) {
+        Page<Invoice> page = invoiceRepository.findInvoices(from, to, customerId, paymentMethod, pageable);
+        return page.map(this::toSummaryResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public InvoiceDetailResponse getInvoiceById(Long id) {
+        Invoice invoice = invoiceRepository.findById(id)
+                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
+        List<InvoiceItem> items = invoiceItemRepository.findByInvoice_Id(invoice.getId());
+        String creatorName = invoice.getCreatedBy() != null ? invoice.getCreatedBy().getFullName() : null;
+        return toInvoiceDetailResponse(
+                invoice,
+                items,
+                creatorName,
+                0,
+                List.of());
+    }
+
+    private InvoiceSummaryResponse toSummaryResponse(Invoice invoice) {
+        return new InvoiceSummaryResponse(
+                invoice.getId(),
+                invoice.getCode(),
+                invoice.getCustomer() != null ? invoice.getCustomer().getName() : "Khách lẻ",
+                invoice.getCustomer() != null ? invoice.getCustomer().getPhone() : null,
+                invoice.getWarehouse().getName(),
+                invoice.getType(),
+                invoice.getPaymentMethod(),
+                invoice.getSubtotal(),
+                invoice.getDiscountAmount(),
+                invoice.getTaxAmount(),
+                invoice.getTotalAmount(),
+                invoice.getStatus(),
+                invoice.getCreatedAt(),
+                invoice.getCreatedBy() != null ? invoice.getCreatedBy().getFullName() : null
+        );
     }
 
     // tách logic validate (kho, k.hàng, biến thể, số lượng), tính tiền + cảnh báo tồn

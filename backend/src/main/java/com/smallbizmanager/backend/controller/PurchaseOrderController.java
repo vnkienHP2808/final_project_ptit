@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.smallbizmanager.backend.dto.request.ImportProductRequest;
+import com.smallbizmanager.backend.dto.request.UpdatePurchaseOrderRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderDetailResponse;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderListResponse;
@@ -32,6 +33,7 @@ import jakarta.validation.constraints.Min;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.web.bind.annotation.PutMapping;
 
 @RestController 
 @RequestMapping("/api/purchase-orders")
@@ -85,6 +87,48 @@ public class PurchaseOrderController {
         return ApiResponse.<PurchaseOrderDetailResponse>builder()
                         .code(200)
                         .message("Lấy chi tiết phiếu nhập hàng thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
+    public ApiResponse<PurchaseOrderDetailResponse> updatePurchaseOrder(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody UpdatePurchaseOrderRequest request,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+        PurchaseOrderDetailResponse data = purchaseOrderService.updatePurchaseOrder(id, request, me.getUserId());
+        return ApiResponse.<PurchaseOrderDetailResponse>builder()
+                        .code(200)
+                        .message("Cập nhật phiếu nhập thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PutMapping("/{id}/complete")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
+    public ApiResponse<PurchaseOrderDetailResponse> completePurchaseOrder(
+        @PathVariable(name = "id") Long id,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+        PurchaseOrderDetailResponse data = purchaseOrderService.completePurchaseOrder(id, me.getUserId());
+        return ApiResponse.<PurchaseOrderDetailResponse>builder()
+                        .code(200)
+                        .message("Chốt phiếu nhập thành công")
+                        .data(data)
+                        .build();
+    }
+
+    @PutMapping("/{id}/cancel")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
+    public ApiResponse<PurchaseOrderDetailResponse> cancelPurchaseOrder(
+        @PathVariable(name = "id") Long id
+    ){
+        PurchaseOrderDetailResponse data = purchaseOrderService.cancelPurchaseOrder(id);
+        return ApiResponse.<PurchaseOrderDetailResponse>builder()
+                        .code(200)
+                        .message("Hủy phiếu nhập thành công")
                         .data(data)
                         .build();
     }

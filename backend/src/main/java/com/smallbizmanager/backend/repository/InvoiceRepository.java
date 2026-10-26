@@ -44,6 +44,22 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
     
     Optional<Invoice> findByCode(String code);
 
+    // lịch sử hóa đơn toàn cửa hàng
+    @Query("""
+            SELECT i FROM Invoice i
+            WHERE (:from IS NULL OR i.createdAt >= :from)
+              AND (:to IS NULL OR i.createdAt < :to)
+              AND (:customerId IS NULL OR i.customer.id = :customerId)
+              AND (:paymentMethod IS NULL OR i.paymentMethod = :paymentMethod)
+            ORDER BY i.createdAt DESC
+            """)
+    Page<Invoice> findInvoices(
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("customerId") Long customerId,
+            @Param("paymentMethod") PaymentMethod paymentMethod,
+            Pageable pageable);
+
     // DRAFT quá hạn (dọn định kỳ)
     List<Invoice> findByStatusAndPaymentMethodAndCreatedAtBefore(
             InvoiceStatus status,

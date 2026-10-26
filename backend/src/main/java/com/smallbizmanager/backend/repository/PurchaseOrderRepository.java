@@ -42,6 +42,10 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     @EntityGraph(attributePaths = {"supplier", "warehouse"})
     Optional<PurchaseOrder> findWithDetailsById(Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT po FROM PurchaseOrder po WHERE po.id = :id")
+    Optional<PurchaseOrder> findByIdForUpdate(@Param("id") Long id);
+
     boolean existsByCode(String code);
 
     // đồng bộ lại Redis khi lệch DB

@@ -37,11 +37,7 @@ const SalaryRuleToolbar = ({
           allowClear
           className='max-w-[320px]'
         />
-        <Flex
-          align='center'
-          gap={8}
-          className='h-8 rounded-full bg-white px-3 text-sm text-slate-600'
-        >
+        <Flex align='center' gap={8} className='h-8 rounded-full bg-white px-3 text-sm text-slate-600'>
           <Switch size='small' checked={onlyActive} onChange={onOnlyActiveChange} />
           <span className='whitespace-nowrap'>Chỉ đang hiệu lực</span>
         </Flex>

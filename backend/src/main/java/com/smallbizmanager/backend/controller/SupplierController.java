@@ -159,6 +159,19 @@ public class SupplierController {
                         .build();
     }
 
+    @GetMapping("/payments/{paymentId}")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
+    public ApiResponse<SupplierPaymentDetailResponse> getPaymentDetail(
+        @PathVariable(name = "paymentId") Long paymentId
+    ){
+        SupplierPaymentDetailResponse data = supplierService.getSupplierPaymentDetail(paymentId);
+        return ApiResponse.<SupplierPaymentDetailResponse>builder()
+                        .code(200)
+                        .message("Lấy chi tiết phiếu chi thành công")
+                        .data(data)
+                        .build();
+    }
+
     @PostMapping("/payments")
     @PreAuthorize ("hasAnyRole('OWNER', 'ACCOUNTANT')")
     @ResponseStatus(HttpStatus.CREATED)
