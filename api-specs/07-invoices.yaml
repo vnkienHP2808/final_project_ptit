@@ -88,6 +88,23 @@ components:
         totalAmount: { type: number }
         description: { type: string }
         expiresAt: { type: string, format: date-time, description: "Hết hạn 10 phút từ lúc tạo" }
+    InvoiceSummaryResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "HDyyyyMMdd###" }
+        customerName: { type: string }
+        customerPhone: { type: string }
+        warehouseName: { type: string }
+        type: { type: string, enum: [SALE, RETURN] }
+        paymentMethod: { type: string, enum: [CASH, TRANSFER] }
+        subtotal: { type: number }
+        discountAmount: { type: number }
+        taxAmount: { type: number }
+        totalAmount: { type: number }
+        status: { type: string, enum: [DRAFT, COMPLETED, CANCELLED] }
+        createdAt: { type: string, format: date-time }
+        createdByName: { type: string }
 paths:
   /api/invoices/cash:
     post:
@@ -153,3 +170,62 @@ paths:
         '200': { description: "Hủy đơn thành công" }
         '400': { description: STATUS_NOT_CORRECT (không phải DRAFT) }
         '404': { description: INVOICE_NOT_FOUND }
+  /api/invoices:
+    get:
+      tags: [Invoices]
+      summary: Lịch sử bán hàng toàn cửa hàng (liệt kê hóa đơn)
+      operationId: getInvoices
+      description: |
+        Liệt kê hóa đơn theo khoảng thời gian, khách hàng và hình thức thanh toán.
+        Tất cả tham số lọc đều tuỳ chọn.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: "Từ ngày (inclusive)" }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: "Đến ngày (exclusive)" }
+        - { name: customerId, in: query, schema: { type: integer }, description: "Lọc theo khách hàng" }
+        - { name: paymentMethod, in: query, schema: { type: string, enum: [CASH, TRANSFER] }, description: "Lọc theo hình thức thanh toán" }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+      responses:
+        '200':
+          description: Lấy danh sách hóa đơn thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      content: { type: array, items: { $ref: '#/components/schemas/InvoiceSummaryResponse' } }
+                      totalElements: { type: integer }
+                      totalPages: { type: integer }
+                      size: { type: integer }
+                      number: { type: integer }
+        '403': { description: Không phải SALES_STAFF/OWNER }
+  /api/invoices/{id}:
+    get:
+      tags: [Invoices]
+      summary: Chi tiết hóa đơn (xem lại / in lại bill)
+      operationId: getInvoiceById
+      description: |
+        Trả về chi tiết đầy đủ 1 hóa đơn bao gồm các dòng sản phẩm,
+        thuế snapshot và người tạo — dùng để xem lại hoặc in lại bill.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Lấy chi tiết hóa đơn thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data: { $ref: '#/components/schemas/InvoiceDetailResponse' }
+        '404': { description: INVOICE_NOT_FOUND }
+        '403': { description: Không phải SALES_STAFF/OWNER }
