@@ -7,6 +7,7 @@ import {
   CUSTOMER_ROLES,
   EMPLOYEE_ROLES,
   SALARY_RULE_ROLES,
+  SUPPLIER_READ_ROLES,
   TAX_CATEGORY_ROLES
 } from '@/shared/constants/menu.constant'
 import MainLayout from './layout/main'
@@ -34,6 +35,15 @@ const router: RouteObject[] = [
           {
             path: 'customers',
             lazy: () => import('./pages/customers').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={SUPPLIER_READ_ROLES} />,
+        children: [
+          {
+            path: 'suppliers',
+            lazy: () => import('./pages/suppliers').then((m) => ({ Component: m.default }))
           }
         ]
       },

@@ -10,6 +10,7 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   PercentageOutlined,
+  ShopOutlined,
   TeamOutlined,
   UserOutlined
 } from '@ant-design/icons'
@@ -19,6 +20,7 @@ import { MANAGEMENT_MENU_PATHS } from './management-menu.constant'
 
 const MENU_ICONS: Record<string, ReactNode> = {
   '/customers': <ContactsOutlined />,
+  '/suppliers': <ShopOutlined />,
   '/tax-categories': <PercentageOutlined />,
   '/salary-rules': <CalculatorOutlined />,
   '/employees': <TeamOutlined />,
