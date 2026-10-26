@@ -60,6 +60,16 @@ interface ImportProductRequest {
   items: ImportProductItemRequest[]
 }
 
+// PUT /purchase-orders/{id} – chỉ áp dụng cho phiếu DRAFT, bỏ trống = giữ nguyên
+interface UpdatePurchaseOrderRequest {
+  warehouseId?: number
+  supplierId?: number
+  date?: string
+  supplierInvoiceNo?: string
+  note?: string
+  items?: ImportProductItemRequest[]
+}
+
 export type {
   PurchaseOrderStatus,
   PurchaseOrderPaymentStatus,
@@ -67,5 +77,6 @@ export type {
   PurchaseOrderItem,
   PurchaseOrderDetail,
   ImportProductItemRequest,
-  ImportProductRequest
+  ImportProductRequest,
+  UpdatePurchaseOrderRequest
 }

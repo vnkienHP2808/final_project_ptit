@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Alert, Descriptions, Empty, Flex, Modal, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Descriptions, Empty, Flex, Modal, Table, Tag, Tooltip, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { HistoryOutlined } from '@ant-design/icons'
+import { EyeOutlined, HistoryOutlined } from '@ant-design/icons'
 import customerService from '@/shared/services/customer.service'
 import type { Customer, CustomerInvoiceHistory, CustomerInvoiceSummary } from '@/shared/types/customer.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import { formatCurrency } from '@/shared/utils/number.util'
 import { formatCustomerDate, INVOICE_PAYMENT_META, INVOICE_STATUS_META, INVOICE_TYPE_META } from '../../customer.util'
+import CustomerInvoiceDetailModal from '../customer-invoice-detail-modal'
 
 interface CustomerHistoryModalProps {
   open: boolean
@@ -20,6 +21,7 @@ const CustomerHistoryModal = ({ open, customer, onCancel }: CustomerHistoryModal
   const [pageSize, setPageSize] = useState(10)
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [detailInvoiceId, setDetailInvoiceId] = useState<number | null>(null)
 
   // Mỗi khách mở lịch sử thì bắt đầu từ trang đầu
   useEffect(() => {
@@ -28,6 +30,7 @@ const CustomerHistoryModal = ({ open, customer, onCancel }: CustomerHistoryModal
       setPageSize(10)
       setHistory(null)
       setLoadError(null)
+      setDetailInvoiceId(null)
     }
   }, [open, customer?.id])
 
@@ -115,6 +118,23 @@ const CustomerHistoryModal = ({ open, customer, onCancel }: CustomerHistoryModal
         const meta = INVOICE_STATUS_META[status]
         return <Tag color={meta.color}>{meta.label}</Tag>
       }
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      width: 72,
+      align: 'right',
+      fixed: 'right',
+      render: (_, invoice) => (
+        <Tooltip title='Xem chi tiết hóa đơn'>
+          <Button
+            type='text'
+            icon={<EyeOutlined />}
+            onClick={() => setDetailInvoiceId(invoice.invoiceId)}
+            aria-label='Xem chi tiết hóa đơn'
+          />
+        </Tooltip>
+      )
     }
   ]
 
@@ -183,6 +203,12 @@ const CustomerHistoryModal = ({ open, customer, onCancel }: CustomerHistoryModal
             }}
           />
         )}
+
+        <CustomerInvoiceDetailModal
+          open={Boolean(detailInvoiceId)}
+          invoiceId={detailInvoiceId}
+          onCancel={() => setDetailInvoiceId(null)}
+        />
       </div>
     </Modal>
   )

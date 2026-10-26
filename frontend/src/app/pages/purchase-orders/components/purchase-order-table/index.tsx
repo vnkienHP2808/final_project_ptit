@@ -1,6 +1,13 @@
 import { Button, Card, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { EyeOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons'
+import {
+  CheckCircleOutlined,
+  EditOutlined,
+  EyeOutlined,
+  InboxOutlined,
+  PlusOutlined,
+  StopOutlined
+} from '@ant-design/icons'
 import type { PurchaseOrderListItem } from '@/shared/types/purchase-order.type'
 import { formatCurrency } from '@/shared/utils/number.util'
 import {
@@ -13,24 +20,32 @@ interface PurchaseOrderTableProps {
   data: PurchaseOrderListItem[]
   isLoading: boolean
   canWrite: boolean
+  loadingActionId: number | null
   page: number
   pageSize: number
   total: number
   onPageChange: (page: number, size: number) => void
   onCreate: () => void
   onDetail: (order: PurchaseOrderListItem) => void
+  onEdit: (order: PurchaseOrderListItem) => void
+  onComplete: (order: PurchaseOrderListItem) => void
+  onCancelOrder: (order: PurchaseOrderListItem) => void
 }
 
 const PurchaseOrderTable = ({
   data,
   isLoading,
   canWrite,
+  loadingActionId,
   page,
   pageSize,
   total,
   onPageChange,
   onCreate,
-  onDetail
+  onDetail,
+  onEdit,
+  onComplete,
+  onCancelOrder
 }: PurchaseOrderTableProps) => {
   const columns: ColumnsType<PurchaseOrderListItem> = [
     {
@@ -109,14 +124,54 @@ const PurchaseOrderTable = ({
     {
       title: 'Thao tác',
       key: 'actions',
-      width: 64,
+      width: canWrite ? 160 : 64,
       align: 'right',
       fixed: 'right',
-      render: (_, order) => (
-        <Tooltip title='Xem chi tiết'>
-          <Button type='text' icon={<EyeOutlined />} onClick={() => onDetail(order)} aria-label='Xem chi tiết' />
-        </Tooltip>
-      )
+      render: (_, order) => {
+        const isDraft = order.status === 'DRAFT'
+        const isLoadingAction = loadingActionId === order.id
+
+        return (
+          <Flex justify='flex-end' gap={2}>
+            <Tooltip title='Xem chi tiết'>
+              <Button type='text' icon={<EyeOutlined />} onClick={() => onDetail(order)} aria-label='Xem chi tiết' />
+            </Tooltip>
+            {canWrite && isDraft && (
+              <>
+                <Tooltip title='Sửa phiếu nháp'>
+                  <Button
+                    type='text'
+                    icon={<EditOutlined />}
+                    loading={isLoadingAction}
+                    onClick={() => onEdit(order)}
+                    aria-label='Sửa phiếu nháp'
+                  />
+                </Tooltip>
+                <Tooltip title='Chốt phiếu nhập'>
+                  <Button
+                    type='text'
+                    className='text-emerald-600'
+                    icon={<CheckCircleOutlined />}
+                    loading={isLoadingAction}
+                    onClick={() => onComplete(order)}
+                    aria-label='Chốt phiếu nhập'
+                  />
+                </Tooltip>
+                <Tooltip title='Hủy phiếu nháp'>
+                  <Button
+                    type='text'
+                    danger
+                    icon={<StopOutlined />}
+                    loading={isLoadingAction}
+                    onClick={() => onCancelOrder(order)}
+                    aria-label='Hủy phiếu nháp'
+                  />
+                </Tooltip>
+              </>
+            )}
+          </Flex>
+        )
+      }
     }
   ]
 

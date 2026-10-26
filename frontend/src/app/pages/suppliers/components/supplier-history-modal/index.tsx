@@ -7,6 +7,7 @@ import type { SupplierPayment, SupplierPurchaseOrderSummary, SupplierRef } from 
 import { getErrorMessage } from '@/shared/utils/error.util'
 import { formatCurrency } from '@/shared/utils/number.util'
 import PurchaseOrderDetailModal from '../../../purchase-orders/components/purchase-order-detail-modal'
+import SupplierPaymentDetailModal from '../supplier-payment-detail-modal'
 import {
   formatSupplierDate,
   SUPPLIER_PAYMENT_KIND_META,
@@ -36,6 +37,7 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
   const [paymentPageSize, setPaymentPageSize] = useState(10)
   const [isPaymentLoading, setIsPaymentLoading] = useState(false)
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  const [detailPayment, setDetailPayment] = useState<SupplierPayment | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -48,6 +50,7 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
     setPoError(null)
     setPaymentError(null)
     setDetailOrder(null)
+    setDetailPayment(null)
   }, [open, supplier?.id])
 
   useEffect(() => {
@@ -222,6 +225,23 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
       dataIndex: 'note',
       key: 'note',
       render: (note: string | null) => note || <span className='text-slate-400'>—</span>
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      width: 80,
+      align: 'right',
+      fixed: 'right',
+      render: (_, payment) => (
+        <Tooltip title='Xem chi tiết phiếu chi'>
+          <Button
+            type='text'
+            icon={<EyeOutlined />}
+            onClick={() => setDetailPayment(payment)}
+            aria-label='Xem chi tiết phiếu chi'
+          />
+        </Tooltip>
+      )
     }
   ]
 
@@ -328,6 +348,13 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
         orderId={detailOrder?.id ?? null}
         orderCode={detailOrder?.code}
         onCancel={() => setDetailOrder(null)}
+      />
+
+      <SupplierPaymentDetailModal
+        open={Boolean(detailPayment)}
+        supplier={supplier}
+        payment={detailPayment}
+        onCancel={() => setDetailPayment(null)}
       />
     </Modal>
   )

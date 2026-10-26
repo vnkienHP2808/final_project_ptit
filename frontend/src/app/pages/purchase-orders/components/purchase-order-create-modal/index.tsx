@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, DatePicker, Flex, Input, InputNumber, Modal, Select, Switch, Table, Typography } from 'antd'
+import {
+  Alert,
+  Button,
+  DatePicker,
+  Flex,
+  Input,
+  InputNumber,
+  Modal,
+  Select,
+  Switch,
+  Table,
+  Tag,
+  Typography
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DeleteOutlined, PlusOutlined, ShoppingCartOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -7,7 +20,12 @@ import FormField from '@/shared/components/form-field'
 import productService from '@/shared/services/product.service'
 import taxCategoryService from '@/shared/services/tax-category.service'
 import type { ProductSummary, ProductVariant } from '@/shared/types/product.type'
-import type { ImportProductRequest } from '@/shared/types/purchase-order.type'
+import type {
+  ImportProductRequest,
+  PurchaseOrderDetail,
+  PurchaseOrderItem,
+  UpdatePurchaseOrderRequest
+} from '@/shared/types/purchase-order.type'
 import type { TaxCategory } from '@/shared/types/tax-category.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import { formatCurrency } from '@/shared/utils/number.util'
@@ -17,8 +35,10 @@ import SupplierSelect from '../supplier-select'
 
 interface PurchaseOrderCreateModalProps {
   open: boolean
+  /** Có giá trị = mở form ở chế độ sửa phiếu nháp */
+  editOrder?: PurchaseOrderDetail | null
   onCancel: () => void
-  onSubmit: (payload: ImportProductRequest) => Promise<boolean>
+  onSubmit: (payload: ImportProductRequest | UpdatePurchaseOrderRequest) => Promise<boolean>
 }
 
 interface ImportRow {
@@ -31,6 +51,10 @@ interface ImportRow {
   quantity: number | null
   unitCost: number | null
   taxCategoryId?: number
+  // Dòng đã có trên phiếu khi sửa: giữ nguyên biến thể, chỉ cho đổi số lượng/đơn giá/VAT
+  isExisting?: boolean
+  sku?: string
+  taxRate?: number
 }
 
 let rowKeySeed = 0
@@ -44,6 +68,32 @@ const createEmptyRow = (taxCategoryId?: number): ImportRow => ({
   taxCategoryId
 })
 
+// Dựng lại dòng hàng từ chi tiết phiếu nháp. API chi tiết chỉ trả variantId/SKU
+// nên biến thể được hiển thị cố định; muốn đổi hàng thì xóa dòng và thêm dòng mới.
+const createRowFromItem = (item: PurchaseOrderItem): ImportRow => ({
+  key: `import-row-${rowKeySeed++}`,
+  variantId: item.variantId,
+  variants: [
+    {
+      productVariantId: item.variantId,
+      sku: item.sku,
+      barcode: '',
+      variantName: item.sku,
+      unit: item.unit,
+      attributes: {},
+      costPrice: Number(item.unitCost),
+      salePrice: 0,
+      stockQuantity: 0
+    }
+  ],
+  isVariantLoading: false,
+  quantity: Number(item.quantity),
+  unitCost: Number(item.unitCost),
+  taxRate: Number(item.taxRate),
+  isExisting: true,
+  sku: item.sku
+})
+
 const isRowEmpty = (row: ImportRow) =>
   !row.productId && !row.variantId && row.quantity === null && row.unitCost === null
 
@@ -52,7 +102,8 @@ const normalizeQuantity = (value: number | null) => (value === null ? null : Mat
 // Đơn giá nhập tối đa 2 chữ số thập phân, không ép hiển thị ".00"
 const normalizeUnitCost = (value: number | null) => (value === null ? null : Math.round(value * 100) / 100)
 
-const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCreateModalProps) => {
+const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: PurchaseOrderCreateModalProps) => {
+  const isEditMode = Boolean(editOrder)
   const [supplierId, setSupplierId] = useState<number | undefined>(undefined)
   const [date, setDate] = useState<Dayjs | null>(dayjs())
   const [supplierInvoiceNo, setSupplierInvoiceNo] = useState('')
@@ -64,17 +115,27 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Mỗi lần mở lại thì làm mới toàn bộ form để tránh dữ liệu của phiếu trước
+  // Mỗi lần mở lại thì làm mới form; nếu đang sửa thì nạp sẵn dữ liệu phiếu nháp
   useEffect(() => {
     if (!open) return
     setSupplierId(undefined)
+    setFormError(null)
+
+    if (editOrder) {
+      setDate(dayjs(editOrder.date))
+      setSupplierInvoiceNo(editOrder.supplierInvoiceNo ?? '')
+      setNote(editOrder.note ?? '')
+      setDraft(false)
+      setRows(editOrder.items.map(createRowFromItem))
+      return
+    }
+
     setDate(dayjs())
     setSupplierInvoiceNo('')
     setNote('')
     setDraft(false)
     setRows([createEmptyRow()])
-    setFormError(null)
-  }, [open])
+  }, [open, editOrder])
 
   useEffect(() => {
     if (!open) return
@@ -88,13 +149,18 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
 
         const list = response.data.data.content
         setTaxCategories(list)
-        // Mặc định chọn mức VAT 0% (nếu có) cho các dòng hàng mới
+        // Dòng mới mặc định VAT 0%; dòng cũ khớp lại mức VAT theo taxRate mà API chi tiết trả về
         const defaultTax = list.find((tax) => Number(tax.rate) === 0) ?? list[0]
-        if (defaultTax) {
-          setRows((current) =>
-            current.map((row) => (row.taxCategoryId ? row : { ...row, taxCategoryId: defaultTax.id }))
-          )
-        }
+        setRows((current) =>
+          current.map((row) => {
+            if (row.taxCategoryId) return row
+            if (row.taxRate !== undefined) {
+              const matchedTax = list.find((tax) => Number(tax.rate) === row.taxRate)
+              if (matchedTax) return { ...row, taxCategoryId: matchedTax.id }
+            }
+            return defaultTax ? { ...row, taxCategoryId: defaultTax.id } : row
+          })
+        )
       } catch (error) {
         if (!isCancelled) setFormError(getErrorMessage(error))
       } finally {
@@ -181,7 +247,7 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
   const handleSubmit = async () => {
     setFormError(null)
 
-    if (!supplierId) {
+    if (!isEditMode && !supplierId) {
       setFormError('Vui lòng chọn nhà cung cấp trước khi lưu phiếu nhập')
       return
     }
@@ -204,19 +270,29 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
       return
     }
 
-    const payload: ImportProductRequest = {
-      supplierId,
-      date: date ? date.format('YYYY-MM-DD') : undefined,
-      supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
-      note: note.trim() || undefined,
-      draft,
-      items: activeRows.map((row) => ({
-        variantId: row.variantId as number,
-        quantity: row.quantity as number,
-        unitCost: row.unitCost as number,
-        taxCategoryId: row.taxCategoryId as number
-      }))
-    }
+    const items = activeRows.map((row) => ({
+      variantId: row.variantId as number,
+      quantity: row.quantity as number,
+      unitCost: row.unitCost as number,
+      taxCategoryId: row.taxCategoryId as number
+    }))
+
+    const payload: ImportProductRequest | UpdatePurchaseOrderRequest = isEditMode
+      ? {
+          supplierId,
+          date: date ? date.format('YYYY-MM-DD') : undefined,
+          supplierInvoiceNo: supplierInvoiceNo.trim(),
+          note: note.trim(),
+          items
+        }
+      : {
+          supplierId: supplierId as number,
+          date: date ? date.format('YYYY-MM-DD') : undefined,
+          supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
+          note: note.trim() || undefined,
+          draft,
+          items
+        }
 
     setIsSubmitting(true)
     try {
@@ -232,39 +308,52 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
       title: 'Sản phẩm',
       key: 'product',
       width: 220,
-      render: (_, row) => (
-        <ProductSelect
-          value={row.productId}
-          onChange={(value, product) => {
-            void handleProductChange(row.key, value, product)
-          }}
-          placeholder='Tìm sản phẩm'
-          className='w-full'
-        />
-      )
+      render: (_, row) =>
+        row.isExisting ? (
+          <div className='min-w-0'>
+            <Typography.Text strong className='text-slate-800'>
+              {row.sku}
+            </Typography.Text>
+            <div className='text-xs text-slate-500'>Biến thể hiện tại</div>
+          </div>
+        ) : (
+          <ProductSelect
+            value={row.productId}
+            onChange={(value, product) => {
+              void handleProductChange(row.key, value, product)
+            }}
+            placeholder='Tìm sản phẩm'
+            className='w-full'
+          />
+        )
     },
     {
       title: 'Biến thể',
       key: 'variant',
       width: 210,
-      render: (_, row) => (
-        <Select<number | undefined>
-          value={row.variantId}
-          onChange={(value) => handleVariantChange(row.key, value)}
-          placeholder={
-            row.isVariantLoading ? 'Đang tải biến thể...' : row.productId ? 'Chọn biến thể' : 'Chọn sản phẩm trước'
-          }
-          loading={row.isVariantLoading}
-          disabled={!row.productId}
-          showSearch
-          optionFilterProp='label'
-          options={row.variants.map((variant) => ({
-            value: variant.productVariantId,
-            label: `${variant.variantName} · ${variant.sku}`
-          }))}
-          className='w-full'
-        />
-      )
+      render: (_, row) =>
+        row.isExisting ? (
+          <Tag className='!mr-0' color='default'>
+            Giữ nguyên
+          </Tag>
+        ) : (
+          <Select<number | undefined>
+            value={row.variantId}
+            onChange={(value) => handleVariantChange(row.key, value)}
+            placeholder={
+              row.isVariantLoading ? 'Đang tải biến thể...' : row.productId ? 'Chọn biến thể' : 'Chọn sản phẩm trước'
+            }
+            loading={row.isVariantLoading}
+            disabled={!row.productId}
+            showSearch
+            optionFilterProp='label'
+            options={row.variants.map((variant) => ({
+              value: variant.productVariantId,
+              label: `${variant.variantName} · ${variant.sku}`
+            }))}
+            className='w-full'
+          />
+        )
     },
     {
       title: 'Đơn vị',
@@ -361,9 +450,11 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
             <ShoppingCartOutlined />
           </Flex>
           <div>
-            <div className='text-base font-semibold'>Lập phiếu nhập hàng</div>
+            <div className='text-base font-semibold'>{isEditMode ? 'Cập nhật phiếu nhập' : 'Lập phiếu nhập hàng'}</div>
             <div className='text-xs font-normal text-slate-500'>
-              Chọn nhà cung cấp, thêm từng dòng hàng và chốt phiếu để tăng tồn kho.
+              {isEditMode
+                ? `Chỉ phiếu nháp mới được sửa · ${editOrder?.code ?? ''}`
+                : 'Chọn nhà cung cấp, thêm từng dòng hàng và chốt phiếu để tăng tồn kho.'}
             </div>
           </div>
         </Flex>
@@ -374,19 +465,27 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
             Hủy
           </Button>
           <Button type='primary' loading={isSubmitting} onClick={handleSubmit}>
-            {draft ? 'Lưu nháp' : 'Tạo phiếu nhập'}
+            {isEditMode ? 'Lưu thay đổi' : draft ? 'Lưu nháp' : 'Tạo phiếu nhập'}
           </Button>
         </Flex>
       }
     >
       <div className='mt-4 flex flex-col gap-4'>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-          <FormField label='Nhà cung cấp' required>
+          <FormField
+            label='Nhà cung cấp'
+            required={!isEditMode}
+            hint={
+              isEditMode
+                ? `Đang giữ nguyên: ${editOrder?.supplierName ?? '—'}. Chọn nhà cung cấp khác nếu muốn đổi.`
+                : undefined
+            }
+          >
             <SupplierSelect
               value={supplierId}
               onChange={setSupplierId}
-              placeholder='Chọn nhà cung cấp đang hợp tác'
-              status={formError && !supplierId ? 'error' : undefined}
+              placeholder={isEditMode ? 'Giữ nguyên nhà cung cấp hiện tại' : 'Chọn nhà cung cấp đang hợp tác'}
+              status={formError && !isEditMode && !supplierId ? 'error' : undefined}
             />
           </FormField>
 
@@ -409,17 +508,31 @@ const PurchaseOrderCreateModal = ({ open, onCancel, onSubmit }: PurchaseOrderCre
             />
           </FormField>
 
-          <div className='flex flex-col justify-center gap-1.5'>
-            <Flex align='center' gap={10}>
-              <Switch checked={draft} onChange={setDraft} />
-              <span className='text-sm font-medium text-slate-700'>Lưu nháp</span>
-            </Flex>
-            <span className='text-xs text-slate-400'>
-              {draft
-                ? 'Phiếu nháp không cập nhật tồn kho và công nợ nhà cung cấp.'
-                : 'Phiếu sẽ được chốt ngay, tăng tồn kho và ghi công nợ nhà cung cấp.'}
-            </span>
-          </div>
+          {isEditMode ? (
+            <div className='flex flex-col justify-center gap-1.5'>
+              <Flex align='center' gap={10}>
+                <Tag className='!mr-0' color='default'>
+                  Nháp
+                </Tag>
+                <span className='text-sm font-medium text-slate-700'>Phiếu đang chờ chốt</span>
+              </Flex>
+              <span className='text-xs text-slate-400'>
+                Chỉ sửa được khi phiếu còn nháp. Sau khi chốt, tồn kho và công nợ sẽ được cập nhật.
+              </span>
+            </div>
+          ) : (
+            <div className='flex flex-col justify-center gap-1.5'>
+              <Flex align='center' gap={10}>
+                <Switch checked={draft} onChange={setDraft} />
+                <span className='text-sm font-medium text-slate-700'>Lưu nháp</span>
+              </Flex>
+              <span className='text-xs text-slate-400'>
+                {draft
+                  ? 'Phiếu nháp không cập nhật tồn kho và công nợ nhà cung cấp.'
+                  : 'Phiếu sẽ được chốt ngay, tăng tồn kho và ghi công nợ nhà cung cấp.'}
+              </span>
+            </div>
+          )}
         </div>
 
         <FormField label='Ghi chú' hint='Tối đa 500 ký tự.'>

@@ -30,12 +30,17 @@ const PurchaseOrdersPage = () => {
 
   const {
     isCreateOpen,
+    editingOrder,
     detailOrder,
+    loadingActionId,
     openCreateModal,
-    closeCreateModal,
+    closeFormModal,
     openDetailModal,
     closeDetailModal,
-    handleCreate
+    openEditModal,
+    handleFormSubmit,
+    handleComplete,
+    handleCancel
   } = usePurchaseOrderActions({ onReload: reload, onGoToFirstPage: goToFirstPage })
 
   const canRead = user?.roles.some((role) => PURCHASE_ORDER_READ_ROLES.includes(role)) ?? false
@@ -76,16 +81,25 @@ const PurchaseOrdersPage = () => {
           data={orders}
           isLoading={isLoading}
           canWrite={canWrite}
+          loadingActionId={loadingActionId}
           page={page}
           pageSize={pageSize}
           total={total}
           onPageChange={handlePageChange}
           onCreate={openCreateModal}
           onDetail={openDetailModal}
+          onEdit={openEditModal}
+          onComplete={handleComplete}
+          onCancelOrder={handleCancel}
         />
       )}
 
-      <PurchaseOrderCreateModal open={isCreateOpen} onCancel={closeCreateModal} onSubmit={handleCreate} />
+      <PurchaseOrderCreateModal
+        open={isCreateOpen || Boolean(editingOrder)}
+        editOrder={editingOrder}
+        onCancel={closeFormModal}
+        onSubmit={handleFormSubmit}
+      />
 
       <PurchaseOrderDetailModal
         open={Boolean(detailOrder)}

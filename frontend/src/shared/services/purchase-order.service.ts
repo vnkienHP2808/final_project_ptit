@@ -3,7 +3,8 @@ import type { ApiResponse, SpringPage } from '@/shared/types/http.type'
 import type {
   ImportProductRequest,
   PurchaseOrderDetail,
-  PurchaseOrderListItem
+  PurchaseOrderListItem,
+  UpdatePurchaseOrderRequest
 } from '@/shared/types/purchase-order.type'
 
 const purchaseOrderService = {
@@ -18,7 +19,17 @@ const purchaseOrderService = {
     }),
 
   // GET /purchase-orders/{id}
-  getDetail: (id: number) => http.get<ApiResponse<PurchaseOrderDetail>>(`/purchase-orders/${id}`)
+  getDetail: (id: number) => http.get<ApiResponse<PurchaseOrderDetail>>(`/purchase-orders/${id}`),
+
+  // PUT /purchase-orders/{id} – chỉ sửa được phiếu DRAFT
+  update: (id: number, payload: UpdatePurchaseOrderRequest) =>
+    http.put<ApiResponse<PurchaseOrderDetail>>(`/purchase-orders/${id}`, payload),
+
+  // PUT /purchase-orders/{id}/complete – chốt phiếu DRAFT, tăng tồn kho + ghi công nợ
+  complete: (id: number) => http.put<ApiResponse<PurchaseOrderDetail>>(`/purchase-orders/${id}/complete`),
+
+  // PUT /purchase-orders/{id}/cancel – hủy phiếu DRAFT
+  cancel: (id: number) => http.put<ApiResponse<PurchaseOrderDetail>>(`/purchase-orders/${id}/cancel`)
 }
 
 export default purchaseOrderService
