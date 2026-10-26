@@ -1,0 +1,31 @@
+import type { RoleCode } from '@/shared/types/auth.type'
+
+interface MenuItemConfig {
+  path: string
+  label: string
+  roles?: RoleCode[] // bỏ trống = mọi người đã đăng nhập
+}
+
+// Một nguồn duy nhất cho menu và chặn route, tránh hai nơi lệch nhau (09-routing-and-permission)
+const COMPANY_ROLES: RoleCode[] = ['ADMIN', 'OWNER']
+const TAX_CATEGORY_ROLES: RoleCode[] = ['ACCOUNTANT', 'WAREHOUSE_STAFF', 'OWNER']
+// Nhân viên kho chỉ được xem danh mục thuế, không được sửa
+const TAX_CATEGORY_WRITE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
+const SALARY_RULE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
+const ADMIN_USER_ROLES: RoleCode[] = ['ADMIN', 'OWNER', 'HR_STAFF']
+const EMPLOYEE_ROLES: RoleCode[] = ['HR_STAFF', 'OWNER']
+const ATTENDANCE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
+
+const MENU_ITEMS: MenuItemConfig[] = [
+  { path: '/', label: 'Trang chủ' },
+  { path: '/company', label: 'Doanh nghiệp', roles: COMPANY_ROLES },
+  { path: '/tax-categories', label: 'Mức thuế VAT', roles: TAX_CATEGORY_ROLES },
+  { path: '/salary-rules', label: 'Quy tắc lương', roles: SALARY_RULE_ROLES },
+  { path: '/employees', label: 'Nhân viên', roles: EMPLOYEE_ROLES },
+  { path: '/attendances', label: 'Chấm công', roles: ATTENDANCE_ROLES },
+  { path: '/leave-requests', label: 'Nghỉ phép' },
+  { path: '/admin/users', label: 'Tài khoản', roles: ADMIN_USER_ROLES }
+]
+
+export { MENU_ITEMS, COMPANY_ROLES, TAX_CATEGORY_ROLES, TAX_CATEGORY_WRITE_ROLES, SALARY_RULE_ROLES, ADMIN_USER_ROLES, EMPLOYEE_ROLES, ATTENDANCE_ROLES }
+export type { MenuItemConfig }

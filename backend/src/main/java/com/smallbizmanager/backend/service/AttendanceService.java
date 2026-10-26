@@ -1,312 +1,202 @@
 package com.smallbizmanager.backend.service;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
-import com.smallbizmanager.backend.dto.request.AttendanceImportConfirmRequest;
+import com.smallbizmanager.backend.dto.request.AttendanceHolidayRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceSaveRequest;
+import com.smallbizmanager.backend.dto.request.AttendanceStandardDaysRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceUpsertItem;
+import com.smallbizmanager.backend.dto.request.AttendanceWeeklyRestRequest;
 import com.smallbizmanager.backend.dto.response.AttendanceCellResponse;
-import com.smallbizmanager.backend.dto.response.AttendanceAutoImportResponse;
-import com.smallbizmanager.backend.dto.response.AttendanceImportErrorRow;
-import com.smallbizmanager.backend.dto.response.AttendanceImportPreviewResponse;
-import com.smallbizmanager.backend.dto.response.AttendanceImportResultResponse;
+import com.smallbizmanager.backend.dto.response.AttendanceHolidayResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceRowResponse;
 import com.smallbizmanager.backend.dto.response.AttendanceTableResponse;
 import com.smallbizmanager.backend.entity.Attendance;
-import com.smallbizmanager.backend.entity.AttendancePeriod;
 import com.smallbizmanager.backend.entity.Employee;
-import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.enums.AttendanceStatus;
+import com.smallbizmanager.backend.enums.DayType;
 import com.smallbizmanager.backend.exception.AppException;
-import com.smallbizmanager.backend.repository.AttendancePeriodRepository;
 import com.smallbizmanager.backend.repository.AttendanceRepository;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
-import com.smallbizmanager.backend.repository.UserRepository;
-
-import static com.smallbizmanager.backend.util.ImportFileUtil.cellDate;
-import static com.smallbizmanager.backend.util.ImportFileUtil.cellDateTime;
-import static com.smallbizmanager.backend.util.ImportFileUtil.cellDecimal;
-import static com.smallbizmanager.backend.util.ImportFileUtil.cellString;
-import static com.smallbizmanager.backend.util.ImportFileUtil.col;
-import static com.smallbizmanager.backend.util.ImportFileUtil.emptyToNull;
-import static com.smallbizmanager.backend.util.ImportFileUtil.parseDate;
-import static com.smallbizmanager.backend.util.ImportFileUtil.parseDateTime;
-import static com.smallbizmanager.backend.util.ImportFileUtil.parseDecimal;
-import static com.smallbizmanager.backend.util.ImportFileUtil.readExcel;
-import static com.smallbizmanager.backend.util.ImportFileUtil.readText;
+import com.smallbizmanager.backend.util.MonthUtil;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
+// UC17 rút gọn: bảng công tháng + nhập tay.
+// Mỗi ngày 1 dòng (công 0-1, giờ OT, trạng thái); loại OT suy từ ngày khi tính
+// lương (ngày nghỉ hằng tuần x2 theo Điều 55 NĐ 145/2020, lễ x3, còn lại x1.5)
+// nên không cần cột riêng.
+// Công nhập vào ngày nghỉ hằng tuần là làm thêm nên khi hiển thị được quy đổi
+// 8 giờ/công vào tổng OT, không cộng lẫn vào tổng công ngày thường.
+// Lịch nghỉ/lễ và ngày công chuẩn do AttendanceCalendarService quản lý; nhập
+// Excel/CSV do AttendanceImportService quản lý.
+// Khóa công suy từ bảng lương: tháng đã có lương APPROVED/PAID thì không sửa.
 @Service
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
 public class AttendanceService {
 
     AttendanceRepository attendanceRepository;
-    AttendancePeriodRepository attendancePeriodRepository;
     EmployeeRepository employeeRepository;
-    UserRepository userRepository;
-    AttendanceDeriveService attendanceDeriveService;
+    PayrollLockChecker payrollLockChecker;
+    AttendanceCalendarService attendanceCalendarService;
 
-    // lấy bảng công của tháng, kèm tổng công/OT/nghỉ
-    @Transactional(readOnly = true)
+    // trần làm thêm giờ/tháng/người (khoản 2 Điều 107 BLLĐ 2019) — chỉ cảnh báo, không chặn
+    static final BigDecimal OT_MONTHLY_LIMIT = new BigDecimal("40");
+
+    // trần làm thêm giờ/ngày (khoản 1 Điều 60 NĐ 145/2020): ngày thường không quá 4 giờ.
+    // Ngày nghỉ hằng tuần/lễ luật cho tối đa 12 giờ nhưng hệ thống chặn mềm ở 8 giờ (1 ca)
+    static final BigDecimal OT_DAILY_LIMIT = new BigDecimal("4");
+    static final BigDecimal OT_NON_WORKING_DAY_LIMIT = new BigDecimal("8");
+
+    // 1 ngày công chuẩn = 8 giờ; dùng để quy đổi công nhập vào ngày nghỉ hằng tuần thành giờ tăng ca
+    static final BigDecimal REST_DAY_HOURS_PER_DAY = new BigDecimal("8");
+
+    // lấy bảng công của tháng, kèm tổng công/OT/nghỉ; không truyền tháng thì lấy tháng hiện tại.
+    // Không readOnly vì có tự bổ sung dòng ngày công chuẩn + bản ghi công ngày lễ.
+    @Transactional
     public AttendanceTableResponse getTable(String month) {
-        YearMonth ym = parseMonth(month);
+        YearMonth ym = month == null || month.isBlank() ? YearMonth.now() : MonthUtil.parseMonth(month);
         return buildTable(ym);
     }
 
     // lưu chấm công nhập tay
     @Transactional
     public AttendanceTableResponse saveManual(AttendanceSaveRequest request) {
-        YearMonth ym = parseMonth(request.month());
-        requireNotFinalized(ym.toString());
+        YearMonth ym = MonthUtil.parseMonth(request.month());
         if (request.items() == null || request.items().isEmpty()) {
             throw new AppException("EMPTY_ITEMS", "Danh sách chấm công không được để trống", HttpStatus.BAD_REQUEST);
         }
-        for (AttendanceUpsertItem item : request.items()) {
-            upsert(resolve(item, ym));
+        Map<String, Employee> employees = employeesByCode(request.items());
+        // validate toàn bộ input trước rồi mới kiểm tra khóa lương,
+        // tránh tháng khóa + dòng sai lại trả nhầm PAYROLL_LOCKED
+        List<ResolvedItem> items = request.items().stream()
+                .map(item -> resolveItem(item, ym, employees))
+                .toList();
+        requireEditable(ym);
+        try {
+            saveAll(items, ym);
+            attendanceRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            // 2 request cùng sửa 1 (NV, ngày): unique (employee_id, work_date) chặn ở DB
+            throw new AppException("DUPLICATE_ATTENDANCE",
+                    "Chấm công vừa bị thay đổi bởi thao tác khác, vui lòng tải lại bảng",
+                    HttpStatus.CONFLICT);
         }
         return buildTable(ym);
     }
 
-    // file excel mẫu: mỗi NV mỗi ngày 1 dòng, để sẵn 1 công
+    // ngày công chuẩn: mặc định tự tính theo ngày nghỉ hằng tuần, người dùng vẫn
+    // sửa tay được; gửi null để bỏ sửa tay và tính lại. Tháng khóa lương thì không sửa.
+    @Transactional
+    public AttendanceTableResponse updateStandardDays(AttendanceStandardDaysRequest request) {
+        attendanceCalendarService.updateStandardDays(request);
+        return buildTable(MonthUtil.parseMonth(request.month()));
+    }
+
+    // cấu hình thứ nghỉ hằng tuần cố định của công ty (Điều 111 BLLĐ 2019).
+    // Áp dụng cho các tháng chưa có dòng ngày công chuẩn; tháng đã lưu giữ nguyên
+    // (muốn tính lại thì gửi standardDays = null).
+    @Transactional
+    public AttendanceTableResponse updateWeeklyRest(AttendanceWeeklyRestRequest request, String month) {
+        attendanceCalendarService.updateWeeklyRest(request);
+        YearMonth ym = month == null || month.isBlank() ? YearMonth.now() : MonthUtil.parseMonth(month);
+        return buildTable(ym);
+    }
+
+    // tick ngày lễ/Tết của tháng (Điều 112 BLLĐ 2019). Ngày lễ nghỉ vẫn hưởng
+    // nguyên lương nên mọi NV đang làm được cộng 1 công, không bị tính vắng.
+    // Gửi danh sách mới: ngày không còn trong danh sách là bỏ tick.
+    @Transactional
+    public AttendanceTableResponse updateHolidays(AttendanceHolidayRequest request) {
+        attendanceCalendarService.updateHolidays(request);
+        return buildTable(MonthUtil.parseMonth(request.month()));
+    }
+
+    // gợi ý ngày lễ của tháng (dương lịch + Tết/Giỗ Tổ âm lịch) để FE tick nhanh
     @Transactional(readOnly = true)
-    public byte[] buildTemplate(String month) {
-        YearMonth ym = parseMonth(month);
-        List<Employee> employees = employeeRepository.findByIsDeletedFalseOrderByCodeAsc();
-        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            Sheet sheet = wb.createSheet("ChamCong-" + ym);
-            String[] headers = {"Mã NV", "Họ tên", "Ngày (yyyy-MM-dd)", "Số công (0-1)", "Giờ OT", "Trạng thái"};
-            Row header = sheet.createRow(0);
-            for (int i = 0; i < headers.length; i++) {
-                header.createCell(i).setCellValue(headers[i]);
-            }
-            int r = 1;
-            for (Employee emp : employees) {
-                for (int d = 1; d <= ym.lengthOfMonth(); d++) {
-                    Row row = sheet.createRow(r++);
-                    row.createCell(0).setCellValue(emp.getCode());
-                    row.createCell(1).setCellValue(emp.getFullName());
-                    row.createCell(2).setCellValue(ym.atDay(d).toString());
-                    row.createCell(3).setCellValue(1);
-                    row.createCell(4).setCellValue(0);
-                    row.createCell(5).setCellValue(AttendanceStatus.PRESENT.name());
-                }
-            }
-            for (int i = 0; i < headers.length; i++) {
-                sheet.autoSizeColumn(i);
-            }
-            wb.write(out);
-            return out.toByteArray();
-        } catch (IOException e) {
-            throw new AppException("TEMPLATE_FAILED", "Không tạo được file Excel mẫu", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
-
-    // đọc file rồi trả preview, chưa ghi db
-    // máy chấm công hay nhả csv/txt nên nhận luôn cho tiện
-    @Transactional(readOnly = true)
-    public AttendanceImportPreviewResponse previewImport(String month, MultipartFile file) {
-        YearMonth ym = parseMonth(month);
-        ImportFormat format = requireImportFile(file.getOriginalFilename(), file.isEmpty());
-        List<RawRow> rawRows = readUpload(file, format, "File không có dữ liệu chấm công");
-        List<AttendanceUpsertItem> items = new ArrayList<>();
-        List<Integer> numbers = new ArrayList<>();
-        for (RawRow raw : rawRows) {
-            items.add(new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
-                    raw.otHours(), raw.status(), null, null));
-            numbers.add(raw.rowNumber());
-        }
-        return toPreview(ym, items, numbers, List.of());
-    }
-
-    private List<RawRow> readUpload(MultipartFile file, ImportFormat format, String emptyMessage) {
-        try {
-            List<RawRow> rawRows = format == ImportFormat.EXCEL
-                    ? readExcelRows(file.getInputStream())
-                    : readTextRows(file.getInputStream());
-            if (rawRows.isEmpty()) {
-                throw new AppException("EMPTY_FILE", emptyMessage, HttpStatus.BAD_REQUEST);
-            }
-            return rawRows;
-        } catch (IOException e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
-        }
-    }
-
-    // validate từng dòng đã có (mã NV, ngày thuộc tháng), giữ số dòng để báo lỗi
-    private AttendanceImportPreviewResponse toPreview(YearMonth ym, List<AttendanceUpsertItem> items,
-            List<Integer> numbers, List<AttendanceImportErrorRow> errors) {
-        List<AttendanceUpsertItem> validRows = new ArrayList<>();
-        List<AttendanceImportErrorRow> errorRows = new ArrayList<>(errors);
-        for (int i = 0; i < items.size(); i++) {
-            AttendanceUpsertItem item = items.get(i);
-            try {
-                resolve(item, ym);
-                validRows.add(item);
-            } catch (AppException e) {
-                errorRows.add(new AttendanceImportErrorRow(numbers.get(i),
-                        item.employeeCode(), item.workDate(), e.getMessage()));
-            }
-        }
-        return new AttendanceImportPreviewResponse(validRows, errorRows, validRows.size(), errorRows.size());
-    }
-
-    // lưu từng dòng đã có, dòng lỗi gom lại chứ không rollback dòng đúng
-    private int importItems(YearMonth ym, List<AttendanceUpsertItem> items,
-            List<Integer> numbers, List<AttendanceImportErrorRow> errors) {
-        int imported = 0;
-        for (int i = 0; i < items.size(); i++) {
-            AttendanceUpsertItem item = items.get(i);
-            try {
-                upsert(resolve(item, ym));
-                imported++;
-            } catch (AppException e) {
-                errors.add(new AttendanceImportErrorRow(numbers.get(i),
-                        item.employeeCode(), item.workDate(), e.getMessage()));
-            }
-        }
-        return imported;
-    }
-
-    private List<Integer> zeros(int n) {
-        return java.util.Collections.nCopies(n, 0);
-    }
-
-    private List<Integer> sequences(int n) {
-        List<Integer> numbers = new ArrayList<>();
-        for (int i = 1; i <= n; i++) {
-            numbers.add(i);
-        }
-        return numbers;
-    }
-
-    private AttendanceAutoImportResponse failed(String filename, String month, int skipped, String message) {
-        return new AttendanceAutoImportResponse(filename, month, 0, skipped, "FAILED", message);
-    }
-
-    private AttendanceAutoImportResponse importResult(String filename, YearMonth ym, int imported,
-            List<AttendanceImportErrorRow> errors, String unit, int singlePunchDays) {
-        String status = errors.isEmpty() ? "IMPORTED" : "PARTIAL";
-        String message = errors.isEmpty()
-                ? "Nhập %d %s thành công".formatted(imported, unit)
-                : "Nhập %d %s thành công, %d dòng lỗi".formatted(imported, unit, errors.size());
-        if (singlePunchDays > 0) {
-            message += " (%d ngày thiếu giờ ra, công = 0)".formatted(singlePunchDays);
-        }
-        return new AttendanceAutoImportResponse(filename, ym.toString(), imported, errors.size(), status, message);
-    }
-
-    // bấm xác nhận: dòng nào hợp lệ thì lưu, dòng lỗi trả về để sửa
-    @Transactional
-    public AttendanceImportResultResponse confirmImport(AttendanceImportConfirmRequest request) {
-        YearMonth ym = parseMonth(request.month());
-        requireNotFinalized(ym.toString());
-        if (request.rows() == null || request.rows().isEmpty()) {
-            throw new AppException("EMPTY_ITEMS", "Danh sách dòng hợp lệ không được để trống", HttpStatus.BAD_REQUEST);
-        }
-        List<AttendanceImportErrorRow> errors = new ArrayList<>();
-        int imported = importItems(ym, request.rows(), sequences(request.rows().size()), errors);
-        return new AttendanceImportResultResponse(imported, errors.size(), errors);
-    }
-
-    // chốt công là khóa luôn tháng đó
-    @Transactional
-    public void finalizeMonth(String month, Long userId) {
-        YearMonth ym = parseMonth(month);
-        AttendancePeriod period = attendancePeriodRepository.findById(ym.toString()).orElse(null);
-        if (period != null && period.isFinalized()) {
-            throw new AppException("ATTENDANCE_ALREADY_FINALIZED",
-                    "Bảng công tháng %s đã chốt".formatted(ym), HttpStatus.CONFLICT);
-        }
-        if (period == null) {
-            period = new AttendancePeriod();
-            period.setPeriod(ym.toString());
-        }
-        User me = userRepository.findById(userId)
-                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
-        period.setFinalized(true);
-        period.setFinalizedAt(java.time.Instant.now());
-        period.setFinalizedBy(me);
-        attendancePeriodRepository.save(period);
-    }
-
-    // mở khóa để sửa lại, quyền admin chặn ở controller
-    @Transactional
-    public void unlockMonth(String month) {
-        YearMonth ym = parseMonth(month);
-        AttendancePeriod period = attendancePeriodRepository.findById(ym.toString()).orElse(null);
-        if (period == null || !period.isFinalized()) {
-            throw new AppException("ATTENDANCE_NOT_FINALIZED",
-                    "Bảng công tháng %s chưa chốt".formatted(ym), HttpStatus.CONFLICT);
-        }
-        period.setFinalized(false);
-        period.setFinalizedAt(null);
-        period.setFinalizedBy(null);
-        attendancePeriodRepository.save(period);
-    }
-
-    boolean isFinalized(String period) {
-        return attendancePeriodRepository.findById(period)
-                .map(AttendancePeriod::isFinalized).orElse(false);
-    }
-
-    private void requireNotFinalized(String period) {
-        if (isFinalized(period)) {
-            throw new AppException("ATTENDANCE_FINALIZED",
-                    "Bảng công tháng %s đã chốt, cần Mở khóa để sửa".formatted(period), HttpStatus.CONFLICT);
-        }
+    public List<AttendanceHolidayResponse> suggestHolidays(String month) {
+        YearMonth ym = month == null || month.isBlank() ? YearMonth.now() : MonthUtil.parseMonth(month);
+        return attendanceCalendarService.suggestHolidays(ym);
     }
 
     private AttendanceTableResponse buildTable(YearMonth ym) {
+        String period = ym.toString();
         LocalDate start = ym.atDay(1);
         LocalDate end = ym.atEndOfMonth();
+        boolean locked = payrollLockChecker.isLocked(period);
+        AttendanceCalendarService.MonthCalendar calendar = attendanceCalendarService.monthCalendar(ym);
+        Set<DayOfWeek> weeklyRest = calendar.weeklyRestDays();
+        Map<LocalDate, String> holidays = calendar.holidays().stream()
+                .collect(Collectors.toMap(AttendanceHolidayResponse::date, AttendanceHolidayResponse::name));
         List<Employee> employees = employeeRepository.findByIsDeletedFalseOrderByCodeAsc();
         Map<String, Attendance> records = attendanceRepository.findByWorkDateBetween(start, end).stream()
                 .collect(Collectors.toMap(
                         a -> a.getEmployee().getId() + "|" + a.getWorkDate(),
                         Function.identity(),
                         (a, b) -> a));
+        if (!locked) {
+            // lưu mẫu số để bảng lương đọc được (không ghi đè giá trị người dùng đã sửa tay)
+            attendanceCalendarService.ensureMonthRow(ym, calendar.standardDays());
+            // ngày lễ vẫn hưởng lương: tự bổ sung 1 công cho NV đang làm, kể cả NV mới vào sau
+            attendanceCalendarService.syncHolidayRecords(calendar, employees, records);
+        }
         List<AttendanceRowResponse> rows = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
+        LocalDate today = LocalDate.now();
         for (Employee emp : employees) {
             List<AttendanceCellResponse> cells = new ArrayList<>();
+            // contract với UC19 (PayrollService): totalWork/totalOt là tổng theo ô nhập để hiển thị;
+            // lương tính theo trạng thái — ngày LEAVE cộng nguyên 1 công, ABSENT 0, còn lại theo ô nhập.
+            // Công ngày nghỉ hằng tuần đã gộp vào totalOt (8 giờ/công) nhưng lương vẫn tính theo
+            // ngày nghỉ (x2) — UC19 phải suy loại OT từ ngày của bản ghi như ghi chú đầu class.
             BigDecimal totalWork = BigDecimal.ZERO;
             BigDecimal totalOt = BigDecimal.ZERO;
+            BigDecimal convertedRestWork = BigDecimal.ZERO;
             long leaveDays = 0;
             long absentDays = 0;
             for (int d = 1; d <= ym.lengthOfMonth(); d++) {
                 LocalDate date = ym.atDay(d);
-                Attendance a = records.get(emp.getId() + "|" + date);
+                DayType dayType = dayTypeOf(date, weeklyRest, holidays);
+                // Ngày tương lai chưa phát sinh chấm công: bỏ qua dữ liệu seed/nhập trước,
+                // tránh hiển thị 1 công hoặc tính vắng cho ngày chưa tới.
+                Attendance a = date.isAfter(today) ? null : records.get(emp.getId() + "|" + date);
                 if (a == null) {
-                    absentDays++;
-                    cells.add(new AttendanceCellResponse(date, null, null, null));
+                    // ngày nghỉ tuần / ngày lễ / ngày tương lai không phải đi làm nên không tính vắng
+                    if (dayType == DayType.NORMAL && !date.isAfter(today)) {
+                        absentDays++;
+                    }
+                    cells.add(new AttendanceCellResponse(date, null, null, null,
+                            null, null, 0, 0, dayType));
                 } else {
-                    totalWork = totalWork.add(orZero(a.getWorkAmount()));
-                    totalOt = totalOt.add(orZero(a.getOtHours()));
+                    BigDecimal work = orZero(a.getWorkAmount());
+                    if (dayType == DayType.WEEKLY_REST && work.signum() > 0) {
+                        // công nhập vào ngày nghỉ hằng tuần là làm thêm: 1 công = 8 giờ tăng ca
+                        totalOt = totalOt.add(work.multiply(REST_DAY_HOURS_PER_DAY));
+                        convertedRestWork = convertedRestWork.add(work);
+                    } else {
+                        totalWork = totalWork.add(work);
+                    }
+                    BigDecimal otHours = orZero(a.getOtHours());
+                    totalOt = totalOt.add(otHours);
+                    addDailyOtLimitWarning(warnings, emp, date, dayType, otHours);
                     if (a.getStatus() == AttendanceStatus.LEAVE) {
                         leaveDays++;
                     } else if (a.getStatus() == AttendanceStatus.ABSENT) {
@@ -314,34 +204,105 @@ public class AttendanceService {
                     }
                     cells.add(new AttendanceCellResponse(date, a.getWorkAmount(), a.getOtHours(),
                             a.getStatus(), a.getCheckIn(), a.getCheckOut(),
-                            a.getLateMinutes(), a.getEarlyLeaveMinutes()));
+                            a.getLateMinutes(), a.getEarlyLeaveMinutes(), dayType));
                 }
+            }
+            // công trên ngày nghỉ đã quy đổi vào tăng ca: nói rõ để không tưởng là mất công
+            if (convertedRestWork.signum() > 0) {
+                warnings.add(
+                        "NV %s (%s): %s công làm thêm ngày nghỉ hằng tuần đã quy đổi thành %s giờ tăng ca (1 công = 8 giờ)"
+                                .formatted(emp.getCode(), emp.getFullName(),
+                                        convertedRestWork.stripTrailingZeros().toPlainString(),
+                                        convertedRestWork.multiply(REST_DAY_HOURS_PER_DAY).stripTrailingZeros()
+                                                .toPlainString()));
             }
             // công mà nhiều hơn số ngày trong tháng thì báo
             if (totalWork.compareTo(BigDecimal.valueOf(ym.lengthOfMonth())) > 0) {
                 warnings.add("NV %s (%s): Tổng công vượt quá số ngày trong tháng"
                         .formatted(emp.getCode(), emp.getFullName()));
             }
+            // tăng ca quá trần 40 giờ/tháng/người thì cảnh báo (khoản 2 Điều 107 BLLĐ 2019)
+            if (totalOt.compareTo(OT_MONTHLY_LIMIT) > 0) {
+                warnings.add("NV %s (%s): Tổng tăng ca %s giờ vượt trần 40 giờ/tháng"
+                        .formatted(emp.getCode(), emp.getFullName(),
+                                totalOt.stripTrailingZeros().toPlainString()));
+            }
             rows.add(new AttendanceRowResponse(emp.getId(), emp.getCode(), emp.getFullName(),
                     cells, totalWork, totalOt, leaveDays, absentDays));
         }
-        return new AttendanceTableResponse(ym.toString(), ym.lengthOfMonth(), isFinalized(ym.toString()), rows, warnings);
+        return new AttendanceTableResponse(period, ym.lengthOfMonth(), locked, calendar.standardDays(),
+                weeklyRest.stream().sorted().toList(), calendar.holidays(), rows, warnings);
     }
 
-    private record ResolvedItem(Employee employee, LocalDate workDate, BigDecimal workAmount,
-            BigDecimal otHours, AttendanceStatus status, java.time.LocalTime checkIn,
-            java.time.LocalTime checkOut, int lateMinutes, int earlyLeaveMinutes) {
+    // ngày lễ ưu tiên hơn nghỉ tuần: lễ trùng Chủ nhật vẫn hiển thị là ngày lễ,
+    // nhưng không cộng thêm công (lương tháng đã bao gồm ngày nghỉ tuần)
+    private DayType dayTypeOf(LocalDate date, Set<DayOfWeek> weeklyRest, Map<LocalDate, String> holidays) {
+        if (holidays.containsKey(date)) {
+            return DayType.HOLIDAY;
+        }
+        return weeklyRest.contains(date.getDayOfWeek()) ? DayType.WEEKLY_REST : DayType.NORMAL;
     }
 
-    private ResolvedItem resolve(AttendanceUpsertItem item, YearMonth ym) {
+    // tăng ca của một ngày vượt trần thì cảnh báo: ngày thường 4 giờ (khoản 1 Điều 60
+    // NĐ 145/2020), ngày nghỉ hằng tuần/lễ 8 giờ (luật cho tối đa 12 giờ, chặn mềm ở
+    // 8 giờ = 1 ca). Chỉ cảnh báo, không chặn — áp cho cả nhập tay lẫn import Excel/CSV.
+    private void addDailyOtLimitWarning(List<String> warnings, Employee emp, LocalDate date,
+            DayType dayType, BigDecimal otHours) {
+        BigDecimal limit = dayType == DayType.NORMAL ? OT_DAILY_LIMIT : OT_NON_WORKING_DAY_LIMIT;
+        if (otHours.compareTo(limit) <= 0) {
+            return;
+        }
+        String dayLabel = switch (dayType) {
+            case HOLIDAY -> "ngày lễ";
+            case WEEKLY_REST -> "ngày nghỉ hằng tuần";
+            default -> "ngày thường";
+        };
+        warnings.add("NV %s (%s): Ngày %s tăng ca %s giờ vượt trần %s (tối đa %s giờ/ngày)"
+                .formatted(emp.getCode(), emp.getFullName(), date.getDayOfMonth(),
+                        otHours.stripTrailingZeros().toPlainString(), dayLabel,
+                        limit.stripTrailingZeros().toPlainString()));
+    }
+
+    // tháng đã có bảng lương duyệt/chốt thì khóa, không cho sửa công
+    void requireEditable(YearMonth ym) {
+        if (payrollLockChecker.isLocked(ym.toString())) {
+            throw new AppException("PAYROLL_LOCKED",
+                    "Tháng %s đã có bảng lương duyệt/chốt, không được sửa chấm công".formatted(ym),
+                    HttpStatus.CONFLICT);
+        }
+    }
+
+    // gom mã NV của cả lô rồi load 1 lần, tránh query từng dòng
+    Map<String, Employee> employeesByCode(List<AttendanceUpsertItem> items) {
+        List<String> codes = items.stream()
+                .filter(Objects::nonNull)
+                .map(AttendanceUpsertItem::employeeCode)
+                .filter(code -> code != null && !code.isBlank())
+                .map(String::trim)
+                .distinct()
+                .toList();
+        if (codes.isEmpty()) {
+            return Map.of();
+        }
+        return employeeRepository.findByCodeInAndIsDeletedFalse(codes).stream()
+                .collect(Collectors.toMap(Employee::getCode, Function.identity(), (a, b) -> a));
+    }
+
+    record ResolvedItem(Employee employee, LocalDate workDate, BigDecimal workAmount,
+            BigDecimal otHours, AttendanceStatus status, boolean statusProvided) {
+    }
+
+    ResolvedItem resolveItem(AttendanceUpsertItem item, YearMonth ym, Map<String, Employee> employeesByCode) {
         if (item == null || item.employeeCode() == null || item.employeeCode().isBlank()) {
             throw new AppException("EMPLOYEE_REQUIRED", "Mã nhân viên không được để trống", HttpStatus.BAD_REQUEST);
         }
         String code = item.employeeCode().trim();
-        Employee employee = employeeRepository.findByCodeAndIsDeletedFalse(code)
-                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND",
-                        "Mã nhân viên %s không tồn tại, yêu cầu thêm hồ sơ trước".formatted(code),
-                        HttpStatus.NOT_FOUND));
+        Employee employee = employeesByCode.get(code);
+        if (employee == null) {
+            throw new AppException("EMPLOYEE_NOT_FOUND",
+                    "Mã nhân viên %s không tồn tại, yêu cầu thêm hồ sơ trước".formatted(code),
+                    HttpStatus.NOT_FOUND);
+        }
         if (item.workDate() == null) {
             throw new AppException("WORK_DATE_REQUIRED", "Ngày chấm công không được để trống", HttpStatus.BAD_REQUEST);
         }
@@ -349,6 +310,7 @@ public class AttendanceService {
             throw new AppException("DATE_OUT_OF_MONTH",
                     "Ngày %s không thuộc tháng %s".formatted(item.workDate(), ym), HttpStatus.BAD_REQUEST);
         }
+        // ô số công trống trong file hiểu là 1 công ngày thường theo file mẫu (chủ đích, không phải thiếu dữ liệu)
         BigDecimal workAmount = item.workAmount() == null ? BigDecimal.ONE : item.workAmount();
         if (workAmount.compareTo(BigDecimal.ZERO) < 0 || workAmount.compareTo(BigDecimal.ONE) > 0) {
             throw new AppException("INVALID_WORK_AMOUNT",
@@ -359,14 +321,47 @@ public class AttendanceService {
             throw new AppException("INVALID_OT_HOURS", "Số giờ tăng ca không hợp lệ", HttpStatus.BAD_REQUEST);
         }
         AttendanceStatus status = parseStatus(item.status());
+        boolean statusProvided = item.status() != null && !item.status().isBlank();
         if (status == null) {
             status = workAmount.compareTo(BigDecimal.ZERO) == 0 ? AttendanceStatus.ABSENT : AttendanceStatus.PRESENT;
         }
-        return new ResolvedItem(employee, item.workDate(), workAmount, otHours, status,
-                item.checkIn(), item.checkOut(), item.lateMinutes(), item.earlyLeaveMinutes());
+        return new ResolvedItem(employee, item.workDate(), workAmount, otHours, status, statusProvided);
     }
 
-    private void upsert(ResolvedItem r) {
+    // lưu hàng loạt dòng đã validate. Ngày nghỉ hằng tuần / ngày lễ xử lý riêng để
+    // không tính nhầm thành vắng hoặc thành công ngày thường:
+    // - ô trống gửi lên (0 công, 0 OT, không kèm trạng thái) = xoá bản ghi chấm công
+    // - chỉ có OT mà không nhập công = có làm thêm, giữ khỏi bị tính vắng
+    void saveAll(List<ResolvedItem> items, YearMonth ym) {
+        AttendanceCalendarService.MonthCalendar calendar = attendanceCalendarService.monthCalendar(ym);
+        Set<DayOfWeek> weeklyRest = calendar.weeklyRestDays();
+        Set<LocalDate> holidayDates = calendar.holidays().stream()
+                .map(AttendanceHolidayResponse::date)
+                .collect(Collectors.toSet());
+        for (ResolvedItem item : items) {
+            boolean nonWorkingDay = weeklyRest.contains(item.workDate().getDayOfWeek())
+                    || holidayDates.contains(item.workDate());
+            if (!nonWorkingDay) {
+                upsert(item);
+            } else if (item.workAmount().signum() == 0 && !item.statusProvided()) {
+                if (item.otHours().signum() == 0) {
+                    deleteIfExists(item);
+                } else {
+                    upsert(new ResolvedItem(item.employee(), item.workDate(), item.workAmount(),
+                            item.otHours(), AttendanceStatus.PRESENT, false));
+                }
+            } else {
+                upsert(item);
+            }
+        }
+    }
+
+    private void deleteIfExists(ResolvedItem item) {
+        attendanceRepository.findByEmployeeIdAndWorkDate(item.employee().getId(), item.workDate())
+                .ifPresent(attendanceRepository::delete);
+    }
+
+    void upsert(ResolvedItem r) {
         Attendance attendance = attendanceRepository
                 .findByEmployeeIdAndWorkDate(r.employee().getId(), r.workDate())
                 .orElseGet(() -> {
@@ -378,10 +373,6 @@ public class AttendanceService {
         attendance.setWorkAmount(r.workAmount());
         attendance.setOtHours(r.otHours());
         attendance.setStatus(r.status());
-        attendance.setCheckIn(r.checkIn());
-        attendance.setCheckOut(r.checkOut());
-        attendance.setLateMinutes(r.lateMinutes());
-        attendance.setEarlyLeaveMinutes(r.earlyLeaveMinutes());
         attendanceRepository.save(attendance);
     }
 
@@ -396,166 +387,6 @@ public class AttendanceService {
                     "Trạng thái không hợp lệ (PRESENT/ABSENT/LEAVE/HOLIDAY)", HttpStatus.BAD_REQUEST);
         }
     }
-
-    YearMonth parseMonth(String month) {
-        if (month == null || month.isBlank()) {
-            throw new AppException("MONTH_REQUIRED", "Vui lòng chọn tháng chấm công", HttpStatus.BAD_REQUEST);
-        }
-        try {
-            return YearMonth.parse(month.trim());
-        } catch (Exception e) {
-            throw new AppException("INVALID_MONTH",
-                    "Kỳ công phải có định dạng yyyy-MM (ví dụ 2026-09)", HttpStatus.BAD_REQUEST);
-        }
-    }
-
-    private enum ImportFormat {
-        EXCEL, TEXT
-    }
-
-    private ImportFormat requireImportFile(String originalFilename, boolean empty) {
-        if (originalFilename == null && empty) {
-            throw new AppException("EMPTY_FILE", "Vui lòng chọn file để nhập", HttpStatus.BAD_REQUEST);
-        }
-        String name = originalFilename == null ? "" : originalFilename.toLowerCase();
-        if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
-            return ImportFormat.EXCEL;
-        }
-        if (name.endsWith(".csv") || name.endsWith(".txt")) {
-            return ImportFormat.TEXT;
-        }
-        throw new AppException("INVALID_FILE_FORMAT",
-                "Vui lòng upload file Excel (.xlsx, .xls) hoặc CSV (.csv, .txt)", HttpStatus.BAD_REQUEST);
-    }
-
-    // job quét inbox xài chung: tự moi kỳ công từ tên file
-    // vd maychamcong_2026-09.csv; file lỗi thì trả FAILED
-    // để watcher quăng sang thư mục lỗi
-    @Transactional
-    public AttendanceAutoImportResponse importFile(String filename, InputStream in) {
-        YearMonth ym;
-        try {
-            ym = extractMonthFromFilename(filename);
-        } catch (AppException e) {
-            return failed(filename, null, 0, e.getMessage());
-        }
-        List<RawRow> rawRows;
-        try {
-            ImportFormat format = requireImportFile(filename, false);
-            rawRows = format == ImportFormat.EXCEL ? readExcelRows(in) : readTextRows(in);
-        } catch (AppException e) {
-            return failed(filename, ym.toString(), 0, e.getMessage());
-        }
-        if (rawRows.isEmpty()) {
-            return failed(filename, ym.toString(), 0, "File không có dữ liệu chấm công");
-        }
-        if (isFinalized(ym.toString())) {
-            return failed(filename, ym.toString(), rawRows.size(), "Bảng công tháng %s đã chốt".formatted(ym));
-        }
-        List<AttendanceUpsertItem> items = new ArrayList<>();
-        List<Integer> numbers = new ArrayList<>();
-        for (RawRow raw : rawRows) {
-            items.add(new AttendanceUpsertItem(raw.employeeCode(), raw.workDate(), raw.workAmount(),
-                    raw.otHours(), raw.status(), null, null));
-            numbers.add(raw.rowNumber());
-        }
-        List<AttendanceImportErrorRow> errors = new ArrayList<>();
-        int imported = importItems(ym, items, numbers, errors);
-        return importResult(filename, ym, imported, errors, "dòng", 0);
-    }
-
-    // file quẹt thẻ thô trong thư mục raw/: mã NV + giờ + IN/OUT,
-    // suy ra công/OT theo ca rồi nhập như file thường
-    @Transactional
-    public AttendanceAutoImportResponse importRawFile(String filename, InputStream in) {
-        YearMonth ym;
-        try {
-            ym = extractMonthFromFilename(filename);
-        } catch (AppException e) {
-            return failed(filename, null, 0, e.getMessage());
-        }
-        AttendanceDeriveService.DerivedResult derived;
-        try {
-            ImportFormat format = requireImportFile(filename, false);
-            derived = attendanceDeriveService.deriveFile(ym, format == ImportFormat.EXCEL, in);
-        } catch (AppException e) {
-            return failed(filename, ym.toString(), 0, e.getMessage());
-        }
-        if (derived.items().isEmpty() && derived.errors().isEmpty()) {
-            return failed(filename, ym.toString(), 0, "File không có dữ liệu quẹt thẻ");
-        }
-        if (isFinalized(ym.toString())) {
-            return failed(filename, ym.toString(),
-                    derived.items().size() + derived.errors().size(),
-                    "Bảng công tháng %s đã chốt".formatted(ym));
-        }
-        List<AttendanceImportErrorRow> errors = new ArrayList<>(derived.errors());
-        int imported = importItems(ym, derived.items(), zeros(derived.items().size()), errors);
-        return importResult(filename, ym, imported, errors, "ngày công", derived.singlePunchDays());
-    }
-
-    // coi trước file quẹt thẻ up tay: đọc + suy công, chưa lưu
-    @Transactional(readOnly = true)
-    public AttendanceImportPreviewResponse previewRaw(String month, MultipartFile file) {
-        YearMonth ym = parseMonth(month);
-        ImportFormat format = requireImportFile(file.getOriginalFilename(), file.isEmpty());
-        AttendanceDeriveService.DerivedResult derived;
-        try {
-            derived = attendanceDeriveService.deriveFile(ym, format == ImportFormat.EXCEL, file.getInputStream());
-        } catch (IOException e) {
-            throw new AppException("INVALID_FILE_FORMAT",
-                    "Không đọc được file, vui lòng kiểm tra lại", HttpStatus.BAD_REQUEST);
-        }
-        if (derived.items().isEmpty() && derived.errors().isEmpty()) {
-            throw new AppException("EMPTY_FILE", "File không có dữ liệu quẹt thẻ", HttpStatus.BAD_REQUEST);
-        }
-        // check lại mã NV với tháng cho chắc
-        return toPreview(ym, derived.items(), zeros(derived.items().size()), derived.errors());
-    }
-
-    // moi kỳ công từ tên file, vd ZKT0_2026-09.csv
-    YearMonth extractMonthFromFilename(String filename) {
-        if (filename != null) {
-            java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile("(20\\d{2})-(0[1-9]|1[0-2])").matcher(filename);
-            if (m.find()) {
-                return YearMonth.parse(m.group(0));
-            }
-        }
-        throw new AppException("INVALID_FILENAME",
-                "Tên file phải chứa kỳ công yyyy-MM (ví dụ maychamcong_2026-09.csv)",
-                HttpStatus.BAD_REQUEST);
-    }
-
-    private record RawRow(int rowNumber, String employeeCode, LocalDate workDate,
-            BigDecimal workAmount, BigDecimal otHours, String status) {
-    }
-
-    private List<RawRow> readExcelRows(InputStream in) {
-        return readExcel(in, (row, n) -> new RawRow(n,
-                emptyToNull(cellString(row.getCell(0))),
-                cellDate(row.getCell(2), n),
-                cellDecimal(row.getCell(3), "Số công", n),
-                cellDecimal(row.getCell(4), "Giờ OT", n),
-                emptyToNull(cellString(row.getCell(5)))));
-    }
-
-    // csv/txt của máy chấm công: 6 cột y như template excel,
-    // tab, chấm phẩy hay phẩy thì nhìn dòng đầu là biết
-    private List<RawRow> readTextRows(InputStream in) {
-        return readText(in, (cols, n) -> {
-            String dateText = col(cols, 2);
-            String workText = col(cols, 3);
-            String otText = col(cols, 4);
-            return new RawRow(n,
-                    emptyToNull(col(cols, 0)),
-                    dateText.isBlank() ? null : parseDate(dateText, n),
-                    workText.isBlank() ? null : parseDecimal(workText, "Số công", n),
-                    otText.isBlank() ? null : parseDecimal(otText, "Giờ OT", n),
-                    emptyToNull(col(cols, 5)));
-        });
-    }
-
 
     private BigDecimal orZero(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;

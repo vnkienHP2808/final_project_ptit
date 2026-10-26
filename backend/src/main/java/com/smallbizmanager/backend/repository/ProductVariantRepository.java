@@ -1,11 +1,13 @@
 package com.smallbizmanager.backend.repository;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -73,4 +75,57 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     @EntityGraph(attributePaths = {"product", "product.taxCategory"})
     @Query("SELECT pv FROM ProductVariant pv WHERE pv.sku = :sku AND pv.isDeleted = FALSE")
     Optional<ProductVariant> findBySkuExact(@Param("sku") String sku);
+
+    // Tổng giá trị tồn kho theo giá vốn (tồn = tổng quantity trong stock_movements).
+    @Query(value = """
+            SELECT COALESCE(SUM(stock.qty * pv.cost_price), 0)
+            FROM product_variants pv
+            JOIN products p ON p.id = pv.product_id
+            JOIN (SELECT variant_id, SUM(quantity) AS qty
+                  FROM stock_movements
+                  GROUP BY variant_id) stock ON stock.variant_id = pv.id
+            WHERE pv.is_deleted = FALSE
+              AND p.is_deleted = FALSE
+            """, nativeQuery = true)
+    BigDecimal sumInventoryValue();
+
+    // Tổng số biến thể sắp hết (tồn <= tồn tối thiểu), không giới hạn top hiển thị.
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM product_variants pv
+            JOIN products p ON p.id = pv.product_id
+            LEFT JOIN (SELECT variant_id, SUM(quantity) AS qty
+                       FROM stock_movements
+                       GROUP BY variant_id) stock ON stock.variant_id = pv.id
+            WHERE pv.is_deleted = FALSE
+              AND p.is_deleted = FALSE
+              AND COALESCE(stock.qty, 0) <= pv.minimum_stock
+            """, nativeQuery = true)
+    long countLowStockItems();
+
+    // Biến thể sắp hết: tồn <= tồn tối thiểu (kể cả biến thể chưa có phát sinh kho, tồn = 0).
+    @Query(value = """
+            SELECT pv.id AS variantId, pv.sku AS sku, pv.variant_name AS variantName,
+                   p.name AS productName,
+                   COALESCE(stock.qty, 0) AS stock, pv.minimum_stock AS minimumStock
+            FROM product_variants pv
+            JOIN products p ON p.id = pv.product_id
+            LEFT JOIN (SELECT variant_id, SUM(quantity) AS qty
+                       FROM stock_movements
+                       GROUP BY variant_id) stock ON stock.variant_id = pv.id
+            WHERE pv.is_deleted = FALSE
+              AND p.is_deleted = FALSE
+              AND COALESCE(stock.qty, 0) <= pv.minimum_stock
+            ORDER BY COALESCE(stock.qty, 0)
+            """, nativeQuery = true)
+    List<LowStockRow> findLowStockItems(Pageable pageable);
+
+    interface LowStockRow {
+        Long getVariantId();
+        String getSku();
+        String getVariantName();
+        String getProductName();
+        BigDecimal getStock();
+        BigDecimal getMinimumStock();
+    }
 }

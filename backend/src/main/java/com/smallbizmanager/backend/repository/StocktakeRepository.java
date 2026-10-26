@@ -18,7 +18,7 @@ public interface StocktakeRepository extends JpaRepository<Stocktake, Long> {
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 13) AS INTEGER)) FROM stocktakes WHERE code LIKE :prefix", nativeQuery = true)
     Integer findMaxSequenceForDatePrefix(@Param("prefix") String prefixPattern);
 
-    @EntityGraph(attributePaths = {"warehouse", "createdBy", "approvedBy"})
+    @EntityGraph(attributePaths = {"warehouse", "createdBy", "decidedBy"})
     @Query(value = """
             SELECT st FROM Stocktake st
             WHERE st.warehouse.id = COALESCE(:warehouseId, st.warehouse.id)

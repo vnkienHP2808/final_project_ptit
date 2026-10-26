@@ -26,23 +26,25 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
     // tên/code/sđt/email + lọc theo nhóm khách hàng
     @Query(value = """
             SELECT c FROM Customer c
+            LEFT JOIN c.customerGroupPolicy p
             WHERE c.isDeleted = false
               AND (:keyword IS NULL
                 OR LOWER(c.name) LIKE :keyword
                 OR LOWER(c.code) LIKE :keyword
                 OR c.phone LIKE :keyword
                 OR LOWER(c.email) LIKE :keyword)
-              AND (:group IS NULL OR c.customerGroup = :group)
+              AND (:group IS NULL OR p.customerGroup = :group)
             """,
             countQuery = """
             SELECT COUNT(c) FROM Customer c
+            LEFT JOIN c.customerGroupPolicy p
             WHERE c.isDeleted = false
               AND (:keyword IS NULL
                 OR LOWER(c.name) LIKE :keyword
                 OR LOWER(c.code) LIKE :keyword
                 OR c.phone LIKE :keyword
                 OR LOWER(c.email) LIKE :keyword)
-              AND (:group IS NULL OR c.customerGroup = :group)
+              AND (:group IS NULL OR p.customerGroup = :group)
             """)
     Page<Customer> searchCustomers(
             @Param("keyword") String keyword,

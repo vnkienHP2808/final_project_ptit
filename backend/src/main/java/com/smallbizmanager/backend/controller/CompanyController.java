@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.smallbizmanager.backend.dto.request.UpdateBankAccountRequest;
+import com.smallbizmanager.backend.dto.request.UpdateCompanyRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.CompanyResponse;
 import com.smallbizmanager.backend.service.CompanyService;
@@ -35,6 +36,18 @@ public class CompanyController {
                         .code(200)
                         .message("Lấy hồ sơ công ty thành công")
                         .data(companyService.getCompany())
+                        .build();
+    }
+
+    @PutMapping("/{id}")
+    public ApiResponse<CompanyResponse> updateCompany(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody UpdateCompanyRequest request
+    ){
+        return ApiResponse.<CompanyResponse>builder()
+                        .code(200)
+                        .message("Cập nhật thông tin doanh nghiệp thành công")
+                        .data(companyService.updateCompanyInfo(id, request))
                         .build();
     }
 

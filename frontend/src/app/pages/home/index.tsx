@@ -1,12 +1,18 @@
-// src/pages/home/Home.tsx
-import { useState } from 'react'
-import ImageUpload from './components/ImageUpload'
-import ResultViewer from './components/ResultViewer'
-import useHomeHook from './useHook'
+import { Alert, Card } from 'antd'
 
-export default function Home() {
-
+const HomePage = () => {
   return (
-    <div>Home</div>
+    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+      <Card className='!shadow-sm'>
+        <Alert
+          type='info'
+          showIcon
+          message='Trang chủ đang được hoàn thiện'
+          description='Chọn mục cần dùng ở menu bên trái.'
+        />
+      </Card>
+    </div>
   )
 }
+
+export default HomePage

@@ -21,6 +21,7 @@ import com.smallbizmanager.backend.dto.SendMailEvent;
 import com.smallbizmanager.backend.dto.request.CreateUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateUserRequest;
 import com.smallbizmanager.backend.dto.response.AdminUserResponse;
+import com.smallbizmanager.backend.dto.response.EmployeeLinkOption;
 import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.Role;
 import com.smallbizmanager.backend.entity.User;
@@ -50,16 +51,21 @@ public class AdminUserService {
     ApplicationEventPublisher eventPublisher;
     JwtUtil jwtUtil;
 
+    private static final Set<String> PRIVILEGED_ROLES = Set.of("ADMIN", "OWNER");
+    private static final Set<String> HR_ASSIGNABLE_ROLES =
+            Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT", "HR_STAFF");
+
     @Transactional(readOnly = true)
-    public Page<AdminUserResponse> getUsers(String search, UserStatus status, String role, Pageable pageable) {
+    public Page<AdminUserResponse> getUsers(String search, UserStatus status, String role, boolean includeInactive, Pageable pageable) {
         String keyword = (search == null || search.isBlank())
                 ? null
                 : "%" + search.trim().toLowerCase() + "%";
         String roleCode = (role == null || role.isBlank())
                 ? null
                 : role.trim().toUpperCase();
+        String statusCode = status == null ? null : status.name();
 
-        Page<User> page = userRepository.searchUsers(keyword, status, roleCode, pageable);
+        Page<User> page = userRepository.searchUsers(keyword, statusCode, roleCode, includeInactive, pageable);
 
         List<String> usernames = page.map(User::getUsername).toList();
         Map<String, List<String>> rolesByUser = usernames.isEmpty()
@@ -83,8 +89,20 @@ public class AdminUserService {
                     );
     }
 
+    @Transactional(readOnly = true)
+    public List<EmployeeLinkOption> getLinkableEmployees() {
+        return employeeRepository.findByIsDeletedFalseOrderByCodeAsc().stream()
+                .map(employee -> new EmployeeLinkOption(
+                        employee.getId(),
+                        employee.getCode(),
+                        employee.getFullName(),
+                        employee.getEmail(),
+                        employee.getUser() != null ? employee.getUser().getId() : null))
+                .toList();
+    }
+
     @Transactional
-    public AdminUserResponse createUser(Long creatorId, CreateUserRequest request){
+    public AdminUserResponse createUser(Long creatorId, Set<String> actorRoles, CreateUserRequest request){
         if (userRepository.existsByUsername(request.username())) {
             throw new AppException("USERNAME_ALREADY_EXISTS",
                     "Tên đăng nhập đã tồn tại", HttpStatus.CONFLICT);
@@ -96,7 +114,7 @@ public class AdminUserService {
                     "Email đã tồn tại", HttpStatus.CONFLICT);
         }
 
-        List<Role> roles = checkRoles(request.roles());
+        List<Role> roles = checkRoles(request.roles(), actorRoles);
 
         // link với hồ sơ NV có sẵn (optional)
         // chống user tạo ra 0 có nv dùng / employee không account
@@ -198,9 +216,12 @@ public class AdminUserService {
     }
 
     @Transactional
-    public AdminUserResponse updateUser(Long updaterId, UpdateUserRequest request, Long userId){
+    public AdminUserResponse updateUser(Long updaterId, Set<String> actorRoles, UpdateUserRequest request, Long userId){
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
+
+        Set<String> oldRoleCodes = new HashSet<>(userRepository.findRoleCodesByUsername(user.getUsername()));
+        assertCanManageTarget(actorRoles, oldRoleCodes);
 
         boolean changed = false;
         Set<String> appliedRoleCodes = null;
@@ -216,9 +237,41 @@ public class AdminUserService {
             changed = true;
         }
 
+        if (request.employeeId() != null) {
+            Employee target = employeeRepository.findByIdForUpdate(request.employeeId())
+                    .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
+
+            if (Boolean.TRUE.equals(target.getIsDeleted())) {
+                throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
+            }
+            if (target.getUser() != null && !target.getUser().getId().equals(userId)) {
+                throw new AppException("EMPLOYEE_ALREADY_LINKED", "Nhân viên đã có tài khoản khác", HttpStatus.CONFLICT);
+            }
+            if (target.getEmail() != null && !target.getEmail().isBlank()
+                    && !target.getEmail().equalsIgnoreCase(user.getEmail())) {
+                throw new AppException("EMAIL_MISMATCH",
+                        "Email tài khoản phải trùng email hồ sơ nhân viên", HttpStatus.BAD_REQUEST);
+            }
+
+            Employee current = employeeRepository.findByUserId(userId).orElse(null);
+            if (current != null && !current.getId().equals(target.getId())) {
+                // mỗi tài khoản chỉ gắn tối đa một hồ sơ: gỡ hồ sơ cũ trước khi gắn hồ sơ mới
+                current.setUser(null);
+                employeeRepository.saveAndFlush(current);
+                changed = true;
+            }
+            if (target.getUser() == null) {
+                if (target.getEmail() == null || target.getEmail().isBlank()) {
+                    target.setEmail(user.getEmail());
+                }
+                target.setUser(user);
+                employeeRepository.save(target);
+                changed = true;
+            }
+        }
+
         if (request.roles() != null && !request.roles().isEmpty()) {
-            Set<String> oldRoleCodes = new HashSet<>(userRepository.findRoleCodesByUsername(user.getUsername()));
-            List<Role> roles = checkRoles(request.roles());
+            List<Role> roles = checkRoles(request.roles(), actorRoles);
             Set<String> newRoleCodes = roles.stream()
                     .map(Role::getCode)
                     .collect(Collectors.toSet());
@@ -299,11 +352,27 @@ public class AdminUserService {
         );
     }
 
-    private List<Role> checkRoles(List<String> roleList){
+    private List<Role> checkRoles(List<String> roleList, Set<String> actorRoles){
         List<String> roleCodes = roleList.stream()
                 .map(code -> code.trim().toUpperCase())
                 .distinct()
                 .toList();
+
+        if (!isPrivileged(actorRoles)) {
+            if (actorRoles == null || !actorRoles.contains("HR_STAFF")) {
+                throw new AppException("NOT_ALLOW",
+                        "Chỉ ADMIN/OWNER/HR_STAFF được quản lý tài khoản",
+                        HttpStatus.FORBIDDEN);
+            }
+            List<String> forbidden = roleCodes.stream()
+                    .filter(code -> !HR_ASSIGNABLE_ROLES.contains(code))
+                    .toList();
+            if (!forbidden.isEmpty()) {
+                throw new AppException("ROLE_NOT_ALLOWED",
+                        "Nhân sự không được gán vai trò quản trị: " + String.join(", ", forbidden),
+                        HttpStatus.FORBIDDEN);
+            }
+        }
 
         List<Role> roles = roleRepository.findByCodeIn(roleCodes);
         if (roles.size() != roleCodes.size()) {
@@ -317,14 +386,35 @@ public class AdminUserService {
         return roles;
     }
 
+    private boolean isPrivileged(Set<String> actorRoles) {
+        return actorRoles != null
+                && (actorRoles.contains("ADMIN") || actorRoles.contains("OWNER"));
+    }
+
+    private void assertCanManageTarget(Set<String> actorRoles, Set<String> targetRoles) {
+        if (isPrivileged(actorRoles)) {
+            return;
+        }
+        boolean targetPrivileged = targetRoles != null
+                && targetRoles.stream().anyMatch(PRIVILEGED_ROLES::contains);
+        if (targetPrivileged || actorRoles == null || !actorRoles.contains("HR_STAFF")) {
+            throw new AppException("NOT_ALLOW",
+                    "Chỉ ADMIN/OWNER được thao tác tài khoản quản trị",
+                    HttpStatus.FORBIDDEN);
+        }
+    }
+
     @Transactional 
-    public void lockUser(Long updaterId, Long userId){
+    public void lockUser(Long updaterId, Set<String> actorRoles, Long userId){
         if(updaterId.equals(userId)){
             throw new AppException("NOT_ALLOW", "Admin không tự khóa tài khoản mình đang đăng nhập", HttpStatus.FORBIDDEN);
         }
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
+
+        Set<String> targetRoles = new HashSet<>(userRepository.findRoleCodesByUsername(user.getUsername()));
+        assertCanManageTarget(actorRoles, targetRoles);
 
         if (user.getStatus() == UserStatus.LOCKED) {
             return;
@@ -356,9 +446,12 @@ public class AdminUserService {
     }
 
     @Transactional
-    public void unlockUser(Long updaterId, Long userId){
+    public void unlockUser(Long updaterId, Set<String> actorRoles, Long userId){
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
+
+        Set<String> targetRoles = new HashSet<>(userRepository.findRoleCodesByUsername(user.getUsername()));
+        assertCanManageTarget(actorRoles, targetRoles);
 
         if (user.getStatus() == UserStatus.ACTIVE) {
             return;
@@ -380,6 +473,47 @@ public class AdminUserService {
             eventPublisher.publishEvent(new SendMailEvent(
                     user.getEmail(),
                     "Thông báo mở khóa tài khoản",
+                    content)
+                );
+        }
+    }
+
+    @Transactional
+    public void deactivateUser(Long updaterId, Set<String> actorRoles, Long userId){
+        if(updaterId.equals(userId)){
+            throw new AppException("NOT_ALLOW", "Admin không tự vô hiệu hoá tài khoản mình đang đăng nhập", HttpStatus.FORBIDDEN);
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "User không tồn tại", HttpStatus.NOT_FOUND));
+
+        Set<String> targetRoles = new HashSet<>(userRepository.findRoleCodesByUsername(user.getUsername()));
+        assertCanManageTarget(actorRoles, targetRoles);
+
+        if (user.getStatus() == UserStatus.INACTIVE) {
+            return;
+        }
+
+        user.setStatus(UserStatus.INACTIVE);
+        user.setUpdatedBy(userRepository.getReferenceById(updaterId));
+        userRepository.save(user);
+
+        // Thu hồi toàn bộ phiên đăng nhập để tài khoản không tiếp tục sử dụng token cũ
+        jwtUtil.deleteAllRefreshTokens(user.getUsername());
+
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            String content = """
+                    Xin chào %s,
+                    Tài khoản %s của bạn đã được vô hiệu hoá và không thể đăng nhập vào hệ thống.
+
+                    Dữ liệu tài khoản vẫn được lưu lại. Vui lòng liên hệ quản trị viên nếu cần kích hoạt lại.
+
+                    Trân trọng!
+                    """.formatted(user.getFullName(), user.getUsername());
+
+            eventPublisher.publishEvent(new SendMailEvent(
+                    user.getEmail(),
+                    "Thông báo vô hiệu hoá tài khoản",
                     content)
                 );
         }

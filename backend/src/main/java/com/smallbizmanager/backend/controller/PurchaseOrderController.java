@@ -43,7 +43,7 @@ public class PurchaseOrderController {
     PurchaseOrderService purchaseOrderService;
 
     @PostMapping("/import")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF')")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<PurchaseOrderDetailResponse> importProductFromSupplier(
         @Valid @RequestBody ImportProductRequest request,
@@ -60,7 +60,7 @@ public class PurchaseOrderController {
     }
 
     @GetMapping("")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF', 'ACCOUNTANT')")
     public ApiResponse<Page<PurchaseOrderListResponse>> getListPurchaseOrder(
         @RequestParam(name = "page", required = false, defaultValue = "0") @Min(0) int page,
         @RequestParam(name = "size", required = false, defaultValue = "10") @Min(1) @Max(100) int size,
@@ -78,6 +78,7 @@ public class PurchaseOrderController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'WAREHOUSE_STAFF', 'ACCOUNTANT')")
     public ApiResponse<PurchaseOrderDetailResponse> getDetailPurchaseOrder(@PathVariable(name = "id") Long id){
 
         PurchaseOrderDetailResponse data = purchaseOrderService.getDetailPurchaseOrder(id);

@@ -60,6 +60,7 @@ public class PurchaseOrderService {
     WarehouseRepository warehouseRepository;
     ProductVariantRepository productVariantRepository;
     TaxCategoryRepository taxCategoryRepository;
+    TaxCategoryValidator taxCategoryValidator;
     UserRepository userRepository;
     CodeGenerator codeGenerator;
 
@@ -150,13 +151,12 @@ public class PurchaseOrderService {
         BigDecimal totalTax = BigDecimal.ZERO;
         List<PurchaseOrderItem> items = new ArrayList<>();
         for (ImportProductRequest.Item item : request.items()) {
+            // mức thuế phải hợp lệ tại ngày nhập
             TaxCategory tax = taxById.get(item.taxCategoryId());
             if (tax == null) {
                 throw new AppException("TAX_CATEGORY_NOT_FOUND", "Không tìm thấy mức thuế", HttpStatus.NOT_FOUND);
             }
-            if (tax.getRate().compareTo(BigDecimal.ZERO) < 0 || tax.getRate().compareTo(new BigDecimal("100")) > 0) {
-                throw new AppException("TAX_INVALID", "Thuế không hợp lệ", HttpStatus.BAD_REQUEST);
-            }
+            taxCategoryValidator.requireEffective(tax, date);
             BigDecimal line = item.quantity().multiply(item.unitCost())
                     .setScale(2, RoundingMode.HALF_UP);
             BigDecimal lineTax = line.multiply(tax.getRate())
@@ -170,6 +170,7 @@ public class PurchaseOrderService {
             orderItem.setQuantity(item.quantity());
             orderItem.setUnitCost(item.unitCost());
             orderItem.setTaxCategoryId(tax.getId());
+            orderItem.setTaxRate(tax.getRate());
             orderItem.setTaxAmount(lineTax);
             orderItem.setLineTotal(lineTotal);
             items.add(orderItem);
@@ -261,6 +262,7 @@ public class PurchaseOrderService {
                                 item.getVariant().getSku(),
                                 item.getQuantity(),
                                 item.getUnitCost(),
+                                item.getTaxRate(),
                                 item.getTaxAmount(),
                                 item.getLineTotal()))
                         .toList());

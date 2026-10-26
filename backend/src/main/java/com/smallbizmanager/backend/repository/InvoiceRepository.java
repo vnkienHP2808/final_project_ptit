@@ -1,6 +1,8 @@
 package com.smallbizmanager.backend.repository;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,4 +49,91 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
             InvoiceStatus status,
             PaymentMethod paymentMethod,
             Instant before);
+
+    // Query native nhận String để tránh Hibernate bind enum thành số thứ tự.
+    // Doanh thu thuần trong kỳ: SALE cộng, RETURN trừ (chỉ hóa đơn COMPLETED).
+    @Query(value = """
+            SELECT COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN i.total_amount
+                                     WHEN i.type = 'RETURN' THEN -i.total_amount
+                                     ELSE 0 END), 0)
+            FROM invoices i
+            WHERE i.status = :completed
+              AND i.created_at >= :from
+              AND i.created_at < :to
+            """, nativeQuery = true)
+    BigDecimal sumNetRevenue(
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("completed") String completed);
+
+    // Số đơn bán hoàn thành trong kỳ; hóa đơn trả hàng không tính vào orderCount.
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM invoices i
+            WHERE i.status = :completed
+              AND i.type = 'SALE'
+              AND i.created_at >= :from
+              AND i.created_at < :to
+            """, nativeQuery = true)
+    long countCompleted(
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("completed") String completed);
+
+    // Giá vốn thuần trong kỳ: số lượng bán * giá vốn (RETURN trừ).
+    @Query(value = """
+            SELECT COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN ii.quantity * pv.cost_price
+                                     WHEN i.type = 'RETURN' THEN -ii.quantity * pv.cost_price
+                                     ELSE 0 END), 0)
+            FROM invoice_items ii
+            JOIN invoices i ON i.id = ii.invoice_id
+            JOIN product_variants pv ON pv.id = ii.variant_id
+            WHERE i.status = :completed
+              AND i.created_at >= :from
+              AND i.created_at < :to
+            """, nativeQuery = true)
+    BigDecimal sumNetCogs(
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("completed") String completed);
+
+    // Doanh thu + giá vốn từng ngày. Tính doanh thu theo từng hóa đơn trước rồi mới
+    // cộng theo ngày để hóa đơn nhiều dòng không bị nhân đôi doanh thu.
+    // created_at lưu UTC nên quy về ngày +07 khi group.
+    @Query(value = """
+            SELECT daily.day AS day,
+                   COALESCE(SUM(daily.revenue), 0) AS revenue,
+                   COALESCE(SUM(daily.cogs), 0) AS cogs,
+                   COUNT(*) AS orderCount
+            FROM (
+                SELECT i.id AS invoiceId,
+                       CAST((i.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS DATE) AS day,
+                       CASE WHEN i.type = 'SALE' THEN i.total_amount
+                            WHEN i.type = 'RETURN' THEN -i.total_amount
+                            ELSE 0 END AS revenue,
+                       COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN ii.quantity * pv.cost_price
+                                         WHEN i.type = 'RETURN' THEN -ii.quantity * pv.cost_price
+                                         ELSE 0 END), 0) AS cogs
+                FROM invoices i
+                LEFT JOIN invoice_items ii ON ii.invoice_id = i.id
+                LEFT JOIN product_variants pv ON pv.id = ii.variant_id
+                WHERE i.status = :completed
+                  AND i.created_at >= :from
+                  AND i.created_at < :to
+                GROUP BY i.id, i.type, i.total_amount, i.created_at
+            ) daily
+            GROUP BY daily.day
+            ORDER BY daily.day
+            """, nativeQuery = true)
+    List<DailyRevenueRow> sumRevenueByDay(
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("completed") String completed);
+
+    interface DailyRevenueRow {
+        LocalDate getDay();
+        BigDecimal getRevenue();
+        BigDecimal getCogs();
+        Long getOrderCount();
+    }
 }

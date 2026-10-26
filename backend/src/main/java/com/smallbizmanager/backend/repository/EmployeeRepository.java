@@ -1,5 +1,8 @@
 package com.smallbizmanager.backend.repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,12 +31,11 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     Optional<Employee> findByIdAndIsDeletedFalse(Long employeeId);
 
-    Optional<Employee> findByCodeAndIsDeletedFalse(String code);
+    // gom cả lô mã NV rồi load 1 lần, tránh query từng dòng khi nhập công/lương
+    List<Employee> findByCodeInAndIsDeletedFalse(Collection<String> codes);
 
     List<Employee> findByIsDeletedFalseOrderByCodeAsc();
 
-    long countByShift_IdAndIsDeletedFalse(Long shiftId);
-    
     @Query(value = "SELECT MAX(CAST(SUBSTRING(code, 4) AS INTEGER)) FROM employees WHERE code ~ '^NV-[0-9]+$'", nativeQuery = true)
     Integer findMaxCodeNumber();
 
@@ -73,4 +75,34 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
             @Param("contractType") ContractType contractType,
             @Param("workingOnly") Boolean workingOnly,
             Pageable pageable);
+
+    // Lương từng người còn làm trong tháng, để dashboard tạm tính chi phí nhân sự
+    // khi tháng chưa có bảng lương chốt.
+    @Query(value = """
+            SELECT e.base_salary AS baseSalary, e.start_date AS startDate, e.end_date AS endDate
+            FROM employees e
+            WHERE e.is_deleted = FALSE
+              AND e.start_date <= :lastDay
+              AND (e.end_date IS NULL OR e.end_date >= :firstDay)
+            """, nativeQuery = true)
+    List<ActiveSalaryRow> findActiveSalaries(
+            @Param("firstDay") LocalDate firstDay,
+            @Param("lastDay") LocalDate lastDay);
+
+    interface ActiveSalaryRow {
+        BigDecimal getBaseSalary();
+        LocalDate getStartDate();
+        LocalDate getEndDate();
+    }
+
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM employees e
+            WHERE e.is_deleted = FALSE
+              AND e.start_date <= :lastDay
+              AND (e.end_date IS NULL OR e.end_date >= :firstDay)
+            """, nativeQuery = true)
+    long countActive(
+            @Param("firstDay") LocalDate firstDay,
+            @Param("lastDay") LocalDate lastDay);
 }

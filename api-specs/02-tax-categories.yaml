@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Thuế suất VAT
+  version: 1.0.0
+  description: >
+    Quản lý phiên bản mức thuế GTGT (0/5/8/10%) theo khoảng hiệu lực, gán thuế cho sản phẩm.
+    Xóa mức đang dùng sẽ chuyển sang "ngừng hiệu lực từ hôm nay" thay vì xóa cứng.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: TaxCategories
+    description: "Quản lý mức thuế GTGT (đọc: ACCOUNTANT, WAREHOUSE_STAFF, OWNER; ghi: ACCOUNTANT, OWNER)"
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    TaxCategoryResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: "VAT 8%" }
+        rate: { type: number, description: "Thuế suất %", example: 8 }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date, nullable: true }
+        description: { type: string }
+    CreateTaxCategoryRequest:
+      type: object
+      required: [name, rate, effectiveFrom]
+      properties:
+        name: { type: string, maxLength: 100, example: "VAT 8%" }
+        rate: { type: number, minimum: 0, maximum: 100, example: 8 }
+        effectiveFrom: { type: string, format: date, example: "2026-07-01" }
+        effectiveTo: { type: string, format: date, nullable: true }
+        description: { type: string }
+    SetTaxForProductsRequest:
+      type: object
+      required: [productIds]
+      properties:
+        productIds: { type: array, uniqueItems: true, items: { type: integer } }
+    UpdateTaxCategoryRequest:
+      type: object
+      properties:
+        name: { type: string, maxLength: 100, example: "VAT 8%" }
+        rate: { type: number, minimum: 0, maximum: 100, example: 8 }
+        effectiveFrom: { type: string, format: date, example: "2026-07-01" }
+        effectiveTo: { type: string, format: date, nullable: true }
+        description: { type: string }
+paths:
+  /api/tax-categories:
+    get:
+      tags: [TaxCategories]
+      summary: Danh sách mức thuế (phân trang, sắp theo rate tăng dần)
+      operationId: getTaxCategories
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+      responses:
+        '200':
+          description: Lấy danh sách thuế thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      content: { type: array, items: { $ref: '#/components/schemas/TaxCategoryResponse' } }
+                      totalElements: { type: integer }
+                      totalPages: { type: integer }
+                      size: { type: integer }
+                      number: { type: integer }
+                      first: { type: boolean }
+                      last: { type: boolean }
+        '403': { description: Không phải ACCOUNTANT/WAREHOUSE_STAFF/OWNER }
+    post:
+      tags: [TaxCategories]
+      summary: Tạo mới mức thuế
+      operationId: createTaxCategory
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTaxCategoryRequest' }
+      responses:
+        '201':
+          description: Tạo mới loại thuế thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 201 }
+                  message: { type: string, example: "Tạo mới loại thuế thành công" }
+                  data: { $ref: '#/components/schemas/TaxCategoryResponse' }
+        '400': { description: "Thuế suất ngoài 0-100, thiếu ngày hiệu lực" }
+        '409': { description: "Trùng (tên, ngày bắt đầu hiệu lực) với phiên bản đã có (TAX_NAME_ALREADY_EXISTS)" }
+  /api/tax-categories/{id}/products:
+    put:
+      tags: [TaxCategories]
+      summary: Gán mức thuế cho các sản phẩm
+      operationId: setTaxForProducts
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetTaxForProductsRequest' }
+      responses:
+        '200': { description: "Gán thuế thành công cho các sản phẩm" }
+        '400': { description: "Mức thuế chưa/hết hiệu lực tại hôm nay (TAX_EXPIRED)" }
+        '404': { description: TAX_NOT_FOUND }
+  /api/tax-categories/{id}:
+    put:
+      tags: [TaxCategories]
+      summary: Cập nhật mức thuế
+      operationId: updateTaxCategory
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTaxCategoryRequest' }
+      responses:
+        '200':
+          description: Cập nhật mức thuế thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Cập nhật mức thuế thành công" }
+                  data: { $ref: '#/components/schemas/TaxCategoryResponse' }
+        '400': { description: "Ngày bắt đầu sau ngày kết thúc (DATE_CONFLICT)" }
+        '404': { description: TAX_NOT_FOUND }
+        '409': { description: "Trùng (tên, ngày bắt đầu hiệu lực) với phiên bản khác (TAX_NAME_ALREADY_EXISTS)" }
+    delete:
+      tags: [TaxCategories]
+      summary: Xóa mức thuế
+      operationId: deleteTaxCategory
+      description: >
+        Chưa từng được dùng → xóa cứng. Đang được dùng → đóng hiệu lực từ hôm nay
+        (message trả về sẽ báo khác nhau).
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: 'Xóa mức thuế thành công / đã ngừng hiệu lực từ hôm nay' }
+        '404': { description: TAX_NOT_FOUND }

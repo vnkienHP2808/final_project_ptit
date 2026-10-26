@@ -23,15 +23,24 @@ public record EmployeeResponse(
     LocalDate endDate,
     BigDecimal baseSalary,
     String insuranceNo,
+    LocalDate insuranceJoinDate,
     String personalTaxCode,
     String bankAccount,
 
-    // Ca làm việc riêng (null = dùng ca mặc định của công ty)
-    Long shiftId,
-    String shiftName,
+    Integer dependentsCount,
+    BigDecimal insuranceSalary,
 
     // Link xem/tải hợp đồng lao động (presigned URL, null nếu chưa upload)
-    String urlContract
+    String urlContract,
+
+    // link ảnh thẻ (presigned URL, null nếu chưa có)
+    String photoUrl,
+
+    // Tài khoản người dùng đã liên kết (null nếu chưa có)
+    Long userId,
+
+    // Tên đăng nhập của tài khoản đã liên kết (null nếu chưa có)
+    String accountUsername
 ) {
 
 }

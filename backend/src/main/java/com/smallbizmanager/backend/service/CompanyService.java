@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.request.UpdateBankAccountRequest;
+import com.smallbizmanager.backend.dto.request.UpdateCompanyRequest;
 import com.smallbizmanager.backend.dto.response.CompanyResponse;
 import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.exception.AppException;
@@ -33,6 +34,21 @@ public class CompanyService {
     }
 
     @Transactional
+    public CompanyResponse updateCompanyInfo(Long id, UpdateCompanyRequest request) {
+
+        CompanyInfo company = companyInfoRepository.findById(id)
+                .orElseThrow(() -> new AppException("COMPANY_NOT_CONFIGURED", "Chưa có hồ sơ công ty", HttpStatus.NOT_FOUND));
+
+        company.setName(normalizeName(request.name()));
+        company.setTaxCode(request.taxCode().trim());
+        company.setAddress(trimToNull(request.address()));
+        company.setPhone(trimToNull(request.phone()));
+        company.setEmail(trimToNull(request.email()));
+
+        return toResponse(companyInfoRepository.save(company));
+    }
+
+    @Transactional
     public CompanyResponse updateBankAccount(Long id, UpdateBankAccountRequest request) {
 
         CompanyInfo company = companyInfoRepository.findById(id)
@@ -45,6 +61,18 @@ public class CompanyService {
         return toResponse(companyInfoRepository.save(company));
     }
 
+
+    private String normalizeName(String raw) {
+        return raw.trim().replaceAll("\\s+", " ");
+    }
+
+    private String trimToNull(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
 
     private String normalizeAccountName(String raw) {
         String noAccent = Normalizer.normalize(raw.trim(), Normalizer.Form.NFD)

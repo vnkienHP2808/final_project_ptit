@@ -1,6 +1,8 @@
 package com.smallbizmanager.backend.security;
 
 import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,6 +25,18 @@ public class CustomUserDetails implements UserDetails {
     // null với TK thuần quản trị hoặc nhân viên chưa link
     Long employeeId;
 
+    boolean accountNonLocked;
+    boolean enabled;
+
+    public Set<String> getRoleCodes() {
+        return authorities.stream()
+                .map(GrantedAuthority::getAuthority)
+                .map(authority -> authority.startsWith("ROLE_")
+                        ? authority.substring("ROLE_".length())
+                        : authority)
+                .collect(Collectors.toSet());
+    }
+
     @Override
     public boolean isAccountNonExpired() {
         return true;
@@ -30,7 +44,7 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return accountNonLocked;
     }
 
     @Override
@@ -40,6 +54,6 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return enabled;
     }
 }

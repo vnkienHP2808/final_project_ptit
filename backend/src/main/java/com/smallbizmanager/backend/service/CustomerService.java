@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.smallbizmanager.backend.dto.request.CreateCustomerRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCustomerRequest;
 import com.smallbizmanager.backend.dto.response.CustomerPosResponse;
+import com.smallbizmanager.backend.dto.response.CustomerGroupPolicyResponse;
 import com.smallbizmanager.backend.dto.response.CustomerResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetail;
 import com.smallbizmanager.backend.entity.Customer;
@@ -64,6 +65,9 @@ public class CustomerService {
         CustomerGroup group = request.customerGroup() != null
                 ? request.customerGroup()
                 : CustomerGroup.RETAIL;
+        CustomerGroupPolicy policy = customerGroupPolicyRepository.findByCustomerGroup(group)
+                .orElseThrow(() -> new AppException("CUSTOMER_GROUP_POLICY_NOT_FOUND",
+                        "Không tìm thấy chính sách nhóm khách hàng " + group, HttpStatus.NOT_FOUND));
 
         Customer customer = new Customer();
         customer.setCode(nextCustomerCode());
@@ -71,7 +75,7 @@ public class CustomerService {
         customer.setPhone(request.phone());
         customer.setEmail(request.email());
         customer.setAddress(request.address());
-        customer.setCustomerGroup(group);
+        customer.setCustomerGroupPolicy(policy);
         customer.setNote(request.note());
         customer.setPoint(0);
 
@@ -118,7 +122,10 @@ public class CustomerService {
             customer.setAddress(request.address().isBlank() ? null : request.address());
         }
         if (request.customerGroup() != null) {
-            customer.setCustomerGroup(request.customerGroup());
+            CustomerGroupPolicy policy = customerGroupPolicyRepository.findByCustomerGroup(request.customerGroup())
+                    .orElseThrow(() -> new AppException("CUSTOMER_GROUP_POLICY_NOT_FOUND",
+                            "Không tìm thấy chính sách nhóm khách hàng " + request.customerGroup(), HttpStatus.NOT_FOUND));
+            customer.setCustomerGroupPolicy(policy);
         }
 
         if (request.note() != null) {
@@ -143,6 +150,7 @@ public class CustomerService {
     }
 
     private CustomerResponse toResponse(Customer customer) {
+        CustomerGroupPolicy policy = customer.getCustomerGroupPolicy();
         return new CustomerResponse(
                 customer.getId(),
                 customer.getCode(),
@@ -150,8 +158,20 @@ public class CustomerService {
                 customer.getPhone(),
                 customer.getEmail(),
                 customer.getAddress(),
-                customer.getCustomerGroup(),
+                policy.getCustomerGroup(),
+                policy.getId(),
                 customer.getPoint());
+    }
+
+    @Transactional(readOnly = true)
+    public List<CustomerGroupPolicyResponse> getGroupPolicies() {
+        return customerGroupPolicyRepository.findAll().stream()
+                .map(policy -> new CustomerGroupPolicyResponse(
+                        policy.getId(),
+                        policy.getCustomerGroup(),
+                        policy.getDefaultDiscountRate(),
+                        policy.getMaxDiscountRate()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -208,19 +228,17 @@ public class CustomerService {
         Customer customer = customerRepository.findByKeyword(keyword)
                 .orElseThrow(() -> new AppException("CUSTOMER_NOT_FOUND", "Khách hàng không tồn tại", HttpStatus.NOT_FOUND));
 
-        CustomerGroupPolicy customerGroupPolicy = customerGroupPolicyRepository.findByCustomerGroup(customer.getCustomerGroup())
-                        .orElse(null);
-        
+        CustomerGroupPolicy customerGroupPolicy = customer.getCustomerGroupPolicy();
 
         return new CustomerPosResponse(
             customer.getId(),
             customer.getCode(),
             customer.getName(),
             customer.getPhone(),
-            customer.getCustomerGroup(),
+            customerGroupPolicy.getCustomerGroup(),
             customer.getPoint(),
-            customerGroupPolicy == null ? null : customerGroupPolicy.getDefaultDiscountRate(),
-            customerGroupPolicy == null ? null : customerGroupPolicy.getMaxDiscountRate()
+            customerGroupPolicy.getDefaultDiscountRate(),
+            customerGroupPolicy.getMaxDiscountRate()
         );
     }
 }

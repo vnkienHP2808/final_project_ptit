@@ -5,15 +5,14 @@ import java.time.Instant;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import com.smallbizmanager.backend.enums.CustomerGroup;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -53,11 +52,10 @@ public class Customer {
     @Column(name = "address", length = 500)
     String address;
 
-    // RETAIL (lẻ), WHOLESALE (sỉ), VIP — áp chính sách giá khác nhau
-    @Enumerated(EnumType.STRING)
-    @Column(name = "customer_group", length = 30, nullable = false)
-    @NotNull
-    CustomerGroup customerGroup = CustomerGroup.RETAIL;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "customer_group_policy_id", nullable = false)
+    @NotNull(message = "Chính sách nhóm khách hàng không được để trống")
+    CustomerGroupPolicy customerGroupPolicy;
 
     @Column(name = "point", nullable = false)
     @NotNull

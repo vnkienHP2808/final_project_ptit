@@ -57,6 +57,11 @@ public class CompanyInfo {
     @Column(name = "bank_account_name", length = 100)
     String bankAccountName;
 
+    // UC17: các thứ nghỉ hằng tuần cố định (Điều 111 BLLĐ 2019),
+    // lưu dạng CSV tên DayOfWeek (VD "SATURDAY,SUNDAY"), mặc định nghỉ Chủ nhật
+    @Column(name = "weekly_rest_days", length = 50, nullable = false)
+    String weeklyRestDays = "SUNDAY";
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     Instant createdAt;

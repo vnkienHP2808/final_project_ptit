@@ -14,6 +14,8 @@ public record CreateLeaveRequestResponse(
     LocalDate endDate,
     String reason,
     LeaveStatus status,
+    // lý do từ chối, chỉ có khi đơn đã bị từ chối
+    String rejectReason,
     Instant createdAt,
     // username tài khoản bấm gửi đơn
     String requestedBy,

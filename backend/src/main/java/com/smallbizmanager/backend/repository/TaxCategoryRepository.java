@@ -1,5 +1,7 @@
 package com.smallbizmanager.backend.repository;
 
+import java.time.LocalDate;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,7 +11,9 @@ import com.smallbizmanager.backend.entity.TaxCategory;
 
 public interface TaxCategoryRepository extends JpaRepository<TaxCategory, Long> {
 
-    boolean existsByName(String name);
+    boolean existsByNameAndEffectiveFrom(String name, LocalDate effectiveFrom);
+
+    boolean existsByNameAndEffectiveFromAndIdNot(String name, LocalDate effectiveFrom, Long id);
 
     @Query(value = """
             SELECT tc FROM TaxCategory tc

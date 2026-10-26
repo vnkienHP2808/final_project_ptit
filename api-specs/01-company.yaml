@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Hồ sơ công ty
+  version: 1.0.0
+  description: >
+    Thông tin doanh nghiệp (chỉ 1 dòng dữ liệu) và tài khoản ngân hàng nhận
+    chuyển khoản — dùng sinh QR VietQR khi bán hàng chuyển khoản.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Company
+    description: Hồ sơ công ty và tài khoản nhận tiền (ADMIN, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    CompanyResponse:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: "Cửa hàng tiện lợi SmallBiz" }
+        taxCode: { type: string, example: "0312345678" }
+        address: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        bankBin: { type: string, description: "Mã BIN ngân hàng 6 số", example: "970422" }
+        bankAccountNo: { type: string, example: "190006123456" }
+        bankAccountName: { type: string, example: "CÔNG TY TNHH SMALLBIZ" }
+        bankConfigured: { type: boolean, description: "Đã cấu hình đủ tài khoản nhận tiền chưa" }
+    UpdateCompanyRequest:
+      type: object
+      required: [name, taxCode]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: "Cửa hàng tiện lợi SmallBiz"
+        taxCode:
+          type: string
+          pattern: '^\d{10}(-\d{3})?$'
+          example: "0312345678"
+        address:
+          type: string
+          maxLength: 500
+          example: "12 Nguyễn Văn Cừ, Quận 5, TP.HCM"
+        phone:
+          type: string
+          maxLength: 20
+          pattern: '^$|^(0|\+84)\d{9,10}$'
+          example: "0901234567"
+        email:
+          type: string
+          format: email
+          maxLength: 100
+          example: "lienhe@smallbiz.vn"
+    UpdateBankAccountRequest:
+      type: object
+      required: [bankBin, accountNo, accountName]
+      properties:
+        bankBin:
+          type: string
+          pattern: '^\d{6}$'
+          example: "970422"
+        accountNo:
+          type: string
+          pattern: '^[0-9]{6,19}$'
+          example: "190006123456"
+        accountName: { type: string, maxLength: 100, example: "CÔNG TY TNHH SMALLBIZ" }
+paths:
+  /api/company:
+    get:
+      tags: [Company]
+      summary: Lấy hồ sơ công ty
+      operationId: getCompany
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: Lấy hồ sơ công ty thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy hồ sơ công ty thành công" }
+                  data: { $ref: '#/components/schemas/CompanyResponse' }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/company/{id}:
+    put:
+      tags: [Company]
+      summary: Cập nhật thông tin doanh nghiệp
+      operationId: updateCompany
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCompanyRequest' }
+      responses:
+        '200':
+          description: Cập nhật thông tin doanh nghiệp thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Cập nhật thông tin doanh nghiệp thành công" }
+                  data: { $ref: '#/components/schemas/CompanyResponse' }
+        '400': { description: Tên/MST/số điện thoại/email sai định dạng }
+        '403': { description: Không phải ADMIN/OWNER }
+        '404': { description: Không tìm thấy hồ sơ công ty }
+  /api/company/{id}/bank-account:
+    put:
+      tags: [Company]
+      summary: Cập nhật tài khoản nhận chuyển khoản
+      operationId: updateBankAccount
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateBankAccountRequest' }
+      responses:
+        '200':
+          description: Cập nhật tài khoản nhận chuyển khoản thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Cập nhật tài khoản nhận chuyển khoản thành công" }
+                  data: { $ref: '#/components/schemas/CompanyResponse' }
+        '400': { description: BIN/số tài khoản sai định dạng }
+        '403': { description: Không phải ADMIN/OWNER }
