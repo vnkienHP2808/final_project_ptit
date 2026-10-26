@@ -13,6 +13,9 @@ const SUPPLIER_READ_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'ACCOUNTANT', 'OWNER
 // Chỉ kho/chủ được sửa NCC; kế toán chỉ xem và xử lý công nợ
 const SUPPLIER_WRITE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
 const SUPPLIER_DEBT_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
+const PURCHASE_ORDER_READ_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'ACCOUNTANT', 'OWNER']
+// Chỉ kho/chủ được lập phiếu nhập; kế toán chỉ tra cứu
+const PURCHASE_ORDER_WRITE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
 const TAX_CATEGORY_ROLES: RoleCode[] = ['ACCOUNTANT', 'WAREHOUSE_STAFF', 'OWNER']
 // Nhân viên kho chỉ được xem danh mục thuế, không được sửa
 const TAX_CATEGORY_WRITE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
@@ -26,6 +29,7 @@ const MENU_ITEMS: MenuItemConfig[] = [
   { path: '/company', label: 'Doanh nghiệp', roles: COMPANY_ROLES },
   { path: '/customers', label: 'Khách hàng', roles: CUSTOMER_ROLES },
   { path: '/suppliers', label: 'Nhà cung cấp', roles: SUPPLIER_READ_ROLES },
+  { path: '/purchase-orders', label: 'Phiếu nhập hàng', roles: PURCHASE_ORDER_READ_ROLES },
   { path: '/tax-categories', label: 'Mức thuế VAT', roles: TAX_CATEGORY_ROLES },
   { path: '/salary-rules', label: 'Quy tắc lương', roles: SALARY_RULE_ROLES },
   { path: '/employees', label: 'Nhân viên', roles: EMPLOYEE_ROLES },
@@ -41,6 +45,8 @@ export {
   SUPPLIER_READ_ROLES,
   SUPPLIER_WRITE_ROLES,
   SUPPLIER_DEBT_ROLES,
+  PURCHASE_ORDER_READ_ROLES,
+  PURCHASE_ORDER_WRITE_ROLES,
   TAX_CATEGORY_ROLES,
   TAX_CATEGORY_WRITE_ROLES,
   SALARY_RULE_ROLES,

@@ -12,4 +12,22 @@ interface ProductSummary {
   imageUrl?: string | null
 }
 
-export type { ProductSummary }
+// Một biến thể trong ProductDetailResponse – dùng khi lập phiếu nhập
+interface ProductVariant {
+  productVariantId: number
+  sku: string
+  barcode: string
+  variantName: string
+  unit: string
+  attributes: Record<string, unknown>
+  costPrice: number
+  salePrice: number
+  stockQuantity: number
+}
+
+interface ProductDetail {
+  productSumary: ProductSummary
+  productVariantSumaries: ProductVariant[]
+}
+
+export type { ProductSummary, ProductVariant, ProductDetail }
