@@ -157,13 +157,13 @@ VALUES
 ON CONFLICT (code) DO NOTHING;
 
 -- HD-TEST-01: KH-00002 (trả đủ, không công nợ)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, payment_method, status, created_by)
 VALUES ('HD-TEST-01',
     (SELECT id FROM customers WHERE code = 'KH-00002'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    10000000, 1000000, 11000000, 'COMPLETED',
+    10000000, 1000000, 11000000, 'CASH', 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
+ON CONFLICT (code) DO UPDATE SET payment_method = EXCLUDED.payment_method;
 
 INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
@@ -175,13 +175,13 @@ SELECT
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-01' AND id IN (SELECT invoice_id FROM invoice_items));
 
 -- HD-TEST-02: KH-00002 (trả đủ, không công nợ)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, payment_method, status, created_by)
 VALUES ('HD-TEST-02',
     (SELECT id FROM customers WHERE code = 'KH-00002'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    5000000, 500000, 5500000, 'COMPLETED',
+    5000000, 500000, 5500000, 'TRANSFER', 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
+ON CONFLICT (code) DO UPDATE SET payment_method = EXCLUDED.payment_method;
 
 INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
@@ -193,13 +193,13 @@ SELECT
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-02' AND id IN (SELECT invoice_id FROM invoice_items));
 
 -- HD-TEST-03: KH-00003 (trả đủ, xóa mềm vẫn được)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, payment_method, status, created_by)
 VALUES ('HD-TEST-03',
     (SELECT id FROM customers WHERE code = 'KH-00003'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    2000000, 200000, 2200000, 'COMPLETED',
+    2000000, 200000, 2200000, 'CASH', 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
+ON CONFLICT (code) DO UPDATE SET payment_method = EXCLUDED.payment_method;
 
 INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
@@ -347,42 +347,58 @@ VALUES
         (SELECT id FROM customer_group_policies WHERE customer_group = 'RETAIL'), 0, N'Khách mới, chưa mua')
 ON CONFLICT (code) DO NOTHING;
 
--- Hóa đơn lịch sử cho khách hàng mới (nhiều mức VAT)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by, created_at)
+-- Hóa đơn lịch sử cho khách hàng mới (nhiều mức VAT, đủ hình thức thanh toán)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, payment_method, status, created_by, created_at)
 VALUES
     ('HD-TEST-04', (SELECT id FROM customers WHERE code = 'KH-00004'),
         (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-        2000000, 200000, 2200000, 'COMPLETED',
+        2000000, 200000, 2200000, 'CASH', 'COMPLETED',
         (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '18 days'),
     ('HD-TEST-05', (SELECT id FROM customers WHERE code = 'KH-00005'),
         (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-        2250000, 180000, 2430000, 'COMPLETED',
+        2250000, 180000, 2430000, 'TRANSFER', 'COMPLETED',
         (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '14 days'),
     ('HD-TEST-06', (SELECT id FROM customers WHERE code = 'KH-00006'),
         (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-        4800000, 384000, 5184000, 'COMPLETED',
+        4800000, 384000, 5184000, 'CASH', 'COMPLETED',
         (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '12 days'),
     ('HD-TEST-07', (SELECT id FROM customers WHERE code = 'KH-00007'),
         (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-        1200000, 96000, 1296000, 'COMPLETED',
+        1200000, 96000, 1296000, 'TRANSFER', 'COMPLETED',
         (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '9 days'),
     ('HD-TEST-08', (SELECT id FROM customers WHERE code = 'KH-00008'),
         (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-        2550000, 204000, 2754000, 'COMPLETED',
+        2550000, 204000, 2754000, 'CASH', 'COMPLETED',
         (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '7 days'),
     ('HD-TEST-09', (SELECT id FROM customers WHERE code = 'KH-00009'),
         (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-        3000000, 300000, 3300000, 'COMPLETED',
+        3000000, 300000, 3300000, 'TRANSFER', 'COMPLETED',
         (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '4 days'),
     ('HD-TEST-10', (SELECT id FROM customers WHERE code = 'KH-00009'),
         (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-        1600000, 80000, 1680000, 'COMPLETED',
+        1600000, 80000, 1680000, 'CASH', 'COMPLETED',
         (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '2 days'),
     ('HD-TEST-11', (SELECT id FROM customers WHERE code = 'KH-00005'),
         (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-        1000000, 100000, 1100000, 'COMPLETED',
-        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '1 day')
-ON CONFLICT (code) DO NOTHING;
+        1000000, 100000, 1100000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '1 day'),
+    ('HD-TEST-12', (SELECT id FROM customers WHERE code = 'KH-00004'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        1200000, 96000, 1296000, 'CASH', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '8 hours'),
+    ('HD-TEST-13', (SELECT id FROM customers WHERE code = 'KH-00007'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        900000, 72000, 972000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '3 days'),
+    ('HD-TEST-14', (SELECT id FROM customers WHERE code = 'KH-00008'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        425000, 34000, 459000, 'CASH', 'CANCELLED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '5 days'),
+    ('HD-TEST-15', (SELECT id FROM customers WHERE code = 'KH-00010'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        200000, 20000, 220000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '6 days')
+ON CONFLICT (code) DO UPDATE SET payment_method = EXCLUDED.payment_method;
 
 INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT inv.id, pv.id, v.quantity, v.unit_price,
@@ -396,7 +412,11 @@ FROM (VALUES
     ('HD-TEST-08', 'TEST-PAPER-A4', 30, 85000, 'VAT 8%', 8, 204000, 2754000),
     ('HD-TEST-09', 'TEST-WATER-500', 30, 100000, 'VAT 10%', 10, 300000, 3300000),
     ('HD-TEST-10', 'TEST-BOOK-001', 20, 80000, 'VAT 5%', 5, 80000, 1680000),
-    ('HD-TEST-11', 'TEST-PHONECARD-100', 10, 100000, 'VAT 10%', 10, 100000, 1100000)
+    ('HD-TEST-11', 'TEST-PHONECARD-100', 10, 100000, 'VAT 10%', 10, 100000, 1100000),
+    ('HD-TEST-12', 'TEST-COFFEE-001', 10, 120000, 'VAT 8%', 8, 96000, 1296000),
+    ('HD-TEST-13', 'TEST-TEA-001', 20, 45000, 'VAT 8%', 8, 72000, 972000),
+    ('HD-TEST-14', 'TEST-PAPER-A4', 5, 85000, 'VAT 8%', 8, 34000, 459000),
+    ('HD-TEST-15', 'TEST-PHONECARD-100', 2, 100000, 'VAT 10%', 10, 20000, 220000)
 ) AS v(invoice_code, sku, quantity, unit_price, tax_name, tax_rate, tax_amount, line_total)
 JOIN invoices inv ON inv.code = v.invoice_code
 JOIN product_variants pv ON pv.sku = v.sku

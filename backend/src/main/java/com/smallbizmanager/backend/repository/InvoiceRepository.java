@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,7 +20,7 @@ import com.smallbizmanager.backend.enums.PaymentMethod;
 
 import jakarta.persistence.LockModeType;
 
-public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
+public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpecificationExecutor<Invoice> {
 
     Page<Invoice> findByCustomer_Id(Long customerId, Pageable pageable);
 
@@ -43,22 +44,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>{
     Optional<Invoice> findByIdForUpdate(@Param("id") Long id);
     
     Optional<Invoice> findByCode(String code);
-
-    // lịch sử hóa đơn toàn cửa hàng
-    @Query("""
-            SELECT i FROM Invoice i
-            WHERE (:from IS NULL OR i.createdAt >= :from)
-              AND (:to IS NULL OR i.createdAt < :to)
-              AND (:customerId IS NULL OR i.customer.id = :customerId)
-              AND (:paymentMethod IS NULL OR i.paymentMethod = :paymentMethod)
-            ORDER BY i.createdAt DESC
-            """)
-    Page<Invoice> findInvoices(
-            @Param("from") Instant from,
-            @Param("to") Instant to,
-            @Param("customerId") Long customerId,
-            @Param("paymentMethod") PaymentMethod paymentMethod,
-            Pageable pageable);
 
     // DRAFT quá hạn (dọn định kỳ)
     List<Invoice> findByStatusAndPaymentMethodAndCreatedAtBefore(

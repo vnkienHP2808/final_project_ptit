@@ -8,7 +8,8 @@ public record InitTransferResponse(
     String invoiceCode,
     String qrPayload,
     BigDecimal amount,
-
+    BigDecimal totalAmount,
+    String description,
     Instant expiresAt
 ) {
 }
