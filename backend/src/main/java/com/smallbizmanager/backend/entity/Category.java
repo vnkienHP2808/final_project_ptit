@@ -43,6 +43,9 @@ public class Category {
     @DecimalMax(value = "100", message = "Chiết khấu tối đa 100%")
     BigDecimal maxDiscountRate;
 
+    @Column(name = "is_deleted", nullable = false)
+    Boolean isDeleted = false;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     Instant createdAt;

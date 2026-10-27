@@ -8,5 +8,7 @@ public enum BankTransactionStatus {
     // Khớp đơn nhưng lệch số tiền — giữ đơn, chờ thu ngân xử lý
     AMOUNT_MISMATCH,
     // Tiền về sau khi đơn đã hủy/hết hạn — cần hoàn hoặc tạo đơn mới
-    NEEDS_REFUND
+    NEEDS_REFUND,
+
+    REFUNDED
 }

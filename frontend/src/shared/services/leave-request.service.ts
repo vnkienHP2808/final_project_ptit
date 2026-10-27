@@ -1,14 +1,9 @@
 import http from '@/shared/services/http.service'
 import type { ApiResponse, SpringPage } from '@/shared/types/http.type'
-import type {
-  CreateLeaveRequestPayload,
-  LeaveRequest,
-  LeaveRequestListParams
-} from '@/shared/types/leave-request.type'
+import type { CreateLeaveRequestPayload, LeaveRequest, LeaveRequestListParams } from '@/shared/types/leave-request.type'
 
 const leaveRequestService = {
-  create: (payload: CreateLeaveRequestPayload) =>
-    http.post<ApiResponse<LeaveRequest>>('/leave-requests', payload),
+  create: (payload: CreateLeaveRequestPayload) => http.post<ApiResponse<LeaveRequest>>('/leave-requests', payload),
 
   createOnBehalf: (employeeId: number, payload: CreateLeaveRequestPayload) =>
     http.post<ApiResponse<LeaveRequest>>(`/leave-requests/on-behalf?employeeId=${employeeId}`, payload),

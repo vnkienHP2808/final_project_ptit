@@ -1,0 +1,190 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Đối soát giao dịch ngân hàng
+  version: 1.0.0
+  description: >
+    Theo dõi tiền vào từ webhook SePay, xem chi tiết giao dịch, gán giao dịch
+    với hóa đơn chuyển khoản và đánh dấu đã hoàn tiền. Giao dịch ở trạng thái
+    MATCHED/REFUNDED không thể xử lý tay; ba trạng thái UNMATCHED,
+    AMOUNT_MISMATCH, NEEDS_REFUND mới được phép resolve.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: BankTransactions
+    description: Đối soát giao dịch ngân hàng (OWNER, ACCOUNTANT)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    BankTransactionStatus:
+      type: string
+      enum: [UNMATCHED, MATCHED, AMOUNT_MISMATCH, NEEDS_REFUND, REFUNDED]
+      description: |
+        UNMATCHED = chưa đối soát được, MATCHED = đã khớp hóa đơn,
+        AMOUNT_MISMATCH = khớp hóa đơn nhưng lệch tiền, NEEDS_REFUND = tiền về
+        sau khi đơn hủy/hết hạn, REFUNDED = đã hoàn tiền.
+    BankTransactionSummaryResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        referenceCode: { type: string, nullable: true, description: "Mã tham chiếu phía ngân hàng" }
+        accountNumber: { type: string, nullable: true }
+        amount: { type: number, description: "Số tiền giao dịch, đơn vị VND" }
+        content: { type: string, nullable: true, description: "Nội dung chuyển khoản" }
+        paymentCode: { type: string, nullable: true, description: "Mã thanh toán SePay parse được, nếu có" }
+        bankTime: { type: string, format: date-time, nullable: true }
+        status: { $ref: '#/components/schemas/BankTransactionStatus' }
+        invoiceId: { type: integer, nullable: true, description: "Hóa đơn đã gán, null nếu chưa gán" }
+    BankTransactionDetailResponse:
+      type: object
+      properties:
+        bankTransactionSummary: { $ref: '#/components/schemas/BankTransactionSummaryResponse' }
+        invoiceCode: { type: string, nullable: true }
+        invoiceStatus: { type: string, nullable: true, enum: [DRAFT, COMPLETED, CANCELLED] }
+        invoiceTotalAmount: { type: number, nullable: true }
+    ResolveBankTransactionRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [ASSIGN_INVOICE, MARK_REFUNDED]
+        invoiceId:
+          type: integer
+          nullable: true
+          description: "Bắt buộc khi action = ASSIGN_INVOICE"
+        acceptAmountMismatch:
+          type: boolean
+          nullable: true
+          description: "true = chấp nhận gán dù số tiền lệch; bắt buộc kèm note"
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+          description: "Ghi chú xử lý; bắt buộc khi gán giao dịch lệch tiền"
+paths:
+  /api/bank-transactions:
+    get:
+      tags: [BankTransactions]
+      summary: Lịch sử giao dịch ngân hàng
+      operationId: getBankTransactionHistory
+      description: Lọc theo trạng thái và đúng một ngày giao dịch. Sắp xếp mới nhất trước.
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, ACCOUNTANT]
+      x-ui-roles: [OWNER, ACCOUNTANT]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/BankTransactionStatus' }
+          description: "Lọc theo trạng thái đối soát"
+        - name: date
+          in: query
+          schema: { type: string, format: date }
+          description: "Lọc đúng một ngày giao dịch, định dạng yyyy-MM-dd"
+      responses:
+        '200':
+          description: Lấy danh sách giao dịch ngân hàng thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy danh sách giao dịch ngân hàng thành công" }
+                  data:
+                    type: object
+                    properties:
+                      content: { type: array, items: { $ref: '#/components/schemas/BankTransactionSummaryResponse' } }
+                      totalElements: { type: integer }
+                      totalPages: { type: integer }
+                      size: { type: integer }
+                      number: { type: integer }
+                      first: { type: boolean }
+                      last: { type: boolean }
+                      empty: { type: boolean }
+        '400': { description: "Tham số page/size/status/date không hợp lệ" }
+        '403': { description: "Không phải ADMIN/OWNER/ACCOUNTANT" }
+  /api/bank-transactions/{id}:
+    get:
+      tags: [BankTransactions]
+      summary: Chi tiết giao dịch ngân hàng
+      operationId: getBankTransactionDetail
+      description: Trả về giao dịch kèm thông tin hóa đơn đã gán nếu có.
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, ACCOUNTANT]
+      x-ui-roles: [OWNER, ACCOUNTANT]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Lấy chi tiết giao dịch ngân hàng thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data: { $ref: '#/components/schemas/BankTransactionDetailResponse' }
+        '403': { description: "Không phải ADMIN/OWNER/ACCOUNTANT" }
+        '404': { description: BANK_TRANSACTION_NOT_FOUND }
+  /api/bank-transactions/{id}/resolve:
+    post:
+      tags: [BankTransactions]
+      summary: Xử lý giao dịch ngân hàng
+      operationId: resolveBankTransaction
+      description: |
+        - ASSIGN_INVOICE: gán giao dịch với hóa đơn chuyển khoản. Hóa đơn phải ở
+          DRAFT hoặc COMPLETED và chưa được đối soát với giao dịch MATCHED khác.
+          Nếu hóa đơn đang DRAFT, backend tự xác nhận thanh toán chuyển khoản.
+        - MARK_REFUNDED: đánh dấu đã hoàn tiền cho khách.
+        - Nếu số tiền giao dịch lệch tổng tiền hóa đơn, phải gửi
+          acceptAmountMismatch = true kèm note không rỗng.
+        - Giao dịch MATCHED/REFUNDED không thể xử lý tay.
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER, ACCOUNTANT]
+      x-ui-roles: [OWNER, ACCOUNTANT]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResolveBankTransactionRequest' }
+            examples:
+              assignInvoice:
+                summary: Gán hóa đơn khớp tiền
+                value: { action: ASSIGN_INVOICE, invoiceId: 9 }
+              assignInvoiceWithMismatch:
+                summary: Gán hóa đơn lệch tiền
+                value:
+                  action: ASSIGN_INVOICE
+                  invoiceId: 11
+                  acceptAmountMismatch: true
+                  note: "Khách chuyển thừa 50.000đ, đã xác nhận qua điện thoại"
+              markRefunded:
+                summary: Đánh dấu đã hoàn tiền
+                value: { action: MARK_REFUNDED, note: "Đã chuyển khoản hoàn tiền cho khách" }
+      responses:
+        '200':
+          description: Xử lý giao dịch ngân hàng thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Xử lý giao dịch ngân hàng thành công" }
+        '400': { description: "MISSING_INVOICE_ID / NOTE_REQUIRED / action không hợp lệ" }
+        '403': { description: "Không phải ADMIN/OWNER/ACCOUNTANT" }
+        '404': { description: "BANK_TRANSACTION_NOT_FOUND / INVOICE_NOT_FOUND" }
+        '409': { description: "AMOUNT_MISMATCH / INVOICE_ALREADY_PAID / INVOICE_NOT_PAYABLE / BANK_TRANSACTION_NOT_RESOLVABLE / INVOICE_CONFIRM_FAILED" }

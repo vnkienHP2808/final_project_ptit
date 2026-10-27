@@ -1,5 +1,12 @@
 // Các màn hình quản lý được đưa xuống sidebar, tách khỏi menu ngang trên header
 const MANAGEMENT_MENU_PATHS = [
+  '/customers',
+  '/suppliers',
+  '/products',
+  '/invoices',
+  '/stocktakes',
+  '/bank-transactions',
+  '/purchase-orders',
   '/tax-categories',
   '/salary-rules',
   '/employees',

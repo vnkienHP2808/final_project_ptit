@@ -11,6 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,6 +28,7 @@ import com.smallbizmanager.backend.dto.request.CreateInvoiceRequest;
 import com.smallbizmanager.backend.dto.request.InitTransferRequest;
 import com.smallbizmanager.backend.dto.response.InitTransferResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetailResponse;
+import com.smallbizmanager.backend.dto.response.InvoiceSummaryResponse;
 import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.entity.Customer;
 import com.smallbizmanager.backend.entity.CustomerGroupPolicy;
@@ -51,6 +57,7 @@ import com.smallbizmanager.backend.repository.WarehouseRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
 import com.smallbizmanager.backend.util.VietQrUtil;
 
+import jakarta.persistence.criteria.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -172,7 +179,7 @@ public class InvoiceService {
         if (company.getBankBin() == null || company.getBankAccountNo() == null) {
             throw new AppException("BANK_NOT_CONFIGURED", "Chưa cấu hình tài khoản nhận chuyển khoản", HttpStatus.CONFLICT);
         }
-        String qrPayload = VietQrUtil.buildDynamicQr(company.getBankBin(), company.getBankAccountNo(), cart.grandTotal(), invoiceCode);
+        String qrPayload = VietQrUtil.buildDynamicQr(company.getBankBin(), company.getBankAccountNo(), cart.grandTotal(), "SEVQR " + invoiceCode);
 
         Instant createdAt = savedInvoice.getCreatedAt() != null ? savedInvoice.getCreatedAt() : Instant.now();
         Instant expiresAt = createdAt.plus(Duration.ofMinutes(TRANSFER_QR_TIMEOUT_MINUTES));
@@ -182,6 +189,8 @@ public class InvoiceService {
             invoiceCode,
             qrPayload,
             cart.grandTotal(),
+            cart.grandTotal(),
+            "SEVQR " + invoiceCode,
             expiresAt);
     }
 
@@ -273,6 +282,75 @@ public class InvoiceService {
 
         invoice.setStatus(InvoiceStatus.CANCELLED);
         invoiceRepository.save(invoice);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<InvoiceSummaryResponse> getInvoices(
+            Instant from,
+            Instant to,
+            Long customerId,
+            PaymentMethod paymentMethod,
+            Pageable pageable) {
+        Specification<Invoice> specification = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (from != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("createdAt"), from));
+            }
+            if (to != null) {
+                predicates.add(criteriaBuilder.lessThan(root.get("createdAt"), to));
+            }
+            if (customerId != null) {
+                predicates.add(criteriaBuilder.equal(root.get("customer").get("id"), customerId));
+            }
+            if (paymentMethod != null) {
+                predicates.add(criteriaBuilder.equal(root.get("paymentMethod"), paymentMethod));
+            }
+
+            return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+        };
+
+        // Giữ nguyên thứ tự mới nhất trước như query cũ, tránh lỗi PostgreSQL
+        // không xác định được kiểu của tham số khi truyền null vào "? IS NULL".
+        Pageable sortedPageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<Invoice> page = invoiceRepository.findAll(specification, sortedPageable);
+        return page.map(this::toSummaryResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public InvoiceDetailResponse getInvoiceById(Long id) {
+        Invoice invoice = invoiceRepository.findById(id)
+                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
+        List<InvoiceItem> items = invoiceItemRepository.findByInvoice_Id(invoice.getId());
+        String creatorName = invoice.getCreatedBy() != null ? invoice.getCreatedBy().getFullName() : null;
+        return toInvoiceDetailResponse(
+                invoice,
+                items,
+                creatorName,
+                0,
+                List.of());
+    }
+
+    private InvoiceSummaryResponse toSummaryResponse(Invoice invoice) {
+        return new InvoiceSummaryResponse(
+                invoice.getId(),
+                invoice.getCode(),
+                invoice.getCustomer() != null ? invoice.getCustomer().getName() : "Khách lẻ",
+                invoice.getCustomer() != null ? invoice.getCustomer().getPhone() : null,
+                invoice.getWarehouse().getName(),
+                invoice.getType(),
+                invoice.getPaymentMethod(),
+                invoice.getSubtotal(),
+                invoice.getDiscountAmount(),
+                invoice.getTaxAmount(),
+                invoice.getTotalAmount(),
+                invoice.getStatus(),
+                invoice.getCreatedAt(),
+                invoice.getCreatedBy() != null ? invoice.getCreatedBy().getFullName() : null
+        );
     }
 
     // tách logic validate (kho, k.hàng, biến thể, số lượng), tính tiền + cảnh báo tồn
