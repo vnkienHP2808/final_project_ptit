@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Tooltip } from 'antd'
 import { NavLink } from 'react-router-dom'
 import {
+  AuditOutlined,
   CalculatorOutlined,
   CalendarOutlined,
   ContactsOutlined,
@@ -26,6 +27,7 @@ const MENU_ICONS: Record<string, ReactNode> = {
   '/suppliers': <ShopOutlined />,
   '/products': <ShoppingOutlined />,
   '/invoices': <ShoppingCartOutlined />,
+  '/stocktakes': <AuditOutlined />,
   '/purchase-orders': <InboxOutlined />,
   '/tax-categories': <PercentageOutlined />,
   '/salary-rules': <CalculatorOutlined />,

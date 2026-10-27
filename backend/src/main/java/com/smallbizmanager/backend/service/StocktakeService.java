@@ -21,6 +21,7 @@ import com.smallbizmanager.backend.dto.request.RejectStocktakeRequest;
 import com.smallbizmanager.backend.dto.request.UpdateStocktakeItemsRequest;
 import com.smallbizmanager.backend.dto.response.StocktakeDetailResponse;
 import com.smallbizmanager.backend.dto.response.StocktakeResponse;
+import com.smallbizmanager.backend.entity.Product;
 import com.smallbizmanager.backend.entity.ProductVariant;
 import com.smallbizmanager.backend.entity.StockMovement;
 import com.smallbizmanager.backend.entity.Stocktake;
@@ -189,6 +190,19 @@ public class StocktakeService {
     }
 
     @Transactional
+    public void deleteStocktake(Long stocktakeId){
+        Stocktake stocktake = stocktakeRepository.findById(stocktakeId)
+                .orElseThrow(() -> new AppException("STOCKTAKE_NOT_FOUND", "Phiếu kiểm kê không tồn tại", HttpStatus.NOT_FOUND));
+
+        if (stocktake.getStatus() != StocktakeStatus.DRAFT) {
+            throw new AppException("STOCKTAKE_NOT_DELETABLE", "Chỉ có thể xóa phiếu kiểm kê ở trạng thái nháp", HttpStatus.CONFLICT);
+        }
+
+        // stocktake_items có FK ON DELETE CASCADE nên chi tiết phiếu được xóa theo.
+        stocktakeRepository.delete(stocktake);
+    }
+
+    @Transactional
     public void submitStocktake(Long stocktakeId){
         Stocktake stocktake = stocktakeRepository.findById(stocktakeId)
                 .orElseThrow(() -> new AppException("STOCKTAKE_NOT_FOUND", "Phiếu kiểm kê không tồn tại", HttpStatus.NOT_FOUND));
@@ -282,12 +296,19 @@ public class StocktakeService {
     }
 
     private StocktakeDetailResponse.StocktakeItemResponse toItemResponse(StocktakeItem stocktakeItem){
+        ProductVariant variant = stocktakeItem.getVariant();
+        Product product = variant.getProduct();
         return new StocktakeDetailResponse.StocktakeItemResponse(
             stocktakeItem.getId(),
-            stocktakeItem.getVariant().getVariantName(),
+            variant.getVariantName(),
             stocktakeItem.getSystemQuantity(),
             stocktakeItem.getActualQuantity(),
-            stocktakeItem.getDifference()
+            stocktakeItem.getDifference(),
+            variant.getId(),
+            variant.getSku(),
+            product.getUnit(),
+            product.getCategory() != null ? product.getCategory().getId() : null,
+            product.getCategory() != null ? product.getCategory().getName() : null
         );
     }
 }

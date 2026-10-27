@@ -10,6 +10,7 @@ import {
   PRODUCT_READ_ROLES,
   PURCHASE_ORDER_READ_ROLES,
   SALARY_RULE_ROLES,
+  STOCKTAKE_ROLES,
   SUPPLIER_READ_ROLES,
   TAX_CATEGORY_ROLES
 } from '@/shared/constants/menu.constant'
@@ -65,6 +66,15 @@ const router: RouteObject[] = [
           {
             path: 'invoices',
             lazy: () => import('./pages/invoices').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={STOCKTAKE_ROLES} />,
+        children: [
+          {
+            path: 'stocktakes',
+            lazy: () => import('./pages/stocktakes').then((m) => ({ Component: m.default }))
           }
         ]
       },

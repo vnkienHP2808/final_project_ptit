@@ -752,3 +752,80 @@ WHERE e.code = 'NV-00003'
         SELECT 1 FROM leave_requests lr
         WHERE lr.employee_id = e.id AND lr.start_date = '2026-10-15' AND lr.end_date = '2026-10-16'
   );
+
+-- =====================================================================
+-- SEED PHIẾU KIỂM KÊ KHO (UC08 - dev only)
+-- =====================================================================
+-- Phủ đủ 4 trạng thái DRAFT / PENDING_APPROVAL / APPROVED / REJECTED.
+-- Mã phiếu theo format backend sinh: KK_yyyyMMdd_###.
+-- Phiếu APPROVED có chênh lệch bằng 0 nên không cần seed stock_movements điều chỉnh.
+INSERT INTO stocktakes (code, warehouse_id, stocktake_date, status, note, reject_reason, created_by, approved_by, created_at, updated_at)
+VALUES
+    ('KK_20261020_001', (SELECT id FROM warehouses WHERE is_default = true LIMIT 1), DATE '2026-10-20', 'DRAFT',
+        N'Kiểm kê định kỳ đầu tuần', NULL, (SELECT id FROM users WHERE username = 'nhankien'), NULL,
+        TIMESTAMP '2026-10-20 08:30:00', TIMESTAMP '2026-10-20 08:30:00'),
+    ('KK_20261021_001', (SELECT id FROM warehouses WHERE is_default = true LIMIT 1), DATE '2026-10-21', 'PENDING_APPROVAL',
+        N'Kiểm kê đột xuất quầy bán lẻ', NULL, (SELECT id FROM users WHERE username = 'nhankien'), NULL,
+        TIMESTAMP '2026-10-21 09:15:00', TIMESTAMP '2026-10-21 09:15:00'),
+    ('KK_20261022_001', (SELECT id FROM warehouses WHERE is_default = true LIMIT 1), DATE '2026-10-22', 'APPROVED',
+        N'Kiểm kê định kỳ tháng 10, không phát hiện chênh lệch',
+        NULL, (SELECT id FROM users WHERE username = 'nhankien'), (SELECT id FROM users WHERE username = 'admin'),
+        TIMESTAMP '2026-10-22 14:00:00', TIMESTAMP '2026-10-22 15:00:00'),
+    ('KK_20261023_001', (SELECT id FROM warehouses WHERE is_default = true LIMIT 1), DATE '2026-10-23', 'REJECTED',
+        N'Kiểm kê cuối tuần', N'Số đếm chưa khớp với biên bản kiểm kê, đề nghị kiểm tra lại.',
+        (SELECT id FROM users WHERE username = 'khovu01'), (SELECT id FROM users WHERE username = 'admin'),
+        TIMESTAMP '2026-10-23 16:45:00', TIMESTAMP '2026-10-23 17:15:00')
+ON CONFLICT (code) DO NOTHING;
+
+-- Chi tiết kiểm kê: mỗi phiếu có đủ 8 biến thể để test lọc theo nhóm sản phẩm.
+-- DRAFT cố ý để trống một số dòng; REJECTED/PENDING có đủ số đếm và chênh lệch.
+INSERT INTO stocktake_items (stocktake_id, variant_id, system_quantity, actual_quantity, difference)
+SELECT st.id, pv.id, v.system_quantity, v.actual_quantity,
+    COALESCE(v.actual_quantity - v.system_quantity, 0)
+FROM (VALUES
+    -- DRAFT: đã đếm 4/8 biến thể
+    ('KK_20261020_001', 'TEST-WATER-500', 120.000, 118.000),
+    ('KK_20261020_001', 'TEST-TEA-001', 80.000, 80.000),
+    ('KK_20261020_001', 'TEST-COFFEE-001', 45.000, NULL),
+    ('KK_20261020_001', 'TEST-COOKIE-001', 0.000, 0.000),
+    ('KK_20261020_001', 'TEST-PAPER-A4', 250.000, NULL),
+    ('KK_20261020_001', 'TEST-BOOK-001', 60.000, 59.000),
+    ('KK_20261020_001', 'TEST-PHONECARD-100', 500.000, NULL),
+    ('KK_20261020_001', 'TEST-COFFEE-EXPORT', 12.000, NULL),
+
+    -- PENDING_APPROVAL: đã nhập đủ, có cả chênh lệch tăng và giảm
+    ('KK_20261021_001', 'TEST-WATER-500', 120.000, 119.000),
+    ('KK_20261021_001', 'TEST-TEA-001', 80.000, 78.000),
+    ('KK_20261021_001', 'TEST-COFFEE-001', 45.000, 45.000),
+    ('KK_20261021_001', 'TEST-COOKIE-001', 0.000, 2.000),
+    ('KK_20261021_001', 'TEST-PAPER-A4', 250.000, 248.000),
+    ('KK_20261021_001', 'TEST-BOOK-001', 60.000, 60.000),
+    ('KK_20261021_001', 'TEST-PHONECARD-100', 500.000, 499.000),
+    ('KK_20261021_001', 'TEST-COFFEE-EXPORT', 12.000, 11.000),
+
+    -- APPROVED: tồn hệ thống khớp số đếm, chênh lệch = 0
+    ('KK_20261022_001', 'TEST-WATER-500', 110.000, 110.000),
+    ('KK_20261022_001', 'TEST-TEA-001', 70.000, 70.000),
+    ('KK_20261022_001', 'TEST-COFFEE-001', 40.000, 40.000),
+    ('KK_20261022_001', 'TEST-COOKIE-001', 5.000, 5.000),
+    ('KK_20261022_001', 'TEST-PAPER-A4', 240.000, 240.000),
+    ('KK_20261022_001', 'TEST-BOOK-001', 55.000, 55.000),
+    ('KK_20261022_001', 'TEST-PHONECARD-100', 480.000, 480.000),
+    ('KK_20261022_001', 'TEST-COFFEE-EXPORT', 10.000, 10.000),
+
+    -- REJECTED: có số đếm nhưng bị từ chối, có thể sửa và gửi duyệt lại
+    ('KK_20261023_001', 'TEST-WATER-500', 130.000, 128.000),
+    ('KK_20261023_001', 'TEST-TEA-001', 75.000, 76.000),
+    ('KK_20261023_001', 'TEST-COFFEE-001', 50.000, 49.000),
+    ('KK_20261023_001', 'TEST-COOKIE-001', 4.000, 4.000),
+    ('KK_20261023_001', 'TEST-PAPER-A4', 260.000, 260.000),
+    ('KK_20261023_001', 'TEST-BOOK-001', 65.000, 66.000),
+    ('KK_20261023_001', 'TEST-PHONECARD-100', 520.000, 518.000),
+    ('KK_20261023_001', 'TEST-COFFEE-EXPORT', 15.000, 14.000)
+) AS v(stocktake_code, sku, system_quantity, actual_quantity)
+JOIN stocktakes st ON st.code = v.stocktake_code
+JOIN product_variants pv ON pv.sku = v.sku AND pv.is_deleted = false
+WHERE NOT EXISTS (
+    SELECT 1 FROM stocktake_items sti
+    WHERE sti.stocktake_id = st.id AND sti.variant_id = pv.id
+);

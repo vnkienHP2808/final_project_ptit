@@ -116,6 +116,18 @@ paths:
       responses:
         '200': { description: "Lấy chi tiết kiểm kê thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/StocktakeDetailResponse' } } } } } }
         '404': { description: STOCKTAKE_NOT_FOUND }
+    delete:
+      tags: [Stocktakes]
+      summary: Xóa phiếu kiểm kê nháp
+      operationId: deleteStocktake
+      description: Chỉ xóa được phiếu ở trạng thái DRAFT; chi tiết phiếu bị xóa theo.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Xóa phiếu kiểm kê thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 200 }, message: { type: string }, data: { nullable: true } } } } } }
+        '404': { description: STOCKTAKE_NOT_FOUND }
+        '409': { description: STOCKTAKE_NOT_DELETABLE (không phải DRAFT) }
   /api/stocktakes/{id}/items:
     put:
       tags: [Stocktakes]

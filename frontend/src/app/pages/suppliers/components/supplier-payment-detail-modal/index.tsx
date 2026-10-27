@@ -164,7 +164,9 @@ const SupplierPaymentDetailModal = ({ open, paymentId, paymentCode, onCancel }: 
               <Descriptions.Item label='Số tiền'>
                 <span className='font-semibold text-rose-600'>{formatCurrency(Number(detail.amount))}</span>
               </Descriptions.Item>
-              <Descriptions.Item label='Hình thức'>{SUPPLIER_PAYMENT_METHOD_META[detail.paymentMethod]}</Descriptions.Item>
+              <Descriptions.Item label='Hình thức'>
+                {SUPPLIER_PAYMENT_METHOD_META[detail.paymentMethod]}
+              </Descriptions.Item>
               <Descriptions.Item label='Loại'>
                 <Tag color={SUPPLIER_PAYMENT_KIND_META[detail.kind].color}>
                   {SUPPLIER_PAYMENT_KIND_META[detail.kind].label}
