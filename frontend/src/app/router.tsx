@@ -3,6 +3,7 @@ import ProtectedRoute from '@/shared/components/protected-routes'
 import {
   ADMIN_USER_ROLES,
   ATTENDANCE_ROLES,
+  BANK_TRANSACTION_ROLES,
   COMPANY_ROLES,
   CUSTOMER_ROLES,
   EMPLOYEE_ROLES,
@@ -75,6 +76,15 @@ const router: RouteObject[] = [
           {
             path: 'stocktakes',
             lazy: () => import('./pages/stocktakes').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={BANK_TRANSACTION_ROLES} />,
+        children: [
+          {
+            path: 'bank-transactions',
+            lazy: () => import('./pages/bank-transactions').then((m) => ({ Component: m.default }))
           }
         ]
       },

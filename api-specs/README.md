@@ -47,6 +47,7 @@ Swagger đều chạy được và không cần file nào khác.
 | `14-webhooks-sepay.yaml` | Webhook SePay (HMAC, public) | `/api/webhooks/payments` |
 | `15-dashboard.yaml` | Dashboard tổng hợp | `/api/dashboard` |
 | `16-admin-users.yaml` | Quản lý tài khoản, vai trò, khóa/mở | `/api/admin/users` |
+| `17-bank-transactions.yaml` | Đối soát giao dịch ngân hàng, gán hóa đơn, hoàn tiền | `/api/bank-transactions` |
 
 ## Phân quyền theo module
 
@@ -65,7 +66,8 @@ hồ sơ công ty và dashboard, không truy cập API nghiệp vụ. Ma trận 
 | Customers | SALES_STAFF, OWNER |
 | Suppliers | Đọc danh sách/phiếu nhập: WAREHOUSE_STAFF, ACCOUNTANT, OWNER; tạo/sửa/khóa: WAREHOUSE_STAFF, OWNER; thanh toán/công nợ: ACCOUNTANT, OWNER |
 | PurchaseOrders | Tạo phiếu nhập: WAREHOUSE_STAFF, OWNER; danh sách/chi tiết: WAREHOUSE_STAFF, ACCOUNTANT, OWNER |
-| Invoices | SALES_STAFF, OWNER |
+| Invoices | SALES_STAFF, OWNER; ACCOUNTANT chỉ đọc danh sách/chi tiết để đối soát ngân hàng |
+| BankTransactions | ACCOUNTANT, OWNER — API hiện cũng mở cho ADMIN; giao diện chỉ hiện cho OWNER/ACCOUNTANT |
 | Stocktakes | WAREHOUSE_STAFF, OWNER |
 | Employees | HR_STAFF, OWNER; HR_STAFF chỉ gán role nghiệp vụ (WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT, HR_STAFF) |
 | Attendances | ACCOUNTANT, OWNER |

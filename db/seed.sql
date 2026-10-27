@@ -829,3 +829,24 @@ WHERE NOT EXISTS (
     SELECT 1 FROM stocktake_items sti
     WHERE sti.stocktake_id = st.id AND sti.variant_id = pv.id
 );
+-- Giao dịch ngân hàng mẫu cho màn hình đối soát (webhook SePay demo)
+-- Dùng txn_id cố định + ON CONFLICT để chạy lại seed không bị nhân đôi.
+INSERT INTO bank_transactions
+    (txn_id, reference_code, account_number, amount, content, payment_code, bank_time, status, matched_invoice_id, note)
+VALUES
+    ('SEPAY-DEMO-001', 'FT2601DEMO01', '0123456789', 1296000,
+        N'HD-TEST-07 thanh toan don hang', 'HD-TEST-07', CURRENT_TIMESTAMP - INTERVAL '2 hours',
+        'MATCHED', (SELECT id FROM invoices WHERE code = 'HD-TEST-07'), N'Đối soát tự động từ mã thanh toán'),
+    ('SEPAY-DEMO-002', 'FT2601DEMO02', '0123456789', 3300000,
+        N'HD-TEST-09 chuyen khoan', 'HD-TEST-09', CURRENT_TIMESTAMP - INTERVAL '5 hours',
+        'UNMATCHED', NULL, NULL),
+    ('SEPAY-DEMO-003', 'FT2601DEMO03', '0123456789', 1150000,
+        N'HD-TEST-11 thanh toan', 'HD-TEST-11', CURRENT_TIMESTAMP - INTERVAL '1 day',
+        'AMOUNT_MISMATCH', (SELECT id FROM invoices WHERE code = 'HD-TEST-11'), N'Khách chuyển thừa 50.000đ'),
+    ('SEPAY-DEMO-004', 'FT2601DEMO04', '0123456789', 972000,
+        N'HD-TEST-13 - don het han', 'HD-TEST-13', CURRENT_TIMESTAMP - INTERVAL '2 days',
+        'NEEDS_REFUND', (SELECT id FROM invoices WHERE code = 'HD-TEST-13'), N'Tiền về sau khi đơn hết hạn'),
+    ('SEPAY-DEMO-005', 'FT2601DEMO05', '0123456789', 220000,
+        N'HD-TEST-15 chuyen khoan', 'HD-TEST-15', CURRENT_TIMESTAMP - INTERVAL '3 days',
+        'REFUNDED', (SELECT id FROM invoices WHERE code = 'HD-TEST-15'), N'Đã hoàn tiền cho khách')
+ON CONFLICT (txn_id) DO NOTHING;

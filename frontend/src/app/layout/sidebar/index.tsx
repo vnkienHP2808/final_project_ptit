@@ -3,6 +3,7 @@ import { Tooltip } from 'antd'
 import { NavLink } from 'react-router-dom'
 import {
   AuditOutlined,
+  BankOutlined,
   CalculatorOutlined,
   CalendarOutlined,
   ContactsOutlined,
@@ -28,6 +29,7 @@ const MENU_ICONS: Record<string, ReactNode> = {
   '/products': <ShoppingOutlined />,
   '/invoices': <ShoppingCartOutlined />,
   '/stocktakes': <AuditOutlined />,
+  '/bank-transactions': <BankOutlined />,
   '/purchase-orders': <InboxOutlined />,
   '/tax-categories': <PercentageOutlined />,
   '/salary-rules': <CalculatorOutlined />,
