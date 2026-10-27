@@ -35,7 +35,7 @@ import lombok.experimental.FieldDefaults;
 @RequestMapping("/api/bank-transactions")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'OWNER', 'ACCOUNTANT')")
 public class BankTransactionController {
 
     BankTransactionService bankTransactionService;
@@ -53,7 +53,7 @@ public class BankTransactionController {
 
         return ApiResponse.<Page<BankTransactionSummary>>builder()
                     .code(200)
-                    .message("Lấy danh sách giao dịch bán hàng thành công")
+                    .message("Lấy danh sách giao dịch ngân hàng thành công")
                     .data(data)
                     .build();
     }

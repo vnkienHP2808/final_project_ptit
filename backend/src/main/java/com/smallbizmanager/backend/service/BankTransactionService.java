@@ -123,7 +123,14 @@ public class BankTransactionService {
         }
  
         if (invoice.getStatus() == InvoiceStatus.DRAFT) {
-            invoiceService.confirmInvoiceTransfer(invoice.getId(), userId);
+            try {
+                invoiceService.confirmInvoiceTransfer(invoice.getId(), userId);
+            } catch (AppException ex) {
+                bt.setStatus(BankTransactionStatus.NEEDS_REFUND);
+                bt.setMatchedInvoice(invoice);
+                bankTransactionRepository.save(bt);
+                throw new AppException("INVOICE_CONFIRM_FAILED", "Không thể xác nhận hóa đơn: " + ex.getMessage(), HttpStatus.CONFLICT);
+            }
         }
  
         bt.setMatchedInvoice(invoice);
