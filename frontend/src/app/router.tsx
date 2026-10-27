@@ -6,6 +6,7 @@ import {
   COMPANY_ROLES,
   CUSTOMER_ROLES,
   EMPLOYEE_ROLES,
+  PRODUCT_READ_ROLES,
   PURCHASE_ORDER_READ_ROLES,
   SALARY_RULE_ROLES,
   SUPPLIER_READ_ROLES,
@@ -45,6 +46,15 @@ const router: RouteObject[] = [
           {
             path: 'suppliers',
             lazy: () => import('./pages/suppliers').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={PRODUCT_READ_ROLES} />,
+        children: [
+          {
+            path: 'products',
+            lazy: () => import('./pages/products').then((m) => ({ Component: m.default }))
           }
         ]
       },

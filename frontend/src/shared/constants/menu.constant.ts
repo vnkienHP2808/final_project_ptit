@@ -19,6 +19,10 @@ const PURCHASE_ORDER_WRITE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
 const TAX_CATEGORY_ROLES: RoleCode[] = ['ACCOUNTANT', 'WAREHOUSE_STAFF', 'OWNER']
 // Nhân viên kho chỉ được xem danh mục thuế, không được sửa
 const TAX_CATEGORY_WRITE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
+const PRODUCT_READ_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'ACCOUNTANT', 'OWNER']
+// Kế toán chỉ xem sản phẩm để gắn mức thuế; nhân viên kho/quản lý mới được sửa
+const PRODUCT_WRITE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
+const PRODUCT_POS_ROLES: RoleCode[] = ['SALES_STAFF', 'OWNER']
 const SALARY_RULE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 const ADMIN_USER_ROLES: RoleCode[] = ['ADMIN', 'OWNER', 'HR_STAFF']
 const EMPLOYEE_ROLES: RoleCode[] = ['HR_STAFF', 'OWNER']
@@ -29,6 +33,7 @@ const MENU_ITEMS: MenuItemConfig[] = [
   { path: '/company', label: 'Doanh nghiệp', roles: COMPANY_ROLES },
   { path: '/customers', label: 'Khách hàng', roles: CUSTOMER_ROLES },
   { path: '/suppliers', label: 'Nhà cung cấp', roles: SUPPLIER_READ_ROLES },
+  { path: '/products', label: 'Sản phẩm', roles: PRODUCT_READ_ROLES },
   { path: '/purchase-orders', label: 'Phiếu nhập hàng', roles: PURCHASE_ORDER_READ_ROLES },
   { path: '/tax-categories', label: 'Mức thuế VAT', roles: TAX_CATEGORY_ROLES },
   { path: '/salary-rules', label: 'Quy tắc lương', roles: SALARY_RULE_ROLES },
@@ -49,6 +54,9 @@ export {
   PURCHASE_ORDER_WRITE_ROLES,
   TAX_CATEGORY_ROLES,
   TAX_CATEGORY_WRITE_ROLES,
+  PRODUCT_READ_ROLES,
+  PRODUCT_WRITE_ROLES,
+  PRODUCT_POS_ROLES,
   SALARY_RULE_ROLES,
   ADMIN_USER_ROLES,
   EMPLOYEE_ROLES,

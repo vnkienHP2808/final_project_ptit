@@ -140,11 +140,11 @@ SELECT 'Nuoc suoi', (SELECT id FROM categories WHERE name = 'Do uong'), 'chai',
     (SELECT id FROM tax_categories WHERE name = 'VAT 10%' ORDER BY effective_from DESC LIMIT 1)
 WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Nuoc suoi');
 
-INSERT INTO product_variants (product_id, sku, variant_name, cost_price, sale_price, minimum_stock)
+INSERT INTO product_variants (product_id, sku, barcode, variant_name, cost_price, sale_price, minimum_stock)
 VALUES (
     (SELECT id FROM products WHERE name = 'Nuoc suoi' LIMIT 1),
-    'TEST-WATER-500', 'Chai 500ml', 6000, 100000, 10)
-ON CONFLICT (sku) DO NOTHING;
+    'TEST-WATER-500', '8930000000011', 'Chai 500ml', 6000, 100000, 10)
+ON CONFLICT (sku) DO UPDATE SET barcode = COALESCE(product_variants.barcode, EXCLUDED.barcode);
 
 -- KH-00001: khách lẻ, chưa mua gì -> test xóa thành công
 -- KH-00002: khách sỉ, đã mua hàng (trả đủ, không công nợ)
@@ -303,23 +303,23 @@ SELECT 'Ca phe nhan xuat khau', (SELECT id FROM categories WHERE name = 'Do uong
     (SELECT id FROM tax_categories WHERE name = 'VAT 0%' ORDER BY effective_from DESC LIMIT 1)
 WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Ca phe nhan xuat khau');
 
-INSERT INTO product_variants (product_id, sku, variant_name, cost_price, sale_price, minimum_stock)
+INSERT INTO product_variants (product_id, sku, barcode, variant_name, cost_price, sale_price, minimum_stock)
 VALUES
     ((SELECT id FROM products WHERE name = 'Tra xanh' LIMIT 1),
-        'TEST-TEA-001', N'Hộp 20 túi', 25000, 45000, 20),
+        'TEST-TEA-001', '8930000000028', N'Hộp 20 túi', 25000, 45000, 20),
     ((SELECT id FROM products WHERE name = 'Ca phe rang xay' LIMIT 1),
-        'TEST-COFFEE-001', N'Gói 500g', 80000, 120000, 10),
+        'TEST-COFFEE-001', '8930000000035', N'Gói 500g', 80000, 120000, 10),
     ((SELECT id FROM products WHERE name = 'Banh quy bo' LIMIT 1),
-        'TEST-COOKIE-001', N'Hộp 300g', 35000, 60000, 15),
+        'TEST-COOKIE-001', '8930000000042', N'Hộp 300g', 35000, 60000, 15),
     ((SELECT id FROM products WHERE name = 'Giay A4' LIMIT 1),
-        'TEST-PAPER-A4', N'Ram 500 tờ', 60000, 85000, 30),
+        'TEST-PAPER-A4', '8930000000059', N'Ram 500 tờ', 60000, 85000, 30),
     ((SELECT id FROM products WHERE name = 'Sach ke toan' LIMIT 1),
-        'TEST-BOOK-001', N'Sách A5 200 trang', 50000, 80000, 20),
+        'TEST-BOOK-001', '8930000000066', N'Sách A5 200 trang', 50000, 80000, 20),
     ((SELECT id FROM products WHERE name = 'The dien thoai' LIMIT 1),
-        'TEST-PHONECARD-100', N'Thẻ 100.000đ', 95000, 100000, 50),
+        'TEST-PHONECARD-100', '8930000000073', N'Thẻ 100.000đ', 95000, 100000, 50),
     ((SELECT id FROM products WHERE name = 'Ca phe nhan xuat khau' LIMIT 1),
-        'TEST-COFFEE-EXPORT', N'Bao 60kg', 5000000, 6500000, 5)
-ON CONFLICT (sku) DO NOTHING;
+        'TEST-COFFEE-EXPORT', '8930000000080', N'Bao 60kg', 5000000, 6500000, 5)
+ON CONFLICT (sku) DO UPDATE SET barcode = COALESCE(product_variants.barcode, EXCLUDED.barcode);
 
 -- Khách hàng đa dạng nhóm, điểm tích lũy và lịch sử mua hàng
 INSERT INTO customers (code, name, phone, email, address, customer_group_policy_id, point, note)

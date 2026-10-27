@@ -2,6 +2,7 @@
 const MANAGEMENT_MENU_PATHS = [
   '/customers',
   '/suppliers',
+  '/products',
   '/purchase-orders',
   '/tax-categories',
   '/salary-rules',

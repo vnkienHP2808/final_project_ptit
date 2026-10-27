@@ -83,6 +83,7 @@ const createRowFromItem = (item: PurchaseOrderItem): ImportRow => ({
       attributes: {},
       costPrice: Number(item.unitCost),
       salePrice: 0,
+      minimumStock: 0,
       stockQuantity: 0
     }
   ],
