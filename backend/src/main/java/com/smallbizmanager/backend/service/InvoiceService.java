@@ -179,7 +179,7 @@ public class InvoiceService {
         if (company.getBankBin() == null || company.getBankAccountNo() == null) {
             throw new AppException("BANK_NOT_CONFIGURED", "Chưa cấu hình tài khoản nhận chuyển khoản", HttpStatus.CONFLICT);
         }
-        String qrPayload = VietQrUtil.buildDynamicQr(company.getBankBin(), company.getBankAccountNo(), cart.grandTotal(), invoiceCode);
+        String qrPayload = VietQrUtil.buildDynamicQr(company.getBankBin(), company.getBankAccountNo(), cart.grandTotal(), "SEVQR " + invoiceCode);
 
         Instant createdAt = savedInvoice.getCreatedAt() != null ? savedInvoice.getCreatedAt() : Instant.now();
         Instant expiresAt = createdAt.plus(Duration.ofMinutes(TRANSFER_QR_TIMEOUT_MINUTES));
@@ -190,7 +190,7 @@ public class InvoiceService {
             qrPayload,
             cart.grandTotal(),
             cart.grandTotal(),
-            invoiceCode,
+            "SEVQR " + invoiceCode,
             expiresAt);
     }
 

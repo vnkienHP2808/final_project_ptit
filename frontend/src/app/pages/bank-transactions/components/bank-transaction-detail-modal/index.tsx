@@ -94,7 +94,7 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
               type='error'
               showIcon
               message='Giao dịch cần hoàn tiền'
-              description='Tiền đã về nhưng hóa đơn đã hủy hoặc hết hạn. Kiểm tra lại với khách rồi đánh dấu đã hoàn tiền.'
+              description='Tiền đã về nhưng hóa đơn không hợp lệ hoặc đã được xử lý. Kiểm tra lại với khách rồi đánh dấu đã hoàn tiền.'
             />
           )}
           {transaction.status === 'AMOUNT_MISMATCH' && (

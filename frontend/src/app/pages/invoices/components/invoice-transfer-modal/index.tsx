@@ -96,7 +96,7 @@ const InvoiceTransferModal = ({ info, loadingInvoiceId, onClose, onConfirm, onCa
               type='info'
               showIcon
               message={`Mã QR còn hiệu lực ${formatCountdown(remainingSeconds)}`}
-              description='Cho khách quét mã bằng ứng dụng ngân hàng. Hóa đơn sẽ tự hoàn tất khi hệ thống nhận được tiền.'
+              description='Hệ thống đang kiểm tra trạng thái thanh toán…'
             />
           )}
 
