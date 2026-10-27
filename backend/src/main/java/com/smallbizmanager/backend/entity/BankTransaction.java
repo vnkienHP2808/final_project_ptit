@@ -49,6 +49,9 @@ public class BankTransaction {
     // mã tham chiếu ngân hàng
     @Column(name = "reference_code", length = 100)
     String referenceCode;
+    
+    @Column(name = "account_number", length = 30)
+    String accountNumber;
 
     @Column(name = "amount", precision = 15, scale = 2, nullable = false)
     @NotNull
@@ -76,6 +79,9 @@ public class BankTransaction {
 
     @Column(name = "raw_payload", columnDefinition = "TEXT")
     String rawPayload;
+
+    @Column(name = "note", nullable = true)
+    String note;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
