@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react'
 import { App } from 'antd'
 import { CheckCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
@@ -18,7 +18,6 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
   const [detailInvoice, setDetailInvoice] = useState<InvoiceDetail | null>(null)
   const [transferInfo, setTransferInfo] = useState<InitTransferResponse | null>(null)
   const [loadingInvoiceId, setLoadingInvoiceId] = useState<number | null>(null)
-  const [pollTimer, setPollTimer] = useState<ReturnType<typeof setInterval> | null>(null)
 
   const openPos = () => setPosOpen(true)
   const closePos = () => setPosOpen(false)
@@ -53,21 +52,11 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
 
   const closeTransfer = () => {
     setTransferInfo(null)
-    if (pollTimer) {
-      clearInterval(pollTimer)
-      setPollTimer(null)
-    }
   }
 
   // Kiểm tra trạng thái thanh toán qua polling khi modal QR đang mở
   useEffect(() => {
-    if (!transferInfo) {
-      if (pollTimer) {
-        clearInterval(pollTimer)
-        setPollTimer(null)
-      }
-      return
-    }
+    if (!transferInfo) return
 
     const timer = setInterval(async () => {
       try {
@@ -75,7 +64,6 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
         const status = response.data.data.status
         if (status === 'COMPLETED') {
           clearInterval(timer)
-          setPollTimer(null)
           showSuccess('Khách đã thanh toán thành công')
           setTransferInfo(null)
           setDetailInvoice(response.data.data)
@@ -86,9 +74,8 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
       }
     }, 5000)
 
-    setPollTimer(timer)
     return () => clearInterval(timer)
-  }, [transferInfo])
+  }, [transferInfo, onReload, showSuccess])
 
   const handleConfirmTransfer = (id: number) => {
     modal.confirm({
@@ -103,10 +90,6 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
           const response = await invoiceService.confirmTransfer(id)
           showSuccess(response.data.message)
           setTransferInfo(null)
-          if (pollTimer) {
-            clearInterval(pollTimer)
-            setPollTimer(null)
-          }
           setDetailInvoice(response.data.data)
           onReload()
         } catch (error) {
@@ -132,10 +115,6 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
           const response = await invoiceService.cancelTransfer(id)
           showSuccess(response.data.message)
           setTransferInfo(null)
-          if (pollTimer) {
-            clearInterval(pollTimer)
-            setPollTimer(null)
-          }
           setDetailInvoice(null)
           onReload()
         } catch (error) {

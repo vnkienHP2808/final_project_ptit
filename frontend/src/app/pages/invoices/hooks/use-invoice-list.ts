@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import invoiceService from '@/shared/services/invoice.service'
 import type { InvoiceListFilters, InvoiceSummary } from '@/shared/types/invoice.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
@@ -43,7 +43,7 @@ const useInvoiceList = () => {
     }
   }, [page, pageSize, filters, reloadKey])
 
-  const reload = () => setReloadKey((key) => key + 1)
+  const reload = useCallback(() => setReloadKey((key) => key + 1), [])
 
   const applyFilters = (next: InvoiceListFilters) => {
     setFilters(next)
