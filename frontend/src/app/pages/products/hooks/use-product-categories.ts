@@ -17,8 +17,8 @@ const useProductCategories = () => {
 
     const fetchCategories = async () => {
       try {
-        const response = await categoryService.getList()
-        if (!isCancelled) setCategories(response.data.data)
+        const response = await categoryService.getOptions()
+        if (!isCancelled) setCategories(response.data.data.content)
       } catch (error) {
         if (!isCancelled) setLoadError(getErrorMessage(error))
       } finally {

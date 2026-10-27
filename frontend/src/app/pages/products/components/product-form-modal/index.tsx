@@ -26,8 +26,10 @@ import {
   UndoOutlined
 } from '@ant-design/icons'
 import FormField from '@/shared/components/form-field'
+import useNotificationHook from '@/shared/hook/useNotificationHook'
+import categoryService from '@/shared/services/category.service'
 import taxCategoryService from '@/shared/services/tax-category.service'
-import type { Category } from '@/shared/types/category.type'
+import type { Category, CreateCategoryRequest } from '@/shared/types/category.type'
 import type {
   CreateProductRequest,
   ProductDetail,
@@ -36,6 +38,7 @@ import type {
 } from '@/shared/types/product.type'
 import type { TaxCategory } from '@/shared/types/tax-category.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
+import CategoryFormModal from '../category-form-modal'
 import { formatFileSize, formatStock, parseAttributes } from '../../product.util'
 
 interface ProductFormModalProps {
@@ -46,6 +49,8 @@ interface ProductFormModalProps {
   isCategoryLoading: boolean
   onCancel: () => void
   onSubmit: (submission: { payload: CreateProductRequest | UpdateProductRequest; images: File[] }) => Promise<boolean>
+  /** Gọi sau khi tạo nhóm hàng nhanh để trang cha tải lại danh sách nhóm */
+  onCategoryCreated: () => void
 }
 
 interface VariantRow {
@@ -83,7 +88,8 @@ const ProductFormModal = ({
   categories,
   isCategoryLoading,
   onCancel,
-  onSubmit
+  onSubmit,
+  onCategoryCreated
 }: ProductFormModalProps) => {
   const isEditMode = Boolean(product)
 
@@ -105,6 +111,10 @@ const ProductFormModal = ({
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Tạo nhanh nhóm hàng ngay trong form sản phẩm, không cần rời màn hình
+  const [isCategoryFormOpen, setCategoryFormOpen] = useState(false)
+  const { showSuccess, showError } = useNotificationHook()
+
   // Vùng nội dung cuộn của modal, dùng để đưa cảnh báo ở đầu form vào tầm nhìn
   const contentRef = useRef<HTMLDivElement>(null)
 
@@ -117,8 +127,25 @@ const ProductFormModal = ({
 
   const clearFormError = () => setFormError(null)
 
+  const handleCreateCategory = async (payload: CreateCategoryRequest) => {
+    try {
+      const response = await categoryService.create(payload)
+      showSuccess(response.data.message)
+      onCategoryCreated()
+      // Chọn luôn nhóm vừa tạo để người dùng không phải mở lại select
+      setCategoryId(response.data.data.id)
+      return true
+    } catch (error) {
+      showError(getErrorMessage(error))
+      return false
+    }
+  }
+
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      setCategoryFormOpen(false)
+      return
+    }
 
     setFormError(null)
     setRemovedVariantIds([])
@@ -362,9 +389,10 @@ const ProductFormModal = ({
     {
       title: 'SKU',
       key: 'sku',
-      width: 140,
+      width: 120,
       render: (_, row) => (
         <Input
+          size='small'
           value={row.sku}
           onChange={(event) => updateVariant(row.key, { sku: event.target.value })}
           maxLength={50}
@@ -375,9 +403,10 @@ const ProductFormModal = ({
     {
       title: 'Mã vạch',
       key: 'barcode',
-      width: 150,
+      width: 130,
       render: (_, row) => (
         <Input
+          size='small'
           value={row.barcode}
           onChange={(event) => updateVariant(row.key, { barcode: event.target.value })}
           maxLength={50}
@@ -388,9 +417,10 @@ const ProductFormModal = ({
     {
       title: 'Tên biến thể',
       key: 'variantName',
-      width: 180,
+      width: 150,
       render: (_, row) => (
         <Input
+          size='small'
           value={row.variantName}
           onChange={(event) => updateVariant(row.key, { variantName: event.target.value })}
           maxLength={255}
@@ -401,9 +431,10 @@ const ProductFormModal = ({
     {
       title: 'Giá vốn',
       key: 'costPrice',
-      width: 140,
+      width: 115,
       render: (_, row) => (
         <InputNumber
+          size='small'
           value={row.costPrice}
           onChange={(value) => updateVariant(row.key, { costPrice: normalizeMoney(value) })}
           min={0}
@@ -416,9 +447,10 @@ const ProductFormModal = ({
     {
       title: 'Giá bán',
       key: 'salePrice',
-      width: 140,
+      width: 115,
       render: (_, row) => (
         <InputNumber
+          size='small'
           value={row.salePrice}
           onChange={(value) => updateVariant(row.key, { salePrice: normalizeMoney(value) })}
           min={0}
@@ -431,9 +463,10 @@ const ProductFormModal = ({
     {
       title: 'Tồn tối thiểu',
       key: 'minimumStock',
-      width: 120,
+      width: 105,
       render: (_, row) => (
         <InputNumber
+          size='small'
           value={row.minimumStock}
           onChange={(value) => updateVariant(row.key, { minimumStock: normalizeMoney(value) })}
           min={0}
@@ -445,9 +478,10 @@ const ProductFormModal = ({
     {
       title: 'Thuộc tính (JSON)',
       key: 'attributes',
-      width: 200,
+      width: 150,
       render: (_, row) => (
         <Input
+          size='small'
           value={row.attributesText}
           onChange={(event) => updateVariant(row.key, { attributesText: event.target.value })}
           placeholder='{"volume_ml": 500}'
@@ -457,7 +491,7 @@ const ProductFormModal = ({
     {
       title: '',
       key: 'remove',
-      width: 56,
+      width: 44,
       align: 'center',
       fixed: 'right',
       render: (_, row) => (
@@ -539,14 +573,25 @@ const ProductFormModal = ({
           </FormField>
 
           <FormField label='Nhóm sản phẩm' hint='Không bắt buộc; dùng để lọc và áp trần chiết khấu.'>
-            <Select<number | undefined>
-              allowClear
-              value={categoryId}
-              onChange={setCategoryId}
-              loading={isCategoryLoading}
-              placeholder='Chọn nhóm sản phẩm'
-              options={categories.map((category) => ({ value: category.id, label: category.name }))}
-            />
+            <Flex gap={8}>
+              <Select<number | undefined>
+                allowClear
+                value={categoryId}
+                onChange={setCategoryId}
+                loading={isCategoryLoading}
+                placeholder='Chọn nhóm sản phẩm'
+                className='flex-1'
+                options={categories.map((category) => ({ value: category.id, label: category.name }))}
+              />
+              <Button
+                icon={<PlusOutlined />}
+                onClick={() => setCategoryFormOpen(true)}
+                disabled={isSubmitting}
+                title='Tạo nhóm hàng mới'
+              >
+                Nhóm mới
+              </Button>
+            </Flex>
           </FormField>
 
           <FormField label='Mức VAT' required hint='Chỉ chọn được mức thuế đang hiệu lực hôm nay.'>
@@ -585,9 +630,6 @@ const ProductFormModal = ({
             <Flex align='center' justify='space-between' gap={8} wrap>
               <Flex align='center' gap={8}>
                 <span>Biến thể sản phẩm</span>
-                <Tag className='!mr-0' color='orange'>
-                  {variants.length}
-                </Tag>
               </Flex>
               <Button size='small' icon={<PlusOutlined />} onClick={handleAddVariant} disabled={isSubmitting}>
                 Thêm biến thể
@@ -598,7 +640,7 @@ const ProductFormModal = ({
           <Flex
             gap={16}
             wrap
-            className='mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600'
+            className='mb-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600'
           >
             <span>
               Tổng biến thể: <strong>{variants.length}</strong>
@@ -614,7 +656,7 @@ const ProductFormModal = ({
             dataSource={variants}
             pagination={false}
             size='small'
-            scroll={{ x: 1120 }}
+            tableLayout='fixed'
           />
 
           {removedVariants.length > 0 && (
@@ -712,6 +754,12 @@ const ProductFormModal = ({
             Tối đa 10 ảnh mỗi lần lưu, hỗ trợ JPG/PNG/WEBP. Ảnh đầu tiên là ảnh đại diện khi tạo mới.
           </div>
         </Card>
+
+        <CategoryFormModal
+          open={isCategoryFormOpen}
+          onCancel={() => setCategoryFormOpen(false)}
+          onSubmit={handleCreateCategory}
+        />
       </div>
     </Modal>
   )
