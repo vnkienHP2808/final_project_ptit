@@ -84,20 +84,48 @@ ON CONFLICT (id) DO NOTHING;
 -- Khách: 1 lẻ chưa mua gì (xóa được), 1 sỉ đang nợ, 1 sỉ đã trả hết.
 -- =====================================================================
 
-INSERT INTO tax_categories (name, rate, effective_from, description)
-VALUES ('VAT 10%', 10, '2024-01-01', 'Thuế suất phổ thông cho hàng hóa')
-ON CONFLICT (name, effective_from) DO NOTHING;
-
--- Các mức thuế GTGT phổ biến theo Luật Thuế GTGT (mốc hiện hành 2026)
-INSERT INTO tax_categories (name, rate, effective_from, description)
+-- Thuế GTGT theo Luật Thuế GTGT 48/2024/QH15 (hiệu lực 01/7/2025):
+-- 0% (xuất khẩu), 5% (thiết yếu), 10% (phổ thông).
+-- Mức 8% là chính sách giảm 2% cho hàng hóa, dịch vụ đang chịu 10% theo
+-- Nghị quyết 204/2025/QH15 và Nghị định 174/2025/NĐ-CP, áp dụng từ 01/7/2025
+-- đến hết 31/12/2026 (trừ các nhóm không được giảm).
+INSERT INTO tax_categories (name, rate, effective_from, effective_to, description)
 VALUES
-    ('VAT 0%', 0, '2026-01-01',
-        'Hàng hóa, dịch vụ xuất khẩu; vận tải quốc tế và các trường hợp áp dụng thuế suất 0% theo Luật Thuế GTGT.'),
-    ('VAT 5%', 5, '2026-01-01',
-        'Hàng hóa, dịch vụ thiết yếu thuộc nhóm áp dụng thuế suất 5% theo Luật Thuế GTGT.'),
-    ('VAT 8%', 8, '2026-07-01',
-        'Hàng hóa, dịch vụ được giảm thuế GTGT theo nghị quyết hiện hành; chỉ áp dụng cho danh mục đủ điều kiện.')
-ON CONFLICT (name, effective_from) DO NOTHING;
+    ('VAT 0%', 0, '2025-07-01', NULL,
+        'Hàng hóa, dịch vụ xuất khẩu; vận tải quốc tế; hàng hóa, dịch vụ không chịu thuế GTGT khi xuất khẩu theo Luật Thuế GTGT 48/2024/QH15.'),
+    ('VAT 5%', 5, '2025-07-01', NULL,
+        'Hàng hóa, dịch vụ thiết yếu: nước sạch, sách, thuốc chữa bệnh, thiết bị y tế, giáo dục, y tế... theo Luật Thuế GTGT 48/2024/QH15.'),
+    ('VAT 8%', 8, '2025-07-01', '2026-12-31',
+        'Mức giảm 2% cho hàng hóa, dịch vụ đang áp dụng 10% (trừ nhóm không được giảm) theo Nghị quyết 204/2025/QH15 và Nghị định 174/2025/NĐ-CP; áp dụng đến hết 31/12/2026.'),
+    ('VAT 10%', 10, '2025-07-01', NULL,
+        'Mức thuế suất phổ thông cho hàng hóa, dịch vụ không thuộc nhóm 0%, 5% hoặc không được giảm 8% theo Luật Thuế GTGT 48/2024/QH15.')
+ON CONFLICT (name, effective_from) DO UPDATE
+SET rate = EXCLUDED.rate,
+    effective_to = EXCLUDED.effective_to,
+    description = EXCLUDED.description;
+
+-- Dọn các phiên bản VAT do seed cũ tạo, chỉ xóa khi chưa được dùng.
+DELETE FROM tax_categories tc
+WHERE tc.name IN ('VAT 0%', 'VAT 5%', 'VAT 8%')
+  AND tc.effective_from IN ('2026-01-01', '2026-07-01')
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.tax_category_id = tc.id)
+  AND NOT EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.tax_category_id = tc.id)
+  AND NOT EXISTS (SELECT 1 FROM purchase_order_items poi WHERE poi.tax_category_id = tc.id);
+
+-- Chuyển sản phẩm đang dùng VAT 10% phiên bản cũ sang phiên bản hiện hành.
+UPDATE products p
+SET tax_category_id = (
+    SELECT id FROM tax_categories WHERE name = 'VAT 10%' AND effective_from = '2025-07-01'
+)
+WHERE p.tax_category_id IN (
+    SELECT id FROM tax_categories WHERE name = 'VAT 10%' AND effective_from = '2024-01-01'
+);
+
+-- Đóng phiên bản VAT 10% cũ nếu còn được chứng từ lịch sử tham chiếu.
+UPDATE tax_categories
+SET effective_to = '2025-06-30',
+    description = 'Mức 10% trước khi Luật Thuế GTGT 48/2024/QH15 có hiệu lực'
+WHERE name = 'VAT 10%' AND effective_from = '2024-01-01' AND effective_to IS NULL;
 
 INSERT INTO categories (name)
 VALUES ('Do uong')
@@ -112,11 +140,11 @@ SELECT 'Nuoc suoi', (SELECT id FROM categories WHERE name = 'Do uong'), 'chai',
     (SELECT id FROM tax_categories WHERE name = 'VAT 10%' ORDER BY effective_from DESC LIMIT 1)
 WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Nuoc suoi');
 
-INSERT INTO product_variants (product_id, sku, variant_name, cost_price, sale_price, minimum_stock)
+INSERT INTO product_variants (product_id, sku, barcode, variant_name, cost_price, sale_price, minimum_stock)
 VALUES (
     (SELECT id FROM products WHERE name = 'Nuoc suoi' LIMIT 1),
-    'TEST-WATER-500', 'Chai 500ml', 6000, 100000, 10)
-ON CONFLICT (sku) DO NOTHING;
+    'TEST-WATER-500', '8930000000011', 'Chai 500ml', 6000, 100000, 10)
+ON CONFLICT (sku) DO UPDATE SET barcode = COALESCE(product_variants.barcode, EXCLUDED.barcode);
 
 -- KH-00001: khách lẻ, chưa mua gì -> test xóa thành công
 -- KH-00002: khách sỉ, đã mua hàng (trả đủ, không công nợ)
@@ -129,13 +157,13 @@ VALUES
 ON CONFLICT (code) DO NOTHING;
 
 -- HD-TEST-01: KH-00002 (trả đủ, không công nợ)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, payment_method, status, created_by)
 VALUES ('HD-TEST-01',
     (SELECT id FROM customers WHERE code = 'KH-00002'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    10000000, 1000000, 11000000, 'COMPLETED',
+    10000000, 1000000, 11000000, 'CASH', 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
+ON CONFLICT (code) DO UPDATE SET payment_method = EXCLUDED.payment_method;
 
 INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
@@ -147,13 +175,13 @@ SELECT
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-01' AND id IN (SELECT invoice_id FROM invoice_items));
 
 -- HD-TEST-02: KH-00002 (trả đủ, không công nợ)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, payment_method, status, created_by)
 VALUES ('HD-TEST-02',
     (SELECT id FROM customers WHERE code = 'KH-00002'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    5000000, 500000, 5500000, 'COMPLETED',
+    5000000, 500000, 5500000, 'TRANSFER', 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
+ON CONFLICT (code) DO UPDATE SET payment_method = EXCLUDED.payment_method;
 
 INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
@@ -165,13 +193,13 @@ SELECT
 WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE code = 'HD-TEST-02' AND id IN (SELECT invoice_id FROM invoice_items));
 
 -- HD-TEST-03: KH-00003 (trả đủ, xóa mềm vẫn được)
-INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, status, created_by)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, payment_method, status, created_by)
 VALUES ('HD-TEST-03',
     (SELECT id FROM customers WHERE code = 'KH-00003'),
     (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
-    2000000, 200000, 2200000, 'COMPLETED',
+    2000000, 200000, 2200000, 'CASH', 'COMPLETED',
     (SELECT id FROM users WHERE username = 'admin'))
-ON CONFLICT (code) DO NOTHING;
+ON CONFLICT (code) DO UPDATE SET payment_method = EXCLUDED.payment_method;
 
 INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
 SELECT
@@ -227,6 +255,330 @@ SELECT
     3000000
 WHERE NOT EXISTS (SELECT 1 FROM supplier_payment_allocations
     WHERE payment_id = (SELECT id FROM supplier_payments WHERE code = 'PC-TEST-01'));
+
+-- =====================================================================
+-- SEED BỔ SUNG: KHÁCH HÀNG / NHÀ CUNG CẤP / PHIẾU NHẬP (dev only)
+-- Dùng cho demo 3 màn hình 04-customers, 05-suppliers, 06-purchase-orders.
+-- Có nhiều mức VAT: 0% (xuất khẩu), 5% (sách), 8% (giảm 2025-2026), 10% (phổ thông).
+-- Chạy lại an toàn nhờ ON CONFLICT / NOT EXISTS.
+-- =====================================================================
+
+-- Danh mục và sản phẩm hỗ trợ cho các dòng phiếu nhập/hóa đơn
+INSERT INTO categories (name)
+VALUES ('Do an vat'), ('Van phong pham'), ('Dich vu')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO products (name, category_id, unit, tax_category_id)
+SELECT 'Tra xanh', (SELECT id FROM categories WHERE name = 'Do uong'), 'hop',
+    (SELECT id FROM tax_categories WHERE name = 'VAT 8%' ORDER BY effective_from DESC LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Tra xanh');
+
+INSERT INTO products (name, category_id, unit, tax_category_id)
+SELECT 'Ca phe rang xay', (SELECT id FROM categories WHERE name = 'Do uong'), 'goi',
+    (SELECT id FROM tax_categories WHERE name = 'VAT 8%' ORDER BY effective_from DESC LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Ca phe rang xay');
+
+INSERT INTO products (name, category_id, unit, tax_category_id)
+SELECT 'Banh quy bo', (SELECT id FROM categories WHERE name = 'Do an vat'), 'hop',
+    (SELECT id FROM tax_categories WHERE name = 'VAT 8%' ORDER BY effective_from DESC LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Banh quy bo');
+
+INSERT INTO products (name, category_id, unit, tax_category_id)
+SELECT 'Giay A4', (SELECT id FROM categories WHERE name = 'Van phong pham'), 'ram',
+    (SELECT id FROM tax_categories WHERE name = 'VAT 8%' ORDER BY effective_from DESC LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Giay A4');
+
+INSERT INTO products (name, category_id, unit, tax_category_id)
+SELECT 'Sach ke toan', (SELECT id FROM categories WHERE name = 'Van phong pham'), 'cuon',
+    (SELECT id FROM tax_categories WHERE name = 'VAT 5%' ORDER BY effective_from DESC LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Sach ke toan');
+
+INSERT INTO products (name, category_id, unit, tax_category_id)
+SELECT 'The dien thoai', (SELECT id FROM categories WHERE name = 'Dich vu'), 'the',
+    (SELECT id FROM tax_categories WHERE name = 'VAT 10%' ORDER BY effective_from DESC LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'The dien thoai');
+
+INSERT INTO products (name, category_id, unit, tax_category_id)
+SELECT 'Ca phe nhan xuat khau', (SELECT id FROM categories WHERE name = 'Do uong'), 'bao',
+    (SELECT id FROM tax_categories WHERE name = 'VAT 0%' ORDER BY effective_from DESC LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = 'Ca phe nhan xuat khau');
+
+INSERT INTO product_variants (product_id, sku, barcode, variant_name, cost_price, sale_price, minimum_stock)
+VALUES
+    ((SELECT id FROM products WHERE name = 'Tra xanh' LIMIT 1),
+        'TEST-TEA-001', '8930000000028', N'Hộp 20 túi', 25000, 45000, 20),
+    ((SELECT id FROM products WHERE name = 'Ca phe rang xay' LIMIT 1),
+        'TEST-COFFEE-001', '8930000000035', N'Gói 500g', 80000, 120000, 10),
+    ((SELECT id FROM products WHERE name = 'Banh quy bo' LIMIT 1),
+        'TEST-COOKIE-001', '8930000000042', N'Hộp 300g', 35000, 60000, 15),
+    ((SELECT id FROM products WHERE name = 'Giay A4' LIMIT 1),
+        'TEST-PAPER-A4', '8930000000059', N'Ram 500 tờ', 60000, 85000, 30),
+    ((SELECT id FROM products WHERE name = 'Sach ke toan' LIMIT 1),
+        'TEST-BOOK-001', '8930000000066', N'Sách A5 200 trang', 50000, 80000, 20),
+    ((SELECT id FROM products WHERE name = 'The dien thoai' LIMIT 1),
+        'TEST-PHONECARD-100', '8930000000073', N'Thẻ 100.000đ', 95000, 100000, 50),
+    ((SELECT id FROM products WHERE name = 'Ca phe nhan xuat khau' LIMIT 1),
+        'TEST-COFFEE-EXPORT', '8930000000080', N'Bao 60kg', 5000000, 6500000, 5)
+ON CONFLICT (sku) DO UPDATE SET barcode = COALESCE(product_variants.barcode, EXCLUDED.barcode);
+
+-- Khách hàng đa dạng nhóm, điểm tích lũy và lịch sử mua hàng
+INSERT INTO customers (code, name, phone, email, address, customer_group_policy_id, point, note)
+VALUES
+    ('KH-00004', N'Phạm Minh Đức', '0900000004', 'duc@smallbiz.local',
+        N'12 Nguyễn Trãi, Q.1, TP.HCM',
+        (SELECT id FROM customer_group_policies WHERE customer_group = 'RETAIL'), 120, N'Khách quen mua lẻ'),
+    ('KH-00005', N'Hoàng Thị Lan', '0900000005', 'lan@smallbiz.local',
+        N'45 Lê Lợi, Q.3, TP.HCM',
+        (SELECT id FROM customer_group_policies WHERE customer_group = 'VIP'), 850, N'Khách VIP, ưu tiên chiết khấu'),
+    ('KH-00006', N'Đỗ Quang Huy', '0900000006', 'huy@smallbiz.local',
+        N'78 Cách Mạng Tháng 8, Q.10, TP.HCM',
+        (SELECT id FROM customer_group_policies WHERE customer_group = 'WHOLESALE'), 300, N'Mua sỉ định kỳ'),
+    ('KH-00007', N'Võ Ngọc Mai', '0900000007', 'mai@smallbiz.local',
+        N'23 Phan Xích Long, Phú Nhuận, TP.HCM',
+        (SELECT id FROM customer_group_policies WHERE customer_group = 'RETAIL'), 45, NULL),
+    ('KH-00008', N'Bùi Thanh Tùng', '0900000008', 'tung@smallbiz.local',
+        N'56 Trường Chinh, Tân Bình, TP.HCM',
+        (SELECT id FROM customer_group_policies WHERE customer_group = 'WHOLESALE'), 210, N'Cần xuất hóa đơn VAT'),
+    ('KH-00009', N'Đặng Thu Hà', '0900000009', 'ha@smallbiz.local',
+        N'89 Nguyễn Văn Linh, Q.7, TP.HCM',
+        (SELECT id FROM customer_group_policies WHERE customer_group = 'VIP'), 1200, N'Khách VIP, mua đều'),
+    ('KH-00010', N'Ngô Văn Long', '0900000010', 'long@smallbiz.local',
+        N'101 Xa lộ Hà Nội, Q.9, TP.HCM',
+        (SELECT id FROM customer_group_policies WHERE customer_group = 'RETAIL'), 0, N'Khách mới, chưa mua')
+ON CONFLICT (code) DO NOTHING;
+
+-- Hóa đơn lịch sử cho khách hàng mới (nhiều mức VAT, đủ hình thức thanh toán)
+INSERT INTO invoices (code, customer_id, warehouse_id, subtotal, tax_amount, total_amount, payment_method, status, created_by, created_at)
+VALUES
+    ('HD-TEST-04', (SELECT id FROM customers WHERE code = 'KH-00004'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        2000000, 200000, 2200000, 'CASH', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '18 days'),
+    ('HD-TEST-05', (SELECT id FROM customers WHERE code = 'KH-00005'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        2250000, 180000, 2430000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '14 days'),
+    ('HD-TEST-06', (SELECT id FROM customers WHERE code = 'KH-00006'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        4800000, 384000, 5184000, 'CASH', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '12 days'),
+    ('HD-TEST-07', (SELECT id FROM customers WHERE code = 'KH-00007'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        1200000, 96000, 1296000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '9 days'),
+    ('HD-TEST-08', (SELECT id FROM customers WHERE code = 'KH-00008'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        2550000, 204000, 2754000, 'CASH', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '7 days'),
+    ('HD-TEST-09', (SELECT id FROM customers WHERE code = 'KH-00009'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        3000000, 300000, 3300000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '4 days'),
+    ('HD-TEST-10', (SELECT id FROM customers WHERE code = 'KH-00009'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        1600000, 80000, 1680000, 'CASH', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '2 days'),
+    ('HD-TEST-11', (SELECT id FROM customers WHERE code = 'KH-00005'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        1000000, 100000, 1100000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '1 day'),
+    ('HD-TEST-12', (SELECT id FROM customers WHERE code = 'KH-00004'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        1200000, 96000, 1296000, 'CASH', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '8 hours'),
+    ('HD-TEST-13', (SELECT id FROM customers WHERE code = 'KH-00007'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        900000, 72000, 972000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '3 days'),
+    ('HD-TEST-14', (SELECT id FROM customers WHERE code = 'KH-00008'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        425000, 34000, 459000, 'CASH', 'CANCELLED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '5 days'),
+    ('HD-TEST-15', (SELECT id FROM customers WHERE code = 'KH-00010'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        200000, 20000, 220000, 'TRANSFER', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'), CURRENT_TIMESTAMP - INTERVAL '6 days')
+ON CONFLICT (code) DO UPDATE SET payment_method = EXCLUDED.payment_method;
+
+INSERT INTO invoice_items (invoice_id, variant_id, quantity, unit_price, tax_category_id, tax_rate, tax_amount, line_total)
+SELECT inv.id, pv.id, v.quantity, v.unit_price,
+    (SELECT id FROM tax_categories WHERE name = v.tax_name ORDER BY effective_from DESC LIMIT 1),
+    v.tax_rate, v.tax_amount, v.line_total
+FROM (VALUES
+    ('HD-TEST-04', 'TEST-WATER-500', 20, 100000, 'VAT 10%', 10, 200000, 2200000),
+    ('HD-TEST-05', 'TEST-TEA-001', 50, 45000, 'VAT 8%', 8, 180000, 2430000),
+    ('HD-TEST-06', 'TEST-COFFEE-001', 40, 120000, 'VAT 8%', 8, 384000, 5184000),
+    ('HD-TEST-07', 'TEST-COOKIE-001', 20, 60000, 'VAT 8%', 8, 96000, 1296000),
+    ('HD-TEST-08', 'TEST-PAPER-A4', 30, 85000, 'VAT 8%', 8, 204000, 2754000),
+    ('HD-TEST-09', 'TEST-WATER-500', 30, 100000, 'VAT 10%', 10, 300000, 3300000),
+    ('HD-TEST-10', 'TEST-BOOK-001', 20, 80000, 'VAT 5%', 5, 80000, 1680000),
+    ('HD-TEST-11', 'TEST-PHONECARD-100', 10, 100000, 'VAT 10%', 10, 100000, 1100000),
+    ('HD-TEST-12', 'TEST-COFFEE-001', 10, 120000, 'VAT 8%', 8, 96000, 1296000),
+    ('HD-TEST-13', 'TEST-TEA-001', 20, 45000, 'VAT 8%', 8, 72000, 972000),
+    ('HD-TEST-14', 'TEST-PAPER-A4', 5, 85000, 'VAT 8%', 8, 34000, 459000),
+    ('HD-TEST-15', 'TEST-PHONECARD-100', 2, 100000, 'VAT 10%', 10, 20000, 220000)
+) AS v(invoice_code, sku, quantity, unit_price, tax_name, tax_rate, tax_amount, line_total)
+JOIN invoices inv ON inv.code = v.invoice_code
+JOIN product_variants pv ON pv.sku = v.sku
+WHERE NOT EXISTS (
+    SELECT 1 FROM invoice_items ii
+    WHERE ii.invoice_id = inv.id AND ii.variant_id = pv.id
+);
+
+-- Nhà cung cấp: đủ trạng thái, điều khoản thanh toán và dư nợ đầu kỳ
+INSERT INTO suppliers (code, name, tax_code, address, phone, email, contact_person, payment_term, opening_balance, status)
+VALUES
+    ('NCC-00002', N'Công ty CP Thực phẩm Xanh', '0312345679',
+        N'KCN VSIP, Thuận An, Bình Dương', '0900000012', 'xanh@smallbiz.local',
+        N'Nguyễn Thị Mai', 'NET_30', 0, 'ACTIVE'),
+    ('NCC-00003', N'Công ty TNHH Bao bì Sài Gòn', '0312345680',
+        N'Lô C3, KCN Tân Tạo, TP.HCM', '0900000013', 'baobi@smallbiz.local',
+        N'Trần Quốc Bảo', 'COD', 1500000, 'ACTIVE'),
+    ('NCC-00004', N'Nhà phân phối Đồ uống Việt', '0312345681',
+        N'120 Nguyễn Thị Minh Khai, Q.3, TP.HCM', '0900000014', 'dovi@smallbiz.local',
+        N'Lê Hoàng Nam', 'NET_60', 0, 'ACTIVE'),
+    ('NCC-00005', N'Công ty TNHH Vật tư Minh Long', '0312345682',
+        N'45 Quang Trung, Gò Vấp, TP.HCM', '0900000015', 'minhlong@smallbiz.local',
+        N'Phạm Minh Long', 'NET_30', 0, 'INACTIVE')
+ON CONFLICT (code) DO NOTHING;
+
+-- Phiếu nhập: đủ DRAFT / COMPLETED / CANCELLED, UNPAID / PARTIAL / PAID
+INSERT INTO purchase_orders (code, supplier_id, warehouse_id, supplier_invoice_no, note, date, due_date,
+    subtotal, tax_amount, total_amount, paid_amount, payment_status, status, created_by)
+VALUES
+    ('PN-TEST-02', (SELECT id FROM suppliers WHERE code = 'NCC-00002'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-XANH-001', N'Phiếu nháp nhập trà và bánh', CURRENT_DATE - 1, NULL,
+        1450000, 116000, 1566000, 0, 'UNPAID', 'DRAFT',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-03', (SELECT id FROM suppliers WHERE code = 'NCC-00004'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-DOVI-001', N'Phiếu nháp nhập cà phê', CURRENT_DATE, NULL,
+        800000, 64000, 864000, 0, 'UNPAID', 'DRAFT',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-04', (SELECT id FROM suppliers WHERE code = 'NCC-00002'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-XANH-002', N'Nhập trà và bánh quy, đã quá hạn', CURRENT_DATE - 45, CURRENT_DATE - 15,
+        4250000, 340000, 4590000, 0, 'UNPAID', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-05', (SELECT id FROM suppliers WHERE code = 'NCC-00003'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-BAOSG-001', N'Nhập giấy A4, đến hạn hôm nay', CURRENT_DATE - 30, CURRENT_DATE,
+        2400000, 192000, 2592000, 0, 'UNPAID', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-06', (SELECT id FROM suppliers WHERE code = 'NCC-00004'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-DOVI-002', N'Nhập cà phê và nước suối', CURRENT_DATE - 20, CURRENT_DATE + 40,
+        4920000, 396000, 5316000, 0, 'UNPAID', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-07', (SELECT id FROM suppliers WHERE code = 'NCC-00002'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-XANH-003', N'Nhập trà và bánh quy, trả một phần', CURRENT_DATE - 25, CURRENT_DATE + 5,
+        3400000, 272000, 3672000, 1000000, 'PARTIAL', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-08', (SELECT id FROM suppliers WHERE code = 'NCC-00003'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-BAOSG-002', N'Nhập giấy A4, trả một phần', CURRENT_DATE - 15, CURRENT_DATE + 15,
+        3600000, 288000, 3888000, 1500000, 'PARTIAL', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-09', (SELECT id FROM suppliers WHERE code = 'NCC-00004'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-DOVI-003', N'Nhập cà phê và nước suối, trả một phần', CURRENT_DATE - 10, CURRENT_DATE + 50,
+        2700000, 222000, 2922000, 922000, 'PARTIAL', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-10', (SELECT id FROM suppliers WHERE code = 'NCC-00002'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-XANH-004', N'Nhập trà và bánh quy, đã trả đủ', CURRENT_DATE - 60, CURRENT_DATE - 30,
+        5100000, 408000, 5508000, 5508000, 'PAID', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-11', (SELECT id FROM suppliers WHERE code = 'NCC-00003'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-BAOSG-003', N'Nhập giấy, sách và thẻ điện thoại, đã trả đủ', CURRENT_DATE - 50, CURRENT_DATE - 20,
+        2175000, 168500, 2343500, 2343500, 'PAID', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-12', (SELECT id FROM suppliers WHERE code = 'NCC-00004'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-DOVI-004', N'Phiếu nhập bị hủy', CURRENT_DATE - 5, NULL,
+        1600000, 128000, 1728000, 0, 'UNPAID', 'CANCELLED',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PN-TEST-13', (SELECT id FROM suppliers WHERE code = 'NCC-00004'),
+        (SELECT id FROM warehouses WHERE is_default = true LIMIT 1),
+        'HD-DOVI-005', N'Nhập cà phê nhân xuất khẩu, thuế 0%', CURRENT_DATE - 35, CURRENT_DATE + 25,
+        10000000, 0, 10000000, 0, 'UNPAID', 'COMPLETED',
+        (SELECT id FROM users WHERE username = 'admin'))
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO purchase_order_items (purchase_order_id, variant_id, quantity, unit_cost, tax_category_id, tax_rate, tax_amount, line_total)
+SELECT po.id, pv.id, v.quantity, v.unit_cost,
+    (SELECT id FROM tax_categories WHERE name = v.tax_name ORDER BY effective_from DESC LIMIT 1),
+    v.tax_rate, v.tax_amount, v.line_total
+FROM (VALUES
+    ('PN-TEST-02', 'TEST-TEA-001', 30, 25000, 'VAT 8%', 8, 60000, 810000),
+    ('PN-TEST-02', 'TEST-COOKIE-001', 20, 35000, 'VAT 8%', 8, 56000, 756000),
+    ('PN-TEST-03', 'TEST-COFFEE-001', 10, 80000, 'VAT 8%', 8, 64000, 864000),
+    ('PN-TEST-04', 'TEST-TEA-001', 100, 25000, 'VAT 8%', 8, 200000, 2700000),
+    ('PN-TEST-04', 'TEST-COOKIE-001', 50, 35000, 'VAT 8%', 8, 140000, 1890000),
+    ('PN-TEST-05', 'TEST-PAPER-A4', 40, 60000, 'VAT 8%', 8, 192000, 2592000),
+    ('PN-TEST-06', 'TEST-COFFEE-001', 60, 80000, 'VAT 8%', 8, 384000, 5184000),
+    ('PN-TEST-06', 'TEST-WATER-500', 20, 6000, 'VAT 10%', 10, 12000, 132000),
+    ('PN-TEST-07', 'TEST-TEA-001', 80, 25000, 'VAT 8%', 8, 160000, 2160000),
+    ('PN-TEST-07', 'TEST-COOKIE-001', 40, 35000, 'VAT 8%', 8, 112000, 1512000),
+    ('PN-TEST-08', 'TEST-PAPER-A4', 60, 60000, 'VAT 8%', 8, 288000, 3888000),
+    ('PN-TEST-09', 'TEST-COFFEE-001', 30, 80000, 'VAT 8%', 8, 192000, 2592000),
+    ('PN-TEST-09', 'TEST-WATER-500', 50, 6000, 'VAT 10%', 10, 30000, 330000),
+    ('PN-TEST-10', 'TEST-TEA-001', 120, 25000, 'VAT 8%', 8, 240000, 3240000),
+    ('PN-TEST-10', 'TEST-COOKIE-001', 60, 35000, 'VAT 8%', 8, 168000, 2268000),
+    ('PN-TEST-11', 'TEST-PAPER-A4', 20, 60000, 'VAT 8%', 8, 96000, 1296000),
+    ('PN-TEST-11', 'TEST-BOOK-001', 10, 50000, 'VAT 5%', 5, 25000, 525000),
+    ('PN-TEST-11', 'TEST-PHONECARD-100', 5, 95000, 'VAT 10%', 10, 47500, 522500),
+    ('PN-TEST-12', 'TEST-COFFEE-001', 20, 80000, 'VAT 8%', 8, 128000, 1728000),
+    ('PN-TEST-13', 'TEST-COFFEE-EXPORT', 2, 5000000, 'VAT 0%', 0, 0, 10000000)
+) AS v(po_code, sku, quantity, unit_cost, tax_name, tax_rate, tax_amount, line_total)
+JOIN purchase_orders po ON po.code = v.po_code
+JOIN product_variants pv ON pv.sku = v.sku
+WHERE NOT EXISTS (
+    SELECT 1 FROM purchase_order_items poi
+    WHERE poi.purchase_order_id = po.id AND poi.variant_id = pv.id
+);
+
+-- Phiếu chi nhà cung cấp: trả nợ đầu kỳ và trả theo phiếu nhập
+INSERT INTO supplier_payments (code, supplier_id, amount, payment_method, payment_date, note, kind, created_by)
+VALUES
+    ('PC-TEST-02', (SELECT id FROM suppliers WHERE code = 'NCC-00003'),
+        500000, 'TRANSFER', CURRENT_DATE - 40, N'Trả nợ đầu kỳ còn lại', 'OPENING',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PC-TEST-03', (SELECT id FROM suppliers WHERE code = 'NCC-00002'),
+        1000000, 'TRANSFER', CURRENT_DATE - 20, N'Thanh toán đợt 1 PN-TEST-07', 'ORDER',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PC-TEST-04', (SELECT id FROM suppliers WHERE code = 'NCC-00003'),
+        1500000, 'CASH', CURRENT_DATE - 12, N'Thanh toán PN-TEST-08', 'ORDER',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PC-TEST-05', (SELECT id FROM suppliers WHERE code = 'NCC-00004'),
+        922000, 'TRANSFER', CURRENT_DATE - 8, N'Thanh toán một phần PN-TEST-09', 'ORDER',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PC-TEST-06', (SELECT id FROM suppliers WHERE code = 'NCC-00002'),
+        5508000, 'TRANSFER', CURRENT_DATE - 35, N'Thanh toán đủ PN-TEST-10', 'ORDER',
+        (SELECT id FROM users WHERE username = 'admin')),
+    ('PC-TEST-07', (SELECT id FROM suppliers WHERE code = 'NCC-00003'),
+        2343500, 'CASH', CURRENT_DATE - 25, N'Thanh toán đủ PN-TEST-11', 'ORDER',
+        (SELECT id FROM users WHERE username = 'admin'))
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO supplier_payment_allocations (payment_id, purchase_order_id, amount)
+SELECT sp.id, po.id, v.amount
+FROM (VALUES
+    ('PC-TEST-03', 'PN-TEST-07', 1000000),
+    ('PC-TEST-04', 'PN-TEST-08', 1500000),
+    ('PC-TEST-05', 'PN-TEST-09', 922000),
+    ('PC-TEST-06', 'PN-TEST-10', 5508000),
+    ('PC-TEST-07', 'PN-TEST-11', 2343500)
+) AS v(payment_code, po_code, amount)
+JOIN supplier_payments sp ON sp.code = v.payment_code
+JOIN purchase_orders po ON po.code = v.po_code
+WHERE NOT EXISTS (
+    SELECT 1 FROM supplier_payment_allocations spa
+    WHERE spa.payment_id = sp.id AND spa.purchase_order_id = po.id
+);
 
 -- =====================================================================
 -- SEED QUY TẮC LƯƠNG CHUẨN LUẬT (19 key = mặc định payroll.*)
@@ -400,3 +752,101 @@ WHERE e.code = 'NV-00003'
         SELECT 1 FROM leave_requests lr
         WHERE lr.employee_id = e.id AND lr.start_date = '2026-10-15' AND lr.end_date = '2026-10-16'
   );
+
+-- =====================================================================
+-- SEED PHIẾU KIỂM KÊ KHO (UC08 - dev only)
+-- =====================================================================
+-- Phủ đủ 4 trạng thái DRAFT / PENDING_APPROVAL / APPROVED / REJECTED.
+-- Mã phiếu theo format backend sinh: KK_yyyyMMdd_###.
+-- Phiếu APPROVED có chênh lệch bằng 0 nên không cần seed stock_movements điều chỉnh.
+INSERT INTO stocktakes (code, warehouse_id, stocktake_date, status, note, reject_reason, created_by, approved_by, created_at, updated_at)
+VALUES
+    ('KK_20261020_001', (SELECT id FROM warehouses WHERE is_default = true LIMIT 1), DATE '2026-10-20', 'DRAFT',
+        N'Kiểm kê định kỳ đầu tuần', NULL, (SELECT id FROM users WHERE username = 'nhankien'), NULL,
+        TIMESTAMP '2026-10-20 08:30:00', TIMESTAMP '2026-10-20 08:30:00'),
+    ('KK_20261021_001', (SELECT id FROM warehouses WHERE is_default = true LIMIT 1), DATE '2026-10-21', 'PENDING_APPROVAL',
+        N'Kiểm kê đột xuất quầy bán lẻ', NULL, (SELECT id FROM users WHERE username = 'nhankien'), NULL,
+        TIMESTAMP '2026-10-21 09:15:00', TIMESTAMP '2026-10-21 09:15:00'),
+    ('KK_20261022_001', (SELECT id FROM warehouses WHERE is_default = true LIMIT 1), DATE '2026-10-22', 'APPROVED',
+        N'Kiểm kê định kỳ tháng 10, không phát hiện chênh lệch',
+        NULL, (SELECT id FROM users WHERE username = 'nhankien'), (SELECT id FROM users WHERE username = 'admin'),
+        TIMESTAMP '2026-10-22 14:00:00', TIMESTAMP '2026-10-22 15:00:00'),
+    ('KK_20261023_001', (SELECT id FROM warehouses WHERE is_default = true LIMIT 1), DATE '2026-10-23', 'REJECTED',
+        N'Kiểm kê cuối tuần', N'Số đếm chưa khớp với biên bản kiểm kê, đề nghị kiểm tra lại.',
+        (SELECT id FROM users WHERE username = 'khovu01'), (SELECT id FROM users WHERE username = 'admin'),
+        TIMESTAMP '2026-10-23 16:45:00', TIMESTAMP '2026-10-23 17:15:00')
+ON CONFLICT (code) DO NOTHING;
+
+-- Chi tiết kiểm kê: mỗi phiếu có đủ 8 biến thể để test lọc theo nhóm sản phẩm.
+-- DRAFT cố ý để trống một số dòng; REJECTED/PENDING có đủ số đếm và chênh lệch.
+INSERT INTO stocktake_items (stocktake_id, variant_id, system_quantity, actual_quantity, difference)
+SELECT st.id, pv.id, v.system_quantity, v.actual_quantity,
+    COALESCE(v.actual_quantity - v.system_quantity, 0)
+FROM (VALUES
+    -- DRAFT: đã đếm 4/8 biến thể
+    ('KK_20261020_001', 'TEST-WATER-500', 120.000, 118.000),
+    ('KK_20261020_001', 'TEST-TEA-001', 80.000, 80.000),
+    ('KK_20261020_001', 'TEST-COFFEE-001', 45.000, NULL),
+    ('KK_20261020_001', 'TEST-COOKIE-001', 0.000, 0.000),
+    ('KK_20261020_001', 'TEST-PAPER-A4', 250.000, NULL),
+    ('KK_20261020_001', 'TEST-BOOK-001', 60.000, 59.000),
+    ('KK_20261020_001', 'TEST-PHONECARD-100', 500.000, NULL),
+    ('KK_20261020_001', 'TEST-COFFEE-EXPORT', 12.000, NULL),
+
+    -- PENDING_APPROVAL: đã nhập đủ, có cả chênh lệch tăng và giảm
+    ('KK_20261021_001', 'TEST-WATER-500', 120.000, 119.000),
+    ('KK_20261021_001', 'TEST-TEA-001', 80.000, 78.000),
+    ('KK_20261021_001', 'TEST-COFFEE-001', 45.000, 45.000),
+    ('KK_20261021_001', 'TEST-COOKIE-001', 0.000, 2.000),
+    ('KK_20261021_001', 'TEST-PAPER-A4', 250.000, 248.000),
+    ('KK_20261021_001', 'TEST-BOOK-001', 60.000, 60.000),
+    ('KK_20261021_001', 'TEST-PHONECARD-100', 500.000, 499.000),
+    ('KK_20261021_001', 'TEST-COFFEE-EXPORT', 12.000, 11.000),
+
+    -- APPROVED: tồn hệ thống khớp số đếm, chênh lệch = 0
+    ('KK_20261022_001', 'TEST-WATER-500', 110.000, 110.000),
+    ('KK_20261022_001', 'TEST-TEA-001', 70.000, 70.000),
+    ('KK_20261022_001', 'TEST-COFFEE-001', 40.000, 40.000),
+    ('KK_20261022_001', 'TEST-COOKIE-001', 5.000, 5.000),
+    ('KK_20261022_001', 'TEST-PAPER-A4', 240.000, 240.000),
+    ('KK_20261022_001', 'TEST-BOOK-001', 55.000, 55.000),
+    ('KK_20261022_001', 'TEST-PHONECARD-100', 480.000, 480.000),
+    ('KK_20261022_001', 'TEST-COFFEE-EXPORT', 10.000, 10.000),
+
+    -- REJECTED: có số đếm nhưng bị từ chối, có thể sửa và gửi duyệt lại
+    ('KK_20261023_001', 'TEST-WATER-500', 130.000, 128.000),
+    ('KK_20261023_001', 'TEST-TEA-001', 75.000, 76.000),
+    ('KK_20261023_001', 'TEST-COFFEE-001', 50.000, 49.000),
+    ('KK_20261023_001', 'TEST-COOKIE-001', 4.000, 4.000),
+    ('KK_20261023_001', 'TEST-PAPER-A4', 260.000, 260.000),
+    ('KK_20261023_001', 'TEST-BOOK-001', 65.000, 66.000),
+    ('KK_20261023_001', 'TEST-PHONECARD-100', 520.000, 518.000),
+    ('KK_20261023_001', 'TEST-COFFEE-EXPORT', 15.000, 14.000)
+) AS v(stocktake_code, sku, system_quantity, actual_quantity)
+JOIN stocktakes st ON st.code = v.stocktake_code
+JOIN product_variants pv ON pv.sku = v.sku AND pv.is_deleted = false
+WHERE NOT EXISTS (
+    SELECT 1 FROM stocktake_items sti
+    WHERE sti.stocktake_id = st.id AND sti.variant_id = pv.id
+);
+-- Giao dịch ngân hàng mẫu cho màn hình đối soát (webhook SePay demo)
+-- Dùng txn_id cố định + ON CONFLICT để chạy lại seed không bị nhân đôi.
+INSERT INTO bank_transactions
+    (txn_id, reference_code, account_number, amount, content, payment_code, bank_time, status, matched_invoice_id, note)
+VALUES
+    ('SEPAY-DEMO-001', 'FT2601DEMO01', '0123456789', 1296000,
+        N'HD-TEST-07 thanh toan don hang', 'HD-TEST-07', CURRENT_TIMESTAMP - INTERVAL '2 hours',
+        'MATCHED', (SELECT id FROM invoices WHERE code = 'HD-TEST-07'), N'Đối soát tự động từ mã thanh toán'),
+    ('SEPAY-DEMO-002', 'FT2601DEMO02', '0123456789', 3300000,
+        N'HD-TEST-09 chuyen khoan', 'HD-TEST-09', CURRENT_TIMESTAMP - INTERVAL '5 hours',
+        'UNMATCHED', NULL, NULL),
+    ('SEPAY-DEMO-003', 'FT2601DEMO03', '0123456789', 1150000,
+        N'HD-TEST-11 thanh toan', 'HD-TEST-11', CURRENT_TIMESTAMP - INTERVAL '1 day',
+        'AMOUNT_MISMATCH', (SELECT id FROM invoices WHERE code = 'HD-TEST-11'), N'Khách chuyển thừa 50.000đ'),
+    ('SEPAY-DEMO-004', 'FT2601DEMO04', '0123456789', 972000,
+        N'HD-TEST-13 - don het han', 'HD-TEST-13', CURRENT_TIMESTAMP - INTERVAL '2 days',
+        'NEEDS_REFUND', (SELECT id FROM invoices WHERE code = 'HD-TEST-13'), N'Tiền về sau khi đơn hết hạn'),
+    ('SEPAY-DEMO-005', 'FT2601DEMO05', '0123456789', 220000,
+        N'HD-TEST-15 chuyen khoan', 'HD-TEST-15', CURRENT_TIMESTAMP - INTERVAL '3 days',
+        'REFUNDED', (SELECT id FROM invoices WHERE code = 'HD-TEST-15'), N'Đã hoàn tiền cho khách')
+ON CONFLICT (txn_id) DO NOTHING;

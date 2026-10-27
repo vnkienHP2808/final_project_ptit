@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.request.ImportProductRequest;
+import com.smallbizmanager.backend.dto.request.UpdatePurchaseOrderRequest;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderDetailResponse;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderListResponse;
 import com.smallbizmanager.backend.entity.ProductVariant;
@@ -206,42 +207,232 @@ public class PurchaseOrderService {
         List<PurchaseOrderItem> savedItems = purchaseOrderItemRepository.saveAll(items);
 
         if (order.getStatus() == PurchaseOrderStatus.COMPLETED) {
-            // tồn cũ lấy theo kkho nhận hàng (không lấy tổng toàn hệ thống),
-            // vì giá vốn bình quân phải đúng lô hàng cùng kho
-            Map<Long, BigDecimal> currentStocks = productVariantRepository
-                    .findStockByVariantIdsAndWarehouse(items.stream()
-                            .map(item -> item.getVariant().getId()).toList(),
-                            warehouse.getId()).stream()
-                    .collect(Collectors.toMap(
-                            row -> ((Number) row[0]).longValue(),
-                            row -> (BigDecimal) row[1]));
-
-            List<StockMovement> movements = new ArrayList<>();
-            for (PurchaseOrderItem item : savedItems) {
-                ProductVariant variant = item.getVariant();
-                BigDecimal oldStock = currentStocks.getOrDefault(variant.getId(), BigDecimal.ZERO);
-                BigDecimal newQuantity = oldStock.add(item.getQuantity());
-                BigDecimal averageCost = newQuantity.compareTo(BigDecimal.ZERO) > 0
-                        ? oldStock.multiply(variant.getCostPrice())
-                                .add(item.getQuantity().multiply(item.getUnitCost()))
-                                .divide(newQuantity, 2, RoundingMode.HALF_UP)
-                        : item.getUnitCost();
-                variant.setCostPrice(averageCost);
-
-                StockMovement movement = new StockMovement();
-                movement.setVariant(variant);
-                movement.setWarehouse(warehouse);
-                movement.setType(StockMovementType.IN);
-                movement.setQuantity(item.getQuantity());
-                movement.setReferenceType(StockReferenceType.PURCHASE_ORDER);
-                movement.setReferenceId(savedOrder.getId());
-                movement.setCreatedBy(creator);
-                movements.add(movement);
-            }
-            stockMovementRepository.saveAll(movements);
+            applyInwardStock(warehouse, savedItems, creator);
         }
 
         return toDetailResponse(savedOrder, savedItems);
+    }
+
+    // chỉ cho sửa phiếu DRAFT
+    @Transactional
+    public PurchaseOrderDetailResponse updatePurchaseOrder(Long id, UpdatePurchaseOrderRequest request, Long userId) {
+        PurchaseOrder order = purchaseOrderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppException("PURCHASE_ORDER_NOT_FOUND", "Không tìm thấy phiếu nhập", HttpStatus.NOT_FOUND));
+
+        if (order.getStatus() != PurchaseOrderStatus.DRAFT) {
+            throw new AppException("STATUS_NOT_CORRECT", "Chỉ được sửa phiếu nhập ở trạng thái DRAFT", HttpStatus.CONFLICT);
+        }
+
+        User creator = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
+
+        boolean needRecalcDueDate = false;
+        boolean isUpdated = false;
+        if (request.supplierId() != null) {
+            Supplier supplier = supplierRepository.findById(request.supplierId())
+                    .orElseThrow(() -> new AppException("SUPPLIER_NOT_FOUND", "Không tìm thấy nhà cung cấp", HttpStatus.NOT_FOUND));
+            if (supplier.getStatus() != SupplierStatus.ACTIVE) {
+                throw new AppException("SUPPLIER_LOCKED", "Nhà cung cấp đang bị khóa, không thể sửa phiếu", HttpStatus.CONFLICT);
+            }
+            order.setSupplier(supplier);
+            needRecalcDueDate = true;
+            isUpdated = true;
+        }
+        if (request.warehouseId() != null) {
+            Warehouse warehouse = warehouseRepository.findById(request.warehouseId())
+                    .orElseThrow(() -> new AppException("WAREHOUSE_NOT_FOUND", "Không tìm thấy kho", HttpStatus.NOT_FOUND));
+            order.setWarehouse(warehouse);
+            isUpdated = true;
+        }
+        if (request.date() != null) {
+            if (request.date().isAfter(LocalDate.now())) {
+                throw new AppException("INVALID_IMPORT_DATE", "Ngày nhập hàng không được là ngày tương lai", HttpStatus.BAD_REQUEST);
+            }
+            order.setDate(request.date());
+            needRecalcDueDate = true;
+            isUpdated = true;
+        }
+        if (needRecalcDueDate) {
+            order.setDueDate(order.getDate().plusDays(paymentTermDays(order.getSupplier())));
+        }
+        if (request.supplierInvoiceNo() != null) {
+            order.setSupplierInvoiceNo(request.supplierInvoiceNo());
+            isUpdated = true;
+        }
+        if (request.note() != null) {
+            order.setNote(request.note());
+            isUpdated = true;
+        }
+
+        // Thay items nếu FE gửi
+        if (request.items() != null) {
+            if (request.items().isEmpty()) {
+                throw new AppException("EMPTY_ITEMS", "Phiếu phải có ít nhất 1 sản phẩm", HttpStatus.BAD_REQUEST);
+            }
+
+            List<Long> variantIds = request.items().stream()
+                    .map(UpdatePurchaseOrderRequest.Item::variantId)
+                    .toList();
+            Map<Long, ProductVariant> variantsById = productVariantRepository.findAllById(variantIds)
+                    .stream()
+                    .collect(Collectors.toMap(
+                        ProductVariant::getId,
+                         variant -> variant
+                        ));
+
+            Map<Long, TaxCategory> taxById = taxCategoryRepository.findAllById(
+                            request.items().stream()
+                            .map(UpdatePurchaseOrderRequest.Item::taxCategoryId)
+                            .distinct()
+                            .toList()
+                        )
+                    .stream()
+                    .collect(Collectors.toMap(TaxCategory::getId, tax -> tax));
+
+            BigDecimal subtotal = BigDecimal.ZERO;
+            BigDecimal totalTax = BigDecimal.ZERO;
+            List<PurchaseOrderItem> newItems = new ArrayList<>();
+            for (UpdatePurchaseOrderRequest.Item item : request.items()) {
+                ProductVariant variant = variantsById.get(item.variantId());
+                if (variant == null || Boolean.TRUE.equals(variant.getIsDeleted())) {
+                    throw new AppException("VARIANT_NOT_FOUND", "Biến thể không tồn tại: " + item.variantId(), HttpStatus.NOT_FOUND);
+                }
+                TaxCategory tax = taxById.get(item.taxCategoryId());
+                if (tax == null) {
+                    throw new AppException("TAX_CATEGORY_NOT_FOUND", "Không tìm thấy mức thuế", HttpStatus.NOT_FOUND);
+                }
+                taxCategoryValidator.requireEffective(tax, order.getDate());
+
+                BigDecimal line = item.quantity().multiply(item.unitCost())
+                        .setScale(2, RoundingMode.HALF_UP);
+                BigDecimal lineTax = line.multiply(tax.getRate())
+                        .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+                BigDecimal lineTotal = line.add(lineTax);
+                subtotal = subtotal.add(line);
+                totalTax = totalTax.add(lineTax);
+
+                PurchaseOrderItem orderItem = new PurchaseOrderItem();
+                orderItem.setPurchaseOrder(order);
+                orderItem.setVariant(variant);
+                orderItem.setQuantity(item.quantity());
+                orderItem.setUnitCost(item.unitCost());
+                orderItem.setTaxCategoryId(tax.getId());
+                orderItem.setTaxRate(tax.getRate());
+                orderItem.setTaxAmount(lineTax);
+                orderItem.setLineTotal(lineTotal);
+                newItems.add(orderItem);
+            }
+
+            // xóa cũ, lưu mới
+            List<PurchaseOrderItem> oldItems = purchaseOrderItemRepository.findByPurchaseOrder_Id(order.getId());
+            purchaseOrderItemRepository.deleteAll(oldItems);
+
+            purchaseOrderItemRepository.saveAll(newItems);
+            order.setSubtotal(subtotal);
+            order.setTaxAmount(totalTax);
+            order.setTotalAmount(subtotal.add(totalTax));
+            isUpdated = true;
+        }
+        if(isUpdated){
+            order.setCreatedBy(creator);
+        }
+
+        PurchaseOrder savedOrder = purchaseOrderRepository.save(order);
+        List<PurchaseOrderItem> items = purchaseOrderItemRepository.findByPurchaseOrder_Id(savedOrder.getId());
+        return toDetailResponse(savedOrder, items);
+    }
+
+    // chỉ phiếu nhập DRAFT
+    @Transactional
+    public PurchaseOrderDetailResponse completePurchaseOrder(Long id, Long userId) {
+        PurchaseOrder order = purchaseOrderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppException("PURCHASE_ORDER_NOT_FOUND", "Không tìm thấy phiếu nhập", HttpStatus.NOT_FOUND));
+
+        if (order.getStatus() != PurchaseOrderStatus.DRAFT) {
+            throw new AppException("STATUS_NOT_CORRECT", "Chỉ được chốt phiếu nhập ở trạng thái DRAFT", HttpStatus.CONFLICT);
+        }
+
+        User creator = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
+
+        List<PurchaseOrderItem> items = purchaseOrderItemRepository.findByPurchaseOrder_Id(order.getId());
+        if (items.isEmpty()) {
+            throw new AppException("EMPTY_ITEMS", "Phiếu nhập không có sản phẩm", HttpStatus.BAD_REQUEST);
+        }
+
+        // Kiểm tra biến thể còn hoạt động
+        for (PurchaseOrderItem item : items) {
+            if (item.getVariant() == null || Boolean.TRUE.equals(item.getVariant().getIsDeleted())) {
+                throw new AppException("VARIANT_NOT_FOUND", "Biến thể không còn hoạt động: " + item.getVariant(), HttpStatus.NOT_FOUND);
+            }
+        }
+
+        applyInwardStock(order.getWarehouse(), items, creator);
+
+        order.setStatus(PurchaseOrderStatus.COMPLETED);
+        order.setPaymentStatus(PaymentStatus.UNPAID);
+        order.setPaidAmount(BigDecimal.ZERO);
+
+        PurchaseOrder savedOrder = purchaseOrderRepository.save(order);
+        return toDetailResponse(savedOrder, items);
+    }
+
+    // chỉ hủy phiếu DREFT
+    @Transactional
+    public PurchaseOrderDetailResponse cancelPurchaseOrder(Long id) {
+        PurchaseOrder order = purchaseOrderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppException("PURCHASE_ORDER_NOT_FOUND", "Không tìm thấy phiếu nhập", HttpStatus.NOT_FOUND));
+
+        if (order.getStatus() != PurchaseOrderStatus.DRAFT) {
+            throw new AppException("STATUS_NOT_CORRECT", "Chỉ được hủy phiếu nhập ở trạng thái DRAFT", HttpStatus.CONFLICT);
+        }
+
+        order.setStatus(PurchaseOrderStatus.CANCELLED);
+        PurchaseOrder savedOrder = purchaseOrderRepository.save(order);
+
+        List<PurchaseOrderItem> items = purchaseOrderItemRepository.findByPurchaseOrder_Id(savedOrder.getId());
+        return toDetailResponse(savedOrder, items);
+    }
+
+    private void applyInwardStock(Warehouse warehouse, List<PurchaseOrderItem> items, User creator) {
+        List<Long> variantIds = items.stream()
+                .map(item -> item.getVariant().getId())
+                .toList();
+
+        // khóa để tránh cập nhật giá tồn/kho cùng lúc
+        Map<Long, ProductVariant> variantsById = productVariantRepository.findByIdInForUpdate(variantIds)
+                .stream()
+                .collect(Collectors.toMap(ProductVariant::getId, variant -> variant));
+
+        Map<Long, BigDecimal> currentStocks = productVariantRepository
+                .findStockByVariantIdsAndWarehouse(variantIds, warehouse.getId()).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> (BigDecimal) row[1]));
+
+        List<StockMovement> movements = new ArrayList<>();
+        for (PurchaseOrderItem item : items) {
+            ProductVariant variant = variantsById.get(item.getVariant().getId());
+            BigDecimal oldStock = currentStocks.getOrDefault(variant.getId(), BigDecimal.ZERO);
+            BigDecimal newQuantity = oldStock.add(item.getQuantity());
+            BigDecimal averageCost = newQuantity.compareTo(BigDecimal.ZERO) > 0
+                    ? oldStock.multiply(variant.getCostPrice())
+                            .add(item.getQuantity().multiply(item.getUnitCost()))
+                            .divide(newQuantity, 2, RoundingMode.HALF_UP)
+                    : item.getUnitCost();
+            variant.setCostPrice(averageCost);
+
+            StockMovement movement = new StockMovement();
+            movement.setVariant(variant);
+            movement.setWarehouse(warehouse);
+            movement.setType(StockMovementType.IN);
+            movement.setQuantity(item.getQuantity());
+            movement.setReferenceType(StockReferenceType.PURCHASE_ORDER);
+            movement.setReferenceId(item.getPurchaseOrder().getId());
+            movement.setCreatedBy(creator);
+            movements.add(movement);
+        }
+        stockMovementRepository.saveAll(movements);
     }
 
     private PurchaseOrderDetailResponse toDetailResponse(PurchaseOrder order, List<PurchaseOrderItem> items) {
@@ -250,7 +441,9 @@ public class PurchaseOrderService {
                 order.getCode(),
                 order.getSupplier().getName(),
                 order.getWarehouse().getName(),
+                order.getSupplierInvoiceNo(),
                 order.getDate(),
+                order.getDueDate(),
                 order.getStatus(),
                 order.getSubtotal(),
                 order.getTaxAmount(),
@@ -261,6 +454,7 @@ public class PurchaseOrderService {
                                 item.getVariant().getId(),
                                 item.getVariant().getSku(),
                                 item.getQuantity(),
+                                item.getVariant().getProduct().getUnit(),
                                 item.getUnitCost(),
                                 item.getTaxRate(),
                                 item.getTaxAmount(),

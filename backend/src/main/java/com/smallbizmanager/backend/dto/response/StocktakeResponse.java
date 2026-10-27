@@ -13,7 +13,7 @@ public record StocktakeResponse(
     String note,
     String rejectReason,
     String createdByName,
-    String approvedByname
+    String approvedByName
 ) {
 
 }

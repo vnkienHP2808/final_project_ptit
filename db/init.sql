@@ -145,6 +145,7 @@ CREATE TABLE IF NOT EXISTS categories (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name            VARCHAR(100) NOT NULL UNIQUE,
     max_discount_rate DECIMAL(5, 2) CONSTRAINT ck_categories_max_disc CHECK (max_discount_rate IS NULL OR max_discount_rate BETWEEN 0 AND 100),
+    is_deleted      BOOLEAN NOT NULL DEFAULT false,
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     updated_at      TIMESTAMP NOT NULL DEFAULT now()
 );
@@ -503,14 +504,16 @@ CREATE TABLE IF NOT EXISTS bank_transactions (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     txn_id              VARCHAR(100) NOT NULL UNIQUE,
     reference_code      VARCHAR(100),
+    account_number      VARCHAR(30),
     amount              DECIMAL(15, 2) NOT NULL CONSTRAINT ck_bt_amount CHECK (amount > 0),
     content             TEXT,
     payment_code        VARCHAR(50),
     bank_time           TIMESTAMP,
     status              VARCHAR(20) NOT NULL DEFAULT 'UNMATCHED'
-        CONSTRAINT ck_bt_status CHECK (status IN ('UNMATCHED', 'MATCHED', 'AMOUNT_MISMATCH', 'NEEDS_REFUND')),
+        CONSTRAINT ck_bt_status CHECK (status IN ('UNMATCHED', 'MATCHED', 'AMOUNT_MISMATCH', 'NEEDS_REFUND', 'REFUNDED')),
     matched_invoice_id  BIGINT REFERENCES invoices (id),
     raw_payload         TEXT,
+    note                VARCHAR(500),
     created_at          TIMESTAMP NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ix_bank_transactions_status ON bank_transactions (status);

@@ -12,7 +12,7 @@ public record ProductVariantSumary(
     Map<String, Object> attributes,
     BigDecimal costPrice,
     BigDecimal salePrice,
-
+    BigDecimal minimumStock,
     BigDecimal stockQuantity
 ) {
 
