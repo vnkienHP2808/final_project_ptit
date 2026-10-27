@@ -24,7 +24,7 @@ interface InvoiceStockWarning {
   availableStock: number
 }
 
-// GET /invoices/{id} – chi tiết hóa đơn để xem lại / in lại bill
+// GET /invoices/{id} - chi tiết hóa đơn để xem lại / in lại bill
 interface InvoiceDetail {
   id: number
   code: string
@@ -44,4 +44,65 @@ interface InvoiceDetail {
   stockWarnings: InvoiceStockWarning[]
 }
 
-export type { InvoiceType, InvoiceStatus, InvoicePaymentMethod, InvoiceItemDetail, InvoiceStockWarning, InvoiceDetail }
+// GET /invoices - một dòng lịch sử bán hàng
+interface InvoiceSummary {
+  id: number
+  code: string
+  customerName: string
+  customerPhone: string | null
+  warehouseName: string
+  type: InvoiceType
+  paymentMethod: InvoicePaymentMethod
+  subtotal: number
+  discountAmount: number
+  taxAmount: number
+  totalAmount: number
+  status: InvoiceStatus
+  createdAt: string
+  createdByName: string | null
+}
+
+interface InvoiceItemRequest {
+  variantId: number
+  quantity: number
+  /** null = dùng chiết khấu mặc định theo nhóm khách hàng */
+  discountRate?: number | null
+}
+
+interface CreateInvoiceRequest {
+  customerId?: number | null
+  warehouseId: number
+  items: InvoiceItemRequest[]
+}
+
+// POST /invoices/transfer/init - thông tin QR chờ khách chuyển khoản
+interface InitTransferResponse {
+  invoiceId: number
+  invoiceCode: string
+  qrPayload: string
+  amount: number
+  totalAmount: number
+  description: string
+  expiresAt: string
+}
+
+interface InvoiceListFilters {
+  from?: string
+  to?: string
+  customerId?: number
+  paymentMethod?: InvoicePaymentMethod
+}
+
+export type {
+  InvoiceType,
+  InvoiceStatus,
+  InvoicePaymentMethod,
+  InvoiceItemDetail,
+  InvoiceStockWarning,
+  InvoiceDetail,
+  InvoiceSummary,
+  InvoiceItemRequest,
+  CreateInvoiceRequest,
+  InitTransferResponse,
+  InvoiceListFilters
+}

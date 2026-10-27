@@ -12,7 +12,7 @@ servers:
   - url: http://localhost:8080
 tags:
   - name: Invoices
-    description: Tạo/hủy hóa đơn bán hàng (SALES_STAFF, OWNER)
+    description: Tạo/hủy hóa đơn bán hàng (SALES_STAFF, OWNER); ACCOUNTANT chỉ đọc danh sách/chi tiết để đối soát ngân hàng
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -204,7 +204,7 @@ paths:
                       totalPages: { type: integer }
                       size: { type: integer }
                       number: { type: integer }
-        '403': { description: Không phải SALES_STAFF/OWNER }
+        '403': { description: Không phải SALES_STAFF/OWNER/ACCOUNTANT }
   /api/invoices/{id}:
     get:
       tags: [Invoices]
@@ -228,4 +228,4 @@ paths:
                   message: { type: string }
                   data: { $ref: '#/components/schemas/InvoiceDetailResponse' }
         '404': { description: INVOICE_NOT_FOUND }
-        '403': { description: Không phải SALES_STAFF/OWNER }
+        '403': { description: Không phải SALES_STAFF/OWNER/ACCOUNTANT }

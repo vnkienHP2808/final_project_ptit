@@ -97,6 +97,7 @@ public class InvoiceController {
     }
 
     @GetMapping("")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF', 'ACCOUNTANT')")
     public ApiResponse<Page<InvoiceSummaryResponse>> getInvoices(
         @RequestParam(name = "from", required = false) Instant from,
         @RequestParam(name = "to", required = false) Instant to,
@@ -113,6 +114,7 @@ public class InvoiceController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF', 'ACCOUNTANT')")
     public ApiResponse<InvoiceDetailResponse> getInvoiceById(
         @PathVariable(name = "id") Long id
     ){

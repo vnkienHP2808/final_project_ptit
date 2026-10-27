@@ -601,7 +601,9 @@ public class ProductService {
                 product.getName(),
                 product.getDescription(),
                 product.getUnit(),
+                product.getCategory() != null ? product.getCategory().getId() : null,
                 product.getCategory() != null ? product.getCategory().getName() : null,
+                product.getTaxCategory() != null ? product.getTaxCategory().getId() : null,
                 product.getTaxCategory() != null ? product.getTaxCategory().getName() : null,
                 product.getTaxCategory() != null ? product.getTaxCategory().getRate() : null,
                 totalVariant,
@@ -619,6 +621,7 @@ public class ProductService {
                 variant.getAttributes(),
                 variant.getCostPrice(),
                 variant.getSalePrice(),
+                variant.getMinimumStock(),
                 totalQuantity);
     }
 }

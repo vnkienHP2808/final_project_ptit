@@ -124,11 +124,19 @@ public class BankWebhookService {
 
         Invoice invoice = invoiceOpt.get();
         if (invoice.getStatus() == InvoiceStatus.COMPLETED) {
-            // đơn đã hoàn tất
-            bankTransaction.setStatus(BankTransactionStatus.MATCHED);
+            // invoice đã thanh toán, nhưng có giao dịch thanh toán lần 2 (kiểu quét QR lần 2 ấy)
+            bankTransaction.setStatus(BankTransactionStatus.NEEDS_REFUND);
             bankTransaction.setMatchedInvoice(invoice);
             bankTransactionRepository.save(bankTransaction);
-            return new BankWebhookResult(BankTransactionStatus.MATCHED, txnId, invoiceCode, "Đơn đã hoàn tất trước đó");
+
+            log.warn("Giao dịch {} tiếp tục chuyển tiền vào hóa đơn {} đã thanh toán. Cần đối soát/hoàn tiền.", txnId, invoiceCode);
+
+            return new BankWebhookResult(
+                BankTransactionStatus.NEEDS_REFUND,
+                txnId,
+                invoiceCode,
+                "Hóa đơn đã thanh toán trước đó; giao dịch mới cần đối soát và xử lý hoàn tiền"
+            );
         }
         if (invoice.getStatus() != InvoiceStatus.DRAFT) {
             // CANCELLED (thường là trả sau khi hết hạn): tiền đã về, cần hoàn hoặc tạo đơn mới

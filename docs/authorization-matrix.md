@@ -43,6 +43,7 @@ kiểm tra dùng `@PreAuthorize` của Spring Security. Đặc tả API cho fron
 | 15 | Tính lương | Kế toán | `ACCOUNTANT` (kèm cấu hình quy tắc lương) | `/api/payrolls/**`, `/api/salary-rules/**` |
 | 16 | Quản lý tài khoản | Nhân sự | `HR_STAFF` (chỉ tài khoản nghiệp vụ), `ADMIN` | `/api/admin/users/**` |
 | 17 | Quản lý hồ sơ nhân viên | Nhân sự | `HR_STAFF` | `/api/employees/**` |
+| 18 | Đối soát giao dịch ngân hàng | Kế toán | `ACCOUNTANT`, `OWNER` (API hiện cũng mở cho `ADMIN`) | `GET/POST /api/bank-transactions/**` |
 
 Ngoài các vai trò ghi trong bảng, `OWNER` được phép ở mọi dòng.
 
@@ -80,5 +81,7 @@ Một số màn hình cần dữ liệu của chức năng khác, nên được 
   tạo/cập nhật sản phẩm.
 - Kế toán đọc sản phẩm (`GET /api/products`, `GET /api/products/{id}`) để gán
   thuế, và đọc nhà cung cấp/phiếu nhập để đối chiếu công nợ.
+- Kế toán đọc danh sách/chi tiết hóa đơn (`GET /api/invoices`, `GET /api/invoices/{id}`)
+  để gán giao dịch ngân hàng với hóa đơn chuyển khoản khi đối soát.
 - Nhân sự duyệt đơn nghỉ phép sẽ tự động cập nhật chấm công cho các ngày nghỉ
   thông qua `LeaveRequestService`, không cần quyền sửa bảng công.

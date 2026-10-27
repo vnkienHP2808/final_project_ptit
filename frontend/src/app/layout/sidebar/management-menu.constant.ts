@@ -2,6 +2,10 @@
 const MANAGEMENT_MENU_PATHS = [
   '/customers',
   '/suppliers',
+  '/products',
+  '/invoices',
+  '/stocktakes',
+  '/bank-transactions',
   '/purchase-orders',
   '/tax-categories',
   '/salary-rules',

@@ -12,7 +12,13 @@ public record StocktakeDetailResponse(
         String variantName,
         BigDecimal systemQuantity,
         BigDecimal actualQuantity,
-        BigDecimal difference
+        BigDecimal difference,
+        // Bổ sung để FE nhập số đếm (cần variantId) và hiển thị/lọc theo nhóm sản phẩm
+        Long variantId,
+        String sku,
+        String unit,
+        Long categoryId,
+        String categoryName
     ) {
     }
 }

@@ -2,11 +2,14 @@ package com.smallbizmanager.backend.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +25,7 @@ import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.BankTransactionRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 
+import jakarta.persistence.criteria.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -54,7 +58,25 @@ public class BankTransactionService {
                 ? null
                 : date.plusDays(1).atStartOfDay();
 
-        Page<BankTransaction> page = bankTransactionRepository.getBankTransactionFilter(status, startDate, endDate, pageable);
+        // Dùng Specification thay cho JPQL có tham số nullable: PostgreSQL không
+        // suy luận được kiểu của tham số LocalDateTime khi giá trị là null.
+        Specification<BankTransaction> specification = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (status != null) {
+                predicates.add(criteriaBuilder.equal(root.get("status"), status));
+            }
+            if (startDate != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("bankTime"), startDate));
+            }
+            if (endDate != null) {
+                predicates.add(criteriaBuilder.lessThan(root.get("bankTime"), endDate));
+            }
+
+            return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+        };
+
+        Page<BankTransaction> page = bankTransactionRepository.findAll(specification, pageable);
         return page.map(
             bt -> toBankTransactionSummary(bt)
         );
@@ -147,6 +169,7 @@ public class BankTransactionService {
                 bt.getPaymentCode(),
                 bt.getBankTime(),
                 bt.getStatus(),
+                bt.getNote() == null ? null : bt.getNote(),
                 bt.getMatchedInvoice() == null ? null : bt.getMatchedInvoice().getId()
             );
     }
