@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Alert, Button, Descriptions, Flex, Modal, Tag, Typography } from 'antd'
 import { BankOutlined, RollbackOutlined, SwapOutlined } from '@ant-design/icons'
 import type { BankTransactionDetail, BankTransactionSummary } from '@/shared/types/bank-transaction.type'
@@ -25,14 +26,40 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
       ? Number(detail.bankTransactionSummary.amount) - Number(detail.invoiceTotalAmount)
       : null
   const isMismatch = difference !== null && Math.abs(difference) > 0.005
+  const [confirmReassign, setConfirmReassign] = useState(false)
 
   const renderActions = () => {
     if (!transaction || !isResolvable) return null
 
+    // Nếu giao dịch đã gán hóa đơn rồi và đang ở bước xác nhận gán lại
+    if (detail?.invoiceCode && confirmReassign) {
+      return (
+        <Flex gap={8} wrap>
+          <Button
+            icon={<SwapOutlined />}
+            onClick={() => {
+              setConfirmReassign(false)
+              onAssign(transaction)
+            }}
+            type='primary'
+          >
+            Xác nhận gán lại hóa đơn
+          </Button>
+          <Button onClick={() => setConfirmReassign(false)}>Hủy</Button>
+        </Flex>
+      )
+    }
+
     const assignButton = (
       <Button
         icon={<SwapOutlined />}
-        onClick={() => onAssign(transaction)}
+        onClick={() => {
+          if (detail?.invoiceCode) {
+            setConfirmReassign(true)
+            return
+          }
+          onAssign(transaction)
+        }}
         type={isNeedsRefund ? 'default' : 'primary'}
       >
         Gán hóa đơn
@@ -112,6 +139,15 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
             <Alert type='info' showIcon message='Giao dịch đã được đánh dấu hoàn tiền cho khách.' />
           )}
 
+          {detail?.invoiceCode && confirmReassign && (
+            <Alert
+              type='warning'
+              showIcon
+              message='Giao dịch này đã được gán hóa đơn'
+              description={`Bạn đang gán lại hóa đơn khác cho giao dịch ${transaction.referenceCode || `#${transaction.id}`}. Hóa đơn ${detail.invoiceCode} sẽ bị thay đổi trạng thái đối soát.`}
+            />
+          )}
+
           <Descriptions bordered size='small' column={{ xs: 1, sm: 2 }}>
             <Descriptions.Item label='Mã tham chiếu'>
               <Typography.Text strong>{transaction.referenceCode || '—'}</Typography.Text>
@@ -134,6 +170,11 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
             <Descriptions.Item label='Nội dung chuyển khoản' span={2}>
               <span className='break-words whitespace-pre-wrap'>{transaction.content || '—'}</span>
             </Descriptions.Item>
+            {transaction.note && (
+              <Descriptions.Item label='Ghi chú xử lý' span={2}>
+                <span className='break-words whitespace-pre-wrap text-slate-600'>{transaction.note}</span>
+              </Descriptions.Item>
+            )}
           </Descriptions>
 
           <div className='rounded-xl border border-slate-200 bg-slate-50/70 p-4'>

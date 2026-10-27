@@ -407,7 +407,6 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
                 dataSource={cart}
                 pagination={false}
                 size='small'
-                scroll={{ x: 720 }}
                 locale={{ emptyText: 'Chưa có sản phẩm nào. Hãy quét barcode để thêm.' }}
               />
             </Card>
@@ -497,11 +496,9 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
                     <Flex vertical gap={8}>
                       <Radio value='CASH'>
                         <span className='font-medium text-slate-700'>Tiền mặt</span>
-                        <span className='ml-1 text-xs text-slate-500'>· hoàn tất ngay, trừ kho</span>
                       </Radio>
                       <Radio value='TRANSFER'>
                         <span className='font-medium text-slate-700'>Chuyển khoản QR</span>
-                        <span className='ml-1 text-xs text-slate-500'>· lưu nháp, chờ nhận tiền</span>
                       </Radio>
                     </Flex>
                   </Radio.Group>
@@ -532,11 +529,6 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
                 {customer && (
                   <Typography.Text className='text-xs text-emerald-600'>
                     Khách sẽ được cộng {formatNumber(earnedPoints)} điểm tích lũy.
-                  </Typography.Text>
-                )}
-                {paymentMethod === 'TRANSFER' && (
-                  <Typography.Text className='text-xs text-slate-500'>
-                    Hóa đơn được lưu nháp và giữ chỗ 10 phút để khách quét QR chuyển khoản.
                   </Typography.Text>
                 )}
               </Flex>

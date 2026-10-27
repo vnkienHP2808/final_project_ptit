@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -105,6 +105,18 @@ const ProductFormModal = ({
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Vùng nội dung cuộn của modal, dùng để đưa cảnh báo ở đầu form vào tầm nhìn
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  const showFormError = (message: string) => {
+    setFormError(message)
+    requestAnimationFrame(() => {
+      contentRef.current?.parentElement?.scrollTo({ top: 0, behavior: 'smooth' })
+    })
+  }
+
+  const clearFormError = () => setFormError(null)
+
   useEffect(() => {
     if (!open) return
 
@@ -192,13 +204,17 @@ const ProductFormModal = ({
 
   const updateVariant = (key: string, patch: Partial<VariantRow>) => {
     setVariants((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)))
+    clearFormError()
   }
 
-  const handleAddVariant = () => setVariants((current) => [...current, createEmptyVariant()])
+  const handleAddVariant = () => {
+    setVariants((current) => [...current, createEmptyVariant()])
+    clearFormError()
+  }
 
   const handleRemoveVariant = (row: VariantRow) => {
     if (variants.length === 1) {
-      setFormError('Sản phẩm phải có ít nhất một biến thể')
+      showFormError('Sản phẩm phải có ít nhất một biến thể')
       return
     }
     if (row.id) setRemovedVariantIds((current) => [...current, row.id as number])
@@ -281,7 +297,7 @@ const ProductFormModal = ({
   const handleSubmit = async () => {
     const errorMessage = validate()
     if (errorMessage) {
-      setFormError(errorMessage)
+      showFormError(errorMessage)
       return
     }
 
@@ -494,12 +510,17 @@ const ProductFormModal = ({
         </Flex>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div ref={contentRef} className='mt-4 flex flex-col gap-4'>
+        {formError && <Alert type='error' showIcon message={formError} />}
+
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
           <FormField label='Tên sản phẩm' required>
             <Input
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value)
+                clearFormError()
+              }}
               maxLength={255}
               placeholder='VD: Nước suối đóng chai'
             />
@@ -508,7 +529,10 @@ const ProductFormModal = ({
           <FormField label='Đơn vị tính' required>
             <Input
               value={unit}
-              onChange={(event) => setUnit(event.target.value)}
+              onChange={(event) => {
+                setUnit(event.target.value)
+                clearFormError()
+              }}
               maxLength={50}
               placeholder='VD: chai, hộp, gói'
             />
@@ -528,7 +552,10 @@ const ProductFormModal = ({
           <FormField label='Mức VAT' required hint='Chỉ chọn được mức thuế đang hiệu lực hôm nay.'>
             <Select<number | undefined>
               value={taxCategoryId}
-              onChange={setTaxCategoryId}
+              onChange={(value) => {
+                setTaxCategoryId(value)
+                clearFormError()
+              }}
               loading={isTaxLoading}
               placeholder='Chọn mức VAT'
               status={formError && !taxCategoryId ? 'error' : undefined}
@@ -568,6 +595,19 @@ const ProductFormModal = ({
             </Flex>
           }
         >
+          <Flex
+            gap={16}
+            wrap
+            className='mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600'
+          >
+            <span>
+              Tổng biến thể: <strong>{variants.length}</strong>
+            </span>
+            <span>
+              Tổng tồn kho hiện tại: <strong>{formatStock(product?.productSumary.totalQuantity ?? 0)}</strong>
+            </span>
+          </Flex>
+
           <Table<VariantRow>
             rowKey='key'
             columns={columns}
@@ -672,17 +712,6 @@ const ProductFormModal = ({
             Tối đa 10 ảnh mỗi lần lưu, hỗ trợ JPG/PNG/WEBP. Ảnh đầu tiên là ảnh đại diện khi tạo mới.
           </div>
         </Card>
-
-        <Flex gap={16} wrap className='rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-sm'>
-          <span className='text-slate-600'>
-            Tổng biến thể: <strong>{variants.length}</strong>
-          </span>
-          <span className='text-slate-600'>
-            Tổng tồn kho hiện tại: <strong>{formatStock(product?.productSumary.totalQuantity ?? 0)}</strong>
-          </span>
-        </Flex>
-
-        {formError && <Alert type='error' showIcon message={formError} />}
       </div>
     </Modal>
   )

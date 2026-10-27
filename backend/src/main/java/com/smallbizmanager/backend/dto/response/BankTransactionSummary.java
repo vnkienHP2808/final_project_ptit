@@ -14,6 +14,7 @@ public record BankTransactionSummary(
     String paymentCode,
     LocalDateTime bankTime,
     BankTransactionStatus status,
+    String note,
     Long invoiceId
 ) {
 

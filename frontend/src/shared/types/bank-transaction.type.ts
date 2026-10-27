@@ -15,6 +15,7 @@ interface BankTransactionSummary {
   bankTime: string | null
   status: BankTransactionStatus
   invoiceId: number | null
+  note: string | null
 }
 
 // GET /bank-transactions/{id} - kèm thông tin hóa đơn đã gán (nếu có)

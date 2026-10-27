@@ -169,6 +169,7 @@ public class BankTransactionService {
                 bt.getPaymentCode(),
                 bt.getBankTime(),
                 bt.getStatus(),
+                bt.getNote() == null ? null : bt.getNote(),
                 bt.getMatchedInvoice() == null ? null : bt.getMatchedInvoice().getId()
             );
     }
