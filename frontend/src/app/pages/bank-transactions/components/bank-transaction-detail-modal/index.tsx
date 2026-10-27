@@ -93,7 +93,7 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
     <Modal
       open={Boolean(detail)}
       onCancel={onClose}
-      width={760}
+      width={820}
       title={
         <Flex align='center' gap={10}>
           <Flex align='center' justify='center' className='size-9 rounded-xl bg-emerald-50 text-emerald-600'>
@@ -124,14 +124,6 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
               description='Tiền đã về nhưng hóa đơn không hợp lệ hoặc đã được xử lý. Kiểm tra lại với khách rồi đánh dấu đã hoàn tiền.'
             />
           )}
-          {transaction.status === 'AMOUNT_MISMATCH' && (
-            <Alert
-              type='warning'
-              showIcon
-              message='Số tiền không khớp hóa đơn'
-              description='Giao dịch đã nhận diện được hóa đơn nhưng số tiền chênh lệch. Cần kiểm tra trước khi gán lại hoặc hoàn tiền.'
-            />
-          )}
           {transaction.status === 'MATCHED' && (
             <Alert type='success' showIcon message='Giao dịch đã được đối soát và khớp với hóa đơn.' />
           )}
@@ -148,7 +140,13 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
             />
           )}
 
-          <Descriptions bordered size='small' column={{ xs: 1, sm: 2 }}>
+          <Descriptions
+            bordered
+            size='small'
+            column={2}
+            labelStyle={{ width: 145, whiteSpace: 'normal' }}
+            contentStyle={{ minWidth: 0, overflowWrap: 'anywhere' }}
+          >
             <Descriptions.Item label='Mã tham chiếu'>
               <Typography.Text strong>{transaction.referenceCode || '—'}</Typography.Text>
             </Descriptions.Item>
@@ -184,7 +182,12 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
 
             {detail.invoiceCode ? (
               <div className='flex flex-col gap-3'>
-                <Descriptions size='small' column={{ xs: 1, sm: 2 }}>
+                <Descriptions
+                  size='small'
+                  column={2}
+                  labelStyle={{ width: 145, whiteSpace: 'normal' }}
+                  contentStyle={{ minWidth: 0, overflowWrap: 'anywhere' }}
+                >
                   <Descriptions.Item label='Mã hóa đơn'>
                     <Typography.Text strong>{detail.invoiceCode}</Typography.Text>
                   </Descriptions.Item>
@@ -214,7 +217,10 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
                     )}
                   </Descriptions.Item>
                 </Descriptions>
-                {isMismatch && (
+                {isMismatch &&
+                  transaction.status !== 'MATCHED' &&
+                  transaction.status !== 'REFUNDED' &&
+                (
                   <Alert
                     type='warning'
                     showIcon

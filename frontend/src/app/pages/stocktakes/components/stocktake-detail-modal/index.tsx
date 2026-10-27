@@ -69,8 +69,8 @@ const StocktakeDetailModal = ({
 
   useEffect(() => {
     categoryService
-      .getList()
-      .then((response) => setCategories(response.data.data))
+      .getOptions()
+      .then((response) => setCategories(response.data.data.content))
       .catch(() => setCategories([]))
   }, [])
 
