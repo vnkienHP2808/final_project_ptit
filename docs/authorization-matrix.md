@@ -19,8 +19,7 @@ kiểm tra dùng `@PreAuthorize` của Spring Security. Đặc tả API cho fron
 | `SALES_STAFF` | Nhân viên bán hàng | Bán hàng POS, khách hàng |
 | `ACCOUNTANT` | Kế toán | Thuế, công nợ, chấm công, lương |
 
-> `HR_STAFF` là vai trò mới. CSDL mới chạy `db/seed.sql` sẽ có sẵn vai trò này;
-> với CSDL đã khởi tạo trước bản sửa, chạy thêm `db/seed-hr-role.sql`.
+> `HR_STAFF` là vai trò mới. CSDL mới chạy `db/seed.sql` sẽ có sẵn vai trò này.
 
 ## Ma trận chức năng
 

@@ -72,12 +72,7 @@ const CategoryTab = ({
       render: (_, category) => (
         <Flex justify='flex-end' gap={2}>
           <Tooltip title='Sửa nhóm hàng'>
-            <Button
-              type='text'
-              icon={<EditOutlined />}
-              onClick={() => onEdit(category)}
-              aria-label='Sửa nhóm hàng'
-            />
+            <Button type='text' icon={<EditOutlined />} onClick={() => onEdit(category)} aria-label='Sửa nhóm hàng' />
           </Tooltip>
           <Tooltip title='Xóa nhóm hàng'>
             <Button
@@ -97,9 +92,7 @@ const CategoryTab = ({
     <div className='flex flex-col gap-4'>
       <div className='flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'>
         <div className='min-w-[240px] flex-1'>
-          <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>
-            Tìm nhóm hàng
-          </Typography.Text>
+          <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Tìm nhóm hàng</Typography.Text>
           <Input
             allowClear
             value={search}

@@ -430,6 +430,42 @@ CREATE TABLE IF NOT EXISTS salary_rules (
 CREATE INDEX IF NOT EXISTS ix_salary_rules_lookup
     ON salary_rules (rule_type, rule_key, effective_from, effective_to);
 
+-- 19b. tax_policies / tax_brackets — biểu thuế TNCN lũy tiến có hiệu lực theo thời gian.
+-- Một policy là một bộ bậc thuế hoàn chỉnh; PayrollService chọn policy đang hiệu lực
+-- tại ngày cuối kỳ lương. Tách khỏi salary_rules vì mỗi bậc là một dòng, không phải
+-- một giá trị số đơn lẻ.
+CREATE TABLE IF NOT EXISTS tax_policies (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name            VARCHAR(100) NOT NULL,
+    effective_from  DATE NOT NULL,
+    effective_to    DATE,
+    description     TEXT,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_tax_policies_from UNIQUE (effective_from),
+    CONSTRAINT ck_tax_policies_dates CHECK (effective_to IS NULL OR effective_to >= effective_from)
+);
+CREATE INDEX IF NOT EXISTS ix_tax_policies_lookup
+    ON tax_policies (effective_from, effective_to);
+
+CREATE TABLE IF NOT EXISTS tax_brackets (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tax_policy_id   BIGINT NOT NULL REFERENCES tax_policies (id) ON DELETE CASCADE,
+    bracket_order   INTEGER NOT NULL,
+    lower_bound     DECIMAL(15, 2) NOT NULL DEFAULT 0,
+    upper_bound     DECIMAL(15, 2),
+    rate            DECIMAL(6, 4) NOT NULL,
+    created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT uq_tax_brackets_policy_order UNIQUE (tax_policy_id, bracket_order),
+    CONSTRAINT ck_tax_brackets_order CHECK (bracket_order >= 1),
+    CONSTRAINT ck_tax_brackets_lower CHECK (lower_bound >= 0),
+    CONSTRAINT ck_tax_brackets_upper CHECK (upper_bound IS NULL OR upper_bound > lower_bound),
+    CONSTRAINT ck_tax_brackets_rate CHECK (rate >= 0 AND rate <= 1)
+);
+CREATE INDEX IF NOT EXISTS ix_tax_brackets_policy
+    ON tax_brackets (tax_policy_id, bracket_order);
+
 -- 20. payrolls — bảng lương theo kỳ (UC19: lương tháng 8 bước; có tiền làm thêm BAN NGÀY
 -- theo hệ số 150%/200%/300% — Đ.98 BLLĐ 2019; làm thêm ban đêm không thuộc phạm vi UC19)
 CREATE TABLE IF NOT EXISTS payrolls (

@@ -36,7 +36,7 @@ interface InvoiceDetail {
   discountAmount: number
   taxAmount: number
   totalAmount: number
-  paymentMethod: InvoicePaymentMethod
+  paymentMethod: InvoicePaymentMethod | null
   status: InvoiceStatus
   createdAt: string
   createdByName: string | null
@@ -52,7 +52,7 @@ interface InvoiceSummary {
   customerPhone: string | null
   warehouseName: string
   type: InvoiceType
-  paymentMethod: InvoicePaymentMethod
+  paymentMethod: InvoicePaymentMethod | null
   subtotal: number
   discountAmount: number
   taxAmount: number

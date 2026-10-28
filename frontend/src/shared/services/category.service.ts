@@ -42,8 +42,7 @@ const categoryService = {
   create: (payload: CreateCategoryRequest) => http.post<ApiResponse<Category>>('/categories', payload),
 
   // PUT /categories/{id}
-  update: (id: number, payload: UpdateCategoryRequest) =>
-    http.put<ApiResponse<Category>>(`/categories/${id}`, payload),
+  update: (id: number, payload: UpdateCategoryRequest) => http.put<ApiResponse<Category>>(`/categories/${id}`, payload),
 
   // DELETE /categories/{id} – backend chặn khi nhóm còn sản phẩm (409 CATEGORY_HAS_PRODUCTS)
   remove: (id: number) => http.delete<ApiResponse<null>>(`/categories/${id}`)

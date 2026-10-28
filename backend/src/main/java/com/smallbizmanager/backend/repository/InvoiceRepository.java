@@ -105,9 +105,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
             SELECT daily.day AS day,
                    COALESCE(SUM(daily.revenue), 0) AS revenue,
                    COALESCE(SUM(daily.cogs), 0) AS cogs,
-                   COUNT(*) AS orderCount
+                   COUNT(CASE WHEN daily.type = 'SALE' THEN 1 END) AS orderCount
             FROM (
                 SELECT i.id AS invoiceId,
+                       i.type AS type,
                        CAST((i.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS DATE) AS day,
                        CASE WHEN i.type = 'SALE' THEN i.total_amount
                             WHEN i.type = 'RETURN' THEN -i.total_amount

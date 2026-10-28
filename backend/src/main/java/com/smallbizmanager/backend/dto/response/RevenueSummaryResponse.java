@@ -5,8 +5,6 @@ import java.time.LocalDate;
 
 import com.smallbizmanager.backend.enums.DashboardPeriod;
 
-// Doanh thu + lợi nhuận theo kỳ (lợi nhuận = doanh thu - giá vốn - chi phí nhân sự).
-// Chi phí nhân sự lấy bảng lương đã chốt, tháng chưa chốt thì tạm tính theo lương cơ bản.
 public record RevenueSummaryResponse(
     DashboardPeriod period,
     LocalDate fromDate,
@@ -15,5 +13,14 @@ public record RevenueSummaryResponse(
     BigDecimal cogs,
     BigDecimal staffCost,
     BigDecimal profit,
-    long orderCount
-) {}
+    long orderCount,
+    PreviousPeriodResponse previous
+) {
+    public record PreviousPeriodResponse(
+        LocalDate fromDate,
+        LocalDate toDate,
+        BigDecimal revenue,
+        BigDecimal profit,
+        long orderCount
+    ) {}
+}

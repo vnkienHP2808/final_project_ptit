@@ -186,7 +186,13 @@ const CustomerInvoiceDetailModal = ({ open, invoiceId, onCancel }: CustomerInvoi
                 {detail.customerPhone || <span className='text-slate-400'>—</span>}
               </Descriptions.Item>
               <Descriptions.Item label='Kho bán'>{detail.warehouseName}</Descriptions.Item>
-              <Descriptions.Item label='Thanh toán'>{INVOICE_PAYMENT_META[detail.paymentMethod]}</Descriptions.Item>
+              <Descriptions.Item label='Thanh toán'>
+                {detail.paymentMethod ? (
+                  INVOICE_PAYMENT_META[detail.paymentMethod]
+                ) : (
+                  <span className='text-slate-400'>—</span>
+                )}
+              </Descriptions.Item>
               <Descriptions.Item label='Trạng thái'>
                 <Tag color={INVOICE_STATUS_META[detail.status].color}>{INVOICE_STATUS_META[detail.status].label}</Tag>
               </Descriptions.Item>
