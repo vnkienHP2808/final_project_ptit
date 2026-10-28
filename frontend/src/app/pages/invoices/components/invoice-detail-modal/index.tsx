@@ -5,7 +5,7 @@ import type { InvoiceDetail, InvoiceItemDetail } from '@/shared/types/invoice.ty
 import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
 import {
   formatInvoiceDateTime,
-  INVOICE_PAYMENT_META,
+  getInvoicePaymentMeta,
   INVOICE_STATUS_META,
   INVOICE_TYPE_LABELS
 } from '../../invoice.util'
@@ -93,6 +93,7 @@ const itemColumns: ColumnsType<InvoiceItemDetail> = [
 const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onCancel }: InvoiceDetailModalProps) => {
   const canResolveTransfer = invoice?.status === 'DRAFT' && invoice.paymentMethod === 'TRANSFER'
   const totalQuantity = invoice?.items.reduce((sum, item) => sum + Number(item.quantity), 0) ?? 0
+  const paymentMeta = getInvoicePaymentMeta(invoice?.paymentMethod)
 
   return (
     <Modal
@@ -149,9 +150,7 @@ const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onC
             <Descriptions.Item label='Điện thoại'>{invoice.customerPhone || '—'}</Descriptions.Item>
             <Descriptions.Item label='Kho bán'>{invoice.warehouseName}</Descriptions.Item>
             <Descriptions.Item label='Thanh toán'>
-              <Tag color={INVOICE_PAYMENT_META[invoice.paymentMethod].color}>
-                {INVOICE_PAYMENT_META[invoice.paymentMethod].label}
-              </Tag>
+              <Tag color={paymentMeta.color}>{paymentMeta.label}</Tag>
             </Descriptions.Item>
             <Descriptions.Item label='Trạng thái'>
               <Tag color={INVOICE_STATUS_META[invoice.status].color}>{INVOICE_STATUS_META[invoice.status].label}</Tag>

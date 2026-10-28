@@ -11,7 +11,7 @@ import type { InvoiceSummary } from '@/shared/types/invoice.type'
 import { formatCurrency } from '@/shared/utils/number.util'
 import {
   formatInvoiceDateTime,
-  INVOICE_PAYMENT_META,
+  getInvoicePaymentMeta,
   INVOICE_STATUS_META,
   INVOICE_TYPE_LABELS
 } from '../../invoice.util'
@@ -82,11 +82,10 @@ const InvoiceTable = ({
       title: 'Thanh toán',
       key: 'paymentMethod',
       width: 130,
-      render: (_, invoice) => (
-        <Tag color={INVOICE_PAYMENT_META[invoice.paymentMethod].color}>
-          {INVOICE_PAYMENT_META[invoice.paymentMethod].label}
-        </Tag>
-      )
+      render: (_, invoice) => {
+        const paymentMeta = getInvoicePaymentMeta(invoice.paymentMethod)
+        return <Tag color={paymentMeta.color}>{paymentMeta.label}</Tag>
+      }
     },
     {
       title: 'Tổng tiền',
