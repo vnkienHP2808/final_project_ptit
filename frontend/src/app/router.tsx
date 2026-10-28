@@ -30,7 +30,7 @@ const router: RouteObject[] = [
       </ProtectedRoute>
     ),
     children: [
-      { index: true, lazy: () => import('./pages/home').then((m) => ({ Component: m.default })) },
+      { index: true, lazy: () => import('./pages/dashboard').then((m) => ({ Component: m.default })) },
       {
         // Route chặn theo vai trò, trang con vẫn lazy-load bình thường
         element: <ProtectedRoute roles={COMPANY_ROLES} />,
