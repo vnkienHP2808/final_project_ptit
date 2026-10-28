@@ -14,7 +14,8 @@ import {
   SALARY_RULE_ROLES,
   STOCKTAKE_ROLES,
   SUPPLIER_READ_ROLES,
-  TAX_CATEGORY_ROLES
+  TAX_CATEGORY_ROLES,
+  WEBHOOK_ROLES
 } from '@/shared/constants/menu.constant'
 import MainLayout from './layout/main'
 
@@ -86,6 +87,15 @@ const router: RouteObject[] = [
           {
             path: 'bank-transactions',
             lazy: () => import('./pages/bank-transactions').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={WEBHOOK_ROLES} />,
+        children: [
+          {
+            path: 'webhooks/sepay',
+            lazy: () => import('./pages/webhooks').then((m) => ({ Component: m.default }))
           }
         ]
       },

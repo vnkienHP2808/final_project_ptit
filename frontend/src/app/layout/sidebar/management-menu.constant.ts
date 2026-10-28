@@ -6,6 +6,7 @@ const MANAGEMENT_MENU_PATHS = [
   '/invoices',
   '/stocktakes',
   '/bank-transactions',
+  '/webhooks/sepay',
   '/purchase-orders',
   '/tax-categories',
   '/salary-rules',
