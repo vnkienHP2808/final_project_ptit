@@ -10,6 +10,7 @@ import {
   INVOICE_ROLES,
   PRODUCT_READ_ROLES,
   PURCHASE_ORDER_READ_ROLES,
+  PAYROLL_ROLES,
   SALARY_RULE_ROLES,
   STOCKTAKE_ROLES,
   SUPPLIER_READ_ROLES,
@@ -112,6 +113,15 @@ const router: RouteObject[] = [
           {
             path: 'salary-rules',
             lazy: () => import('./pages/salary-rules').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        element: <ProtectedRoute roles={PAYROLL_ROLES} />,
+        children: [
+          {
+            path: 'payrolls',
+            lazy: () => import('./pages/payrolls').then((m) => ({ Component: m.default }))
           }
         ]
       },
