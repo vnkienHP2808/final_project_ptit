@@ -101,22 +101,30 @@ const DebtSummaryCard = ({ resource, onRetry }: DebtSummaryCardProps) => {
                     </div>
                   </Flex>
 
-                  <div className='mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs'>
-                    <span className='text-slate-500'>
-                      Đầu kỳ:{' '}
-                      <span className='font-medium text-slate-700'>
+                  {/* Luôn đủ 3 cột cố định (Đầu kỳ | Phát sinh | Quá hạn) để các thẻ nhà cung cấp thẳng hàng với nhau */}
+                  <div className='mt-2.5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5 text-xs'>
+                    <div className='min-w-0 text-left'>
+                      <div className='text-[11px] text-slate-400'>Đầu kỳ</div>
+                      <div className='font-medium whitespace-nowrap text-slate-700'>
                         {formatCurrency(Number(supplier.openingBalance))}
-                      </span>
-                    </span>
-                    <span className='text-slate-500'>
-                      Phát sinh:{' '}
-                      <span className='font-medium text-rose-600'>+{formatCurrency(Number(supplier.orderDebt))}</span>
-                    </span>
-                    {Number(supplier.overdueDebt) > 0 && (
-                      <Tag color='red' className='!mr-0 !text-[10px]'>
-                        Quá hạn {formatCurrency(Number(supplier.overdueDebt))}
-                      </Tag>
-                    )}
+                      </div>
+                    </div>
+                    <div className='min-w-0 text-center'>
+                      <div className='text-[11px] text-slate-400'>Phát sinh</div>
+                      <div className='font-medium whitespace-nowrap text-rose-600'>
+                        +{formatCurrency(Number(supplier.orderDebt))}
+                      </div>
+                    </div>
+                    <div className='min-w-0 text-right'>
+                      <div className='text-[11px] text-slate-400'>Quá hạn</div>
+                      {Number(supplier.overdueDebt) > 0 ? (
+                        <div className='font-semibold whitespace-nowrap text-red-600'>
+                          {formatCurrency(Number(supplier.overdueDebt))}
+                        </div>
+                      ) : (
+                        <div className='text-slate-300'>—</div>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))

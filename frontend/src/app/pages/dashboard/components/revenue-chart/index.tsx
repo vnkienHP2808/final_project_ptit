@@ -1,10 +1,11 @@
-import { Alert, Button, Card, Empty, Flex, Select, Skeleton } from 'antd'
+import { Alert, Button, Card, Empty, Flex, Skeleton } from 'antd'
 import { LineChartOutlined } from '@ant-design/icons'
 import {
   Area,
   CartesianGrid,
   ComposedChart,
   Line,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
   XAxis,
@@ -14,26 +15,19 @@ import dayjs from 'dayjs'
 import type { RevenueChart } from '@/shared/types/dashboard.type'
 import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
 import type { DashboardResource } from '../../hooks/use-dashboard'
-import { formatCompactMoney } from '../../dashboard.util'
-
-const DAY_OPTIONS = Array.from({ length: 31 }, (_, index) => ({
-  value: index + 1,
-  label: `${index + 1} ngày`
-}))
+import { formatCompactMoney, formatPeriodRange, roundMoney } from '../../dashboard.util'
 
 interface RevenueChartCardProps {
   resource: DashboardResource<RevenueChart>
-  days: number
-  onDaysChange: (days: number) => void
   onRetry: () => void
 }
 
-const RevenueChartCard = ({ resource, days, onDaysChange, onRetry }: RevenueChartCardProps) => {
+// Biểu đồ đi theo kỳ đang chọn ở thẻ doanh thu, không còn ô chọn số ngày riêng
+const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
   const data = resource.data
   const points = data?.points ?? []
-  const totalRevenue = points.reduce((sum, point) => sum + Number(point.revenue), 0)
-  const totalProfit = points.reduce((sum, point) => sum + Number(point.profit), 0)
-  const totalOrders = points.reduce((sum, point) => sum + Number(point.orderCount), 0)
+  const isMonthly = data?.granularity === 'MONTH'
+  const totalProfit = Number(data?.totalProfit ?? 0)
 
   return (
     <Card
@@ -47,14 +41,11 @@ const RevenueChartCard = ({ resource, days, onDaysChange, onRetry }: RevenueChar
         </Flex>
       }
       extra={
-        <Select
-          size='small'
-          value={days}
-          options={DAY_OPTIONS}
-          onChange={onDaysChange}
-          className='w-[110px]'
-          aria-label='Chọn số ngày xem biểu đồ'
-        />
+        data ? (
+          <span className='text-xs text-slate-500'>
+            {formatPeriodRange(data.fromDate, data.toDate)} · theo {isMonthly ? 'tháng' : 'ngày'}
+          </span>
+        ) : null
       }
     >
       {resource.error ? (
@@ -76,16 +67,18 @@ const RevenueChartCard = ({ resource, days, onDaysChange, onRetry }: RevenueChar
           <div className='mb-3 flex flex-wrap gap-2 text-xs'>
             <div className='rounded-lg bg-blue-50 px-3 py-1.5 text-blue-700'>
               <span className='text-blue-500'>Doanh thu</span>
-              <span className='ml-1 font-semibold'>{formatCurrency(totalRevenue)}</span>
+              <span className='ml-1 font-semibold'>{formatCurrency(roundMoney(data.totalRevenue))}</span>
             </div>
-            <div className='rounded-lg bg-emerald-50 px-3 py-1.5 text-emerald-700'>
-              <span className='text-emerald-500'>Lợi nhuận</span>
-              <span className='ml-1 font-semibold'>{formatCurrency(totalProfit)}</span>
+            <div
+              className={`rounded-lg px-3 py-1.5 ${totalProfit < 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}
+            >
+              <span className={totalProfit < 0 ? 'text-rose-500' : 'text-emerald-500'}>Lợi nhuận</span>
+              <span className='ml-1 font-semibold'>{formatCurrency(roundMoney(totalProfit))}</span>
             </div>
             <div className='rounded-lg bg-slate-100 px-3 py-1.5 text-slate-600'>
-              {formatNumber(totalOrders)} hóa đơn
+              {formatNumber(data.totalOrders)} hóa đơn
             </div>
-            <div className='rounded-lg bg-slate-100 px-3 py-1.5 text-slate-600'>{data.days} ngày gần nhất</div>
+            <div className='rounded-lg bg-slate-100 px-3 py-1.5 text-slate-600'>{data.days} ngày</div>
           </div>
 
           {points.length > 0 ? (
@@ -104,7 +97,7 @@ const RevenueChartCard = ({ resource, days, onDaysChange, onRetry }: RevenueChar
                   axisLine={{ stroke: '#cbd5e1' }}
                   tick={{ fontSize: 10, fill: '#94a3b8' }}
                   minTickGap={24}
-                  tickFormatter={(value) => dayjs(String(value)).format('DD/MM')}
+                  tickFormatter={(value) => dayjs(String(value)).format(isMonthly ? 'MM/YYYY' : 'DD/MM')}
                 />
                 <YAxis
                   tickLine={false}
@@ -113,11 +106,17 @@ const RevenueChartCard = ({ resource, days, onDaysChange, onRetry }: RevenueChar
                   tick={{ fontSize: 10, fill: '#94a3b8' }}
                   tickFormatter={(value) => formatCompactMoney(Number(value))}
                 />
+                {/* Lợi nhuận đã trừ chi phí nhân sự nên có thể âm; vạch 0 giúp dễ nhìn */}
+                <ReferenceLine y={0} stroke='#cbd5e1' />
                 <RechartsTooltip
                   cursor={{ stroke: '#94a3b8', strokeDasharray: '4 4' }}
                   contentStyle={{ borderRadius: 12, borderColor: '#e2e8f0', fontSize: 12 }}
-                  labelFormatter={(label) => dayjs(String(label)).format('DD/MM/YYYY')}
-                  formatter={(value) => formatCurrency(Number(value))}
+                  labelFormatter={(label) =>
+                    isMonthly
+                      ? `Tháng ${dayjs(String(label)).format('MM/YYYY')}`
+                      : dayjs(String(label)).format('DD/MM/YYYY')
+                  }
+                  formatter={(value) => formatCurrency(roundMoney(Number(value)))}
                 />
                 <Area
                   type='monotone'
@@ -155,13 +154,20 @@ const RevenueChartCard = ({ resource, days, onDaysChange, onRetry }: RevenueChar
               Lợi nhuận
             </span>
           </Flex>
+          <div className='mt-1 text-xs text-slate-400'>
+            Lợi nhuận đã trừ giá vốn và chi phí nhân sự phân bổ theo ngày (tháng chưa chốt lương tạm tính theo lương cơ
+            bản)
+          </div>
 
-          {totalRevenue === 0 && (
-            <div className='mt-2 text-xs text-slate-400'>Chưa có hóa đơn hoàn tất trong {data.days} ngày gần nhất.</div>
+          {Number(data.totalRevenue) === 0 && (
+            <div className='mt-2 text-xs text-slate-400'>Chưa có hóa đơn hoàn tất trong kỳ này.</div>
           )}
         </div>
       ) : (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Chưa có dữ liệu biểu đồ' />
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={resource.isLoading ? 'Đang tải biểu đồ' : 'Chưa có dữ liệu biểu đồ'}
+        />
       )}
     </Card>
   )

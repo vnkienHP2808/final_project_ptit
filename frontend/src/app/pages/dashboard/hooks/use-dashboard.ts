@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import dashboardService from '@/shared/services/dashboard.service'
 import type {
   DashboardPeriod,
+  DashboardRangeParams,
   DebtSummary,
   InventorySummary,
   RevenueChart,
@@ -18,12 +19,19 @@ interface DashboardResource<T> {
   error: string | null
 }
 
+type CustomRange = [Dayjs, Dayjs]
+
 const createResource = <T>(): DashboardResource<T> => ({ data: null, isLoading: true, error: null })
+
+const DATE_FORMAT = 'YYYY-MM-DD'
+
+// Số ngày mặc định khi vừa chuyển sang "Tùy chọn khoảng ngày"
+const DEFAULT_CUSTOM_DAYS = 30
 
 const useDashboard = () => {
   const { showSuccess, showError } = useNotificationHook()
   const [period, setPeriod] = useState<DashboardPeriod>('THIS_MONTH')
-  const [chartDays, setChartDays] = useState(7)
+  const [customRange, setCustomRange] = useState<CustomRange | null>(null)
   const [staffMonth, setStaffMonth] = useState<Dayjs>(dayjs())
   const [reloadKey, setReloadKey] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -38,12 +46,30 @@ const useDashboard = () => {
 
   const staffMonthStr = staffMonth.format('YYYY-MM')
 
+  // Thẻ doanh thu và biểu đồ dùng chung một kỳ; null = đang chọn "Tùy chọn" nhưng chưa có khoảng ngày
+  const rangeParams = useMemo<DashboardRangeParams | null>(() => {
+    if (period !== 'CUSTOM') return { period }
+    if (!customRange) return null
+    return { period, from: customRange[0].format(DATE_FORMAT), to: customRange[1].format(DATE_FORMAT) }
+  }, [period, customRange])
+
+  const changePeriod = (next: DashboardPeriod) => {
+    setPeriod(next)
+    if (next === 'CUSTOM' && !customRange) {
+      setCustomRange([dayjs().subtract(DEFAULT_CUSTOM_DAYS - 1, 'day'), dayjs()])
+    }
+  }
+
   useEffect(() => {
+    if (!rangeParams) {
+      setRevenue({ data: null, isLoading: false, error: null })
+      return
+    }
     let isCancelled = false
     setRevenue((current) => ({ ...current, isLoading: true, error: null }))
 
     dashboardService
-      .getRevenue(period)
+      .getRevenue(rangeParams)
       .then((response) => {
         if (!isCancelled) setRevenue({ data: response.data.data, isLoading: false, error: null })
       })
@@ -54,7 +80,7 @@ const useDashboard = () => {
     return () => {
       isCancelled = true
     }
-  }, [period, reloadKey])
+  }, [rangeParams, reloadKey])
 
   useEffect(() => {
     let isCancelled = false
@@ -93,11 +119,15 @@ const useDashboard = () => {
   }, [reloadKey])
 
   useEffect(() => {
+    if (!rangeParams) {
+      setChart({ data: null, isLoading: false, error: null })
+      return
+    }
     let isCancelled = false
     setChart((current) => ({ ...current, isLoading: true, error: null }))
 
     dashboardService
-      .getRevenueChart(chartDays)
+      .getRevenueChart(rangeParams)
       .then((response) => {
         if (!isCancelled) setChart({ data: response.data.data, isLoading: false, error: null })
       })
@@ -108,7 +138,7 @@ const useDashboard = () => {
     return () => {
       isCancelled = true
     }
-  }, [chartDays, reloadKey])
+  }, [rangeParams, reloadKey])
 
   useEffect(() => {
     let isCancelled = false
@@ -146,9 +176,9 @@ const useDashboard = () => {
 
   return {
     period,
-    setPeriod,
-    chartDays,
-    setChartDays,
+    changePeriod,
+    customRange,
+    setCustomRange,
     staffMonth,
     setStaffMonth,
     revenue,
@@ -162,5 +192,5 @@ const useDashboard = () => {
   }
 }
 
-export type { DashboardResource }
+export type { CustomRange, DashboardResource }
 export default useDashboard

@@ -6,19 +6,32 @@ const PERIOD_LABELS: Record<DashboardPeriod, string> = {
   THIS_WEEK: 'Tuần này',
   THIS_MONTH: 'Tháng này',
   THIS_QUARTER: 'Quý này',
-  THIS_YEAR: 'Năm nay'
+  THIS_YEAR: 'Năm nay',
+  YESTERDAY: 'Hôm qua',
+  LAST_WEEK: 'Tuần trước',
+  LAST_MONTH: 'Tháng trước',
+  LAST_QUARTER: 'Quý trước',
+  LAST_YEAR: 'Năm trước',
+  CUSTOM: 'Tùy chọn khoảng ngày'
 }
 
-const PERIOD_OPTIONS = (Object.keys(PERIOD_LABELS) as DashboardPeriod[]).map((period) => ({
-  value: period,
-  label: PERIOD_LABELS[period]
-}))
+const toOptions = (periods: DashboardPeriod[]) =>
+  periods.map((period) => ({ value: period, label: PERIOD_LABELS[period] }))
+
+// Gom nhóm trong ô chọn: kỳ đang chạy / kỳ đã khép lại / tự chọn
+const PERIOD_OPTIONS = [
+  { label: 'Kỳ hiện tại', options: toOptions(['TODAY', 'THIS_WEEK', 'THIS_MONTH', 'THIS_QUARTER', 'THIS_YEAR']) },
+  { label: 'Kỳ trước', options: toOptions(['YESTERDAY', 'LAST_WEEK', 'LAST_MONTH', 'LAST_QUARTER', 'LAST_YEAR']) },
+  { label: 'Khác', options: toOptions(['CUSTOM']) }
+]
 
 // Ngày backend trả về dạng yyyy-MM-dd, hiển thị ngắn gọn theo vi-VN
 const formatDashboardDate = (date: string) => dayjs(date).format('DD/MM/YYYY')
 
 const formatPeriodRange = (fromDate: string, toDate: string) =>
-  `${formatDashboardDate(fromDate)} – ${formatDashboardDate(toDate)}`
+  fromDate === toDate
+    ? formatDashboardDate(fromDate)
+    : `${formatDashboardDate(fromDate)} – ${formatDashboardDate(toDate)}`
 
 const formatDecimal = (value: number, digits: number) =>
   value.toLocaleString('vi-VN', { maximumFractionDigits: digits })
@@ -34,12 +47,21 @@ const formatCompactMoney = (value: number) => {
 
 const formatPercent = (value: number) => `${formatDecimal(value * 100, 1)}%`
 
+// Tiền đồng không có số lẻ; phần lẻ chỉ sinh ra do phân bổ chi phí nhân sự theo ngày
+const roundMoney = (value: number) => Math.round(Number(value))
+
+// Tỷ lệ thay đổi so với kỳ trước; null khi kỳ trước bằng 0 (không chia được)
+const calcChangeRate = (current: number, previous: number): number | null =>
+  previous > 0 ? (current - previous) / previous : null
+
 export {
   PERIOD_LABELS,
   PERIOD_OPTIONS,
+  calcChangeRate,
   formatCompactMoney,
   formatDashboardDate,
   formatDecimal,
   formatPercent,
-  formatPeriodRange
+  formatPeriodRange,
+  roundMoney
 }

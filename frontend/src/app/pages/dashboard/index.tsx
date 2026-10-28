@@ -18,9 +18,9 @@ interface DashboardContentProps {
 const DashboardContent = ({ fullName }: DashboardContentProps) => {
   const {
     period,
-    setPeriod,
-    chartDays,
-    setChartDays,
+    changePeriod,
+    customRange,
+    setCustomRange,
     staffMonth,
     setStaffMonth,
     revenue,
@@ -39,12 +39,19 @@ const DashboardContent = ({ fullName }: DashboardContentProps) => {
 
       <div className='grid gap-5 xl:grid-cols-3'>
         <div className='xl:col-span-2'>
-          <RevenueSummaryCard resource={revenue} period={period} onPeriodChange={setPeriod} onRetry={reload} />
+          <RevenueSummaryCard
+            resource={revenue}
+            period={period}
+            customRange={customRange}
+            onPeriodChange={changePeriod}
+            onCustomRangeChange={setCustomRange}
+            onRetry={reload}
+          />
         </div>
         <StaffCostCard resource={staffCost} month={staffMonth} onMonthChange={setStaffMonth} onRetry={reload} />
       </div>
 
-      <RevenueChartCard resource={chart} days={chartDays} onDaysChange={setChartDays} onRetry={reload} />
+      <RevenueChartCard resource={chart} onRetry={reload} />
 
       <div className='grid gap-5 xl:grid-cols-2'>
         <DebtSummaryCard resource={debts} onRetry={reload} />
