@@ -17,6 +17,10 @@ interface PayrollRow {
   totalIncome: number
   insuranceBase: number
   insuranceDeduction: number
+  selfDeduction: number
+  dependentDeduction: number
+  dependentsCount: number
+  probation: boolean
   taxableIncome: number
   pitAmount: number
   otherDeduction: number

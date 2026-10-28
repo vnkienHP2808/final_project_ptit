@@ -34,5 +34,22 @@ const isRowEditable = (row: PayrollRow) => row.status === 'DRAFT'
 
 const isFutureMonth = (month: string) => dayjs(`${month}-01`).isAfter(dayjs(), 'month')
 
-export { PAYROLL_STATUS_META, PAYROLL_STAGE_META, formatPayrollNumber, getPayrollStage, isRowEditable, isFutureMonth }
+// Tổng hợp các khoản bị trừ khỏi thu nhập để mọi màn hình dùng cùng một con số.
+const getPayrollDeductions = (row: PayrollRow) => {
+  const insurance = Number(row.insuranceDeduction)
+  const tax = Number(row.pitAmount)
+  const other = Number(row.otherDeduction)
+
+  return { insurance, tax, other, total: insurance + tax + other }
+}
+
+export {
+  PAYROLL_STATUS_META,
+  PAYROLL_STAGE_META,
+  formatPayrollNumber,
+  getPayrollDeductions,
+  getPayrollStage,
+  isRowEditable,
+  isFutureMonth
+}
 export type { PayrollStage }

@@ -2,6 +2,7 @@ import { Alert, Descriptions, Form, InputNumber, Modal, Typography } from 'antd'
 import { useEffect } from 'react'
 import type { PayrollRow, PayrollUpdateRequest } from '@/shared/types/payroll.type'
 import { formatCurrency } from '@/shared/utils/number.util'
+import { getPayrollDeductions } from '../../payroll.util'
 
 interface PayrollEditFormValues {
   allowance: number
@@ -31,6 +32,8 @@ const PayrollEditModal = ({ row, isSaving, onCancel, onSubmit }: PayrollEditModa
       otherDeduction: Number(row.otherDeduction)
     })
   }, [row, form])
+
+  const deductions = row ? getPayrollDeductions(row) : null
 
   const handleSubmit = async () => {
     const values = await form.validateFields().catch(() => null)
@@ -68,19 +71,42 @@ const PayrollEditModal = ({ row, isSaving, onCancel, onSubmit }: PayrollEditModa
           </div>
 
           <Descriptions
+            bordered
             size='small'
             column={2}
             items={[
               { key: 'totalIncome', label: 'Tổng thu nhập', children: formatCurrency(Number(row.totalIncome)) },
-              { key: 'netSalary', label: 'Thực nhận hiện tại', children: formatCurrency(Number(row.netSalary)) },
               {
                 key: 'insuranceDeduction',
                 label: 'Bảo hiểm',
-                children: formatCurrency(Number(row.insuranceDeduction))
+                children: `−${formatCurrency(deductions?.insurance ?? 0)}`
               },
-              { key: 'pitAmount', label: 'Thuế TNCN', children: formatCurrency(Number(row.pitAmount)) }
+              { key: 'pitAmount', label: 'Thuế TNCN', children: `−${formatCurrency(deductions?.tax ?? 0)}` },
+              {
+                key: 'otherDeduction',
+                label: 'Khấu trừ khác',
+                children: `−${formatCurrency(deductions?.other ?? 0)}`
+              },
+              {
+                key: 'totalDeduction',
+                label: 'Tổng khấu trừ',
+                children: <span className='font-semibold text-rose-600'>−{formatCurrency(deductions?.total ?? 0)}</span>
+              },
+              {
+                key: 'netSalary',
+                label: 'Thực nhận hiện tại',
+                children: (
+                  <span className='font-semibold text-emerald-600'>{formatCurrency(Number(row.netSalary))}</span>
+                )
+              }
             ]}
           />
+
+          <div className='rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600'>
+            <span className='font-medium text-slate-700'>Cách tính: </span>
+            {formatCurrency(Number(row.totalIncome))} − {formatCurrency(deductions?.total ?? 0)} ={' '}
+            <span className='font-semibold text-emerald-600'>{formatCurrency(Number(row.netSalary))}</span>
+          </div>
 
           <Form form={form} layout='vertical'>
             <div className='grid gap-4 sm:grid-cols-3'>
@@ -103,8 +129,8 @@ const PayrollEditModal = ({ row, isSaving, onCancel, onSubmit }: PayrollEditModa
           <Alert
             type='info'
             showIcon
-            message='Thực nhận được tính lại ngay sau khi lưu'
-            description='Khấu trừ khác không được vượt quá giới hạn theo quy tắc lương đang hiệu lực (tối đa 30% phần lương còn lại sau bảo hiểm và thuế).'
+            message='Các khoản khấu trừ được tính lại ngay sau khi lưu'
+            description='Thực nhận = Tổng thu nhập − Bảo hiểm − Thuế TNCN − Khấu trừ khác. Khấu trừ khác không được vượt quá giới hạn theo quy tắc lương đang hiệu lực (tối đa 30% phần lương còn lại sau bảo hiểm và thuế).'
           />
         </div>
       )}

@@ -91,7 +91,8 @@ payroll:
     probation-rate: 0.10
     # khấu trừ khác tối đa 30% phần còn lại sau BH + thuế
     max-other-deduction-rate: 0.30
-    # biểu thuế lũy tiến từng phần; bậc cuối không có up-to = không giới hạn
+    # Biểu thuế dự phòng khi DB chưa có tax_policies hiệu lực.
+    # Nguồn chính: bảng tax_policies + tax_brackets (có hiệu lực theo ngày).
     brackets:
       - up-to: 10000000
         rate: 0.05

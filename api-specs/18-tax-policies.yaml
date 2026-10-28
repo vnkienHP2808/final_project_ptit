@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Biểu thuế TNCN
+  version: 1.0.0
+  description: >
+    Quản lý biểu thuế TNCN lũy tiến từng phần theo thời gian. Mỗi policy là một
+    bộ bậc thuế hoàn chỉnh; PayrollService chọn policy đang hiệu lực tại ngày
+    cuối kỳ lương. Các tham số giảm trừ gia cảnh/thử việc vẫn nằm ở salary-rules.
+    Biểu thuế từ 01/07/2026: 5 bậc 5/10/20/30/35%, mốc 10/30/60/100 triệu.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: TaxPolicies
+    description: Cấu hình biểu thuế TNCN (ACCOUNTANT, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    TaxBracketRequest:
+      type: object
+      required: [lowerBound, rate]
+      properties:
+        lowerBound: { type: number, minimum: 0, example: 0 }
+        upperBound:
+          type: number
+          minimum: 0
+          nullable: true
+          description: "null = bậc cuối, không giới hạn"
+        rate: { type: number, minimum: 0, maximum: 1, example: 0.05 }
+    TaxBracketResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        bracketOrder: { type: integer, example: 1 }
+        lowerBound: { type: number, example: 0 }
+        upperBound: { type: number, nullable: true, example: 10000000 }
+        rate: { type: number, example: 0.05 }
+    CreateTaxPolicyRequest:
+      type: object
+      required: [name, effectiveFrom, brackets]
+      properties:
+        name: { type: string, maxLength: 100, example: "Biểu thuế TNCN từ 01/07/2026" }
+        effectiveFrom: { type: string, format: date, example: "2026-07-01" }
+        effectiveTo: { type: string, format: date, nullable: true }
+        description: { type: string, maxLength: 500 }
+        brackets:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: '#/components/schemas/TaxBracketRequest' }
+    UpdateTaxPolicyRequest:
+      allOf:
+        - $ref: '#/components/schemas/CreateTaxPolicyRequest'
+    TaxPolicyResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date, nullable: true }
+        description: { type: string, nullable: true }
+        brackets:
+          type: array
+          items: { $ref: '#/components/schemas/TaxBracketResponse' }
+paths:
+  /api/tax-policies:
+    get:
+      tags: [TaxPolicies]
+      summary: Danh sách biểu thuế TNCN
+      operationId: getTaxPolicies
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: Lấy danh sách biểu thuế TNCN thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TaxPolicyResponse' }
+    post:
+      tags: [TaxPolicies]
+      summary: Tạo biểu thuế TNCN
+      operationId: createTaxPolicy
+      description: >
+        Các bậc phải liên tục: bậc đầu lowerBound = 0, bậc sau nối tiếp bậc trước,
+        chỉ bậc cuối được upperBound = null. Khoảng hiệu lực không được chồng lấn.
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTaxPolicyRequest' }
+      responses:
+        '201':
+          description: Tạo biểu thuế TNCN thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 201 }
+                  message: { type: string }
+                  data: { $ref: '#/components/schemas/TaxPolicyResponse' }
+        '400': { description: TAX_POLICY_DATE_INVALID / TAX_POLICY_BRACKETS_INVALID }
+        '409': { description: TAX_POLICY_OVERLAP }
+  /api/tax-policies/effective:
+    get:
+      tags: [TaxPolicies]
+      summary: Biểu thuế đang hiệu lực tại một ngày
+      operationId: getEffectiveTaxPolicy
+      description: Trả về null nếu chưa có biểu thuế hiệu lực; khi đó payroll dùng biểu thuế dự phòng trong YAML.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          example: "2026-08-31"
+      responses:
+        '200':
+          description: Lấy biểu thuế đang hiệu lực thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/TaxPolicyResponse'
+                    nullable: true
+  /api/tax-policies/{id}:
+    get:
+      tags: [TaxPolicies]
+      summary: Chi tiết biểu thuế
+      operationId: getTaxPolicy
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Lấy biểu thuế TNCN thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data: { $ref: '#/components/schemas/TaxPolicyResponse' }
+        '404': { description: TAX_POLICY_NOT_FOUND }
+    put:
+      tags: [TaxPolicies]
+      summary: Cập nhật biểu thuế
+      operationId: updateTaxPolicy
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTaxPolicyRequest' }
+      responses:
+        '200':
+          description: Cập nhật biểu thuế TNCN thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data: { $ref: '#/components/schemas/TaxPolicyResponse' }
+        '400': { description: TAX_POLICY_DATE_INVALID / TAX_POLICY_BRACKETS_INVALID }
+        '404': { description: TAX_POLICY_NOT_FOUND }
+        '409': { description: TAX_POLICY_OVERLAP }
+    delete:
+      tags: [TaxPolicies]
+      summary: Xóa/đóng hiệu lực biểu thuế
+      operationId: deleteTaxPolicy
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Xóa biểu thuế TNCN thành công / đã đóng hiệu lực }
+        '404': { description: TAX_POLICY_NOT_FOUND }

@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,6 +30,7 @@ import org.springframework.http.HttpStatus;
 import com.smallbizmanager.backend.config.PayrollProperties;
 import com.smallbizmanager.backend.dto.request.PayrollUpdateRequest;
 import com.smallbizmanager.backend.dto.response.AttendanceHolidayResponse;
+import com.smallbizmanager.backend.dto.response.PayrollRowResponse;
 import com.smallbizmanager.backend.dto.response.PayrollTableResponse;
 import com.smallbizmanager.backend.entity.Attendance;
 import com.smallbizmanager.backend.entity.Employee;
@@ -65,6 +67,8 @@ class PayrollServiceTest {
     AttendanceCalendarService attendanceCalendarService;
     @Mock
     SalaryRuleRepository salaryRuleRepository;
+    @Mock
+    TaxPolicyService taxPolicyService;
 
     SalaryRuleService salaryRuleService;
     PayrollService payrollService;
@@ -74,14 +78,14 @@ class PayrollServiceTest {
         salaryRuleService = new SalaryRuleService(salaryRuleRepository);
         payrollService = new PayrollService(payrollRepository, employeeRepository,
                 attendanceRepository, attendanceCalendarService, testProperties(Region.I),
-                salaryRuleService);
+                salaryRuleService, taxPolicyService);
     }
 
     // dựng lại service theo vùng khác (trần BHTN khác) mà không cần mock thêm
     private PayrollService serviceWith(Region region) {
         return new PayrollService(payrollRepository, employeeRepository,
                 attendanceRepository, attendanceCalendarService, testProperties(region),
-                salaryRuleService);
+                salaryRuleService, taxPolicyService);
     }
 
     // giữ đúng bộ tham số đang cấu hình trong application.yaml để test số liệu nghiệp vụ
@@ -215,7 +219,7 @@ class PayrollServiceTest {
         draft.setAllowance(new BigDecimal("1000000"));
         draft.setBonus(new BigDecimal("500000"));
         mockCalculate(emp, 26, presentDays(emp, 24), List.of(), Optional.of(draft));
-        payrollService.calculate(PERIOD);
+        PayrollTableResponse table = payrollService.calculate(PERIOD);
         Payroll row = savedRow();
         assertEquals(0, new BigDecimal("18461538").compareTo(row.getAttendanceSalary()));
         assertEquals(0, BigDecimal.ZERO.compareTo(row.getOtAmount()));
@@ -225,6 +229,12 @@ class PayrollServiceTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(row.getPitAmount()));
         assertEquals(0, new BigDecimal("17861538").compareTo(row.getNetSalary()));
         assertEquals(PayrollStatus.DRAFT, row.getStatus());
+        // Trả thêm dữ liệu giảm trừ gia cảnh để màn chi tiết giải trình được cách tính thuế.
+        PayrollRowResponse response = table.rows().get(0);
+        assertEquals(0, new BigDecimal("15500000").compareTo(response.selfDeduction()));
+        assertEquals(0, new BigDecimal("6200000").compareTo(response.dependentDeduction()));
+        assertEquals(1, response.dependentsCount());
+        assertFalse(response.probation());
     }
 
     @Test
@@ -237,6 +247,62 @@ class PayrollServiceTest {
                 .compareTo(payrollService.progressiveTax(new BigDecimal("60000000"))));
         assertEquals(0, BigDecimal.ZERO
                 .compareTo(payrollService.progressiveTax(BigDecimal.ZERO)));
+    }
+
+    @Test
+    void bieuThueTrongDb_duocUuTienHonYaml() {
+        // Cùng thu nhập tính thuế 35tr, biểu thuế DB chỉ có 2 bậc 10%/20%:
+        // 10tr x 10% + 25tr x 20% = 6tr (khác biểu YAML 5 bậc = 3,5tr).
+        List<TaxPolicySnapshot.Bracket> brackets = List.of(
+                new TaxPolicySnapshot.Bracket(1, BigDecimal.ZERO,
+                        new BigDecimal("10000000"), new BigDecimal("0.10")),
+                new TaxPolicySnapshot.Bracket(2, new BigDecimal("10000000"),
+                        null, new BigDecimal("0.20")));
+        assertEquals(0, new BigDecimal("6000000")
+                .compareTo(payrollService.progressiveTax(new BigDecimal("35000000"), brackets)));
+    }
+
+    @Test
+    void bieuThueCu_7Bac_truocThang7_2026() {
+        // Biểu thuế trước 01/07/2026: 7 bậc, mốc 5/10/18/32/52/80tr.
+        // 35tr -> 5trx5% + 5trx10% + 8trx15% + 3trx20% = 5,5tr
+        List<TaxPolicySnapshot.Bracket> brackets = List.of(
+                new TaxPolicySnapshot.Bracket(1, BigDecimal.ZERO,
+                        new BigDecimal("5000000"), new BigDecimal("0.05")),
+                new TaxPolicySnapshot.Bracket(2, new BigDecimal("5000000"),
+                        new BigDecimal("10000000"), new BigDecimal("0.10")),
+                new TaxPolicySnapshot.Bracket(3, new BigDecimal("10000000"),
+                        new BigDecimal("18000000"), new BigDecimal("0.15")),
+                new TaxPolicySnapshot.Bracket(4, new BigDecimal("18000000"),
+                        new BigDecimal("32000000"), new BigDecimal("0.20")),
+                new TaxPolicySnapshot.Bracket(5, new BigDecimal("32000000"),
+                        new BigDecimal("52000000"), new BigDecimal("0.25")),
+                new TaxPolicySnapshot.Bracket(6, new BigDecimal("52000000"),
+                        new BigDecimal("80000000"), new BigDecimal("0.30")),
+                new TaxPolicySnapshot.Bracket(7, new BigDecimal("80000000"),
+                        null, new BigDecimal("0.35")));
+        assertEquals(0, new BigDecimal("5500000")
+                .compareTo(payrollService.progressiveTax(new BigDecimal("35000000"), brackets)));
+    }
+
+    @Test
+    void bieuThueDb_duocDungKhiTinhLuong() {
+        Employee emp = employee("NV-TAX-DB", "20000000", ContractType.INDEFINITE, 0);
+        TaxPolicySnapshot policy = new TaxPolicySnapshot(1L, "Biểu thuế test",
+                LocalDate.of(2026, 7, 1), null,
+                List.of(
+                        new TaxPolicySnapshot.Bracket(1, BigDecimal.ZERO,
+                                new BigDecimal("10000000"), new BigDecimal("0.10")),
+                        new TaxPolicySnapshot.Bracket(2, new BigDecimal("10000000"),
+                                null, new BigDecimal("0.20"))));
+        when(taxPolicyService.snapshot(any())).thenReturn(Optional.of(policy));
+        mockCalculate(emp, 26, presentDays(emp, 26), List.of(), Optional.empty());
+        payrollService.calculate(PERIOD);
+
+        Payroll row = savedRow();
+        // 20tr - BH 2,1tr - giảm trừ 15,5tr = 2,4tr -> bậc 10% = 240k
+        assertEquals(0, new BigDecimal("2400000").compareTo(row.getTaxableIncome()));
+        assertEquals(0, new BigDecimal("240000").compareTo(row.getPitAmount()));
     }
 
     @Test

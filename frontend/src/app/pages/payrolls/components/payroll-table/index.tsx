@@ -1,9 +1,11 @@
-import { Button, Card, Descriptions, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
+import { useState, type Key } from 'react'
+import { Button, Card, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { CalculatorOutlined, EditOutlined } from '@ant-design/icons'
+import { CalculatorOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons'
 import type { PayrollRow } from '@/shared/types/payroll.type'
 import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
-import { PAYROLL_STATUS_META, isRowEditable } from '../../payroll.util'
+import PayrollDetail from '../payroll-detail'
+import { PAYROLL_STATUS_META, getPayrollDeductions, isRowEditable } from '../../payroll.util'
 
 interface PayrollTableProps {
   data: PayrollRow[]
@@ -12,6 +14,12 @@ interface PayrollTableProps {
 }
 
 const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
+  const [expandedRowKeys, setExpandedRowKeys] = useState<Key[]>([])
+
+  const toggleDetail = (row: PayrollRow) => {
+    setExpandedRowKeys((keys) => (keys.includes(row.id) ? keys.filter((key) => key !== row.id) : [...keys, row.id]))
+  }
+
   const columns: ColumnsType<PayrollRow> = [
     {
       title: 'Nhân viên',
@@ -91,6 +99,45 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
       render: (value: number) => <span className='font-medium text-slate-700'>{formatCurrency(Number(value))}</span>
     },
     {
+      title: <span className='text-rose-700'>Khấu trừ</span>,
+      key: 'deductions',
+      children: [
+        {
+          title: 'Bảo hiểm',
+          dataIndex: 'insuranceDeduction',
+          key: 'insuranceDeduction',
+          width: 130,
+          align: 'right',
+          render: (value: number) => <span className='text-rose-600'>−{formatCurrency(Number(value))}</span>
+        },
+        {
+          title: 'Thuế TNCN',
+          dataIndex: 'pitAmount',
+          key: 'pitAmount',
+          width: 130,
+          align: 'right',
+          render: (value: number) => <span className='text-rose-600'>−{formatCurrency(Number(value))}</span>
+        },
+        {
+          title: 'Khác',
+          dataIndex: 'otherDeduction',
+          key: 'otherDeduction',
+          width: 120,
+          align: 'right',
+          render: (value: number) => <span className='text-rose-600'>−{formatCurrency(Number(value))}</span>
+        },
+        {
+          title: 'Tổng khấu trừ',
+          key: 'totalDeduction',
+          width: 150,
+          align: 'right',
+          render: (_, row) => (
+            <span className='font-semibold text-rose-700'>−{formatCurrency(getPayrollDeductions(row).total)}</span>
+          )
+        }
+      ]
+    },
+    {
       title: 'Thực nhận',
       dataIndex: 'netSalary',
       key: 'netSalary',
@@ -109,20 +156,35 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
     {
       title: 'Thao tác',
       key: 'actions',
-      width: 70,
+      width: 110,
       align: 'right',
       fixed: 'right',
-      render: (_, row) => (
-        <Tooltip title={isRowEditable(row) ? 'Sửa phụ cấp, thưởng, khấu trừ' : 'Bảng lương đã khóa, không sửa được'}>
-          <Button
-            type='text'
-            icon={<EditOutlined />}
-            disabled={!isRowEditable(row)}
-            onClick={() => onEdit(row)}
-            aria-label='Sửa dòng lương'
-          />
-        </Tooltip>
-      )
+      render: (_, row) => {
+        const isExpanded = expandedRowKeys.includes(row.id)
+        return (
+          <Flex justify='flex-end' gap={2}>
+            <Tooltip title={isExpanded ? 'Thu gọn chi tiết' : 'Xem chi tiết thu nhập và khấu trừ'}>
+              <Button
+                type='text'
+                icon={<EyeOutlined />}
+                onClick={() => toggleDetail(row)}
+                aria-label='Xem chi tiết thu nhập và khấu trừ'
+              />
+            </Tooltip>
+            <Tooltip
+              title={isRowEditable(row) ? 'Sửa phụ cấp, thưởng, khấu trừ' : 'Bảng lương đã khóa, không sửa được'}
+            >
+              <Button
+                type='text'
+                icon={<EditOutlined />}
+                disabled={!isRowEditable(row)}
+                onClick={() => onEdit(row)}
+                aria-label='Sửa dòng lương'
+              />
+            </Tooltip>
+          </Flex>
+        )
+      }
     }
   ]
 
@@ -138,6 +200,7 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
           </Tag>
         </Flex>
       }
+      extra={<span className='hidden text-xs text-slate-400 sm:inline'>Thực nhận = Tổng thu nhập − Tổng khấu trừ</span>}
       styles={{ body: { padding: 0 } }}
     >
       <Table<PayrollRow>
@@ -145,7 +208,7 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
         columns={columns}
         dataSource={data}
         loading={isLoading}
-        scroll={{ x: 1520 }}
+        scroll={{ x: 2050 }}
         locale={{
           emptyText: (
             <Empty
@@ -162,46 +225,14 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
           )
         }}
         expandable={{
+          expandedRowKeys,
+          onExpandedRowsChange: (keys) => setExpandedRowKeys([...keys]),
           expandedRowRender: (row) => (
-            <Descriptions
-              size='small'
-              column={{ xs: 1, sm: 2, lg: 3 }}
-              items={[
-                {
-                  key: 'insuranceBase',
-                  label: 'Lương đóng BHXH',
-                  children: formatCurrency(Number(row.insuranceBase))
-                },
-                {
-                  key: 'insuranceDeduction',
-                  label: 'BHXH + BHYT + BHTN',
-                  children: formatCurrency(Number(row.insuranceDeduction))
-                },
-                {
-                  key: 'taxableIncome',
-                  label: 'Thu nhập chịu thuế',
-                  children: formatCurrency(Number(row.taxableIncome))
-                },
-                {
-                  key: 'pitAmount',
-                  label: 'Thuế TNCN',
-                  children: formatCurrency(Number(row.pitAmount))
-                },
-                {
-                  key: 'otherDeduction',
-                  label: 'Khấu trừ khác',
-                  children: formatCurrency(Number(row.otherDeduction))
-                },
-                {
-                  key: 'formula',
-                  label: 'Cách tính thực nhận',
-                  children: `${formatCurrency(Number(row.totalIncome))} − ${formatCurrency(
-                    Number(row.insuranceDeduction)
-                  )} − ${formatCurrency(Number(row.pitAmount))} − ${formatCurrency(Number(row.otherDeduction))}`
-                }
-              ]}
-            />
-          )
+            <div className='py-1'>
+              <PayrollDetail row={row} />
+            </div>
+          ),
+          columnWidth: 48
         }}
         pagination={{
           defaultPageSize: 10,

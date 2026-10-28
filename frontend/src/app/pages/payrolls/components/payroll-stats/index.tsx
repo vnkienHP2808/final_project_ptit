@@ -2,7 +2,7 @@ import { Card, Flex, Tag } from 'antd'
 import type { ReactNode } from 'react'
 import type { PayrollTable } from '@/shared/types/payroll.type'
 import { formatCurrency } from '@/shared/utils/number.util'
-import { PAYROLL_STAGE_META, type PayrollStage, formatPayrollNumber } from '../../payroll.util'
+import { PAYROLL_STAGE_META, type PayrollStage, formatPayrollNumber, getPayrollDeductions } from '../../payroll.util'
 
 interface PayrollStatsProps {
   table: PayrollTable | null
@@ -28,21 +28,41 @@ const StatCard = ({ label, value, hint, accent = 'text-slate-800' }: StatCardPro
 const PayrollStats = ({ table, stage, isLoading }: PayrollStatsProps) => {
   const rows = table?.rows ?? []
   const totalOtHours = rows.reduce((sum, row) => sum + Number(row.otHours), 0)
+  const totalIncome = rows.reduce((sum, row) => sum + Number(row.totalIncome), 0)
+  const totalTax = rows.reduce((sum, row) => sum + Number(row.pitAmount), 0)
+  const totalDeductions = rows.reduce((sum, row) => sum + getPayrollDeductions(row).total, 0)
   const meta = PAYROLL_STAGE_META[stage]
 
   return (
-    <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
-      <StatCard label='Nhân viên' value={isLoading ? '—' : rows.length} hint='Có dòng trong bảng lương' />
+    <div className='grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6'>
+      <StatCard
+        label='Nhân viên'
+        value={isLoading ? '—' : rows.length}
+        hint={`${formatPayrollNumber(table?.standardDays ?? 0)} ngày công chuẩn`}
+      />
+      <StatCard
+        label='Tổng thu nhập'
+        value={isLoading ? '—' : formatCurrency(totalIncome)}
+        hint='Trước khi khấu trừ'
+        accent='text-sky-700'
+      />
+      <StatCard
+        label='Tổng khấu trừ'
+        value={isLoading ? '—' : `−${formatCurrency(totalDeductions)}`}
+        hint='Bảo hiểm + thuế TNCN + khác'
+        accent='text-rose-600'
+      />
+      <StatCard
+        label='Tổng thuế TNCN'
+        value={isLoading ? '—' : formatCurrency(totalTax)}
+        hint='Của tất cả nhân viên trong kỳ'
+        accent='text-amber-600'
+      />
       <StatCard
         label='Tổng thực nhận'
         value={isLoading ? '—' : formatCurrency(Number(table?.totalNet ?? 0))}
-        hint='Tổng lương sau bảo hiểm và thuế'
+        hint='Sau khi trừ các khoản'
         accent='text-emerald-600'
-      />
-      <StatCard
-        label='Ngày công chuẩn'
-        value={isLoading ? '—' : formatPayrollNumber(table?.standardDays ?? 0)}
-        hint='Mẫu số chia lương ngày của tháng'
       />
       <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
         <div className='text-xs font-medium tracking-wide text-slate-500 uppercase'>Trạng thái</div>

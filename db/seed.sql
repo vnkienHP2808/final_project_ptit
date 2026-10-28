@@ -636,6 +636,65 @@ VALUES
         'Một ngày công chuẩn = 8 giờ (BLLĐ 2019)')
 ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
 
+-- Quy tắc thuế TNCN trước 01/07/2026 (để tính lại kỳ cũ đúng luật cũ).
+-- Từ 01/07/2026 dùng các dòng TAX_* phía trên (giảm trừ 15,5tr/6,2tr, thử việc 5tr).
+INSERT INTO salary_rules (rule_type, rule_key, rule_value, unit, effective_from, effective_to, description)
+VALUES
+    ('TAX', 'TAX_SELF_DEDUCTION', 11000000, 'VND', '2020-07-01', '2026-06-30',
+        'Giảm trừ gia cảnh bản thân 11 triệu đ/tháng (NQ 954/2020/UBTVQH14)'),
+    ('TAX', 'TAX_DEPENDENT_DEDUCTION', 4400000, 'VND', '2020-07-01', '2026-06-30',
+        'Giảm trừ gia cảnh 4,4 triệu đ/tháng cho mỗi người phụ thuộc (NQ 954/2020/UBTVQH14)'),
+    ('TAX', 'TAX_PROBATION_THRESHOLD', 2000000, 'VND', '2020-07-01', '2026-06-30',
+        'Ngưỡng chi trả 2 triệu đ/lần để khấu trừ thuế thử việc (Thông tư 111/2013/TT-BTC)'),
+    ('TAX', 'TAX_PROBATION_RATE', 0.10, 'RATE', '2020-07-01', '2026-06-30',
+        'Tỷ lệ khấu trừ thuế thử việc 10% (Thông tư 111/2013/TT-BTC)'),
+    ('TAX', 'TAX_MAX_OTHER_DEDUCTION_RATE', 0.30, 'RATE', '2021-01-01', '2026-06-30',
+        'Khấu trừ khác tối đa 30% phần còn lại sau bảo hiểm và thuế (BLLĐ 2019, Đ.102)')
+ON CONFLICT (rule_type, rule_key, effective_from) DO NOTHING;
+
+-- Biểu thuế TNCN lũy tiến từng phần theo thời gian.
+-- Trước 01/07/2026: 7 bậc quy định tại Luật thuế TNCN (mốc 5/10/18/32/52/80tr).
+-- Từ 01/07/2026: 5 bậc quy định tại Luật 109/2025/QH15 (mốc 10/30/60/100tr).
+INSERT INTO tax_policies (name, effective_from, effective_to, description)
+VALUES
+    ('Biểu thuế TNCN 2020–2026', '2020-07-01', '2026-06-30',
+        'Biểu thuế 7 bậc áp dụng đến hết ngày 30/06/2026'),
+    ('Biểu thuế TNCN từ 01/07/2026', '2026-07-01', NULL,
+        'Biểu thuế 5 bậc áp dụng từ ngày 01/07/2026 (Luật 109/2025/QH15)')
+ON CONFLICT (effective_from) DO NOTHING;
+
+WITH policy AS (
+    SELECT id FROM tax_policies WHERE effective_from = '2020-07-01'
+), brackets(bracket_order, lower_bound, upper_bound, rate) AS (
+    VALUES
+        (1, 0, 5000000, 0.05),
+        (2, 5000000, 10000000, 0.10),
+        (3, 10000000, 18000000, 0.15),
+        (4, 18000000, 32000000, 0.20),
+        (5, 32000000, 52000000, 0.25),
+        (6, 52000000, 80000000, 0.30),
+        (7, 80000000, NULL, 0.35)
+)
+INSERT INTO tax_brackets (tax_policy_id, bracket_order, lower_bound, upper_bound, rate)
+SELECT p.id, b.bracket_order, b.lower_bound, b.upper_bound, b.rate
+FROM policy p CROSS JOIN brackets b
+ON CONFLICT (tax_policy_id, bracket_order) DO NOTHING;
+
+WITH policy AS (
+    SELECT id FROM tax_policies WHERE effective_from = '2026-07-01'
+), brackets(bracket_order, lower_bound, upper_bound, rate) AS (
+    VALUES
+        (1, 0, 10000000, 0.05),
+        (2, 10000000, 30000000, 0.10),
+        (3, 30000000, 60000000, 0.20),
+        (4, 60000000, 100000000, 0.30),
+        (5, 100000000, NULL, 0.35)
+)
+INSERT INTO tax_brackets (tax_policy_id, bracket_order, lower_bound, upper_bound, rate)
+SELECT p.id, b.bracket_order, b.lower_bound, b.upper_bound, b.rate
+FROM policy p CROSS JOIN brackets b
+ON CONFLICT (tax_policy_id, bracket_order) DO NOTHING;
+
 -- =====================================================================
 -- SEED PHỤC VỤ TEST API NHÂN VIÊN / CHẤM CÔNG / NGHỈ PHÉP (dev only)
 -- =====================================================================
@@ -873,7 +932,7 @@ INSERT INTO payrolls (employee_id, period, base_salary, standard_days, work_days
 VALUES
     ((SELECT id FROM employees WHERE code = 'NV-DASH-01'), '2026-10', 12000000, 26, 26,
      12000000, 0, 500000, 1000000, 0,
-     13500000, 12000000, 1260000, 1240000,
+     13500000, 12000000, 1260000, 0,
      0, 0, 12240000, 'APPROVED'),
     ((SELECT id FROM employees WHERE code = 'NV-DASH-02'), '2026-10', 8000000, 26, 26,
      8000000, 0, 0, 500000, 0,
