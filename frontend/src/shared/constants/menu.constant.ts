@@ -27,8 +27,6 @@ const INVOICE_ROLES: RoleCode[] = ['SALES_STAFF', 'OWNER']
 const STOCKTAKE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
 // Đối soát tiền về là việc của kế toán; chủ doanh nghiệp xem và xử lý được toàn bộ
 const BANK_TRANSACTION_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
-// Công cụ thử webhook chỉ mở cho chủ doanh nghiệp, tránh lộ secret cấu hình
-const WEBHOOK_ROLES: RoleCode[] = ['OWNER']
 const SALARY_RULE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 const PAYROLL_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 const ADMIN_USER_ROLES: RoleCode[] = ['ADMIN', 'OWNER', 'HR_STAFF']
@@ -44,7 +42,6 @@ const MENU_ITEMS: MenuItemConfig[] = [
   { path: '/invoices', label: 'Hóa đơn bán hàng', roles: INVOICE_ROLES },
   { path: '/stocktakes', label: 'Kiểm kê kho', roles: STOCKTAKE_ROLES },
   { path: '/bank-transactions', label: 'Đối soát ngân hàng', roles: BANK_TRANSACTION_ROLES },
-  { path: '/webhooks/sepay', label: 'Webhook SePay', roles: WEBHOOK_ROLES },
   { path: '/purchase-orders', label: 'Phiếu nhập hàng', roles: PURCHASE_ORDER_READ_ROLES },
   { path: '/tax-categories', label: 'Mức thuế VAT', roles: TAX_CATEGORY_ROLES },
   { path: '/salary-rules', label: 'Quy tắc lương', roles: SALARY_RULE_ROLES },
@@ -72,7 +69,6 @@ export {
   INVOICE_ROLES,
   STOCKTAKE_ROLES,
   BANK_TRANSACTION_ROLES,
-  WEBHOOK_ROLES,
   SALARY_RULE_ROLES,
   PAYROLL_ROLES,
   ADMIN_USER_ROLES,

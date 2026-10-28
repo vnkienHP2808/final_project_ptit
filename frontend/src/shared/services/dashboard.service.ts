@@ -17,7 +17,7 @@ const dashboardService = {
   // GET /dashboard/inventory - tổng giá trị tồn kho và tối đa 10 biến thể sắp hết hàng
   getInventory: () => http.get<ApiResponse<InventorySummary>>('/dashboard/inventory'),
 
-  // GET /dashboard/debts - công nợ phải thu/phải trả
+  // GET /dashboard/debts - phải trả nhà cung cấp và top nhà cung cấp còn nợ
   getDebts: () => http.get<ApiResponse<DebtSummary>>('/dashboard/debts'),
 
   // GET /dashboard/revenue-chart?days= - chuỗi doanh thu/lợi nhuận theo ngày, days trong khoảng 1..31

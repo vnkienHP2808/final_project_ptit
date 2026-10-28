@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Flex, Progress, Skeleton, Tag } from 'antd'
+import { Alert, Button, Card, Empty, Flex, Progress, Skeleton, Tag } from 'antd'
 import { WalletOutlined } from '@ant-design/icons'
 import type { DebtSummary } from '@/shared/types/dashboard.type'
 import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
@@ -12,6 +12,7 @@ interface DebtSummaryCardProps {
 
 const DebtSummaryCard = ({ resource, onRetry }: DebtSummaryCardProps) => {
   const data = resource.data
+  const suppliers = data?.topSuppliers ?? []
   const overdueRate =
     data && Number(data.totalPayable) > 0 ? Number(data.payableOverdue) / Number(data.totalPayable) : 0
   const overduePercent = Math.min(100, Math.max(0, overdueRate * 100))
@@ -24,13 +25,13 @@ const DebtSummaryCard = ({ resource, onRetry }: DebtSummaryCardProps) => {
           <span className='flex size-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600'>
             <WalletOutlined />
           </span>
-          <span>Công nợ</span>
+          <span>Phải trả nhà cung cấp</span>
         </Flex>
       }
       extra={
         data ? (
           <Tag color={Number(data.payableOverdue) > 0 ? 'red' : 'default'} className='!mr-0'>
-            {formatNumber(Number(data.payableCount))} phiếu cần trả
+            {formatNumber(Number(data.supplierCount))} nhà cung cấp
           </Tag>
         ) : null
       }
@@ -48,45 +49,90 @@ const DebtSummaryCard = ({ resource, onRetry }: DebtSummaryCardProps) => {
           }
         />
       ) : resource.isLoading && !data ? (
-        <Skeleton active paragraph={{ rows: 4 }} />
+        <Skeleton active paragraph={{ rows: 5 }} />
       ) : data ? (
-        <div className='space-y-3'>
-          <div className='rounded-xl border border-rose-100 bg-gradient-to-br from-rose-50 to-white p-4'>
-            <Flex align='center' justify='space-between' gap={8} wrap='wrap'>
-              <span className='text-xs font-medium text-rose-700'>Phải trả nhà cung cấp</span>
-              <Tag color='red' className='!mr-0'>
-                {formatNumber(Number(data.payableCount))} phiếu
-              </Tag>
-            </Flex>
-            <div className='mt-1 text-2xl font-semibold text-rose-600'>{formatCurrency(Number(data.totalPayable))}</div>
-            <Flex align='center' justify='space-between' className='mt-3 text-xs'>
-              <span className='text-slate-500'>Trong đó quá hạn</span>
-              <span className='font-medium text-rose-600'>{formatCurrency(Number(data.payableOverdue))}</span>
-            </Flex>
-            <Progress
-              percent={overduePercent}
-              showInfo={false}
-              size='small'
-              strokeColor='#f43f5e'
-              trailColor='#ffe4e6'
-              className='!mt-1 !mb-0'
-            />
-            <div className='mt-1 text-right text-[11px] text-slate-400'>
-              {formatPercent(overdueRate)} tổng phải trả đã quá hạn
+        <div>
+          <div className='grid gap-3 sm:grid-cols-2'>
+            <div className='rounded-xl border border-rose-100 bg-rose-50/70 p-4'>
+              <div className='text-xs font-medium text-rose-700'>Tổng phải trả nhà cung cấp</div>
+              <div className='mt-1 text-xl font-semibold text-rose-700'>
+                {formatCurrency(Number(data.totalPayable))}
+              </div>
+              <div className='mt-0.5 text-xs text-rose-600'>
+                {formatNumber(Number(data.payableCount))} phiếu nhập còn nợ
+              </div>
+            </div>
+            <div className='rounded-xl border border-amber-100 bg-amber-50/70 p-4'>
+              <div className='text-xs font-medium text-amber-700'>Phải trả quá hạn</div>
+              <div className='mt-1 text-xl font-semibold text-amber-700'>
+                {formatCurrency(Number(data.payableOverdue))}
+              </div>
+              <div className='mt-0.5 text-xs text-amber-600'>{formatPercent(overdueRate)} tổng phải trả</div>
+              <Progress
+                percent={overduePercent}
+                showInfo={false}
+                size='small'
+                strokeColor='#f59e0b'
+                trailColor='#fef3c7'
+                className='!mt-1 !mb-0'
+              />
             </div>
           </div>
 
-          <div className='rounded-xl border border-slate-200 bg-slate-50 p-4'>
+          <div className='mt-4 space-y-2'>
             <Flex align='center' justify='space-between' gap={8} wrap='wrap'>
-              <span className='text-xs font-medium text-slate-600'>Phải thu khách hàng</span>
-              <Tag className='!mr-0'>{formatNumber(Number(data.receivableCount))} hóa đơn</Tag>
+              <span className='text-xs font-medium tracking-wide text-slate-400 uppercase'>Nhà cung cấp còn nợ</span>
+              <span className='text-[11px] text-slate-400'>Đầu kỳ → Cuối kỳ</span>
             </Flex>
-            <div className='mt-1 text-2xl font-semibold text-slate-700'>
-              {formatCurrency(Number(data.totalReceivable))}
-            </div>
-            <div className='mt-1 text-xs text-slate-400'>
-              Hệ thống bán hàng thu tiền ngay nên công nợ khách hàng luôn bằng 0.
-            </div>
+
+            {suppliers.length > 0 ? (
+              suppliers.map((supplier) => (
+                <div key={supplier.id} className='rounded-xl border border-slate-200/80 px-3 py-2.5'>
+                  <Flex justify='space-between' align='flex-start' gap={12}>
+                    <div className='min-w-0'>
+                      <div className='truncate text-sm font-medium text-slate-800'>{supplier.name}</div>
+                      <div className='truncate text-xs text-slate-500'>{supplier.code}</div>
+                    </div>
+                    <div className='shrink-0 text-right'>
+                      <div className='text-sm font-semibold text-rose-600'>
+                        {formatCurrency(Number(supplier.totalDebt))}
+                      </div>
+                      <div className='text-[11px] text-slate-400'>cuối kỳ</div>
+                    </div>
+                  </Flex>
+
+                  <div className='mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs'>
+                    <span className='text-slate-500'>
+                      Đầu kỳ:{' '}
+                      <span className='font-medium text-slate-700'>
+                        {formatCurrency(Number(supplier.openingBalance))}
+                      </span>
+                    </span>
+                    <span className='text-slate-500'>
+                      Phát sinh:{' '}
+                      <span className='font-medium text-rose-600'>+{formatCurrency(Number(supplier.orderDebt))}</span>
+                    </span>
+                    {Number(supplier.overdueDebt) > 0 && (
+                      <Tag color='red' className='!mr-0 !text-[10px]'>
+                        Quá hạn {formatCurrency(Number(supplier.overdueDebt))}
+                      </Tag>
+                    )}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={<span className='text-slate-500'>Không có nhà cung cấp nào còn nợ</span>}
+                className='!my-2'
+              />
+            )}
+
+            {Number(data.supplierCount) > suppliers.length && (
+              <div className='text-xs text-slate-400'>
+                Đang hiển thị {suppliers.length}/{formatNumber(Number(data.supplierCount))} nhà cung cấp có công nợ.
+              </div>
+            )}
           </div>
         </div>
       ) : null}

@@ -27,12 +27,22 @@ interface InventorySummary {
   lowStockItems: LowStockItem[]
 }
 
+interface DashboardSupplierDebt {
+  id: number
+  code: string
+  name: string
+  totalDebt: number
+  overdueDebt: number
+  openingBalance: number
+  orderDebt: number
+}
+
 interface DebtSummary {
-  totalReceivable: number
-  receivableCount: number
   totalPayable: number
   payableCount: number
   payableOverdue: number
+  supplierCount: number
+  topSuppliers: DashboardSupplierDebt[]
 }
 
 interface DailyRevenuePoint {
@@ -59,6 +69,7 @@ export type {
   RevenueSummary,
   LowStockItem,
   InventorySummary,
+  DashboardSupplierDebt,
   DebtSummary,
   DailyRevenuePoint,
   RevenueChart,

@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -26,11 +27,13 @@ import com.smallbizmanager.backend.dto.response.InventorySummaryResponse;
 import com.smallbizmanager.backend.dto.response.RevenueChartResponse;
 import com.smallbizmanager.backend.dto.response.RevenueSummaryResponse;
 import com.smallbizmanager.backend.dto.response.StaffCostResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
 import com.smallbizmanager.backend.enums.DashboardPeriod;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
 import com.smallbizmanager.backend.enums.PaymentStatus;
 import com.smallbizmanager.backend.enums.PayrollStatus;
 import com.smallbizmanager.backend.enums.PurchaseOrderStatus;
+import com.smallbizmanager.backend.enums.SupplierStatus;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 import com.smallbizmanager.backend.repository.PayrollRepository;
@@ -51,6 +54,7 @@ public class DashboardService {
 
     public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     static final int LOW_STOCK_LIMIT = 10;
+    static final int TOP_SUPPLIER_LIMIT = 5;
     static final List<PayrollStatus> FINAL_PAYROLL = List.of(PayrollStatus.APPROVED, PayrollStatus.PAID);
 
     InvoiceRepository invoiceRepository;
@@ -114,9 +118,9 @@ public class DashboardService {
         return new InventorySummaryResponse(totalValue, lowStockCount, items);
     }
 
-    // Công nợ: phải thu = 0 vì bán hàng thu tiền ngay (schema hiện tại không còn
-    // paid_amount/payment_status trên hóa đơn); phải trả = dư đầu kỳ NCC + phiếu nhập
-    // COMPLETED còn nợ.
+    // Công nợ: bán hàng thu tiền ngay nên dashboard chỉ hiển thị phải trả nhà cung cấp.
+    // Phải trả = dư đầu kỳ NCC + phiếu nhập COMPLETED còn nợ. Kèm top NCC còn nợ
+    // với nợ đầu kỳ / phát sinh / cuối kỳ để đối chiếu song song với tồn kho.
     @Cacheable(cacheNames = "dashboard", key = "'debts'", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DebtSummaryResponse getDebtSummary() {
@@ -129,7 +133,24 @@ public class DashboardService {
         BigDecimal payableOverdue = orZero(purchaseOrderRepository.sumOverdueRemaining(completed, paid, today));
         BigDecimal totalPayable = poRemaining.add(orZero(supplierRepository.sumOpeningBalanceTotal()));
 
-        return new DebtSummaryResponse(BigDecimal.ZERO, 0L, totalPayable, payableCount, payableOverdue);
+        Page<SupplierRepository.SupplierDebtSummaryProjection> supplierPage =
+                supplierRepository.findTopSuppliersWithDebt(
+                        completed, paid, SupplierStatus.ACTIVE.name(),
+                        PageRequest.of(0, TOP_SUPPLIER_LIMIT));
+        List<SupplierDebtSummaryResponse> topSuppliers = supplierPage.getContent().stream()
+                .map(proj -> new SupplierDebtSummaryResponse(
+                        proj.getId(),
+                        proj.getCode(),
+                        proj.getName(),
+                        orZero(proj.getTotalDebt()),
+                        orZero(proj.getOverdueDebt()),
+                        orZero(proj.getOpeningBalance()),
+                        orZero(proj.getOrderDebt())))
+                .toList();
+
+        return new DebtSummaryResponse(
+                totalPayable, payableCount, payableOverdue,
+                supplierPage.getTotalElements(), topSuppliers);
     }
 
     // Biểu đồ doanh thu N ngày gần nhất (mặc định 7, ngày không có đơn trả về 0 — ngoại lệ 2.1)

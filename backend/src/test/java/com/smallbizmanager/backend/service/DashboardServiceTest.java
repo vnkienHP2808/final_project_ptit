@@ -20,11 +20,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
 
 import com.smallbizmanager.backend.dto.response.DebtSummaryResponse;
 import com.smallbizmanager.backend.dto.response.InventorySummaryResponse;
 import com.smallbizmanager.backend.dto.response.RevenueSummaryResponse;
 import com.smallbizmanager.backend.dto.response.StaffCostResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
 import com.smallbizmanager.backend.enums.DashboardPeriod;
 import com.smallbizmanager.backend.enums.PayrollStatus;
 import com.smallbizmanager.backend.repository.EmployeeRepository;
@@ -289,13 +291,36 @@ class DashboardServiceTest {
                 .thenReturn(new BigDecimal("1000000"));
         when(supplierRepository.sumOpeningBalanceTotal()).thenReturn(new BigDecimal("3000000"));
 
+        SupplierRepository.SupplierDebtSummaryProjection supplier =
+                mock(SupplierRepository.SupplierDebtSummaryProjection.class);
+        when(supplier.getId()).thenReturn(11L);
+        when(supplier.getCode()).thenReturn("NCC-01");
+        when(supplier.getName()).thenReturn("Nhà cung cấp A");
+        when(supplier.getTotalDebt()).thenReturn(new BigDecimal("3000000"));
+        when(supplier.getOverdueDebt()).thenReturn(new BigDecimal("1000000"));
+        when(supplier.getOpeningBalance()).thenReturn(new BigDecimal("1000000"));
+        when(supplier.getOrderDebt()).thenReturn(new BigDecimal("2000000"));
+        @SuppressWarnings("unchecked")
+        Page<SupplierRepository.SupplierDebtSummaryProjection> supplierPage = mock(Page.class);
+        when(supplierPage.getContent()).thenReturn(List.of(supplier));
+        when(supplierPage.getTotalElements()).thenReturn(3L);
+        when(supplierRepository.findTopSuppliersWithDebt(
+                eq("COMPLETED"), eq("PAID"), eq("ACTIVE"), any()))
+                .thenReturn(supplierPage);
+
         DebtSummaryResponse result = dashboardService.getDebtSummary();
 
-        assertThat(result.totalReceivable()).isEqualByComparingTo(BigDecimal.ZERO);
-        assertThat(result.receivableCount()).isZero();
         assertThat(result.totalPayable()).isEqualByComparingTo(new BigDecimal("8000000"));
         assertThat(result.payableCount()).isEqualTo(2L);
         assertThat(result.payableOverdue()).isEqualByComparingTo(new BigDecimal("1000000"));
+        assertThat(result.supplierCount()).isEqualTo(3L);
+        assertThat(result.topSuppliers()).hasSize(1);
+
+        SupplierDebtSummaryResponse top = result.topSuppliers().get(0);
+        assertThat(top.code()).isEqualTo("NCC-01");
+        assertThat(top.openingBalance()).isEqualByComparingTo(new BigDecimal("1000000"));
+        assertThat(top.orderDebt()).isEqualByComparingTo(new BigDecimal("2000000"));
+        assertThat(top.totalDebt()).isEqualByComparingTo(new BigDecimal("3000000"));
     }
 
     private static List<PayrollStatus> finalPayroll() {

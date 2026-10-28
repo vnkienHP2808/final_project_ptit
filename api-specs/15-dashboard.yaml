@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: >
     Dashboard tổng hợp cho chủ doanh nghiệp và quản trị viên: doanh thu/lợi nhuận,
-    tồn kho, công nợ, biểu đồ doanh thu và chi phí nhân sự. Chỉ ADMIN và OWNER
-    được truy cập.
+    tồn kho, phải trả nhà cung cấp, biểu đồ doanh thu và chi phí nhân sự. Chỉ ADMIN
+    và OWNER được truy cập.
 servers:
   - url: http://localhost:8080
 tags:
@@ -55,14 +55,27 @@ components:
           type: array
           description: "Tối đa 10 biến thể sắp hết hàng"
           items: { $ref: '#/components/schemas/LowStockItem' }
+    DashboardSupplierDebt:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string }
+        name: { type: string }
+        totalDebt: { type: number, description: "Nợ cuối kỳ = nợ đầu kỳ + phát sinh" }
+        overdueDebt: { type: number, description: "Nợ quá hạn từ phiếu nhập" }
+        openingBalance: { type: number, description: "Nợ đầu kỳ còn lại của nhà cung cấp" }
+        orderDebt: { type: number, description: "Nợ phát sinh từ phiếu nhập COMPLETED còn nợ" }
     DebtSummaryResponse:
       type: object
       properties:
-        totalReceivable: { type: number, description: "Phải thu khách hàng (hiện luôn 0)" }
-        receivableCount: { type: integer, format: int64 }
-        totalPayable: { type: number, description: "Phải trả nhà cung cấp" }
-        payableCount: { type: integer, format: int64 }
+        totalPayable: { type: number, description: "Tổng phải trả nhà cung cấp" }
+        payableCount: { type: integer, format: int64, description: "Số phiếu nhập còn nợ" }
         payableOverdue: { type: number, description: "Phải trả quá hạn" }
+        supplierCount: { type: integer, format: int64, description: "Tổng số nhà cung cấp còn nợ" }
+        topSuppliers:
+          type: array
+          description: "Tối đa 5 nhà cung cấp còn nợ, sắp theo nợ cuối kỳ giảm dần"
+          items: { $ref: '#/components/schemas/DashboardSupplierDebt' }
     DailyRevenuePoint:
       type: object
       properties:
@@ -133,7 +146,7 @@ paths:
   /api/dashboard/debts:
     get:
       tags: [Dashboard]
-      summary: Tổng công nợ phải thu/phải trả
+      summary: Tổng phải trả nhà cung cấp và top nhà cung cấp còn nợ
       operationId: getDashboardDebts
       security: [ { bearerAuth: [] } ]
       x-required-roles: [ADMIN, OWNER]

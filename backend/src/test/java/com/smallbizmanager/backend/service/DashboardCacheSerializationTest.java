@@ -15,6 +15,7 @@ import com.smallbizmanager.backend.dto.response.InventorySummaryResponse;
 import com.smallbizmanager.backend.dto.response.RevenueChartResponse;
 import com.smallbizmanager.backend.dto.response.RevenueSummaryResponse;
 import com.smallbizmanager.backend.dto.response.StaffCostResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
 import com.smallbizmanager.backend.enums.DashboardPeriod;
 
 // Không cần Redis server: chỉ kiểm tra Jackson serialize được các DTO mà
@@ -34,8 +35,11 @@ class DashboardCacheSerializationTest {
                         List.of(new InventorySummaryResponse.LowStockItemResponse(
                                 1L, "SKU-1", "Biến thể 1", "Sản phẩm 1",
                                 new BigDecimal("2"), new BigDecimal("5")))),
-                new DebtSummaryResponse(BigDecimal.ZERO, 0,
-                        new BigDecimal("400"), 3, new BigDecimal("50")),
+                new DebtSummaryResponse(new BigDecimal("400"), 3, new BigDecimal("50"), 1,
+                        List.of(new SupplierDebtSummaryResponse(
+                                1L, "NCC-01", "Nhà cung cấp A",
+                                new BigDecimal("400"), new BigDecimal("50"),
+                                new BigDecimal("100"), new BigDecimal("300")))),
                 new RevenueChartResponse(2, List.of(
                         new RevenueChartResponse.DailyPointResponse(
                                 LocalDate.of(2026, 10, 11), BigDecimal.ZERO, BigDecimal.ZERO, 0L),

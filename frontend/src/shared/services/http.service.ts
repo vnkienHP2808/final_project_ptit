@@ -16,22 +16,11 @@ const isPublicAuthRequest = (url?: string) => !!url && AUTH_PUBLIC_PATHS.some((p
 
 class _Http {
   private readonly instance: AxiosInstance
-  private readonly publicInstance: AxiosInstance
   private refreshTokenPromise: Promise<void> | null = null
 
   constructor() {
     this.instance = axios.create({
       baseURL: import.meta.env.VITE_BACKEND_URL, // ví dụ http://localhost:8080/api
-      timeout: 10000,
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    })
-
-    // Endpoint công khai (webhook, xác thực bằng chữ ký riêng) không được gắn token
-    // và không đi qua interceptor refresh: 401 ở đây là sai chữ ký, không phải hết phiên.
-    this.publicInstance = axios.create({
-      baseURL: import.meta.env.VITE_BACKEND_URL,
       timeout: 10000,
       headers: {
         'Content-Type': 'application/json'
@@ -131,14 +120,6 @@ class _Http {
 
   patch<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
     return this.instance.patch(url, data, config)
-  }
-
-  /**
-   * Gọi endpoint công khai không kèm Bearer token và không tự refresh khi 401.
-   * Dùng cho webhook có cơ chế xác thực riêng (HMAC) hoặc endpoint public thật sự.
-   */
-  postPublic<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
-    return this.publicInstance.post(url, data, config)
   }
 }
 
