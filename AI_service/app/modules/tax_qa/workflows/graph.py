@@ -1,0 +1,182 @@
+"""LangGraph state graph for Luồng 1 — hỏi đáp nghiệp vụ thuế (spec Hình 4.3)."""
+
+import asyncio
+import json
+import time
+from dataclasses import replace
+from datetime import UTC, date, datetime
+from typing import Any
+from uuid import uuid4
+
+from langgraph.graph import END, START, StateGraph
+
+from app.modules.tax_qa.domain.applicability import confirmed_company_context
+from app.modules.tax_qa.domain.clarification import clarification_for
+from app.modules.tax_qa.domain.conversation_memory import completed_memory, with_failed_replies_marked
+from app.modules.tax_qa.workflows.nodes import TaxQADeps, make_nodes, response
+from app.modules.tax_qa.workflows.state import TaxQAState
+from app.shared.errors import JevUnavailableError
+from app.shared.tracing import TraceContext, trace_scope
+
+MAX_ANSWER_RETRIES = 1
+
+__all__ = ["TaxQADeps", "build_tax_qa_graph", "run_tax_qa"]
+
+
+def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
+    nodes = make_nodes(deps, trace)
+    graph = StateGraph(TaxQAState)
+    for name, node in nodes.items():
+        graph.add_node(name, node)
+
+    def route_intent(state: TaxQAState) -> str:
+        if state.get("response"):
+            return END
+        if state["intent"] == "conversation":
+            return "generate_conversation"
+        return "out_of_scope" if state["intent"] == "out_of_scope" else "resolve_date"
+
+    def route_conversation(state: TaxQAState) -> str:
+        if state.get("response"):
+            return END
+        return "out_of_scope" if state["intent"] == "out_of_scope" else "resolve_date"
+
+    def route_relevance(state: TaxQAState) -> str:
+        if state.get("response"):  # retrieval failed and already produced the safe answer
+            return END
+        if state.get("request_units") and not state.get("retrieval_relevance", {}).get("passed"):
+            return "prepare_retry"
+        return "expand_context" if state.get("retrieval_relevance", {}).get("passed") else "ask_clarification"
+
+    def route_generation(state: TaxQAState) -> str:
+        if (state.get("request_units") and (state.get("answer") or {}).get("insufficient_context")
+                and state.get("retry_count", 0) < MAX_ANSWER_RETRIES):
+            return "prepare_retry"
+        return END if state.get("answer") is None else "validate_answer"
+
+    def route_after(passed: str):
+        def route(state: TaxQAState) -> str:
+            if state.get("validation_error") is None:
+                return passed
+            if trace is not None:
+                trace.record("answer_validation_failure", time.perf_counter(), output_excerpt=json.dumps({
+                    "next_stage": passed, "attempt": state.get("retry_count", 0),
+                    "reason": state["validation_error"],
+                }, ensure_ascii=False))
+            if state.get("retry_count", 0) < MAX_ANSWER_RETRIES and not state.get("support_checker_failed"):
+                return "prepare_retry"
+            return "low_confidence"
+
+        return route
+
+    graph.add_edge(START, "classify_intent")
+    graph.add_conditional_edges(
+        "classify_intent", route_intent, ["out_of_scope", "resolve_date", "generate_conversation", END]
+    )
+    graph.add_conditional_edges("generate_conversation", route_conversation, ["out_of_scope", "resolve_date", END])
+    graph.add_conditional_edges(
+        "resolve_date", lambda state: END if state.get("response") else "rewrite_query", [END, "rewrite_query"]
+    )
+    graph.add_edge("out_of_scope", END)
+    graph.add_conditional_edges("rewrite_query", lambda state: END if state.get("response") else "bind_task_context",
+                                [END, "bind_task_context"])
+    graph.add_conditional_edges("bind_task_context", lambda state: END if state.get("response") else "retrieve",
+                                [END, "retrieve"])
+    graph.add_conditional_edges("retrieve", route_relevance,
+                                ["expand_context", "ask_clarification", "prepare_retry", END])
+    graph.add_edge("ask_clarification", END)
+    graph.add_conditional_edges(
+        "expand_context", lambda state: END if state.get("response") else "check_missing", [END, "check_missing"]
+    )
+    graph.add_conditional_edges(
+        "check_missing",
+        lambda state: END if state.get("response") else "generate_with_citation",
+        [END, "generate_with_citation"],
+    )
+    graph.add_conditional_edges("generate_with_citation", route_generation, ["validate_answer", "prepare_retry", END])
+    outcomes = ["prepare_retry", "low_confidence"]
+    graph.add_conditional_edges("validate_answer", route_after("verify_support"), ["verify_support", *outcomes])
+    graph.add_conditional_edges("verify_support", route_after("escalation_check"), ["escalation_check", *outcomes])
+    graph.add_conditional_edges("prepare_retry", lambda state: "repair_retrieval" if (
+        state.get("retrieval_repair_units") and not state.get("retrieval_repair_count", 0)
+    ) else "generate_with_citation", ["repair_retrieval", "generate_with_citation"])
+    graph.add_conditional_edges("repair_retrieval", lambda state: END if state.get("response")
+                                else "generate_with_citation", ["generate_with_citation", END])
+    graph.add_edge("low_confidence", "verify_kept")
+    graph.add_edge("verify_kept", "escalation_check")
+    graph.add_edge("escalation_check", END)
+    return graph.compile()
+
+
+async def run_tax_qa(
+    request: dict[str, Any], deps: TaxQADeps, trace: TraceContext | None = None, *, use_jev: bool | None = None
+) -> dict[str, Any]:
+    """Run one question through the graph and return the response payload (see ChatResponse)."""
+    trace = trace or TraceContext(flow="tax_qa", session_id=str(request.get("session_id")))
+    if use_jev is not None:
+        deps = replace(deps, settings=deps.settings.model_copy(update={"enable_jev": use_jev}))
+    state: TaxQAState = {
+        "session_id": str(request["session_id"]),
+        "current_turn_id": request.get("current_turn_id") or str(uuid4()),
+        "conversation_memory": dict(request.get("conversation_memory") or {}),
+        "question": str(request["question"]),
+        "history": with_failed_replies_marked(list(request.get("history") or [])),
+        "company_context": dict(request.get("company_context") or {}),
+        "on_date": request.get("on_date") or date.today(),
+        "date_supplied": request.get("on_date") is not None,
+        "retry_count": 0,
+        "validation_error": None,
+        "needs_expert": False,
+        "clarification": None,
+        "trace_id": trace.trace_id,
+    }
+    state["company_context"] = confirmed_company_context(state)
+    state["selected_products"] = request.get("selected_products", [])
+    state["product_candidates"] = request.get("product_candidates", [])
+    memory_enabled = (deps.settings.tax_qa_conversation_memory_enabled or deps.settings.tax_qa_request_units_enabled
+                      or deps.settings.tax_qa_case_resolution_enabled)
+
+    def failed(**fields: Any) -> dict[str, Any]:
+        # Checkpoint the turn even when it fails: its request stays owed and earlier facts carry forward, instead
+        # of the next turn reading an older memory that does not know this turn happened.
+        result = response(state, status="error", **fields)
+        return {**result, "_conversation_state": completed_memory(state, result)} if memory_enabled else result
+
+    graph_started = time.perf_counter()
+    try:
+        if deps.settings.enable_jev and deps.jev is None:
+            raise JevUnavailableError("JEV guard is not configured")
+        # Spring Boot waits a bounded time (spec 4.1.4); never keep spending tokens past that.
+        with trace_scope(trace):
+            final = await asyncio.wait_for(
+                build_tax_qa_graph(deps, trace).ainvoke(state), timeout=deps.settings.chat_deadline_seconds
+            )
+    except JevUnavailableError:
+        return failed(answer="Lớp quyết định JEV hiện chưa khả dụng. Vui lòng thử lại sau.",
+                      error_code="jev_unavailable")
+    except TimeoutError:
+        return failed(
+            answer="Hiện không thể hoàn tất yêu cầu vì thời gian xử lý đã vượt giới hạn. Anh/chị vui lòng thử lại sau.",
+            caveats=["Quá thời gian xử lý cho phép."],
+            error_code="deadline_exceeded",
+        )
+    finally:
+        trace.record("qa_graph_total", graph_started, output_excerpt="finished")
+    result = final["response"]
+    hints = state["product_candidates"]
+    if (hints and not final.get("selected_products") and not final.get("product_resolution")
+            and result.get("status") == "needs_clarification" and result.get("clarification") == clarification_for(
+                "product")):
+        # The analysis, not a word match, decided a product is needed: offer the partial matches as the picker.
+        final = {**final, "product_resolution": {"status": "ambiguous", "matched_by": "partial", "products": [],
+                                                 "candidates": hints[:10], "more_candidates": len(hints) > 10}}
+        result = {**result, "product_resolution": final["product_resolution"]}
+    if memory_enabled:
+        result = {**result, "_conversation_state": completed_memory(final, result)}
+        if final.get("product_resolution"):
+            resolution = final["product_resolution"]
+            result = {**result, "product_resolution": resolution, "_conversation_state": {
+                **result["_conversation_state"], "product_resolution": resolution,
+                "product_selection": {"products": final["selected_products"],
+                    "explicit_selection": False, "fetched_at": datetime.now(UTC).isoformat()}}}
+    return result

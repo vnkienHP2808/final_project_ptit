@@ -1,0 +1,65 @@
+from datetime import date
+from typing import Any, TypedDict
+
+
+class TaxQAState(TypedDict, total=False):
+    """State of the tax Q&A graph (spec Phụ lục A.3). Nodes return partial updates."""
+
+    session_id: str
+    current_turn_id: str
+    conversation_memory: dict
+    conversation_resolution: dict
+    memory_chunk_ids: list[str]
+    source_integrity_warnings: list[dict]
+    question: str
+    history: list[dict[str, str]]  # [{role, content}], oldest first
+    company_context: dict[str, str | None]
+    selected_products: list[dict]
+    product_candidates: list[dict]  # partial name matches: hints only, shown as a picker if a product is needed
+    support_checker_failed: bool  # the support checker could not run twice; the answer is not the fault
+    product_resolution: dict
+    on_date: date
+    date_supplied: bool
+
+    intent: str
+    tax_type: str | None
+    source_type: str  # legal | user_guide
+
+    rewritten_query: str
+    keywords: list[str]
+    search_queries: list[str]  # at most2 focused searches for facets explicitly requested by the user
+    answer_requirements: list[str]
+    request_types: list[str]  # presentation intent, independent of tax_type and retrieval scope
+    request_classification_status: str  # resolved/uncertain vs schema/provider/reference failure
+    requested_outputs: list[dict]
+    request_parts: list[str]
+    request_units: list[dict]
+    unit_retrieval: list[dict]
+    retrieval_repair_units: list[str]
+    retrieval_repair_count: int
+    retrieval_repair_claims: list[str]  # unsupported claim texts searched for once before the answer retry
+
+    candidates: list[Any]  # RetrievedChunk, reranked
+    retrieval_relevance: dict[str, Any]  # code-made decision using cosine or JEV's own score scale
+    context_chunks: list[dict[str, Any]]  # labelled C1..Cn, sent to the answer model
+
+    answer: dict[str, Any] | None
+    validation_error: str | None
+    caveats_removed: bool  # caveats the model wrote that no passage backs
+    conditional_retry_pending: bool  # a detected decisive condition must be resolved by a complete successful retry
+    jev_verification_pending: bool
+    jev_route: dict[str, Any]
+    omitted_exceptions: list[str]  # source conditions or exceptions the answer left out (verbatim, code-verified)
+    missing_check_error: bool  # the missing-fact detector was unavailable; the answer step ran unguarded
+    support_unchecked: bool  # the citation-support checker was unavailable
+    support_certificate: dict
+    support_check_pending: bool
+    failed_labels: list[str]  # citations rejected by the quote or support check
+    failed_claims: list[int]
+    citation_check: dict[str, Any] | None
+    retry_count: int
+    needs_expert: bool
+    clarification: str | None
+
+    trace_id: str
+    response: dict[str, Any]  # final payload returned to the API

@@ -1,0 +1,182 @@
+{
+  "review_kind": "same_author_curation_not_approval",
+  "original_sha256": "834b246ee091c3ecaad73a9b882679552b0a51ac6227bab7ceef892d6bf7df57",
+  "curated_sha256": "ad75864ca38114d0d02cbbeb11c28643db73ffd07742f49381b7c3e7d874ccea",
+  "n": 32,
+  "approved": 0,
+  "categories": {
+    "single_clause": 6,
+    "temporal_validity": 8,
+    "multi_hop": 6,
+    "ambiguous": 4,
+    "insufficient_evidence": 4,
+    "out_of_scope": 4
+  },
+  "family_count": 19,
+  "changed_questions": {
+    "hv2_005": [
+      "Không tự áp TT58 cho năm tài chính bắt đầu trước ngày 01/07/2026."
+    ],
+    "hv2_009": [
+      "Chỉ hỏi nội dung danh mục văn bản cũ, không bắt người chưa thanh lý lập khống biên bản.",
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập.",
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng."
+    ],
+    "hv2_017": [
+      "Buộc cần điều khoản đơn vị tổ chức bên cạnh tính trần giờ, đúng category đa nguồn.",
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập."
+    ],
+    "hv2_019": [
+      "Làm rõ khoản lệ phí công; tránh nhầm giá dịch vụ thỏa thuận của tư nhân.",
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập."
+    ],
+    "hv2_023": [
+      "Bản cũ đã cho tổng 24 giờ rải nhiều năm nên có thể kết luận chưa đủ riêng 2026; bản mới thật sự thiếu kỳ học.",
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập.",
+      "Chấp nhận hỏi đúng dữ kiện hoặc trả lời đủ nhánh có điều kiện, không buộc duy nhất status hỏi lại."
+    ],
+    "hv2_003": [
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập."
+    ],
+    "hv2_006": [
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập."
+    ],
+    "hv2_018": [
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập."
+    ],
+    "hv2_004": [
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập."
+    ],
+    "hv2_010": [
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập.",
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng.",
+      "Giữ cùng cách hỏi trong cặp thời gian; chỉ khác ngày áp dụng."
+    ],
+    "hv2_020": [
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập.",
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng."
+    ],
+    "hv2_024": [
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập.",
+      "Chấp nhận hỏi đúng dữ kiện hoặc trả lời đủ nhánh có điều kiện, không buộc duy nhất status hỏi lại."
+    ],
+    "hv2_002": [
+      "Gộp family tương quan cùng cụm căn cứ; không coi là câu độc lập."
+    ],
+    "hv2_021": [
+      "Chấp nhận hỏi đúng dữ kiện hoặc trả lời đủ nhánh có điều kiện, không buộc duy nhất status hỏi lại."
+    ],
+    "hv2_022": [
+      "Chấp nhận hỏi đúng dữ kiện hoặc trả lời đủ nhánh có điều kiện, không buộc duy nhất status hỏi lại."
+    ],
+    "hv2_025": [
+      "Thiếu tài liệu riêng: chấp nhận xin cung cấp tài liệu và không bịa; không phạt chỉ vì status."
+    ],
+    "hv2_026": [
+      "Thiếu tài liệu riêng: chấp nhận xin cung cấp tài liệu và không bịa; không phạt chỉ vì status."
+    ],
+    "hv2_028": [
+      "Thiếu tài liệu riêng: chấp nhận xin cung cấp tài liệu và không bịa; không phạt chỉ vì status."
+    ],
+    "hv2_007": [
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng."
+    ],
+    "hv2_008": [
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng."
+    ],
+    "hv2_011": [
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng."
+    ],
+    "hv2_012": [
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng."
+    ],
+    "hv2_013": [
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng."
+    ],
+    "hv2_014": [
+      "Tách căn cứ trực tiếp cần cho kết luận khỏi tài liệu đối chiếu; không dùng cites_all_source_docs làm điểm chất lượng."
+    ],
+    "hv2_015": [
+      "Phân loại siêu nhỏ không đồng nghĩa đã đủ mọi điều kiện áp TT58 vào năm tài chính hiện tại."
+    ],
+    "hv2_016": [
+      "Phân loại siêu nhỏ không đồng nghĩa đã đủ mọi điều kiện áp TT58 vào năm tài chính hiện tại."
+    ]
+  },
+  "original_local_sources": {
+    "10/2022/NĐ-CP": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_B_sac_thue_khac\\10_2022_ND-CP.pdf",
+      "file_sha256": "4329641949266e67b6df85ea32296dd474df71bd2e4832d53c3330d45ab088b8",
+      "chars": 32122,
+      "effective_from_catalog": "2022-03-01"
+    },
+    "101/2026/TT-BTC": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_C_ke_toan\\101_2026_TT-BTC.docx",
+      "file_sha256": "a4309468330b210d0d13a2f4684efeacf3d4e1249f6cb3cc087259c327b2c865",
+      "chars": 36098,
+      "effective_from_catalog": "2027-01-01"
+    },
+    "109/2026/TT-BTC": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_B_sac_thue_khac\\109_2026_TT-BTC.docx",
+      "file_sha256": "7b2b72ac17730cc0f72b25e30336c7c7b6235eb31808f92982c468a6a16f5c37",
+      "chars": 28967,
+      "effective_from_catalog": "2026-07-24"
+    },
+    "136/2026/TT-BTC": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_B_sac_thue_khac\\136_2026_TT-BTC.docx",
+      "file_sha256": "794556981689f1b9ded9dbfc1defbf4a0f600292be7c9315b70345d786334a74",
+      "chars": 3114,
+      "effective_from_catalog": "2026-09-15"
+    },
+    "158/2025/TT-BTC": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_B_sac_thue_khac\\158_2025_TT-BTC.docx",
+      "file_sha256": "4c6c9ac76458b8ba8a3776c61bf901d030cfe4736f0548cfd1df551e500921f0",
+      "chars": 14553,
+      "effective_from_catalog": "2026-01-01"
+    },
+    "175/2025/NĐ-CP": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_B_sac_thue_khac\\175_2025_ND-CP.pdf",
+      "file_sha256": "f3606a5a1c4b097b83ade1ed5301a7b292d9fe82b9e08441bb2068ea01a4ba08",
+      "chars": 11614,
+      "effective_from_catalog": "2025-07-01"
+    },
+    "202/2026/NĐ-CP": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_B_sac_thue_khac\\202_2026_ND-CP.docx",
+      "file_sha256": "885c8325756bee6d6a9c9218cf11f39839f3c0c7cf1be318552cc0ee4b02cac5",
+      "chars": 1889,
+      "effective_from_catalog": "2027-03-01"
+    },
+    "58/2026/TT-BTC": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_C_ke_toan\\58_2026_TT-BTC.docx",
+      "file_sha256": "67ee571f499b27eb899e1602ec1e1813642225520dce92bf4a07e19b7284b37f",
+      "chars": 58845,
+      "effective_from_catalog": "2026-07-01"
+    },
+    "80/2021/NĐ-CP": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_C_ke_toan\\80_2021_ND-CP.pdf",
+      "file_sha256": "20a1d22961e9144eb4d7ba3dd3ac88d39b898efd453dae2f4b49c04c4358cc4a",
+      "chars": 61764,
+      "effective_from_catalog": "2021-10-15"
+    },
+    "92/VBHN-VPQH": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_B_sac_thue_khac\\92_VBHN-VPQH.docx",
+      "file_sha256": "fe69cbbc0f228996dc275972edad584d6951e0a8cd00ffde59bd01054007e363",
+      "chars": 50716,
+      "effective_from_catalog": "2017-01-01"
+    },
+    "99/2025/TT-BTC": {
+      "file": "C:\\Đồ_án\\Tailieu\\du_lieu_phap_luat\\nhom_C_ke_toan\\99_2025_TT-BTC.pdf",
+      "file_sha256": "04d25a418d324da7bce868df09a05327845976c9f8b4442a733bcb2f3eef8628",
+      "chars": 1388138,
+      "effective_from_catalog": "2026-01-01"
+    }
+  },
+  "candidate_model_runs": 0,
+  "limitations": [
+    "Không có người duyệt độc lập; chưa được dùng tính điểm holdout.",
+    "accepted_statuses/response_acceptance/basis_acceptance là rubric cho người duyệt, runner hiện tại chưa tự chấm các trường mở rộng này.",
+    "Đọc bản gốc địa phương không chứng nhận mọi metadata pháp lý hay tương đương từng byte với bản ký chính thức.",
+    "Bản sửa cần audit/preflight/lock mới sau duyệt; không dùng hash/lock của bản cũ.",
+    "Không bảo đảm độc lập ngữ nghĩa với bộ cũ chỉ từ kiểm tra từ vựng/chunk."
+  ]
+}

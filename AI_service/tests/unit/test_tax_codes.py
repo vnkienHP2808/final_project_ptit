@@ -31,7 +31,8 @@ def test_retrieval_codes_add_cross_cutting_topics_to_a_tax() -> None:
     codes = retrieval_codes(["PIT"])
     assert codes is not None
     assert {"PIT", "INVOICE", "TAX_ADMIN", "PENALTY", "HKD", "OTHER"} <= set(codes)
-    assert "VAT" not in codes and "SCT" not in codes and "ACCOUNTING" not in codes
+    assert "ACCOUNTING" not in codes
+    assert "VAT" not in codes and "SCT" not in codes
 
 
 def test_topic_or_unknown_questions_are_not_filtered() -> None:

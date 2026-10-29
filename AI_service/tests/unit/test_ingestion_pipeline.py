@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from app.modules.ingestion.pipeline import ingest_report
 from app.services.ingestion.pipeline import TagResult, guess_tax_types, prepare_chunks, tag_tax_types
 from app.services.llm_gateway import LLMUnavailableError
 
@@ -51,3 +52,13 @@ async def test_tag_tax_types_falls_back_to_keywords_when_llm_unavailable() -> No
 
 async def test_tag_tax_types_without_gateway_uses_keywords() -> None:
     assert await tag_tax_types(None, "thuế thu nhập cá nhân", []) == ["PIT"]
+
+
+def test_ingest_report_counts_structure_and_flags_missing_articles() -> None:
+    prepared = prepare_chunks(SAMPLE, 500, 1000)
+    report = ingest_report(prepared, ["VAT"])
+    assert report["articles"] == 5 and report["appendices"] == 0 and report["forms"] == 0
+    assert report["chunks"] == sum(c.level == "khoan" for c in prepared.chunks)
+    assert report["tax_types"] == ["VAT"] and report["warnings"] == []
+    plain = ingest_report(prepare_chunks("Văn bản không có điều khoản nào cả.", 500, 1000), [])
+    assert plain["articles"] == 0 and "no_article_structure" in plain["warnings"]

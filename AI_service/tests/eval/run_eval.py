@@ -161,7 +161,62 @@ def main() -> None:
     parser.add_argument("--run-full-eval", action="store_true", help="retrieval metrics on the test split")
     parser.add_argument("--refresh-inputs", action="store_true", help="redo intent/rewrite instead of using the cache")
     parser.add_argument("--threshold", type=float, default=None, help="gate threshold for --run-full-eval")
+    parser.add_argument("--mode", choices=["baseline", "jev"], default=None, help="in-process ablation on golden split")
+    parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    parser.add_argument("--model", default="openai/gpt-4.1")
+    parser.add_argument("--tag", default="", help="new output suffix required for ablation")
+    parser.add_argument("--budget", type=float, default=0.5)
+    parser.add_argument("--score-only", action="store_true")
+    parser.add_argument(
+        "--ragas", action="store_true", help="judge the captured outputs offline, after graph evaluation"
+    )
+    parser.add_argument("--judge-model", default="google/gemini-2.5-pro")
+    parser.add_argument("--judge-budget", type=float, default=0.5)
+    parser.add_argument("--judge-source", type=Path, help="only judge a saved complete answer run; no chat calls")
+    parser.add_argument("--judge-output", type=Path, help="new judge result file")
+    parser.add_argument("--resume-judge-from", type=Path, help="retain prior successful judgments and failure history")
     args = parser.parse_args()
+
+    if args.judge_source:
+        if args.mode or not args.judge_output:
+            parser.error("--judge-source requires --judge-output and cannot be mixed with --mode")
+        from tests.eval.saved_ragas import run_saved_judge
+
+        asyncio.run(
+            run_saved_judge(
+                args.judge_source,
+                args.judge_output,
+                judge=args.judge_model,
+                budget=args.judge_budget,
+                resume_from=args.resume_judge_from,
+            )
+        )
+        return
+    if args.ragas and not args.mode:
+        parser.error("--ragas requires --mode or use --judge-source for existing outputs")
+
+    if args.mode:
+        if args.calibrate_threshold or args.run_full_eval:
+            parser.error("--mode cannot be mixed with retrieval calibration/evaluation flags")
+        if not args.tag:
+            parser.error("--mode requires an explicit new --tag to preserve historical results")
+        if args.file.resolve() != Path(__file__).with_name("golden_qa.jsonl").resolve():
+            parser.error("--mode uses golden_qa.jsonl; use run_holdout for a separately reviewed dataset")
+        from tests.eval.compare_generators import main_async
+
+        async def compare_and_judge():
+            await main_async([args.model], args.budget, args.score_only, args.split, args.tag, args.mode)
+            if args.ragas:
+                from tests.eval.saved_ragas import run_saved_judge
+
+                source = Path(__file__).parent / "results" / f"compare_generators_{args.split}_{args.tag}.json"
+                target = args.judge_output or source.with_name(source.stem + "_ragas.json")
+                await run_saved_judge(
+                    source, target, judge=args.judge_model, budget=args.judge_budget, resume_from=args.resume_judge_from
+                )
+
+        asyncio.run(compare_and_judge())
+        return
 
     if args.calibrate_threshold or args.run_full_eval:
         asyncio.run(run_retrieval_commands(args))

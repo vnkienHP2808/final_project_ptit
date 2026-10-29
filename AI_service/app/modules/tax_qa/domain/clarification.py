@@ -1,0 +1,164 @@
+"""Render follow-up questions from an allowlist, never from model-authored advice."""
+
+from typing import Literal, get_args
+
+CLARIFICATION_ANSWER = (
+    "Em cần làm rõ dữ kiện dưới đây vì các trường hợp có thể dẫn đến cách áp dụng quy định khác nhau."
+)
+MissingField = Literal[
+    "tax_method",
+    "revenue",
+    "taxable_income",
+    "related_party",
+    "business_type",
+    "industry",
+    "product",
+    "product_form",
+    "product_composition",
+    "purpose",
+    "tax_period",
+    "application_date",
+    "transaction_type",
+    "performance_status",
+    "document",
+    "seller_type",
+    "seller_invoice",
+    "accounting_regime",
+    "unit_accounting",
+    "recipient_residency",
+    "details",
+]
+SpecificMissingField = Literal[tuple(f for f in get_args(MissingField) if f != "details")]
+
+# Field names are a closed vocabulary. Without a meaning per name the model files a fact under the nearest label
+# (taxable income became `tax_method`, "not a subsidiary/no related party" became `business_type`), and a later
+# clarification then asks the wrong question. Every name has one meaning here; tests keep this table complete.
+FIELD_GUIDE_VERSION = "v1"
+FIELD_MEANINGS: dict[str, str] = {
+    "tax_method": "phương pháp tính thuế đang áp dụng (khấu trừ, trực tiếp, tỷ lệ trên doanh thu); "
+                  "không dùng cho số liệu",
+    "revenue": "doanh thu; ghi rõ kỳ của số liệu trong reason (ví dụ năm trước liền kề)",
+    "taxable_income": "thu nhập tính thuế của kỳ đang tính; khác doanh thu và lợi nhuận kế toán",
+    "related_party": "là công ty con hoặc có quan hệ liên kết với doanh nghiệp khác hay không",
+    "business_type": "loại hình: doanh nghiệp, hộ kinh doanh hay cá nhân kinh doanh",
+    "industry": "ngành nghề, lĩnh vực hoạt động",
+    "product": "hàng hóa hoặc dịch vụ cụ thể đang hỏi",
+    "product_form": "dạng hàng và mức chế biến (thô, sơ chế, đã chế biến)",
+    "product_composition": "thành phần, công dụng của hàng",
+    "purpose": "mục đích sử dụng hàng hóa, tài sản hoặc khoản chi",
+    "tax_period": "kỳ tính thuế đang hỏi",
+    "application_date": "ngày áp dụng quy định cần tra cứu",
+    "transaction_type": "loại giao dịch hoặc khoản tiền",
+    "performance_status": "trạng thái, thời điểm bàn giao hàng hoặc hoàn thành dịch vụ",
+    "document": "văn bản hoặc điều khoản cần tra cứu",
+    "seller_type": "loại bên bán: tự sản xuất, bán tài sản cá nhân hay mua để bán lại",
+    "seller_invoice": "loại hóa đơn bên bán cung cấp",
+    "accounting_regime": "chế độ kế toán đang áp dụng",
+    "unit_accounting": "địa điểm, chi nhánh hạch toán phụ thuộc hay độc lập",
+    "recipient_residency": "người nhận thu nhập là cá nhân cư trú hay không cư trú",
+    "details": "chỉ cho condition known khi không field nào ở trên đúng nghĩa; condition unknown không dùng details",
+}
+FACT_MEANINGS: dict[str, str] = {
+    "revenue": "doanh thu; period ghi đúng kỳ của số đó",
+    "taxable_income": "thu nhập tính thuế",
+    "cost": "chi phí",
+    "profit": "lợi nhuận kế toán",
+    "related_party": "là công ty con hoặc có quan hệ liên kết hay không",
+    "business_type": "loại hình kinh doanh",
+    "tax_method": "phương pháp tính thuế, không phải số liệu",
+    "industry": "ngành nghề",
+    "location": "địa điểm kinh doanh",
+    "unit_accounting": "địa điểm, chi nhánh hạch toán phụ thuộc hay độc lập",
+    "product_form": "dạng hàng, mức chế biến",
+    "product_composition": "thành phần hàng",
+    "purpose": "mục đích sử dụng",
+    "other": "dữ kiện khác không thuộc field nào ở trên",
+}
+
+
+def _glossary(meanings: dict[str, str]) -> str:
+    return "\n".join(f"{name} = {meaning}" for name, meaning in meanings.items())
+
+
+CASE_FIELD_GUIDE = (
+    "\nFIELD_GUIDE v1: field của condition phải đúng nghĩa của dữ kiện mà điều kiện cần:\n"
+    + _glossary(FIELD_MEANINGS)
+    + "\nKhông gán dữ kiện của đại lượng này vào field của đại lượng khác. Khi kết luận cần một số liệu hay dữ"
+    " kiện chưa có, condition của đúng dữ kiện đó là unknown và hỏi đúng field đó; không thay bằng dữ kiện khác"
+    " (ví dụ không lấy doanh thu thay cho thu nhập tính thuế) và không tự suy ra từ dữ kiện khác.\n"
+)
+# Style applies only to a complete answer. Live 28/10 an unscoped version made the model state the rate while the
+# taxable income was still unknown, which the case contract (ask, publish nothing) rightly rejected.
+CASE_ANSWER_STYLE = """
+Còn condition unknown thì luôn hỏi lại: needs_clarification=true, missing_field là field của condition đó,
+statements=[]; không viết kết luận một phần (kể cả mức thuế đã xác định được) kèm câu hỏi.
+Chỉ khi mọi condition đã known và trả lời: nếu mức được xét theo số liệu của một kỳ khác kỳ đang tính (ví dụ
+doanh thu năm trước liền kề để xác định mức của năm nay), một statement nêu rõ số liệu và kỳ đó là căn cứ chọn
+mức, kèm nguồn. Mỗi công thức hoặc phép tính chỉ nêu một lần; không lặp lại công thức ở statement khác.
+"""
+FACT_FIELD_GUIDE = (
+    "\nFIELD_GUIDE v1 cho facts: field đúng nghĩa của dữ kiện:\n"
+    + _glossary(FACT_MEANINGS)
+    + "\nMột câu USER nêu nhiều dữ kiện thì tách thành nhiều fact, mỗi fact một đại lượng và một kỳ."
+    " fact_ids chỉ gồm ID dạng F# đã có trong CONVERSATION_MEMORY.facts; fact mới trong facts không có ID,"
+    " không tự đặt ID cho chúng.\n"
+)
+
+QUESTIONS: dict[str, str] = {
+    "tax_method": "Anh/chị đang áp dụng phương pháp tính thuế nào cho loại thuế đang hỏi?",
+    "revenue": "Doanh thu năm của hộ hoặc doanh nghiệp là bao nhiêu?",
+    "taxable_income": "Thu nhập tính thuế của kỳ tính thuế đang hỏi là bao nhiêu? "
+                      "Số này khác với doanh thu và lợi nhuận kế toán.",
+    "related_party": "Doanh nghiệp có phải là công ty con hoặc có quan hệ liên kết với doanh nghiệp khác không?",
+    "business_type": "Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?",
+    "industry": "Ngành nghề hoặc lĩnh vực hoạt động liên quan là gì?",
+    "product": "Hàng hóa hoặc dịch vụ cụ thể cần tra cứu là gì?",
+    "product_form": "Sản phẩm này ở dạng nguyên liệu/thô, chỉ sơ chế, hay đã chế biến thành sản phẩm khác "
+                    "hoặc đồ uống pha sẵn? Anh/chị mô tả dạng hàng và cách chế biến giúp em.",
+    "product_composition": "Thành phần chính và công dụng của sản phẩm này là gì? "
+                           "Anh/chị có thể cung cấp thông tin trên nhãn hoặc mô tả của nhà sản xuất không?",
+    "purpose": "Hàng hóa hoặc tài sản được sử dụng vào mục đích gì?",
+    "tax_period": "Anh/chị đang hỏi về kỳ tính thuế nào?",
+    "application_date": "Anh/chị muốn tra cứu quy định tại ngày nào (ngày/tháng/năm)?",
+    "transaction_type": "Khoản tiền hoặc giao dịch đang hỏi thuộc loại nào?",
+    "performance_status": "Hàng hóa đã được bàn giao hoặc dịch vụ đã hoàn thành chưa, và vào thời điểm nào?",
+    "document": "Anh/chị cần tra cứu văn bản hoặc điều khoản cụ thể nào?",
+    "seller_type": "Bên bán trực tiếp sản xuất/đánh bắt/thu nhặt, bán tài sản cá nhân, hay mua hàng để bán lại?",
+    "seller_invoice": "Bên bán cung cấp hóa đơn bán hàng, hóa đơn GTGT hay chưa có hóa đơn nào?",
+    "accounting_regime": "Doanh nghiệp đang áp dụng chế độ kế toán theo văn bản nào?",
+    "unit_accounting": "Địa điểm hoặc chi nhánh đang hạch toán phụ thuộc hay độc lập, và có kê khai thuế riêng không?",
+    "recipient_residency": "Người nhận thu nhập đang xét là cá nhân cư trú hay không cư trú tại Việt Nam?",
+    "details": "Anh/chị có thể bổ sung thông tin về trường hợp cần tra cứu không?",
+}
+
+
+def justified_field(
+    needs_clarification: bool,
+    field: str | None,
+    label: str | None,
+    branches: list[str],
+    labels: set[str],
+    conclusion_changes: bool,
+) -> str | None:
+    """The field to ask about, or None. A request to ask back is honoured only if it is justified:
+    a specific field, a passage that holds the condition, and two conclusions that really differ.
+    Without that the detector is guessing, and a wrong question costs the user more than an answer."""
+    if not (needs_clarification and conclusion_changes) or field in (None, "details") or label not in labels:
+        return None
+    distinct = {" ".join(b.lower().split()) for b in branches if b.strip()}
+    return field if len(distinct) >= 2 else None
+
+
+def clarification_for(field: str | None) -> str:
+    return QUESTIONS.get(field or "", QUESTIONS["details"])
+
+
+def clarification_answer(field: str | None) -> str:
+    """Explain why a fact matters without making an unverified legal conclusion."""
+    if field == "business_type":
+        return (
+            "Em cần xác nhận loại hình kinh doanh để tra cứu đúng quy định và thủ tục áp dụng. "
+            "Việc kinh doanh một cửa hàng chưa cho biết cửa hàng đăng ký theo hình thức doanh nghiệp "
+            "hay hộ, cá nhân kinh doanh."
+        )
+    return CLARIFICATION_ANSWER

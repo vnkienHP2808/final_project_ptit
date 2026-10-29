@@ -1,0 +1,108 @@
+"""Model-generated dialogue, with a hand-back to grounded business workflows."""
+
+import json
+
+from pydantic import Field, model_validator
+
+from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps
+from app.modules.tax_qa.domain.conversation_memory import (
+    cancellation_answer,
+    conversation_view,
+    validated_cancellation,
+)
+from app.modules.tax_qa.domain.task_context import open_requests
+from app.modules.tax_qa.workflows.nodes.common import format_history, response
+from app.modules.tax_qa.workflows.schemas import ConversationResult
+from app.modules.tax_qa.workflows.state import TaxQAState
+from app.prompts.registry import render_prompt
+from app.shared.errors import LLMError
+from app.shared.tracing import TraceContext
+
+CANCEL_INSTRUCTIONS = """
+OPEN_REQUESTS là các yêu cầu nghiệp vụ USER chưa được trả lời. Chỉ khi câu mới nói rõ bỏ/không cần
+một yêu cầu đó nữa (thôi bỏ qua, không cần nữa, huỷ câu đó) thì route=reply, ghi cancelled_turn_ids
+(turn_id trong OPEN_REQUESTS) và cancel_quote là cụm nguyên văn của câu mới; hệ thống tự viết lời xác
+nhận. Cảm ơn, chào hay đổi chủ đề không phải huỷ: để cancelled_turn_ids=[] và cancel_quote rỗng.
+"""
+
+
+def cancellable_schema(state: dict):
+    """Only offered while a request is open, so ordinary dialogue keeps its plain schema."""
+    class CancellableConversation(ConversationResult):
+        cancelled_turn_ids: list[str] = Field(default_factory=list, max_length=8)
+        cancel_quote: str = Field(default="", max_length=300)
+
+        @model_validator(mode="after")
+        def valid_cancel(self):
+            if self.cancelled_turn_ids and self.route != "reply":
+                raise ValueError("A cancel is a reply; a business question is not a cancel")
+            validated_cancellation(state, {"mode": "cancel" if self.cancelled_turn_ids else "new_topic",
+                                           "related_turn_ids": [], "cancelled_turn_ids": self.cancelled_turn_ids,
+                                           "cancel_quote": self.cancel_quote})
+            return self
+    return CancellableConversation
+
+
+def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
+    versions = deps.prompts or PromptVersions()
+
+    async def generate_conversation(state: TaxQAState) -> dict:
+        system, user = render_prompt(
+            "conversation",
+            versions.conversation,
+            history=format_history(state.get("history", []), deps.settings.history_max_turns),
+            question=state["question"],
+        )
+        requests = conversation_view(state)["requests"]
+        pending = open_requests(requests)
+        schema = ConversationResult
+        if pending:
+            questions = {r["turn_id"]: r["question"] for r in requests}
+            system += CANCEL_INSTRUCTIONS
+            user += "\nOPEN_REQUESTS:\n" + json.dumps(
+                [{"turn_id": e["turn_id"], "question": questions.get(e["turn_id"], "")[:300]} for e in pending],
+                ensure_ascii=False)
+            schema = cancellable_schema(state)
+        try:
+            result: ConversationResult = await deps.gateway.structured_completion(
+                "conversation",
+                system,
+                user,
+                schema,
+                trace=trace,
+                node_name="generate_conversation",
+                prompt_version=versions.conversation,
+            )
+        except LLMError:
+            return {
+                "response": response(
+                    state,
+                    answer="Hiện mình chưa thể tạo phản hồi do dịch vụ mô hình gặp sự cố. Bạn thử lại sau nhé.",
+                    status="error",
+                    error_code="conversation_unavailable",
+                )
+            }
+        if cancelled := getattr(result, "cancelled_turn_ids", []):
+            ids = list(dict.fromkeys(cancelled))
+            return {
+                "conversation_resolution": {"mode": "cancel", "related_turn_ids": ids, "cancelled_turn_ids": ids},
+                "response": response(state, answer=cancellation_answer(state, ids), intent="conversation",
+                                     confidence=1.0, citation_check={"mode": "cancel", "cancelled_turn_ids": ids}),
+            }
+        if result.route != "reply":
+            return {
+                "intent": result.route,
+                "tax_type": result.tax_type if result.route in {"tax_question", "accounting_question"} else None,
+                "source_type": "user_guide" if result.route == "system_action" else "legal",
+            }
+        return {
+            "response": response(
+                state,
+                answer=result.answer.strip(),
+                intent="conversation",
+                confidence=1.0,
+                citation_check={"mode": "conversation", "generated": True, "grounding": "assistant_capabilities"},
+            )
+        }
+
+    return {"generate_conversation": generate_conversation}

@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,15 @@ class Settings(BaseSettings):
     internal_jwt_issuer: str = "spring-boot"
     internal_jwt_ttl_seconds: int = 3600
     callback_jwt_audience: str = "spring-boot"
+    callback_jwt_secret: str | None = Field(default=None, repr=False)  # falls back to INTERNAL_JWT_SECRET
+    callback_retry_delays: list[float] = Field(default_factory=lambda: [10, 20, 40, 80, 160, 300])
+    # Group -> Java role codes; only the named groups override app.auth.DEFAULT_ROLE_POLICY.
+    ai_role_policy: dict[str, list[str]] = Field(default_factory=dict)
+    allow_service_principals: bool | None = None  # None: only in development environments
+    chat_idempotency_ttl_hours: int = Field(default=24, ge=1)
+    chat_session_lock_margin_seconds: float = Field(default=15.0, ge=0)
+    legal_upload_max_bytes: int = Field(default=20 * 1024 * 1024, gt=0)  # legal corpus uploads (spec 6.1)
+    legal_ingest_stale_minutes: int = Field(default=30, ge=1)  # an `ingesting` draft older than this is stuck
 
     database_url: str = "postgresql+asyncpg://ai_service:change-me@localhost:5433/ai"
     erp_read_database_url: str | None = None
@@ -35,7 +45,7 @@ class Settings(BaseSettings):
     # LLM provider: OpenAI-compatible endpoint (OpenRouter by default).
     llm_provider: str = "openrouter"
     llm_base_url: str = "https://openrouter.ai/api/v1"
-    openrouter_api_key: str = ""
+    openrouter_api_key: str = Field(default="", repr=False, exclude=True)
     openrouter_site_url: str = "http://localhost"
     openrouter_app_title: str = "SmallBiz Manager AI Service"
     llm_max_retries: int = 2
@@ -47,6 +57,8 @@ class Settings(BaseSettings):
     model_answer: str = "openai/gpt-4.1"
     model_answer_fallback: str = "anthropic/claude-sonnet-4.5"  # another vendor, so one outage cannot take both
     model_classify: str = "google/gemini-2.5-flash"
+    model_verify: str = "google/gemini-2.5-flash"  # checks that cited passages support the answer
+    model_missing_info: str = "google/gemini-2.5-flash"  # decides whether a key fact is missing
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
     model_summary: str = "google/gemini-2.5-flash-lite"
     model_explain: str = "google/gemini-2.5-flash"
@@ -61,16 +73,46 @@ class Settings(BaseSettings):
     embedding_device: str = "auto"  # auto | cpu | cuda
     local_embedding_max_length: int = 1024
     local_embedding_batch_size: int = 8
+    local_embedding_files_only: bool = True  # serving must not download weights on the first chat
+    embedding_warmup_on_startup: bool = True
+    embedding_warmup_timeout_seconds: float = Field(default=180.0, gt=0)
     embedding_dim: int = 1024
     embedding_batch_size: int = 64
 
-    reranker_enabled: bool = False
+    reranker_enabled: bool = True  # on CPU it costs ~3.4 s for 10 candidates (Báo cáo 9.12); falls back to RRF order
+    rerank_candidates: int = 30  # score the full hybrid pool before selecting the final context
+    rerank_timeout_s: float = 30.0  # bounded independently; the whole chat deadline still applies
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
+    reranker_device: Literal["auto", "cpu", "cuda"] = "auto"
 
-    relevance_threshold: float = 0.65  # calibrated on the dev split, see Báo cáo mục 11.1
+    relevance_threshold: float = (
+        0.60  # dev + extra negatives, rewrite v2, reranked top-5 (Báo cáo 9.12); was 0.65 for v1 rewrites
+    )
     escalation_confidence: float = 0.6
+    # Off until it passes the bar on dev (precision >= 0.7 at recall >= 0.67): 0.29-0.43 measured, Báo cáo 9.12
+    detect_missing_info: bool = False
+    verify_citation_support: bool = True  # one extra cheap call: does each cited passage support its claims?
+    tax_qa_explanation_enabled: bool = False  # shared request profiles; public answer/support schemas stay stable
+    tax_qa_statement_grounding_enabled: bool = False  # experimental until provider and quality validation
+    tax_qa_conversation_memory_enabled: bool = False
+    tax_qa_request_units_enabled: bool = False
+    tax_qa_case_resolution_enabled: bool = False
+    tax_qa_latency_optimization_enabled: bool = False
+    tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
+    enable_jev: bool = False
+    jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"
+    jev_model: Literal["jev-1.14"] = "jev-1.14"
+    jev_input_usd_per_million: float = Field(default=0.042, ge=0)
+    jev_output_usd_per_million: float = Field(default=0.0, ge=0)
+    jev_timeout_s: float = Field(default=10.0, gt=0)
+    jev_rerank_candidates: int = Field(default=30, ge=1, le=30)
+    jev_rerank_min_score: float = Field(default=1.2, ge=0, le=3)
+    jev_noul_threshold: float = Field(default=0.5, ge=0, le=1)
+    jev_claim_noul_threshold: float = Field(default=0.45, gt=0, le=1)
     rrf_k: int = 60
-    retrieve_top_k: int = 20
+    retrieve_top_k: int = 30
+    # Also search with the user's own words and fuse: +0.10 chunk recall in the top 5 on dev (Báo cáo 9.12)
+    retrieve_with_original_question: bool = True
     rerank_top_k: int = 5
     max_context_tokens: int = 6000
     chunk_min_tokens: int = 500
@@ -88,12 +130,20 @@ DEV_ENVIRONMENTS = {"development", "dev", "test", "local"}
 
 
 def validate_settings(settings: Settings) -> None:
-    """Refuse to start outside development with a guessable internal JWT secret."""
+    """Refuse to start outside development with a guessable internal or callback JWT secret."""
     if settings.app_env.lower() in DEV_ENVIRONMENTS:
         return
     secret = settings.internal_jwt_secret
     if secret == DEFAULT_JWT_SECRET or len(secret.encode()) < 32:
         raise ValueError("INTERNAL_JWT_SECRET must be set to a random value of at least 32 bytes")
+    if settings.callback_jwt_secret and len(settings.callback_jwt_secret.encode()) < 32:
+        raise ValueError("CALLBACK_JWT_SECRET must be at least 32 bytes when set")
+
+
+def service_principals_allowed(settings: Settings) -> bool:
+    if settings.allow_service_principals is not None:
+        return settings.allow_service_principals
+    return settings.app_env.lower() in DEV_ENVIRONMENTS
 
 
 @lru_cache

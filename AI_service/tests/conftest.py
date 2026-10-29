@@ -1,7 +1,9 @@
 """Shared fixtures: test settings, fake Redis, fake LLM gateway / embedding, OpenRouter response builders."""
 
 import json
+import re
 import time
+from pathlib import PurePosixPath
 from typing import Any
 
 import pytest
@@ -71,11 +73,26 @@ def embedding_json(vectors: list[list[float]], model: str = "openai/text-embeddi
     }
 
 
+def all_claims_supported(user: str) -> dict:
+    """An explicit complete verdict for each numbered claim in the checker input."""
+    claims = user.split("DANH SÁCH NHẬN ĐỊNH (ID do hệ thống gán):\n")[-1].split("\n\nCÁC ĐOẠN")[0]
+    return {
+        "checked_claims": [int(n) for n in re.findall(r"^(\d+)\. ", claims, re.MULTILINE)],
+        "unsupported_claims": [], "unsupported": [], "unsupported_caveats": [],
+        "source_conflicts": [], "unresolved_conditions": [], "omitted_conditions": [],
+    }
+
+
 class FakeLLMGateway:
     """Returns canned structured outputs per task; records calls for assertions."""
 
     def __init__(self, responses: dict[str, Any] | None = None) -> None:
-        self.responses: dict[str, Any] = responses or {}
+        # the citation-support check passes unless a test says otherwise
+        self.responses: dict[str, Any] = {
+            "verify": all_claims_supported,
+            "missing_info": {"needs_clarification": False},
+            **(responses or {}),
+        }
         self.calls: list[dict[str, Any]] = []
 
     def set(self, task: str, response: Any) -> None:
@@ -140,3 +157,76 @@ class FakeEmbeddingService:
 
 def as_json(payload: Any) -> str:
     return json.dumps(payload, ensure_ascii=False)
+
+
+class FakeIdempotencyStore:
+    """In-memory IdempotencyStore with the same state machine as the SQL store."""
+
+    def __init__(self) -> None:
+        self.rows: dict[tuple[str, str], dict] = {}
+
+    async def claim(self, principal, key, request_hash, now, expires_at, stale_before):
+        from app.modules.tax_qa.application.idempotency import Claim
+
+        row = self.rows.get((principal, key))
+        if row and row["expires_at"] <= now:
+            row = None
+        if row is None or (
+            row["status"] == "running" and row["created_at"] < stale_before and row["hash"] == request_hash
+        ):
+            self.rows[(principal, key)] = {
+                "hash": request_hash, "status": "running", "created_at": now, "expires_at": expires_at
+            }
+            return Claim("new")
+        if row["hash"] != request_hash:
+            return Claim("mismatch")
+        return Claim("done", row["response"]) if row["status"] == "done" else Claim("running")
+
+    async def complete(self, principal, key, message_id, response):
+        self.rows[(principal, key)].update(status="done", message_id=message_id, response=response)
+
+    async def release(self, principal, key):
+        if self.rows.get((principal, key), {}).get("status") == "running":
+            del self.rows[(principal, key)]
+
+
+async def add_idempotency_key(request) -> None:
+    """httpx request hook: a fresh Idempotency-Key per chat submission, as the platform FE sends."""
+    from uuid import uuid4
+
+    if request.method == "POST" and request.url.path == "/ai/chat" and "idempotency-key" not in request.headers:
+        request.headers["Idempotency-Key"] = str(uuid4())
+
+class FakeObjectStorage:
+    """In-memory MinIO stand-in. `fail_delete` simulates an object store error on delete."""
+
+    def __init__(self, fail_delete: bool = False) -> None:
+        self.objects: dict[str, bytes] = {}
+        self.deleted: list[str] = []
+        self.fail_delete = fail_delete
+
+    async def put(self, key: str, content: bytes) -> None:
+        self.objects[key] = content
+
+    async def delete(self, key: str) -> None:
+        if self.fail_delete:
+            raise OSError("object store unavailable")
+        self.deleted.append(key)
+        self.objects.pop(key, None)
+
+    def downloader(self):
+        async def download(key, dest):
+            target = dest / PurePosixPath(key).name
+            target.write_bytes(self.objects[key])
+            return target
+
+        return download
+
+
+class RecordingCorpusEvents:
+    def __init__(self) -> None:
+        self.payloads: list[dict] = []
+
+    async def corpus_changed(self, payload: dict, trace_id: str | None = None) -> dict:
+        self.payloads.append(payload)
+        return {"event_type": "legal.corpus_changed", "payload": payload}

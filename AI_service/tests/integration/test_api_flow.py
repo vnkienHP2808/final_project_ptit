@@ -2,6 +2,7 @@
 expert review, usage. Real PostgreSQL/pgvector; fake LLM, embeddings, Redis and MinIO."""
 
 from datetime import date
+from functools import partial
 
 import httpx
 import pytest
@@ -11,17 +12,21 @@ from sqlalchemy import select
 import app.dependencies as dependencies
 import app.workers.consumer as consumer
 from app.auth import create_internal_token
+from app.bootstrap import get_idempotency_store
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.graphs.tax_qa.nodes import TaxQADeps
 from app.graphs.tax_qa.schemas import AnswerResult, IntentResult, RewriteResult
+from app.infrastructure.persistence.idempotency_store import SqlAlchemyIdempotencyStore
+from app.infrastructure.persistence.legal_admin_uow import SqlAlchemyLegalAdminUnitOfWork
 from app.main import app
 from app.models.ai_tables import AIJob, AITrace, ChatSession, LegalChunk
+from app.modules.ingestion.admin_service import LegalAdminService
 from app.redis_client import redis_dependency
 from app.services.chat import ChatService
 from app.services.ingestion.pipeline import IngestionPipeline, TagResult
 from app.services.retrieval import RetrievalService
-from tests.conftest import FakeEmbeddingService, FakeLLMGateway
+from tests.conftest import FakeEmbeddingService, FakeLLMGateway, FakeObjectStorage, add_idempotency_key
 from tests.integration.test_ingestion_retrieval import downloader_for
 
 pytestmark = pytest.mark.integration
@@ -56,22 +61,26 @@ async def client(session_factory, gateway, tmp_path, monkeypatch):
             yield session
             await session.commit()
 
-    async def no_callback(*args, **kwargs):
-        return None
-
     app.dependency_overrides[get_session] = test_session
     app.dependency_overrides[dependencies.get_chat_service] = lambda: ChatService(
         session_factory, TaxQADeps(gateway=gateway, retrieval=retrieval, settings=settings)
     )
     app.dependency_overrides[redis_dependency] = lambda: redis
+    app.dependency_overrides[dependencies.get_legal_admin_service] = lambda: LegalAdminService(
+        partial(SqlAlchemyLegalAdminUnitOfWork, session_factory, redis), FakeObjectStorage(), None, 5_000_000
+    )
+    app.dependency_overrides[get_idempotency_store] = lambda: SqlAlchemyIdempotencyStore(session_factory)
     monkeypatch.setattr(dependencies, "get_ingestion_pipeline", lambda: pipeline)
     monkeypatch.setattr(consumer, "get_session_factory", lambda: session_factory)
-    monkeypatch.setattr(consumer, "notify_backend", no_callback)
+    monkeypatch.setattr(consumer, "schedule_callback", lambda job: None)
 
-    token = create_internal_token(get_settings(), user_id="7", roles=["ACCOUNTANT"])
+    token = create_internal_token(get_settings(), user_id="7", roles=["OWNER"])
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(
-        transport=transport, base_url="http://test", headers={"Authorization": f"Bearer {token}"}
+        transport=transport,
+        base_url="http://test",
+        headers={"Authorization": f"Bearer {token}"},
+        event_hooks={"request": [add_idempotency_key]},
     ) as http:
         http.redis = redis  # type: ignore[attr-defined]
         yield http
@@ -104,6 +113,14 @@ async def test_document_ingestion_then_chat_with_real_citations(client, session_
     job = (await client.get(f"/ai/jobs/{job_id}")).json()
     assert job["status"] == "done", job
     assert job["result_summary"]["articles"] == 5
+    # POST /ai/documents now goes through the draft flow: staged until a reviewer publishes it.
+    status = (await client.get(f"/ai/documents/{document_id}/status")).json()
+    assert status["status"] == "in_review"
+    published = await client.post(
+        f"/ai/documents/{document_id}/versions/{created.json()['version_id']}/publish",
+        json={"expected_active_version_id": None},
+    )
+    assert published.status_code == 200, published.text
     status = (await client.get(f"/ai/documents/{document_id}/status")).json()
     assert status["status"] == "active" and status["chunk_count"] > 0
     validity = (await client.get(f"/ai/documents/{document_id}/validity")).json()
@@ -139,11 +156,17 @@ async def test_document_ingestion_then_chat_with_real_citations(client, session_
     # 5. Expert review of the first answer.
     reviewed = await client.post(
         "/ai/chat/sess-1/expert-review",
-        json={"message_id": body["message_id"], "reviewer_id": 9, "approved": True},
+        json={"message_id": body["message_id"], "approved": True},
     )
-    assert reviewed.status_code == 200 and reviewed.json()["status"] == "active"
+    # Reviewing this answer must not clear another answer's pending expert review.
+    expected_status = (
+        "pending_expert"
+        if any(m["needs_expert"] and m["message_id"] != body["message_id"] for m in history["messages"])
+        else "active"
+    )
+    assert reviewed.status_code == 200 and reviewed.json()["status"] == expected_status
     history = (await client.get("/ai/chat/sess-1")).json()
-    assert history["messages"][1]["reviewed_by"] == 9
+    assert history["messages"][1]["reviewed_by"] == 7
     async with session_factory() as session:
         assert (await session.get(ChatSession, "sess-1")).user_id == 7  # JWT sub of the calling user
 

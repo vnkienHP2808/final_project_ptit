@@ -1,0 +1,144 @@
+"""Interfaces implemented by workflow, persistence and AI adapters."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any, Protocol, Self
+
+from app.config import Settings
+from app.modules.tax_qa.domain.chat import LegalBasis, MessageRecord, SessionRecord
+from app.modules.tax_qa.domain.forms import FormLookup
+from app.shared.tracing import TraceContext
+
+
+class Gateway(Protocol):
+    async def structured_completion(self, task: str, system: str, user: str, schema: type, **kwargs) -> Any: ...
+
+
+class JevDecisionGuard(Protocol):
+    async def jev_route_and_guard(self, state: dict, trace: TraceContext | None = None) -> dict: ...
+    async def jev_rerank_chunks(
+        self, query: str, candidates: list, top_k: int = 5, trace: TraceContext | None = None
+    ) -> list: ...
+    async def jev_verify_citations(self, state: dict, answer: dict, trace: TraceContext | None = None) -> set[int]: ...
+
+
+class Retrieval(Protocol):
+    async def hybrid_search(
+        self,
+        query,
+        keywords,
+        tax_types=None,
+        on_date=None,
+        source_type="legal",
+        top_k=None,
+        alt_query=None,
+        additional_queries=None,
+        memory_chunk_ids=None,
+    ): ...
+    async def rerank(self, query, candidates, top_k=None): ...
+    async def expand_context(self, chunks, max_tokens=None, on_date=None): ...
+
+
+@dataclass(frozen=True)
+class PromptVersions:
+    answer: str = "v7"
+    support: str = "v7"
+    intent: str = "v4"
+    rewrite: str = "v6"
+    clarify: str = "v2"
+    missing_info: str = "v1"
+    conversation: str = "v2"
+
+
+@dataclass
+class TaxQADeps:
+    gateway: Gateway
+    retrieval: Retrieval
+    settings: Settings
+    prompts: PromptVersions | None = None
+    jev: JevDecisionGuard | None = None
+    product_reader: "ProductReader | None" = None
+
+
+class QAWorkflow(Protocol):
+    async def __call__(self, request: dict[str, Any], trace: TraceContext) -> dict[str, Any]: ...
+
+
+class ProductReader(Protocol):
+    async def products(self, scope: dict[str, object]) -> list[dict[str, Any]]: ...
+
+
+class ChatRepository(Protocol):
+    async def get_or_create_session(
+        self, session_id: str, user_id: int | None, company_context: dict, first_question: str
+    ) -> SessionRecord: ...
+    async def get_session(self, session_id: str, *, lock: bool = False) -> SessionRecord | None: ...
+    async def get_message(self, message_id: str, *, lock: bool = False) -> MessageRecord | None: ...
+    async def has_reviewable_messages(self, session_id: str) -> bool: ...
+    async def acquire_session_lock(self, session_id: str, until: datetime, now: datetime) -> bool: ...
+    async def release_session_lock(self, session_id: str) -> None: ...
+    async def recent_history(self, session_id: str, max_turns: int) -> list[dict[str, str]]: ...
+    async def save_exchange(self, session_id: str, question: str, result: dict) -> str: ...
+    async def messages_with_citations(self, session_id: str) -> list[dict]: ...
+    async def citations_for(self, message_id: str) -> list[dict]: ...
+    async def legal_basis(self, chunk_id: str | None) -> LegalBasis | None: ...
+    async def set_session_status(self, session_id: str, status: str) -> None: ...
+    async def record_review_decision(
+        self, message_id: str, reviewer_id: int, approved: bool, reason: str | None, now: datetime
+    ) -> None: ...
+    async def add_expert_answer(
+        self, session_id: str, message_id: str, content: str, reviewer_id: int, now: datetime, citations: list[dict]
+    ) -> str: ...
+    async def add_review(
+        self, message_id: str, corrected_id: str | None, reviewer_id: int, approved: bool, reason: str | None
+    ) -> None: ...
+    async def pending_count(self, session_id: str) -> int: ...
+    async def set_feedback(self, message_id: str, is_correct: bool, note: str | None) -> None: ...
+    async def flag_for_review(self, message_id: str) -> bool: ...
+    async def list_sessions(self, user_id: int | None, offset: int, limit: int) -> list[dict]: ...
+    async def review_queue(self, status: str, offset: int, limit: int) -> list[dict]: ...
+
+
+class ChatUnitOfWork(Protocol):
+    chat: ChatRepository
+
+    async def __aenter__(self) -> Self: ...
+    async def __aexit__(self, exc_type, exc_value, traceback) -> None: ...
+    async def commit(self) -> None: ...
+    async def save_trace(self, trace: TraceContext) -> None: ...
+
+
+UnitOfWorkFactory = Callable[[], ChatUnitOfWork]
+
+
+class Embedder(Protocol):
+    model_name: str
+
+    async def embed_query(self, text: str) -> list[float]: ...
+
+
+class Reranker(Protocol):
+    async def score(self, query: str, texts: list[str]) -> list[float]: ...
+
+
+class ChunkRepository(Protocol):
+    async def explanation_passages(self, targets: set[tuple[str, str]], on_date: date) -> list: ...
+
+    async def form_search(self, lookup: FormLookup, on_date: date, top_k: int = 4) -> list: ...
+    async def search(
+        self,
+        query: str,
+        keywords: list[str],
+        query_vector: list[float],
+        score_vector: list[float],
+        tax_types: list[str] | None,
+        on_date: date,
+        source_type: str,
+        embedding_model: str | None,
+        top_k: int,
+        rrf_k: int,
+    ) -> list: ...
+    async def parents(self, parent_ids: set[str], on_date: date) -> dict: ...
+    async def article_preambles(self, parent_ids: set[str], on_date: date) -> dict: ...
+    async def legal_companions(self, chunks: list, on_date: date) -> list: ...

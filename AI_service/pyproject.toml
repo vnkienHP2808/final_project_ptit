@@ -30,6 +30,8 @@ dependencies = [
 local = ["sentence-transformers>=3.0,<6.0"]
 # Evaluation charts and (later) RAGAS: uv sync --extra eval
 eval = ["matplotlib>=3.8,<4.0"]
+# Optional TypeSafe decision layer; baseline does not import the SDK.
+jev = ["typesafe-sdk==0.7.5"]
 
 [dependency-groups]
 dev = [

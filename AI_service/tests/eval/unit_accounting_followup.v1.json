@@ -1,0 +1,19 @@
+{
+  "name": "unit_accounting_followup_v1",
+  "description": "Two-turn regression for an unconfirmed accounting mode and explicit follow-up facts; not a legal accuracy benchmark.",
+  "company_context": {
+    "business_type": "doanh nghiệp",
+    "industry": "siêu thị mini bán lẻ thực phẩm và hàng tiêu dùng",
+    "tax_method": "khấu trừ"
+  },
+  "turns": [
+    {
+      "id": "01_location_invoice_filing",
+      "question": "Công ty tôi bán lẻ thực phẩm và hàng tiêu dùng, muốn mở thêm địa điểm kinh doanh ở địa chỉ khác trong cùng tỉnh. Nhân viên sẽ bán hàng và xuất hóa đơn tại chỗ. Cần lưu ý gì về hóa đơn và kê khai thuế?"
+    },
+    {
+      "id": "02_confirm_accounting",
+      "question": "Địa điểm mới hạch toán phụ thuộc, không kê khai thuế riêng và cùng tỉnh với trụ sở chính. Hướng dẫn lại phần hóa đơn và kê khai thuế theo các thông tin này giúp tôi."
+    }
+  ]
+}

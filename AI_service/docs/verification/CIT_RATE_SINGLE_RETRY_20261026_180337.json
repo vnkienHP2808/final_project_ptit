@@ -1,0 +1,321 @@
+{
+  "request": {
+    "session_id": "ui-test-2743b744-a0c6-4f2a-a3b5-9d858a50cd1f",
+    "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+    "company_context": {},
+    "as_of_date": "2026-10-26"
+  },
+  "model_answer": "openai/gpt-4.1",
+  "enable_jev": true,
+  "port": 8001,
+  "latency_s": 20.655,
+  "http_status": 200,
+  "response": {
+    "session_id": "ui-test-2743b744-a0c6-4f2a-a3b5-9d858a50cd1f",
+    "message_id": "8f56dcd9-9b3a-4944-be1b-9899b0c1c0a6",
+    "answer": "Theo Luật Thuế thu nhập doanh nghiệp 2025, doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng sẽ áp dụng mức thuế suất thuế TNDN là 15%, trừ trường hợp doanh nghiệp là công ty con hoặc có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không đáp ứng điều kiện doanh thu để hưởng mức thuế suất này. Nếu doanh nghiệp không thuộc trường hợp bị loại trừ, mức thuế suất áp dụng là 15%.",
+    "citations": [
+      {
+        "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+        "document_number": "113/VBHN-VPQH",
+        "structure_path": "Điều 10",
+        "quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng.",
+        "label": "C1"
+      },
+      {
+        "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 11",
+        "quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng.",
+        "label": "C2"
+      },
+      {
+        "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 11",
+        "quote": "c) Thuế suất 15% và 17% quy định tại Điều này không áp dụng đối với doanh nghiệp được thành lập theo quy định của pháp luật Việt Nam là công ty con hoặc công ty có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không phải là doanh nghiệp đáp ứng điều kiện áp dụng thuế suất quy định tại khoản 2 và khoản 3 Điều này.",
+        "label": "C2"
+      }
+    ],
+    "confidence": 0.95,
+    "needs_expert": false,
+    "clarification": null,
+    "caveats": [
+      "Thuế suất 15% không áp dụng đối với doanh nghiệp là công ty con hoặc có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không đáp ứng điều kiện doanh thu."
+    ],
+    "status": "answered",
+    "error_code": null,
+    "citation_check": {
+      "quotes_checked": 3,
+      "quotes_failed": 0,
+      "support_checked": true,
+      "support_failed": 0,
+      "retried": true,
+      "caveats_removed": 0,
+      "claims_checked": 2,
+      "claims_failed": 0,
+      "source_conflicts": 0,
+      "unresolved_conditions": 0,
+      "omitted_exceptions": 0,
+      "jev_checked": true,
+      "jev_claims_failed": 0,
+      "jev_claim_threshold": 0.45
+    },
+    "intent": "tax_question",
+    "trace_id": "28e59b34-82a7-46c6-9643-e6b97670efc0"
+  },
+  "traces": [
+    {
+      "node": "retrieval_expand_context",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 37,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_context",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "recorded_cost_usd": 0.0,
+      "decision": "{\"documents\": [\"113/VBHN-VPQH\", \"19/VBHN-BTC\"], \"policy_documents\": [], \"chunk_count\": 3}",
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_rerank",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 885,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_relevance",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "recorded_cost_usd": 0.0,
+      "decision": "{\"method\": \"jev\", \"threshold\": 1.2, \"best_score\": 2.79, \"candidate_count\": 5, \"valid_score_count\": 5, \"passed\": true}",
+      "billing_unknown": false
+    },
+    {
+      "node": "jev_route_and_guard",
+      "model": "typesafe/jev-1.14-20261014",
+      "prompt": "jev_guard.v6",
+      "duration_ms": 1361,
+      "recorded_cost_usd": 8.379e-05,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "rewrite_query",
+      "model": "openai/gpt-5-nano",
+      "prompt": "v6",
+      "duration_ms": 4026,
+      "recorded_cost_usd": 0.00011415,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 269,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 338,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_sql",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 322,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 265,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 328,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_sql",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 166,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 215,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 264,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_sql",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 148,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 234,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 237,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_sql",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 149,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "jev_rerank_chunks",
+      "model": "typesafe/jev-1.14-20261014",
+      "prompt": "jev_guard.v6",
+      "duration_ms": 884,
+      "recorded_cost_usd": 0.000956256,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "recorded_cost_usd": 0.0,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "jev_route_and_guard",
+      "model": "typesafe/jev-1.14-20261014",
+      "prompt": "jev_guard.v6",
+      "duration_ms": 697,
+      "recorded_cost_usd": 0.0002352,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "generate_with_citation",
+      "model": "openai/gpt-4.1",
+      "prompt": "v7",
+      "duration_ms": 2252,
+      "recorded_cost_usd": 0.012118,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "verify_citation_support",
+      "model": "google/gemini-2.5-flash",
+      "prompt": "v7",
+      "duration_ms": 2929,
+      "recorded_cost_usd": 0.002218,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "generate_with_citation",
+      "model": "openai/gpt-4.1",
+      "prompt": "v7",
+      "duration_ms": 2741,
+      "recorded_cost_usd": 0.005554,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "verify_citation_support",
+      "model": "google/gemini-2.5-flash",
+      "prompt": "v7",
+      "duration_ms": 2528,
+      "recorded_cost_usd": 0.002364,
+      "decision": null,
+      "billing_unknown": false
+    },
+    {
+      "node": "jev_verify_citations",
+      "model": "typesafe/jev-1.14-20261014",
+      "prompt": "jev_guard.v6",
+      "duration_ms": 749,
+      "recorded_cost_usd": 0.00019887,
+      "decision": "OpenRouter usage.cost; decisions={\"claim_1\": {\"noul\": 0.9}, \"claim_2\": {\"noul\": 0.89}}",
+      "billing_unknown": false
+    }
+  ]
+}
