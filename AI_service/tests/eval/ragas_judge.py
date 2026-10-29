@@ -170,11 +170,15 @@ def summarize(judged: list[dict], skipped: dict[str, int]) -> dict[str, dict]:
     return report
 
 
-async def main_async(judge: str, budget: float, score_only: bool, tag: str, split: str) -> None:
+async def main_async(judge: str, budget: float, score_only: bool, tag: str, split: str, source_tag: str = "") -> None:
     global OUT, SCORES, SOURCE
     if split != "dev":
         SOURCE = RESULTS / f"compare_generators_{split}.json"
         OUT, SCORES = RESULTS / f"ragas_{split}.json", RESULTS / f"ragas_{split}_scores.json"
+    if source_tag:
+        SOURCE = RESULTS / f"compare_generators_{split}_{source_tag}.json"
+        OUT = RESULTS / f"ragas_{split}_{source_tag}.json"
+        SCORES = RESULTS / f"ragas_{split}_{source_tag}_scores.json"
     if tag:
         OUT, SCORES = RESULTS / f"ragas_dev_{tag}.json", RESULTS / f"ragas_dev_{tag}_scores.json"
     settings = get_settings()
@@ -219,10 +223,11 @@ def main() -> None:
     parser.add_argument("--judge", default="google/gemini-2.5-flash")
     parser.add_argument("--budget", type=float, default=1.5)
     parser.add_argument("--score-only", action="store_true")
+    parser.add_argument("--source-tag", default="", help="judge the answers saved under this --tag")
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--tag", default="", help="suffix for the result files, e.g. pro")
     args = parser.parse_args()
-    asyncio.run(main_async(args.judge, args.budget, args.score_only, args.tag, args.split))
+    asyncio.run(main_async(args.judge, args.budget, args.score_only, args.tag, args.split, args.source_tag))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,246 @@
+"""Bounded, source-attributed conversation state; assistant prose is never a fact source."""
+
+import hashlib
+
+from app.modules.tax_qa.domain.clarification import QUESTIONS
+from app.modules.tax_qa.domain.task_context import (
+    CLOSING_STATUSES,
+    open_requests,
+    pending_field,
+    resolve_task,
+    task_for_turn,
+)
+
+
+def conversation_view(state: dict) -> dict:
+    previous = state.get("conversation_memory") or {}
+    requests = {r["turn_id"]: dict(r) for r in previous.get("requests", [])}
+    current = None
+    for index, message in enumerate(state.get("history", [])):
+        if message.get("role") == "user":
+            current = str(message.get("message_id") or f"history-{index}")
+            requests[current] = {**requests.get(current, {}), "turn_id": current, "question": message["content"]}
+        elif current and message.get("role") in {"assistant", "expert"}:
+            saved = message.get("conversation_state") or {}
+            saved_request = next((r for r in saved.get("requests", []) if r["turn_id"] == current), {})
+            if saved_request.get("task"):
+                requests[current]["task"] = saved_request["task"]
+            if saved_request.get("request_units"):
+                requests[current]["request_units"] = saved_request["request_units"]
+            if saved_request.get("status"):
+                # Each reply saved its own outcome; a later memory may not reach back to this turn.
+                requests[current]["status"] = saved_request["status"]
+            if saved_request.get("cancelled_turn_ids"):
+                requests[current]["cancelled_turn_ids"] = saved_request["cancelled_turn_ids"]
+            if not saved_request.get("task") and saved.get("product_selection"):
+                # Compatibility with already saved chats; never mine assistant prose for entities.
+                requests[current]["task"] = task_for_turn(current,
+                    saved["product_selection"].get("products", []), {},
+                    {"clarification": message.get("clarification") or
+                     next((q for q in QUESTIONS.values()
+                           if q in message.get("content", "")), None)})
+            elif not saved_request.get("task") and pending_field(message):
+                requests[current]["task"] = {"root_turn_ids": [current], "entity_refs": [],
+                                               "pending_field": pending_field(message)}
+            requests[current]["citation_ids"] = list(dict.fromkeys(
+                c["chunk_id"] for c in message.get("citations", []) if c.get("chunk_id")
+            ))[:8]
+            requests[current]["clarification"] = message.get("clarification")
+    return {"version": 1, "facts": list(previous.get("facts", []))[-48:],
+            "requests": list(requests.values())[-16:]}
+
+
+def fact_aliases(view: dict) -> dict[str, str]:
+    """Short, positional names for the saved facts. The model copies "F3" reliably; a 20-character hash it
+    mistypes or invents (live 27–28/10), failing the whole rewrite. Same view, same mapping, every time."""
+    return {f"F{i}": fact["fact_id"] for i, fact in enumerate(view["facts"], start=1)}
+
+
+def prompt_memory(state: dict) -> dict:
+    """The conversation view shown to the model, with fact IDs (and links between facts) as aliases, and the
+    requests still owed an answer listed explicitly instead of left for the model to infer from statuses."""
+    view = conversation_view(state)
+    by_hash = {value: alias for alias, value in fact_aliases(view).items()}
+    facts = [{**fact, "fact_id": by_hash[fact["fact_id"]],
+              "superseded_by": by_hash.get(fact.get("superseded_by"), fact.get("superseded_by")),
+              "replaces_fact_ids": [by_hash.get(r, r) for r in fact.get("replaces_fact_ids", [])]}
+             for fact in view["facts"]]
+    questions = {r["turn_id"]: r["question"] for r in view["requests"]}
+    pending = [{**entry, "question": questions.get(entry["turn_id"], "")[:300]}
+               for entry in open_requests(view["requests"])]
+    return {**view, "facts": facts, "open_requests": pending}
+
+
+FAILED_REPLY = "[Lượt này chưa trả lời được ({status}); yêu cầu của người dùng vẫn đang mở.]"
+
+
+def with_failed_replies_marked(history: list[dict]) -> list[dict]:
+    """A failed reply is replaced in what the models read, as regenerating replaces it for a chat user: its
+    apology otherwise reads as the last word on the request, so the next message looks like new work (live
+    28/10). The USER turn stays, so its facts and its request remain available."""
+    marked, question_id = [], None
+    for message in history:
+        if message.get("role") == "user":
+            question_id = message.get("message_id")
+        elif message.get("role") == "assistant" and not message.get("clarification"):
+            saved = (message.get("conversation_state") or {}).get("requests", [])
+            status = next((r.get("status") for r in saved if r.get("turn_id") == question_id), None)
+            if status and status not in CLOSING_STATUSES and status != "needs_clarification":
+                message = {**message, "content": FAILED_REPLY.format(status=status)}
+        marked.append(message)
+    return marked
+
+
+def validated_cancellation(state: dict, plan: dict) -> list[str]:
+    """Open requests the current USER turn explicitly abandons. Like a fact, a cancel needs its words quoted
+    from the current turn, and it can only name a request that is still open; changing topic is not a cancel."""
+    cancelled = list(dict.fromkeys(plan.get("cancelled_turn_ids") or []))
+    quote = (plan.get("cancel_quote") or "").strip()
+    if plan["mode"] == "cancel" and not cancelled:
+        raise ValueError("mode=cancel must name the open request(s) being cancelled in cancelled_turn_ids")
+    if not cancelled:
+        if quote:
+            raise ValueError("cancel_quote without cancelled_turn_ids: name the cancelled open request "
+                             "or leave both empty")
+        return []
+    if quote not in state["question"] or not quote:
+        raise ValueError("cancel_quote must be verbatim words of the current USER turn that abandon the request")
+    open_ids = {e["turn_id"] for e in open_requests(conversation_view(state)["requests"])}
+    if unknown := [t for t in cancelled if t not in open_ids]:
+        raise ValueError("Only an open request (CONVERSATION_MEMORY.open_requests) can be cancelled: "
+                         + ", ".join(unknown)[:200])
+    related = set(plan["related_turn_ids"])
+    if plan["mode"] == "cancel" and not related <= set(cancelled):
+        raise ValueError("A cancel-only turn relates only to the requests it cancels")
+    if plan["mode"] != "cancel" and related & set(cancelled):
+        raise ValueError("A cancelled request cannot also be continued in the same turn")
+    return cancelled
+
+
+def cancellation_answer(state: dict, cancelled: list[str]) -> str:
+    """A fixed confirmation (Rasa: "Okay, stopping <flow>"): the user sees exactly which request was dropped."""
+    questions = {r["turn_id"]: r["question"] for r in conversation_view(state)["requests"]}
+    names = "; ".join(f"«{' '.join(questions.get(t, '').split())[:160]}»" for t in cancelled)
+    return f"Em đã dừng yêu cầu: {names}. Khi cần, anh/chị cứ hỏi lại hoặc hỏi việc khác."
+
+
+def resolve_conversation(state: dict, plan: dict) -> dict:
+    """Validate provenance and corrections before any facts or source IDs are reused."""
+    view = conversation_view(state)
+    aliases = fact_aliases(view)
+    plan = {**plan, "fact_ids": [aliases.get(f, f) for f in plan["fact_ids"]],
+            "facts": [{**p, "replaces_fact_ids": [aliases.get(r, r) for r in p["replaces_fact_ids"]]}
+                      for p in plan["facts"]]}
+    prior = {r["turn_id"]: r for r in view["requests"]}
+    current_id = state["current_turn_id"]
+    sources = {key: r["question"] for key, r in prior.items()}
+    sources[current_id] = state["question"]
+    related = list(dict.fromkeys(plan["related_turn_ids"]))
+    if any(key not in prior for key in related):
+        raise ValueError("Related turns must reference supplied user turn IDs")
+    mode = plan["mode"]
+    if mode == "new_topic" and related:
+        raise ValueError("A new topic cannot inherit a previous request or its evidence")
+    if mode in {"follow_up", "clarification", "correction", "summary"} and not related:
+        raise ValueError("A dependent request must identify its source turns")
+    cancelled = validated_cancellation(state, plan)
+    task = resolve_task(state, plan, view["requests"])
+    # The task's own chain counts as related: continuing a request (e.g. re-sending one that failed) keeps the
+    # turns it was built on. Live 28/10 a re-sent follow-up named only itself and lost its parent's facts.
+    task_turns = {current_id, *related, *task.get("root_turn_ids", []), *task.get("pending_request_turn_ids", [])}
+    facts = {f["fact_id"]: dict(f) for f in view["facts"]}
+    proposed_ids, ignored_facts = set(), []
+    for proposal in plan["facts"]:
+        source_id, quote = proposal["source_turn_id"], proposal["quote"]
+        # Name the fact in every error: the schema repair sees only this message, and live 28/10 a repair failed
+        # on "period must be within its quote" with no way to tell which of several facts was wrong.
+        which = (f" (field={proposal['field']}, period={proposal['period']!r}, quote={quote[:80]!r}, "
+                 f"source_turn_id={source_id[:40]})")
+        if source_id not in sources or not quote.strip() or quote not in sources[source_id]:
+            raise ValueError("Fact quote must be verbatim from an identified USER turn" + which)
+        if source_id not in task_turns:
+            raise ValueError("Facts must belong to the current or explicitly related task" + which)
+        replaced = proposal["replaces_fact_ids"]
+        if proposal["period"] and proposal["period"] not in quote:
+            if not replaced:
+                # A new fact whose period its quote does not show is not saved, and the turn goes on: the user's
+                # words stay available verbatim (FACT_SOURCES), so nothing is lost but an unproven label. Live
+                # 28/10 one such side fact failed the whole rewrite three times.
+                ignored_facts.append({"field": proposal["field"], "period": proposal["period"][:40],
+                                      "quote": quote[:80], "reason": "period not within quote"})
+                continue
+            raise ValueError("Fact period must be verbatim within its quote: widen the quote to include the "
+                             "period words, or leave period empty" + which)
+        if replaced and (mode != "correction" or source_id != current_id):
+            raise ValueError("Only an explicit current-turn correction can supersede facts" + which)
+        for old_id in replaced:
+            old = facts.get(old_id)
+            if not old or old["field"] != proposal["field"] or old["period"] != proposal["period"]:
+                raise ValueError("Corrections must target the same fact field and period" + which)
+        identity = hashlib.sha256(f"{source_id}|{proposal['field']}|{quote}".encode()).hexdigest()[:20]
+        if facts.get(identity, {}).get("superseded_by"):
+            raise ValueError("A superseded fact cannot be revived by rereading an old turn")
+        proposed_ids.add(identity)
+        for old_id in replaced:
+            facts[old_id]["superseded_by"] = identity
+        facts[identity] = {**proposal, "fact_id": identity, "superseded_by": None}
+    selected_facts = list(dict.fromkeys(plan["fact_ids"]))
+    # An ID that matches no saved fact (a mistyped hash, or one invented for a fact proposed in this turn) points
+    # at nothing, so it cannot carry an old value forward: drop it and keep the turn. Live 27–28/10 such an ID
+    # failed the rewrite twice and ended the turn as context_resolution_unavailable.
+    ignored_fact_ids = [f for f in selected_facts if f not in facts]
+    selected_facts = [f for f in selected_facts if f in facts]
+    if any(facts[f].get("superseded_by") for f in selected_facts):
+        raise ValueError("Selected facts must exist and must not have been superseded")
+    if any(facts[f]["source_turn_id"] not in task_turns for f in selected_facts):
+        raise ValueError("Selected facts must belong to the current or explicitly related task")
+    if state.get("selected_products"):
+        current_entities = {(r["kind"], r["id"]) for r in task["entity_refs"]}
+        other_product_turns = {r["turn_id"] for r in view["requests"]
+            if r.get("task", {}).get("entity_refs") and
+            {(ref["kind"], ref["id"]) for ref in r["task"]["entity_refs"]} != current_entities}
+        if any(f["source_turn_id"] in other_product_turns and
+               f["field"] in {"product_form", "product_composition", "purpose", "other"}
+               for f in facts.values() if f["fact_id"] in set(selected_facts) | proposed_ids):
+            raise ValueError("A changed product cannot inherit facts from another product task")
+    # Fresh facts are available immediately, without asking the model to invent their generated IDs.
+    active = [f for f in facts.values() if not f.get("superseded_by") and
+              (f["fact_id"] in selected_facts or f["fact_id"] in proposed_ids)]
+    evidence_ids = list(dict.fromkeys(c for key in related for c in prior[key].get("citation_ids", [])))[:12]
+    inherited_date = None
+    date_source = plan["inherit_date_from"]
+    if date_source:
+        if date_source not in related or not prior[date_source].get("date_supplied"):
+            raise ValueError("An inherited application date must reference an explicitly dated related turn")
+        inherited_date = prior[date_source].get("on_date")
+    return {"mode": mode, "related_turn_ids": related, "active_facts": active,
+            "memory_chunk_ids": evidence_ids if mode not in {"new_topic", "cancel"} else [],
+            "facts": list(facts.values())[-48:], "requests": view["requests"],
+            "inherited_date": inherited_date, "tax_type": plan["tax_type"], "task": task,
+            "ignored_fact_ids": ignored_fact_ids, "ignored_facts": ignored_facts, "cancelled_turn_ids": cancelled}
+
+
+def completed_memory(state: dict, result: dict) -> dict:
+    from app.modules.tax_qa.domain.applicability import unit_accounting_choice
+
+    decision = state.get("conversation_resolution") or {}
+    previous = conversation_view(state)
+    request = {"turn_id": state["current_turn_id"], "question": state["question"],
+               "resolved_question": state.get("rewritten_query"), "status": result.get("status"),
+               "tax_type": state.get("tax_type"), "on_date": state["on_date"].isoformat(),
+               "date_supplied": bool(state.get("date_supplied") or decision.get("inherited_date")),
+               "clarification": result.get("clarification"),
+               "task": task_for_turn(state["current_turn_id"], state.get("selected_products", []), decision, result,
+                                     [u["source_turn_id"] for u in state.get("request_units", [])
+                                      if u.get("source_turn_id")]),
+               "request_units": [{k: u[k] for k in ("unit_id", "request_quote", "source_turn_id",
+                                  "application_intent") if k in u} for u in state.get("request_units", [])][:4],
+               "citation_ids": list(dict.fromkeys(c["chunk_id"] for c in result.get("citations", [])))[:8]
+               if result.get("status") == "answered" else []}
+    if decision.get("cancelled_turn_ids"):
+        request["cancelled_turn_ids"] = decision["cancelled_turn_ids"][:8]
+    if choice := unit_accounting_choice(state):
+        request["confirmed_fields"] = {"unit_accounting": choice}
+    return {"version": 1, "facts": decision.get("facts", previous["facts"]),
+            "requests": [*[r for r in decision.get("requests", previous["requests"])
+                           if r["turn_id"] != state["current_turn_id"]], request][-16:]}

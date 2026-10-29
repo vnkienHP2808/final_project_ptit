@@ -1,5 +1,5 @@
-from app.services.rule_engine import RuleEngine
+"""Compatibility import; implementation lives in app.modules.tax_alert.nodes."""
 
+from app._compat import redirect
 
-async def evaluate_rules(product: dict[str, object]) -> dict[str, object]:
-    return await RuleEngine().evaluate(product)
+redirect(__name__, "app.modules.tax_alert.nodes")

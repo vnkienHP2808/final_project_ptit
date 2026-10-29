@@ -6,10 +6,13 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, text, update
+from sqlalchemy.exc import DBAPIError
 
 from app.config import Settings
-from app.models.ai_tables import LegalChunk, LegalDocument, LegalDocumentRelation
+from app.infrastructure.persistence import legal_repository as legal_repo
+from app.infrastructure.persistence.legal_admin_uow import ADMIN_LOCK_KEY
+from app.models.ai_tables import LegalAdminAudit, LegalChunk, LegalDocument, LegalDocumentRelation
 from app.services.ingestion.catalog import build_catalog
 from app.services.ingestion.corpus import CorpusError, apply_plan, build_plan, check_audit, document_id_for
 from app.services.ingestion.pipeline import IngestionPipeline
@@ -187,3 +190,205 @@ def test_audit_gate_refuses_unaudited_or_failing_documents(corpus: Path) -> None
     with pytest.raises(CorpusError, match="lỗi chặn"):
         check_audit(catalog, failing, {"number_not_found"})
     check_audit(catalog, [{"key": k, "issues": []} for k in ("10/2020/ND-CP", "20/2026/ND-CP")], {"x"})
+
+
+async def test_a_reviewer_replacement_of_a_catalog_document_survives_a_corpus_rerun(session_factory, corpus) -> None:
+    catalog = _write_corpus(corpus, [_entry(OLD, "van_ban/old.docx")])
+    await _run(session_factory, catalog, corpus)
+    old_id = document_id_for("10/2020/ND-CP")
+    async with session_factory() as session:  # what publishing an admin document that replaces OLD leaves behind
+        replacing = LegalDocument(
+            document_number="99/2026/TT-BTC", title="Thông tư thay thế", document_type="thong_tu", status="active",
+            minio_key="legal/00000000-0000-0000-0000-000000000001/c.docx", effective_from=date(2026, 7, 1),
+        )
+        session.add(replacing)
+        await session.flush()
+        session.add(LegalDocumentRelation(document_id=replacing.id, related_document_id=old_id,
+                                          relation_type="replaces", effective_from=date(2026, 7, 1)))
+        old = await session.get(LegalDocument, old_id)
+        old.effective_to = date(2026, 7, 1)  # status stays active (plan deviation 4)
+        await session.commit()
+
+    plan, results, embedder = await _run(session_factory, catalog, corpus)
+    item = next(i for i in plan.items if i.document_id == old_id)
+    assert item.action == "unchanged" and any("reviewer-managed" in r for r in item.reasons)
+    assert plan.relations_remove == [] and embedder.calls == []
+    async with session_factory() as session:
+        old = await session.get(LegalDocument, old_id)
+        assert old.status == "active" and old.effective_to == date(2026, 7, 1)
+        assert await session.scalar(select(func.count()).select_from(LegalDocumentRelation)) == 1
+
+
+async def test_a_pending_reviewer_draft_of_a_catalog_document_keeps_the_cli_away(session_factory, corpus) -> None:
+    catalog = _write_corpus(corpus, [_entry(OLD, "van_ban/old.docx")])
+    await _run(session_factory, catalog, corpus)
+    old_id = document_id_for("10/2020/ND-CP")
+    async with session_factory() as session:
+        session.add(LegalAdminAudit(actor_id=7, actor_roles=["TAX_REVIEWER"], action="upload_version",
+                                    document_id=old_id, before={"status": "active"}, after={"version_no": 2},
+                                    reason=None))
+        await session.commit()
+    plan, _, embedder = await _run(session_factory, catalog, corpus, force=True)
+    assert next(i for i in plan.items if i.document_id == old_id).action == "unchanged" and embedder.calls == []
+
+
+async def test_a_reviewer_edit_of_a_catalog_document_is_not_reverted(session_factory, corpus) -> None:
+    catalog = _write_corpus(corpus, [_entry(OLD, "van_ban/old.docx")])
+    await _run(session_factory, catalog, corpus)
+    old_id = document_id_for("10/2020/ND-CP")
+    async with session_factory() as session:
+        session.add(LegalAdminAudit(actor_id=7, actor_roles=["TAX_REVIEWER"], action="update_metadata",
+                                    document_id=old_id, before={"title": "cũ"}, after={"title": "Tiêu đề đã duyệt"},
+                                    reason="đính chính"))
+        (await session.get(LegalDocument, old_id)).title = "Tiêu đề đã duyệt"
+        await session.commit()
+
+    plan, _, embedder = await _run(session_factory, catalog, corpus, force=True)
+    assert next(i for i in plan.items if i.document_id == old_id).action == "unchanged" and embedder.calls == []
+    async with session_factory() as session:
+        assert (await session.get(LegalDocument, old_id)).title == "Tiêu đề đã duyệt"
+
+
+async def test_publish_mode_ingestion_waits_for_the_global_admin_lock(session_factory, corpus) -> None:
+    """Lock order global -> document -> rows, as a reviewer write: a reviewer holding the global lock blocks it."""
+    catalog = _write_corpus(corpus, [_entry(OLD, "van_ban/old.docx")])
+    await _run(session_factory, catalog, corpus)
+    old_id = document_id_for("10/2020/ND-CP")
+    async with session_factory() as reviewer:
+        await reviewer.execute(text(f"SELECT pg_advisory_xact_lock({ADMIN_LOCK_KEY})"))
+        async with session_factory() as cli:
+            await cli.execute(text("SET LOCAL lock_timeout = '300ms'"))
+            with pytest.raises(DBAPIError, match="lock timeout"):
+                await legal_repo.replace_chunks(cli, old_id, [])
+            await cli.rollback()
+        await reviewer.rollback()
+    async with session_factory() as cli:  # lock released: the same call goes through
+        await legal_repo.replace_chunks(cli, old_id, [])
+        await cli.commit()
+
+
+async def _reviewer_touches(session_factory, document_id: str) -> None:
+    async with session_factory() as session:
+        session.add(LegalAdminAudit(actor_id=7, actor_roles=["TAX_REVIEWER"], action="update_relations",
+                                    document_id=document_id, before={}, after={}, reason="x"))
+        await session.commit()
+
+
+@pytest.mark.parametrize("only", [None, {"10/2020/ND-CP"}])
+@pytest.mark.parametrize("removed", [False, True])
+async def test_relations_of_a_reviewer_managed_source_are_left_alone(session_factory, corpus, only, removed) -> None:
+    catalog = _write_corpus(corpus, _entries())
+    await _run(session_factory, catalog, corpus)
+    new_id = document_id_for("20/2026/ND-CP")
+    await _reviewer_touches(session_factory, new_id)
+    async with session_factory() as session:
+        if removed:  # the reviewer dropped the relation through PUT relations
+            await session.execute(delete(LegalDocumentRelation))
+            await session.commit()
+        before = await session.scalar(select(func.count()).select_from(LegalDocumentRelation))
+    kwargs = {"only": only} if only else {}
+    plan, _, _ = await _run(session_factory, catalog, corpus, **kwargs)  # must not raise IntegrityError
+    assert plan.relations_add == [] and plan.relations_remove == []
+    async with session_factory() as session:
+        assert await session.scalar(select(func.count()).select_from(LegalDocumentRelation)) == before
+
+
+async def _windows(session_factory, document_id: str) -> list[tuple[str, date | None]]:
+    async with session_factory() as session:
+        return sorted((await session.execute(select(LegalChunk.structure_path, LegalChunk.effective_to).where(
+            LegalChunk.document_id == document_id, LegalChunk.status == "active"))).all(),
+            key=lambda row: (row[0], str(row[1])))
+
+
+async def _relations(session_factory) -> list[tuple]:
+    async with session_factory() as session:
+        return sorted((r.document_id, r.related_document_id, r.relation_type, r.effective_from)
+                      for r in await session.scalars(select(LegalDocumentRelation)))
+
+
+async def test_an_amends_from_an_admin_document_keeps_the_cli_away(session_factory, corpus) -> None:
+    """I4 (a): per-path ends declared by a non-catalog amends survive a forced re-run."""
+    catalog = _write_corpus(corpus, [_entry(OLD, "van_ban/old.docx")])
+    await _run(session_factory, catalog, corpus)
+    old_id = document_id_for("10/2020/ND-CP")
+    async with session_factory() as session:  # what publishing an admin document amending Điều 3 of OLD leaves
+        amending = LegalDocument(
+            document_number="98/2026/TT-BTC", title="Thông tư sửa đổi", document_type="thong_tu", status="active",
+            minio_key="legal/00000000-0000-0000-0000-000000000002/a.docx", effective_from=date(2026, 7, 1),
+        )
+        session.add(amending)
+        await session.flush()
+        session.add(LegalDocumentRelation(document_id=amending.id, related_document_id=old_id,
+                                          relation_type="amends", effective_from=date(2026, 7, 1),
+                                          affected_paths=["Điều 3"]))
+        await session.execute(update(LegalChunk).where(
+            LegalChunk.document_id == old_id, LegalChunk.status == "active",
+            LegalChunk.structure_path.startswith("Điều 3")).values(effective_to=date(2026, 7, 1)))
+        await session.commit()
+    windows, relations = await _windows(session_factory, old_id), await _relations(session_factory)
+    assert any(ends == date(2026, 7, 1) for _, ends in windows)
+
+    plan, _, embedder = await _run(session_factory, catalog, corpus, force=True)
+    item = next(i for i in plan.items if i.document_id == old_id)
+    assert item.action == "unchanged" and any("reviewer-managed" in r for r in item.reasons)
+    assert embedder.calls == [] and plan.relations_add == [] and plan.relations_remove == []
+    assert await _windows(session_factory, old_id) == windows
+    assert await _relations(session_factory) == relations
+
+
+async def test_the_target_of_a_reviewer_managed_catalog_source_is_protected(session_factory, corpus) -> None:
+    """I4 (b): NEW is reviewer-managed and its relation moved OLD's end; the catalog must not reset OLD's dates."""
+    catalog = _write_corpus(corpus, _entries())
+    await _run(session_factory, catalog, corpus)
+    old_id, new_id = document_id_for("10/2020/ND-CP"), document_id_for("20/2026/ND-CP")
+    moved = date(2026, 8, 1)
+    await _reviewer_touches(session_factory, new_id)
+    async with session_factory() as session:  # the reviewer re-saved NEW replaces OLD with a later date
+        relation = await session.scalar(select(LegalDocumentRelation))
+        relation.effective_from = moved
+        (await session.get(LegalDocument, old_id)).effective_to = moved
+        await session.execute(update(LegalChunk).where(LegalChunk.document_id == old_id,
+                                                       LegalChunk.status == "active").values(effective_to=moved))
+        await session.commit()
+    windows, relations = await _windows(session_factory, old_id), await _relations(session_factory)
+
+    plan, _, embedder = await _run(session_factory, catalog, corpus)
+    item = next(i for i in plan.items if i.document_id == old_id)
+    assert item.action == "unchanged" and any("reviewer-managed" in r for r in item.reasons), item
+    assert embedder.calls == [] and plan.relations_add == [] and plan.relations_remove == []
+    async with session_factory() as session:
+        assert (await session.get(LegalDocument, old_id)).effective_to == moved
+    assert await _windows(session_factory, old_id) == windows
+    assert await _relations(session_factory) == relations
+
+
+@pytest.mark.parametrize("only", [None, {"10/2020/ND-CP"}])
+async def test_a_reviewer_managed_document_that_left_the_catalog_keeps_its_relations(session_factory, corpus,
+                                                                                      only) -> None:
+    """I4 (c): NEW left the catalog but a reviewer manages it: its catalog relation to OLD stays."""
+    catalog = _write_corpus(corpus, _entries())
+    await _run(session_factory, catalog, corpus)
+    old_id, new_id = document_id_for("10/2020/ND-CP"), document_id_for("20/2026/ND-CP")
+    await _reviewer_touches(session_factory, new_id)
+    windows, relations = await _windows(session_factory, old_id), await _relations(session_factory)
+    shrunk = _write_corpus(corpus, [_entry(OLD, "van_ban/old.docx")])
+    kwargs = {"only": only} if only else {}
+    plan, _, embedder = await _run(session_factory, shrunk, corpus, **kwargs)
+    assert plan.relations_add == [] and plan.relations_remove == [] and embedder.calls == []
+    assert await _relations(session_factory) == relations
+    assert await _windows(session_factory, old_id) == windows
+    async with session_factory() as session:
+        assert (await session.get(LegalDocument, old_id)).effective_to == date(2026, 7, 1)
+
+
+async def test_a_reviewer_managed_document_that_left_the_catalog_is_not_retired(session_factory, corpus) -> None:
+    catalog = _write_corpus(corpus, _entries())
+    await _run(session_factory, catalog, corpus)
+    new_id = document_id_for("20/2026/ND-CP")
+    await _reviewer_touches(session_factory, new_id)
+    shrunk = _write_corpus(corpus, [_entry(OLD, "van_ban/old.docx")])
+    plan, _, _ = await _run(session_factory, shrunk, corpus)
+    item = next(i for i in plan.items if i.document_id == new_id)
+    assert item.action == "unchanged" and any("reviewer-managed" in r for r in item.reasons)
+    async with session_factory() as session:
+        assert (await session.get(LegalDocument, new_id)).status == "active"

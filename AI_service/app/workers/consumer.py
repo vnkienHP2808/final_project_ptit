@@ -10,11 +10,11 @@ from redis.exceptions import ResponseError
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.db import get_session_factory
-from app.models.ai_tables import AIJob
-from app.redis_client import get_redis
-from app.services.jobs import claim_job, finish_job
-from app.workers.callbacks import notify_backend
+from app.infrastructure.messaging.jobs import claim_job, finish_job
+from app.infrastructure.messaging.redis import get_redis
+from app.infrastructure.persistence.database import get_session_factory
+from app.infrastructure.persistence.models import AIJob
+from app.workers.callbacks import deliver_event, job_event
 
 logger = logging.getLogger(__name__)
 JobHandler = Callable[[AIJob], Awaitable[dict]]
@@ -25,16 +25,20 @@ async def system_probe(job: AIJob) -> dict:
 
 
 async def document_ingestion(job: AIJob) -> dict:
-    """Luồng 0 job: scope = {document_id, replaces[]}."""
-    from app.dependencies import get_ingestion_pipeline
-    from app.tracing import TraceContext, trace_rows
+    """Luồng 0 job: scope = {document_id, version_id, mode="stage"} (reviewer draft)
+    or legacy {document_id, replaces[]} (publish mode; a legacy `metadata` key has no producer and is ignored)."""
+    from app.bootstrap import get_ingestion_pipeline
+    from app.infrastructure.persistence.traces import trace_rows
+    from app.shared.tracing import TraceContext
 
     scope = job.scope or {}
     trace = TraceContext(trace_id=job.trace_id, flow="ingestion", job_id=job.id)
     try:
-        return await get_ingestion_pipeline().run(
-            scope["document_id"], scope.get("replaces") or [], trace, metadata=scope.get("metadata")
-        )
+        pipeline = get_ingestion_pipeline()
+        if scope.get("mode") == "stage":
+            return await pipeline.run(scope["document_id"], trace=trace, mode="stage", version_id=scope["version_id"])
+        # Jobs queued before the legal admin (and CLI-style scopes) keep publish mode.
+        return await pipeline.run(scope["document_id"], scope.get("replaces") or [], trace)
     finally:
         if trace.events:
             async with get_session_factory()() as session:
@@ -44,14 +48,45 @@ async def document_ingestion(job: AIJob) -> dict:
 
 HANDLERS: dict[str, JobHandler] = {"system_probe": system_probe, "document_ingestion": document_ingestion}
 
+_callback_tasks: set[asyncio.Task] = set()
+
+
+async def deliver_job_event(event: dict, job_id: str) -> None:
+    try:
+        if await deliver_event(event):
+            return
+        async with get_session_factory()() as session:
+            job = await session.get(AIJob, job_id)
+            if job is not None:
+                job.errors = [*(job.errors or []),
+                              {"code": "CALLBACK_FAILED", "message": "Spring Boot callback failed after retries"}]
+                job.updated_at = datetime.now(UTC)  # reconciliation polling picks the change up
+                await session.commit()
+    except Exception:
+        logger.exception("callback delivery for job %s failed", job_id)
+
+
+def _callback_done(task: asyncio.Task) -> None:
+    _callback_tasks.discard(task)
+    if not task.cancelled() and task.exception() is not None:
+        logger.error("callback task crashed", exc_info=task.exception())
+
+
+def schedule_callback(job: AIJob) -> asyncio.Task:
+    """Deliver in the background so a slow or down backend never blocks the worker loop."""
+    task = asyncio.create_task(deliver_job_event(job_event(job), job.id))
+    _callback_tasks.add(task)
+    task.add_done_callback(_callback_done)
+    return task
+
 
 def error_payload(exc: Exception) -> dict[str, str]:
     """Machine-readable job error. Only IngestionError carries a business code; provider errors
     also expose a `code` attribute (e.g. HTTP 401) that must not be mistaken for one."""
     from openai import OpenAIError
 
-    from app.services.ingestion.extract import IngestionError
-    from app.services.llm_gateway import LLMError
+    from app.infrastructure.llm.gateway import LLMError
+    from app.modules.ingestion.extract import IngestionError
 
     if isinstance(exc, IngestionError):
         return {"code": exc.code.upper(), "message": str(exc)}
@@ -87,12 +122,7 @@ async def process_job(job_id: str, *, reclaimed: bool = False) -> bool:
             await session.rollback()
             job = await session.get(AIJob, job_id)
             await finish_job(session, job, "failed", errors=[error_payload(exc)])
-        try:
-            await notify_backend(job.id, job.status, job.result_summary or {}, job.trace_id)
-        except Exception:
-            logger.exception("Callback failed for job %s", job_id)
-            job.errors = [*(job.errors or []), {"code": "CALLBACK_FAILED", "message": "Spring Boot callback failed"}]
-            await session.commit()
+        schedule_callback(job)
         return True
 
 

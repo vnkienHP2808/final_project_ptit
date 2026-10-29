@@ -1,0 +1,21 @@
+{
+  "purpose": "Development cases for request routing and manual answer-quality review; not legal answer keys or a holdout benchmark.",
+  "questions": [
+    {"id": "rp_rate_cit", "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?", "tax_type": "CIT", "expected_types": ["rate"]},
+    {"id": "rp_rate_vat", "question": "Siêu thị bán nhiều nhóm hàng thì xác định thuế suất GTGT cho từng nhóm như thế nào?", "tax_type": "VAT", "expected_types": ["rate"]},
+    {"id": "rp_rate_fee", "question": "Ngưỡng doanh thu dùng xác định mức lệ phí áp dụng là bao nhiêu?", "tax_type": "FEE", "expected_types": ["rate"]},
+    {"id": "rp_procedure_inventory", "question": "Siêu thị tính giá vốn theo bình quân gia quyền thì hồ sơ nào cần lưu để chứng minh giá vốn?", "tax_type": "ACCOUNTING", "expected_types": ["procedure"]},
+    {"id": "rp_procedure_deadline", "question": "Doanh nghiệp nộp hồ sơ quyết toán thuế TNDN ở đâu và chậm nhất khi nào?", "tax_type": "CIT", "expected_types": ["procedure"]},
+    {"id": "rp_procedure_invoice", "question": "Hóa đơn bán hàng bị sai tên người mua thì sửa bằng các bước nào?", "tax_type": "INVOICE", "expected_types": ["procedure"]},
+    {"id": "rp_calc_cit", "question": "Công ty có doanh thu năm nay 4 tỷ thì ước tính phải nộp bao nhiêu tiền thuế TNDN, cần thêm số liệu gì?", "tax_type": "CIT", "expected_types": ["calculation"]},
+    {"id": "rp_calc_inventory", "question": "Tồn đầu 10 sản phẩm giá 20 nghìn, nhập thêm 20 sản phẩm giá 25 nghìn, tính giá vốn bình quân một sản phẩm thế nào?", "tax_type": "ACCOUNTING", "expected_types": ["calculation"]},
+    {"id": "rp_eligibility_vehicle", "question": "Xe 7 chỗ công ty mới mua giá chưa thuế 2 tỷ có được khấu trừ hết thuế GTGT đầu vào không?", "tax_type": "VAT", "expected_types": ["eligibility"]},
+    {"id": "rp_eligibility_damaged", "question": "Hàng trong siêu thị bị hỏng phải hủy có được đưa vào chi phí được trừ không?", "tax_type": "CIT", "expected_types": ["eligibility"]},
+    {"id": "rp_mixed_rate_calc", "question": "Thuế suất TNDN chọn theo doanh thu thế nào, và công thức tính số tiền thuế phải nộp là gì?", "tax_type": "CIT", "expected_types": ["rate", "calculation"]},
+    {"id": "rp_mixed_eligibility_procedure", "question": "Chi phí hàng hết hạn có được trừ không, nếu được thì cần lưu hồ sơ gì?", "tax_type": "CIT", "expected_types": ["eligibility", "procedure"]},
+    {"id": "rp_general_definition", "question": "Thuế GTGT đầu vào và đầu ra khác nhau thế nào?", "tax_type": "VAT", "expected_types": ["general"]},
+    {"id": "rp_general_ambiguous", "question": "Anh muốn hiểu rõ hơn phần này.", "tax_type": null, "expected_types": ["general"]},
+    {"id": "rp_followup", "question": "Cho doanh nghiệp", "tax_type": "TAX_ADMIN", "history": [{"role": "user", "content": "Mở thêm địa điểm bán hàng thì cần làm thủ tục gì?"}, {"role": "assistant", "content": "Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?"}], "expected_types": ["procedure"]},
+    {"id": "rp_new_topic", "question": "Giờ chuyển sang cách tính giá vốn bình quân nhé, công thức thế nào?", "tax_type": "ACCOUNTING", "history": [{"role": "user", "content": "Thuế suất TNDN là bao nhiêu?"}, {"role": "assistant", "content": "Cần xác định kỳ tính thuế."}], "expected_types": ["calculation"]}
+  ]
+}

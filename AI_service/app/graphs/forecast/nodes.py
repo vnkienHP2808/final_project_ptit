@@ -1,5 +1,5 @@
-from app.services.forecasting import ForecastingService
+"""Compatibility import; implementation lives in app.modules.forecasting.nodes."""
 
+from app._compat import redirect
 
-async def forecast_series(values: list[float], horizon: int) -> dict[str, float | str]:
-    return await ForecastingService().forecast(values, horizon)
+redirect(__name__, "app.modules.forecasting.nodes")

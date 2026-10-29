@@ -91,3 +91,19 @@ def test_money_columns_are_exact_decimals() -> None:
     for column in (pricing.suggested_price, pricing.current_price):
         assert isinstance(column.type, Numeric) and not isinstance(column.type, Float)
         assert (column.type.precision, column.type.scale) == (15, 2)
+
+
+def test_legal_admin_columns_and_audit_table_are_declared() -> None:
+    tables = Base.metadata.tables
+    assert "legal_admin_audit" in tables
+    versions = set(tables["legal_document_versions"].c.keys())
+    assert {"review_status", "pending_relations", "ingest_report", "file_hash", "uploaded_by",
+            "published_at", "published_by"} <= versions
+    assert "active_version_id" in tables["legal_documents"].c
+    indexes = {index.name: index for index in tables["legal_document_versions"].indexes}
+    pending = indexes["uq_legal_versions_one_pending"]
+    assert pending.unique and "ingesting" in str(pending.dialect_options["postgresql"]["where"])
+    files = indexes["uq_legal_versions_file_hash"]
+    assert files.unique and "rejected" in str(files.dialect_options["postgresql"]["where"])
+    for table, column in [("legal_admin_audit", "actor_id"), ("legal_document_versions", "published_by")]:
+        assert isinstance(tables[table].c[column].type, BigInteger)

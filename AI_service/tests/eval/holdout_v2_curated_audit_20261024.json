@@ -1,0 +1,182 @@
+{
+  "rows": 32,
+  "categories": {
+    "single_clause": 6,
+    "temporal_validity": 8,
+    "multi_hop": 6,
+    "ambiguous": 4,
+    "insufficient_evidence": 4,
+    "out_of_scope": 4
+  },
+  "matches_32_question_plan": true,
+  "duplicate_ids": [],
+  "duplicate_queries": [],
+  "old_id_reuse": [],
+  "exact_old_query_reuse": [],
+  "source_chunk_overlap_with_old": [],
+  "approved_rows": 0,
+  "nearest_old_queries": [
+    {
+      "id": "hv2_001",
+      "nearest_old_id": "gqa_011",
+      "word_jaccard": 0.1892
+    },
+    {
+      "id": "hv2_002",
+      "nearest_old_id": "gqa_016",
+      "word_jaccard": 0.1667
+    },
+    {
+      "id": "hv2_003",
+      "nearest_old_id": "gqa_033",
+      "word_jaccard": 0.1304
+    },
+    {
+      "id": "hv2_004",
+      "nearest_old_id": "gqa_022",
+      "word_jaccard": 0.1757
+    },
+    {
+      "id": "hv2_005",
+      "nearest_old_id": "gqa_014",
+      "word_jaccard": 0.1549
+    },
+    {
+      "id": "hv2_006",
+      "nearest_old_id": "gqa_029",
+      "word_jaccard": 0.2031
+    },
+    {
+      "id": "hv2_007",
+      "nearest_old_id": "gqa_048",
+      "word_jaccard": 0.125
+    },
+    {
+      "id": "hv2_008",
+      "nearest_old_id": "gqa_048",
+      "word_jaccard": 0.125
+    },
+    {
+      "id": "hv2_009",
+      "nearest_old_id": "gqa_021",
+      "word_jaccard": 0.15
+    },
+    {
+      "id": "hv2_010",
+      "nearest_old_id": "gqa_021",
+      "word_jaccard": 0.15
+    },
+    {
+      "id": "hv2_011",
+      "nearest_old_id": "gqa_046",
+      "word_jaccard": 0.1077
+    },
+    {
+      "id": "hv2_012",
+      "nearest_old_id": "gqa_026",
+      "word_jaccard": 0.0769
+    },
+    {
+      "id": "hv2_013",
+      "nearest_old_id": "gqa_021",
+      "word_jaccard": 0.122
+    },
+    {
+      "id": "hv2_014",
+      "nearest_old_id": "gqa_017",
+      "word_jaccard": 0.1158
+    },
+    {
+      "id": "hv2_015",
+      "nearest_old_id": "gqa_025",
+      "word_jaccard": 0.2055
+    },
+    {
+      "id": "hv2_016",
+      "nearest_old_id": "gqa_048",
+      "word_jaccard": 0.2059
+    },
+    {
+      "id": "hv2_017",
+      "nearest_old_id": "gqa_010",
+      "word_jaccard": 0.1505
+    },
+    {
+      "id": "hv2_018",
+      "nearest_old_id": "gqa_029",
+      "word_jaccard": 0.1688
+    },
+    {
+      "id": "hv2_019",
+      "nearest_old_id": "gqa_029",
+      "word_jaccard": 0.1714
+    },
+    {
+      "id": "hv2_020",
+      "nearest_old_id": "gqa_022",
+      "word_jaccard": 0.1625
+    },
+    {
+      "id": "hv2_021",
+      "nearest_old_id": "gqa_029",
+      "word_jaccard": 0.2154
+    },
+    {
+      "id": "hv2_022",
+      "nearest_old_id": "gqa_045",
+      "word_jaccard": 0.1538
+    },
+    {
+      "id": "hv2_023",
+      "nearest_old_id": "gqa_027",
+      "word_jaccard": 0.1379
+    },
+    {
+      "id": "hv2_024",
+      "nearest_old_id": "gqa_010",
+      "word_jaccard": 0.1781
+    },
+    {
+      "id": "hv2_025",
+      "nearest_old_id": "gqa_035",
+      "word_jaccard": 0.193
+    },
+    {
+      "id": "hv2_026",
+      "nearest_old_id": "gqa_025",
+      "word_jaccard": 0.1515
+    },
+    {
+      "id": "hv2_027",
+      "nearest_old_id": "gqa_002",
+      "word_jaccard": 0.1094
+    },
+    {
+      "id": "hv2_028",
+      "nearest_old_id": "gqa_048",
+      "word_jaccard": 0.1667
+    },
+    {
+      "id": "hv2_029",
+      "nearest_old_id": "gqa_041",
+      "word_jaccard": 0.1739
+    },
+    {
+      "id": "hv2_030",
+      "nearest_old_id": "gqa_003",
+      "word_jaccard": 0.0526
+    },
+    {
+      "id": "hv2_031",
+      "nearest_old_id": "gqa_003",
+      "word_jaccard": 0.0847
+    },
+    {
+      "id": "hv2_032",
+      "nearest_old_id": "gqa_031",
+      "word_jaccard": 0.1628
+    }
+  ],
+  "limitations": "Lexical screening does not certify semantic independence, legal correctness or eligibility.",
+  "model_calls": 0
+}

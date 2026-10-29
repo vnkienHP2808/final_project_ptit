@@ -1,15 +1,5 @@
-from functools import lru_cache
+"""Compatibility import; implementation lives in app.infrastructure.messaging.redis."""
 
-from redis.asyncio import Redis
+from app._compat import redirect
 
-from app.config import get_settings
-
-
-@lru_cache
-def get_redis() -> Redis:
-    return Redis.from_url(get_settings().redis_url, decode_responses=True)
-
-
-def redis_dependency() -> Redis:
-    """FastAPI dependency (overridable in tests) for routes that enqueue jobs."""
-    return get_redis()
+redirect(__name__, "app.infrastructure.messaging.redis")

@@ -1,0 +1,25 @@
+{
+  "draft_lock_rejected": "hv2_001: independent review missing",
+  "draft_paid_run_rejected": "hv2_001: independent review missing",
+  "reference_chunk_ids_exist": true,
+  "corpus_snapshot": {
+    "sha256": "517fe1edfa37a90168a1bf2eef498ac326b9f2ea30cb0c4088418e3f4cc34bb0",
+    "tables": {
+      "documents": "2bc4ba0a1bd808c53ce2bce75ac1c993a6280371ab72084b3678ce8e22e74069",
+      "chunks": "36ea09fbe71b2f649bbada318ec6142fe93fa3108252bc40d30fd04aa104b698",
+      "relations": "db39591add4bb85ab55e7b7bb28f23c8b9bf290e465b291cde0a549e0ac0a88f"
+    },
+    "counts": {
+      "documents": 274,
+      "chunks": 13623,
+      "relations": 27
+    }
+  },
+  "historical_files_unchanged": 104,
+  "runtime_unchanged": true,
+  "rows": 32,
+  "approved_rows": 0,
+  "model_calls": 0,
+  "dataset_sha256": "834b246ee091c3ecaad73a9b882679552b0a51ac6227bab7ceef892d6bf7df57",
+  "audit_kind": "draft_reference_audit_not_approved_holdout_preflight"
+}

@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from app.config import Settings
+from app.graphs.tax_qa.clarification import clarification_for
 from app.graphs.tax_qa.graph import TaxQADeps, run_tax_qa
 from app.graphs.tax_qa.schemas import AnswerResult, ClarificationResult, IntentResult, RewriteResult
 from app.prompts.registry import render_prompt
@@ -13,14 +14,17 @@ from app.services.retrieval import RetrievedChunk
 from tests.conftest import FakeLLMGateway
 
 
-def retrieved(chunk_id: str, score: float, path: str = "Điều 3 > Khoản 1–3") -> RetrievedChunk:
+def retrieved(
+    chunk_id: str, score: float, path: str = "Điều 3 > Khoản 1–3", content: str | None = None
+) -> RetrievedChunk:
     return RetrievedChunk(
         chunk_id=chunk_id,
         document_id="doc-1",
         document_number="99/2099/TT-TEST",
         document_title="Thông tư mẫu",
         structure_path=path,
-        content=f"Điều 3. Thuế suất 0%\nNội dung của {chunk_id}.",
+        content=content
+        or f"Điều 3. Thuế suất 0%\nThuế suất 0% áp dụng đối với hàng hóa, dịch vụ xuất khẩu.\nNội dung của {chunk_id}.",
         token_count=40,
         similarity=score,
         score=score,
@@ -32,16 +36,25 @@ class FakeRetrieval:
         self.candidates = candidates
         self.search_calls: list[dict] = []
 
-    async def hybrid_search(self, query, keywords, tax_types=None, on_date=None, source_type="legal", top_k=None):
+    async def hybrid_search(
+        self, query, keywords, tax_types=None, on_date=None, source_type="legal", top_k=None, alt_query=None
+    ):
         self.search_calls.append(
-            {"query": query, "keywords": keywords, "tax_types": tax_types, "source_type": source_type}
+            {
+                "alt_query": alt_query,
+                "query": query,
+                "keywords": keywords,
+                "tax_types": tax_types,
+                "source_type": source_type,
+                "on_date": on_date,
+            }
         )
         return list(self.candidates)
 
     async def rerank(self, query, candidates, top_k=None):
         return sorted(candidates, key=lambda c: c.score, reverse=True)[: top_k or 5]
 
-    async def expand_context(self, chunks, max_tokens=None):
+    async def expand_context(self, chunks, max_tokens=None, on_date=None):
         return [replace(c) for c in chunks]
 
 
@@ -62,7 +75,7 @@ def base_gateway(**overrides) -> FakeLLMGateway:
             confidence=0.85,
             caveats=[],
         ),
-        "clarify": ClarificationResult(clarification="Bạn hỏi về thuế GTGT của mặt hàng nào?"),
+        "clarify": ClarificationResult(missing_field="product"),
     }
     responses.update(overrides)
     return FakeLLMGateway(responses)
@@ -120,7 +133,7 @@ async def test_low_relevance_asks_for_clarification_instead_of_answering() -> No
 
     result = await run_tax_qa(request(), deps(gateway, retrieval))
 
-    assert result["clarification"] == "Bạn hỏi về thuế GTGT của mặt hàng nào?"
+    assert result["clarification"] == clarification_for("product")
     assert result["citations"] == [] and result["confidence"] == 0.0
     assert all(call["task"] != "answer" for call in gateway.calls)
 
@@ -130,9 +143,23 @@ async def test_no_candidates_asks_for_clarification() -> None:
     assert result["clarification"]
 
 
+@pytest.mark.parametrize("field", ["details", "business_type", "industry"])
+async def test_missing_sources_do_not_start_a_generic_or_already_answered_clarification(field):
+    gateway = base_gateway(clarify=ClarificationResult(missing_field=field))
+    result = await run_tax_qa(request(), deps(gateway, FakeRetrieval([])))
+    assert result["status"] == "insufficient_evidence"
+    assert result["clarification"] is None and not result["citations"]
+    assert not any(call["task"] == "answer" for call in gateway.calls)
+
+
 async def test_invalid_citation_is_retried_once_with_feedback() -> None:
     bad = AnswerResult(answer="Trả lời [C9].", citations=[{"label": "C9", "quote": "x"}], confidence=0.9, caveats=[])
-    good = AnswerResult(answer="Trả lời [C1].", citations=[{"label": "C1", "quote": "y"}], confidence=0.8, caveats=[])
+    good = AnswerResult(
+        answer="Trả lời [C1].",
+        citations=[{"label": "C1", "quote": "Thuế suất 0% áp dụng đối với hàng hóa, dịch vụ xuất khẩu."}],
+        confidence=0.8,
+        caveats=[],
+    )
     gateway = base_gateway(answer=[bad, good])
 
     result = await run_tax_qa(request(), deps(gateway, FakeRetrieval([retrieved("chunk-a", 0.8)])))
@@ -184,12 +211,14 @@ async def test_system_action_searches_user_guide_source() -> None:
         intent=IntentResult(intent="system_action", tax_type=None, confidence=0.9),
         answer=AnswerResult(
             answer="Vào Thuế > Bảng kê > Xuất Excel [C1].",
-            citations=[{"label": "C1", "quote": "Xuất Excel"}],
+            citations=[{"label": "C1", "quote": "Vào Thuế > Bảng kê > Xuất Excel"}],
             confidence=0.9,
             caveats=[],
         ),
     )
-    retrieval = FakeRetrieval([retrieved("guide-1", 0.7, "Toàn văn")])
+    retrieval = FakeRetrieval(
+        [retrieved("guide-1", 0.7, "Toàn văn", content="Hướng dẫn: Vào Thuế > Bảng kê > Xuất Excel để tải bảng kê.")]
+    )
 
     result = await run_tax_qa(request("Làm sao xuất bảng kê bán ra?"), deps(gateway, retrieval))
 
@@ -199,11 +228,12 @@ async def test_system_action_searches_user_guide_source() -> None:
     assert result["needs_expert"] is False
 
 
-async def test_intent_falls_back_to_heuristics_when_llm_unavailable() -> None:
+async def test_router_outage_returns_an_error_without_guessing_intent() -> None:
     gateway = base_gateway(intent=_raise(LLMUnavailableError("down")))
     result = await run_tax_qa(request(), deps(gateway, FakeRetrieval([retrieved("chunk-a", 0.8)])))
-    assert result["intent"] == "tax_question"
-    assert result["citations"]
+    assert result["status"] == "error" and result["error_code"] == "router_unavailable"
+    assert not result["citations"]
+    assert [call["task"] for call in gateway.calls] == ["intent"]
 
 
 async def test_answer_llm_unavailable_returns_safe_message() -> None:

@@ -11,3 +11,6 @@ htmlcov/
 *.egg-info/
 dist/
 .env.test
+.run/
+docs/verification/legal_sources_20261027/*.pdf
+docs/verification/legal_sources_20261027/*.png

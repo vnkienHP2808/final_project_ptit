@@ -255,6 +255,23 @@ def test_relations_are_resolved_against_the_corpus(tmp_path: Path) -> None:
     assert ("99/2026/QH16", "replaces", "181/2025/ND-CP", False) in rels
 
 
+def test_amendment_relation_preserves_reviewed_affected_paths(tmp_path: Path) -> None:
+    corpus = _corpus(
+        tmp_path,
+        root_docs=[
+            _doc("10/2025/NĐ-CP", "old.pdf"),
+            _doc(
+                "20/2026/NĐ-CP",
+                "new.pdf",
+                amends=[{"target": "10/2025/NĐ-CP", "affected_paths": ["Điều 66", "Điều 30", "Điều 66"]}],
+            ),
+        ],
+    )
+    relation = build_catalog(corpus, as_of=AS_OF).relations[0]
+    assert relation.target_key == "10/2025/ND-CP"
+    assert relation.affected_paths == ["Điều 30", "Điều 66"]
+
+
 def test_tax_types_come_from_tax_area_and_folder(tmp_path: Path) -> None:
     corpus = _corpus(
         tmp_path,
