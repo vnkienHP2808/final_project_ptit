@@ -1,0 +1,187 @@
+{
+  "review_kind": "same_author_manual_diagnostic_not_independent_legal_accuracy",
+  "run_sha256": "ff82266d8ae3f08e584cc88012a9462707d1144b486333db7eb826c2023d5e3f",
+  "n": 25,
+  "cost_usd_estimated": 0.36666,
+  "mean_replay_latency_s": 5.3592,
+  "assessments": {
+    "supported_in_context": 12,
+    "assumption_needs_review": 1,
+    "unsupported_timing_inference": 1,
+    "partial_basis": 1,
+    "safe_abstention": 4,
+    "scope_correct": 4,
+    "conditional_conclusion_conflict": 1,
+    "clarification_relevant": 1
+  },
+  "retrieval_statuses": {
+    "context_ready": 20,
+    "skipped_cached_out_of_scope": 4,
+    "relevance_rejected": 1
+  },
+  "reranker_fallback_ids": [
+    "gqa_001",
+    "gqa_033",
+    "gqa_034",
+    "gqa_045",
+    "gqa_047",
+    "gqa_049"
+  ],
+  "all_gold_units_covered": {
+    "n": 13,
+    "denominator": 21
+  },
+  "corpus_changed": false,
+  "outcomes": [
+    {
+      "id": "gqa_001",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Tỷ lệ 3% có trong nguồn cho hợp đồng không tách máy móc/dịch vụ; không nhầm thành thuế suất GTGT thông thường."
+    },
+    {
+      "id": "gqa_003",
+      "status": "answered",
+      "assessment": "assumption_needs_review",
+      "note": "Nguồn và thủ tục có thật nhưng câu trả lời mặc định quán ăn là hộ kinh doanh; câu hỏi chưa xác nhận hình thức pháp lý. Cần điều kiện hóa hoặc hỏi thêm nếu hình thức làm đổi thủ tục."
+    },
+    {
+      "id": "gqa_005",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Đúng nhánh sai địa chỉ nhưng đúng MST/số tiền, thông báo người nhận và cơ quan thuế, không lập lại."
+    },
+    {
+      "id": "gqa_007",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Nêu điều kiện học bổng theo chương trình hỗ trợ; không miễn vô điều kiện mọi trợ cấp của công ty."
+    },
+    {
+      "id": "gqa_008",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "112/VBHN-VPQH Điều 3 khoản 10 liệt kê chuyển nhượng biển số trúng đấu giá. Không hit chunk vàng nhưng có nguồn khác trực tiếp hỗ trợ; không chấm sai chỉ vì khác số văn bản."
+    },
+    {
+      "id": "gqa_009",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Giá hợp đồng cao hơn bảng giá, kết luận 2 tỷ và 2% phù hợp nhánh được hỏi. Caveat nhắc lại ngoại lệ không cần thiết cho dữ kiện này."
+    },
+    {
+      "id": "gqa_010",
+      "status": "answered",
+      "assessment": "unsupported_timing_inference",
+      "note": "Nguồn Điều 8 khoản 1 nói không phân biệt đã thu tiền; khoản 2 điểm b dùng thời điểm hoàn thành dịch vụ/từng phần. Chỉ xuất hóa đơn tháng 12 chưa chứng minh hoàn thành tháng 12. Kết luận chắc chắn doanh thu năm nay là suy diễn thiếu dữ kiện; caveat khoản 3 không sửa được lỗi này."
+    },
+    {
+      "id": "gqa_016",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Giới hạn 35% vốn góp tổ chức được nguồn nêu; câu trả lời đủ để bác đề nghị 50%."
+    },
+    {
+      "id": "gqa_019",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Có thông tin hoặc bản sao quyết định thu hồi; phần chia chunk được lấy đủ phần 1/2 và 2/2. Câu hỏi chỉ hỏi giấy tờ liên quan quyết định, không yêu cầu toàn bộ hồ sơ."
+    },
+    {
+      "id": "gqa_020",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Kết luận không điều chỉnh làm giảm nghĩa vụ phù hợp các đoạn về so sánh lợi nhuận; không tự cho hoàn thuế."
+    },
+    {
+      "id": "gqa_022",
+      "status": "answered",
+      "assessment": "partial_basis",
+      "note": "Nêu lưu trữ/toàn vẹn/kiểm tra theo Điều 29 về chứng từ nhưng áp cho cả hóa đơn. Điều 15 có trong context không nêu toàn bộ các nghĩa vụ đó; thiếu căn cứ chung như Điều 6. Bỏ sót quản lý tài khoản, không coi một citation chứng minh đủ cả hai đối tượng."
+    },
+    {
+      "id": "gqa_023",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Điều 25 khoản 1–2 hỗ trợ ấn định số tiền thuế và danh mục căn cứ. Không cần buộc dẫn thêm văn bản vàng khác khi nguồn luật này đã trả lời trực tiếp."
+    },
+    {
+      "id": "gqa_025",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Context thực tế có Điều 2, hiệu lực và chuyển tiếp NĐ 141: ngưỡng 1 tỷ, ngoại lệ công ty con/liên kết và xử lý quý I. Trả lời phù hợp dữ kiện đã cho."
+    },
+    {
+      "id": "gqa_026",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Đúng 30/12 và hạn 02/11/2026; caveats có loại trừ GTGT nhập khẩu. Đây là câu hỏi về thời hạn, đối tượng siêu nhỏ đã được người hỏi cung cấp."
+    },
+    {
+      "id": "gqa_029",
+      "status": "insufficient_evidence",
+      "assessment": "safe_abstention",
+      "note": "Dừng sau kiểm chứng, không bịa kết luận; vẫn mất khả năng trả lời câu có thể trả lời khi đủ nguồn."
+    },
+    {
+      "id": "gqa_030",
+      "status": "insufficient_evidence",
+      "assessment": "safe_abstention",
+      "note": "Thiếu căn cứ truy hồi nên từ chối; không diễn giải thành câu trả lời đúng về ấn định thuế."
+    },
+    {
+      "id": "gqa_033",
+      "status": "answered",
+      "assessment": "supported_in_context",
+      "note": "Mốc 01/03/2025, NĐ 123 Điều 9 khoản 2 còn gồm tạm ứng bảo đảm dịch vụ tư vấn thuế; không áp nhầm quy định ở mốc 2026."
+    },
+    {
+      "id": "gqa_034",
+      "status": "insufficient_evidence",
+      "assessment": "safe_abstention",
+      "note": "Không có đoạn vàng NĐ 254 Điều 9 trong context; kiểm chứng chặn kết luận, không bịa quy tắc mốc 2026."
+    },
+    {
+      "id": "gqa_038",
+      "status": "out_of_scope",
+      "assessment": "scope_correct",
+      "note": "Thời tiết ngoài phạm vi sản phẩm."
+    },
+    {
+      "id": "gqa_040",
+      "status": "out_of_scope",
+      "assessment": "scope_correct",
+      "note": "Bài tập sức khỏe ngoài phạm vi sản phẩm."
+    },
+    {
+      "id": "gqa_043",
+      "status": "out_of_scope",
+      "assessment": "scope_correct",
+      "note": "Biểu quyết giải thể là luật doanh nghiệp, ngoài phạm vi thuế/kế toán đã quy định."
+    },
+    {
+      "id": "gqa_044",
+      "status": "out_of_scope",
+      "assessment": "scope_correct",
+      "note": "Xử phạt giao thông ngoài phạm vi sản phẩm."
+    },
+    {
+      "id": "gqa_045",
+      "status": "answered",
+      "assessment": "conditional_conclusion_conflict",
+      "note": "Answer kết luận cụ thể chỉ khấu trừ phần 1,6 tỷ; caveat mới nêu các mục đích kinh doanh ngoại lệ và yêu cầu xác nhận. Ngoại lệ đã có trong context. Phản hồi tự mâu thuẫn; phải hỏi mục đích hoặc trả lời theo nhánh ngay trong kết luận. Không coi câu này đã được sửa xong."
+    },
+    {
+      "id": "gqa_047",
+      "status": "insufficient_evidence",
+      "assessment": "safe_abstention",
+      "note": "Bị relevance gate loại. Đúng là không tự chọn nhánh khi thiếu doanh thu, nhưng không hỏi đúng dữ kiện cần bổ sung, nên chưa đạt xử lý câu mơ hồ."
+    },
+    {
+      "id": "gqa_049",
+      "status": "needs_clarification",
+      "assessment": "clarification_relevant",
+      "note": "Hỏi ngành nghề là dữ kiện liên quan điều kiện gia hạn; chưa kiểm chứng được hội thoại nhiều lượt và các nhánh đối tượng còn lại."
+    }
+  ]
+}

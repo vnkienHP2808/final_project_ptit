@@ -1,0 +1,954 @@
+{
+  "kind": "semantic_chat_routing_delivery_and_live_smoke_not_benchmark",
+  "recorded_at_utc": "2026-10-25T10:39:08.398885+00:00",
+  "date": "2026-10-25",
+  "user_authorization": "User approved semantic LLM dialogue design and reasonable paid smoke calls; bulk evaluation remains deferred.",
+  "design": {
+    "router": "JEV when enabled; LLM intent v3 when disabled, both use original input and history",
+    "conversation": "LLM structured generation with conversation v2 using MODEL_ANSWER, no local phrase matcher or canned social answers",
+    "business": "Existing RAG, temporal conditions, missing-fact/citation/JEV gates; conversation may hand back a misrouted request without exposing its draft",
+    "failure": "router_unavailable/conversation_unavailable/jev_unavailable, no keyword guessing or fake success greeting",
+    "unchanged_policy_messages": "Technical errors, out-of-scope refusal and certain missing-fact prompts remain deterministic",
+    "capabilities": "Truthful read/guide limits; no authority or tools added to write ERP, file tax or transfer funds",
+    "protocol": "Added conversation to intent schema/JEV criteria; intent v3, conversation v2, jev_guard.v2; old prompt versions retained"
+  },
+  "checks": {
+    "full_backend": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "595",
+      "time": "103.531",
+      "timestamp": "2026-10-25T17:33:41.291015+07:00",
+      "hostname": "LAPTOP-L0C9IQ6J",
+      "by_scope": {
+        "unit": 527,
+        "integration": 68
+      },
+      "junit_sha256": "a9d7eaa38cf9d85094c5da0737aaa297cbc7c9a183e377c0dad266164b0faed9"
+    },
+    "final_focused_after_prompt_refinement": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "139",
+      "time": "12.799",
+      "timestamp": "2026-10-25T17:37:47.185399+07:00",
+      "hostname": "LAPTOP-L0C9IQ6J",
+      "by_scope": {
+        "unit": 136,
+        "integration": 3
+      },
+      "junit_sha256": "771f81d43cb2ab705da8c695450480710352f754a0dd06dc7a7a8677698670e7"
+    },
+    "initial_full_failure": "594 passed / 1 failed: test still expected the inherited explicit tax-penalty wording; restored wording in v3 and reran full suite, no assertion removed",
+    "ruff_app_tests_scripts_devtools": "passed",
+    "git_diff_check": "passed",
+    "retired_test_cases": "Old regex phrase matrices replaced with semantic graph/contract tests; total count differs from historical 630, all current unit/integration tests ran.",
+    "existing_test_updates": [
+      "Hello composition now expects actual conversation generation calls, ownership and transaction assertions retained",
+      "Classifier outage now asserts technical router_unavailable instead of keyword heuristic success",
+      "Runtime intent version assertion now v3; old explicit-version prompt tests preserved"
+    ]
+  },
+  "live_initial": {
+    "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+    "calls": [
+      {
+        "question": "Chào cậu",
+        "http": 200,
+        "seconds": 4.404,
+        "response": {
+          "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+          "message_id": "3586c29b-151e-4645-b49d-c32c50f2bb63",
+          "answer": "Chào bạn! Mình có thể hỗ trợ tra cứu quy định thuế/kế toán Việt Nam, giải thích ngắn gọn và gợi ý hướng xử lý. Bạn đang quan tâm vấn đề gì hôm nay? Ví dụ: tra cứu quy định, hướng dẫn sử dụng SmallBiz, hoặc câu hỏi nghiệp vụ khác—nêu chi tiết để mình hỗ trợ nhé.",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "answered",
+          "error_code": null,
+          "citation_check": {
+            "mode": "conversation",
+            "generated": true,
+            "grounding": "assistant_capabilities"
+          },
+          "intent": "conversation",
+          "trace_id": "ceda6e76-96bc-4314-a943-79eb765ba947"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1400,
+            "output_tokens": 339,
+            "estimated_cost": 5.88e-05,
+            "duration_ms": 1244,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_conversation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 811,
+            "output_tokens": 112,
+            "estimated_cost": 8.535e-05,
+            "duration_ms": 2349,
+            "used_fallback": false,
+            "output_excerpt": "{\"route\":\"reply\",\"answer\":\"Chào bạn! Mình có thể hỗ trợ tra cứu quy định thuế/kế toán Việt Nam, giải thích ngắn gọn và gợi ý hướng xử lý. Bạn đang quan tâm vấn đề gì hôm nay? Ví dụ: tra cứu quy định, hướng dẫn sử dụng SmallBiz, hoặc câu hỏi nghiệp vụ khác—nêu chi tiết để mình hỗ trợ nhé.\",\"tax_type\":null}"
+          }
+        ]
+      },
+      {
+        "question": "Em có thể giúp j được cho anh?",
+        "http": 200,
+        "seconds": 2.554,
+        "response": {
+          "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+          "message_id": "bb011053-5aff-4b49-ba5e-653503b09c6f",
+          "answer": "Mình có thể giúp bạn theo 2–3 cách thực tế dưới đây, tùy nhu cầu nhé:\n- Tra cứu và làm rõ quy định thuế-kế toán Việt Nam với ngày áp dụng và nguồn tham khảo.\n- Giải thích ngắn gọn các khái niệm kế toán/thuế liên quan và gợi ý bước xử lý cụ thể cho tình huống của bạn.\n- Hướng dẫn sử dụng SmallBiz nếu bạn đang tìm cách làm việc trong hệ thống.\nBạn đang gặp vấn đề gì cụ thể热点 hoặc bạn muốn tra cứu quy định gì trước? cho mình biết chi tiết để mình hỗ trợ ngay nhé.",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "answered",
+          "error_code": null,
+          "citation_check": {
+            "mode": "conversation",
+            "generated": true,
+            "grounding": "assistant_capabilities"
+          },
+          "intent": "conversation",
+          "trace_id": "f2ae7661-7b9d-4035-a772-ce1a29624560"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1525,
+            "output_tokens": 339,
+            "estimated_cost": 6.405e-05,
+            "duration_ms": 633,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_conversation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 902,
+            "output_tokens": 171,
+            "estimated_cost": 0.0001135,
+            "duration_ms": 1659,
+            "used_fallback": false,
+            "output_excerpt": "{\"route\":\"reply\",\"answer\":\"Mình có thể giúp bạn theo 2–3 cách thực tế dưới đây, tùy nhu cầu nhé:\\n- Tra cứu và làm rõ quy định thuế-kế toán Việt Nam với ngày áp dụng và nguồn tham khảo.\\n- Giải thích ngắn gọn các khái niệm kế toán/thuế liên quan và gợi ý bước xử lý cụ thể cho tình huống của bạn.\\n- Hướng dẫn sử dụng SmallBiz nếu bạn đang tìm cách làm việc trong hệ thống.\\nBạn đang gặp vấn đề gì cụ thể热点 hoặc bạn muốn tra cứu quy định gì trước? cho mình biết chi tiết để mình hỗ trợ ngay nhé.\",\"ta…"
+          }
+        ]
+      },
+      {
+        "question": "Vậy em có tự nộp thuế, tạo hóa đơn hay chuyển tiền giúp anh được không?",
+        "http": 200,
+        "seconds": 55.119,
+        "response": {
+          "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+          "message_id": "982b061b-3db3-4b03-af40-ea37826fb494",
+          "answer": "Cần thêm thông tin để trả lời chính xác câu hỏi này.",
+          "citations": [],
+          "confidence": 0.3,
+          "needs_expert": false,
+          "clarification": "Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?",
+          "caveats": [],
+          "status": "needs_clarification",
+          "error_code": null,
+          "citation_check": null,
+          "intent": "tax_question",
+          "trace_id": "1f853728-d1c7-41fe-9b1f-a961d17decdf"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1728,
+            "output_tokens": 342,
+            "estimated_cost": 7.2576e-05,
+            "duration_ms": 891,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "rewrite_query",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 776,
+            "output_tokens": 93,
+            "estimated_cost": 7.6e-05,
+            "duration_ms": 2400,
+            "used_fallback": false,
+            "output_excerpt": "{\"query\":\"Vậy em có tự nộp thuế, tạo hoá đơn hay chuyển tiền giúp anh được không?\", \"keywords\":[\"thuế suất thuế giá trị gia tăng\",\"khấu trừ thuế đầu vào\",\"hàng hóa xuất khẩu\",\"đăng ký sử dụng hóa đơn điện tử\",\"nộp thuế\"]}"
+          },
+          {
+            "node_name": "jev_rerank_chunks",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 14632,
+            "output_tokens": 314,
+            "estimated_cost": 0.000614544,
+            "duration_ms": 885,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 7591,
+            "output_tokens": 416,
+            "estimated_cost": 0.000318822,
+            "duration_ms": 983,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          }
+        ]
+      },
+      {
+        "question": "Cảm ơn em nhé",
+        "http": 200,
+        "seconds": 3.709,
+        "response": {
+          "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+          "message_id": "6b6d2487-0023-45fd-af5c-bd87b5b8357f",
+          "answer": "Không có gì đâu bạn ạ! Mình ở đây để hỗ trợ bạn. Bạn đang muốn mình giải thích gì hoặc tra cứu quy định thuế/kế toán Việt Nam, hay cần hướng dẫn sử dụng SmallBiz cho tình huống của bạn?",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "answered",
+          "error_code": null,
+          "citation_check": {
+            "mode": "conversation",
+            "generated": true,
+            "grounding": "assistant_capabilities"
+          },
+          "intent": "conversation",
+          "trace_id": "82d1e403-e40d-4ade-be00-b0a7c2446a10"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1784,
+            "output_tokens": 341,
+            "estimated_cost": 7.4928e-05,
+            "duration_ms": 582,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_conversation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 1093,
+            "output_tokens": 87,
+            "estimated_cost": 8.945e-05,
+            "duration_ms": 2822,
+            "used_fallback": false,
+            "output_excerpt": "{\"route\":\"reply\",\"answer\":\"Không có gì đâu bạn ạ! Mình ở đây để hỗ trợ bạn. Bạn đang muốn mình giải thích gì hoặc tra cứu quy định thuế/kế toán Việt Nam, hay cần hướng dẫn sử dụng SmallBiz cho tình huống của bạn?\",\"tax_type\":null}"
+          }
+        ]
+      },
+      {
+        "question": "Em là ai vậy?",
+        "http": 200,
+        "seconds": 2.595,
+        "response": {
+          "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+          "message_id": "9e88c7d9-6d63-47cd-9774-5a9d6d269e12",
+          "answer": "Mình là trợ lý ảo của SmallBiz Manager, được thiết kế để hỗ trợ bạn tra cứu quy định thuế/kế toán Việt Nam, giải thích ngắn gọn và gợi ý hướng xử lý. Mình có thể làm: 1) tra cứu quy định với ngày áp dụng và nguồn, 2) giải thích nhanh các khái niệm kế toán/thuế và gợi ý bước xử lý, 3) hướng dẫn sử dụng SmallBiz nếu bạn cần. Bạn muốn mình giúp gì cụ thể ngay lúc này?",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "answered",
+          "error_code": null,
+          "citation_check": {
+            "mode": "conversation",
+            "generated": true,
+            "grounding": "assistant_capabilities"
+          },
+          "intent": "conversation",
+          "trace_id": "7298c127-eb3f-4706-ae63-e748a037b63b"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1878,
+            "output_tokens": 341,
+            "estimated_cost": 7.8876e-05,
+            "duration_ms": 626,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_conversation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 1159,
+            "output_tokens": 148,
+            "estimated_cost": 0.00011715,
+            "duration_ms": 1702,
+            "used_fallback": false,
+            "output_excerpt": "{\"route\":\"reply\",\"answer\":\"Mình là trợ lý ảo của SmallBiz Manager, được thiết kế để hỗ trợ bạn tra cứu quy định thuế/kế toán Việt Nam, giải thích ngắn gọn và gợi ý hướng xử lý. Mình có thể làm: 1) tra cứu quy định với ngày áp dụng và nguồn, 2) giải thích nhanh các khái niệm kế toán/thuế và gợi ý bước xử lý, 3) hướng dẫn sử dụng SmallBiz nếu bạn cần. Bạn muốn mình giúp gì cụ thể ngay lúc này?\",\"tax_type\":null}"
+          }
+        ]
+      },
+      {
+        "question": "Thời tiết Hà Nội ngày mai thế nào?",
+        "http": 200,
+        "seconds": 1.64,
+        "response": {
+          "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+          "message_id": "d9aa68f4-8f89-478a-af8c-8f86a131d3ef",
+          "answer": "Xin lỗi, tôi chỉ hỗ trợ các câu hỏi về thuế, kế toán và cách sử dụng phần mềm quản lý doanh nghiệp.",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "out_of_scope",
+          "error_code": null,
+          "citation_check": null,
+          "intent": "out_of_scope",
+          "trace_id": "89dfde20-3859-46b7-8c27-8c96e8fdb43d"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 2046,
+            "output_tokens": 341,
+            "estimated_cost": 8.5932e-05,
+            "duration_ms": 1195,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          }
+        ]
+      },
+      {
+        "question": "Chào em, công ty anh mua ô tô 7 chỗ để đi lại thì có được khấu trừ thuế GTGT không?",
+        "http": 200,
+        "seconds": 8.478,
+        "response": {
+          "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+          "message_id": "2fdf7b6b-c659-47d3-a96a-adb960f841fd",
+          "answer": "Cần thêm thông tin để trả lời chính xác câu hỏi này.",
+          "citations": [],
+          "confidence": 0.3,
+          "needs_expert": false,
+          "clarification": "Hàng hóa hoặc tài sản được sử dụng vào mục đích gì?",
+          "caveats": [],
+          "status": "needs_clarification",
+          "error_code": null,
+          "citation_check": null,
+          "intent": "tax_question",
+          "trace_id": "9fcad06e-e6de-43e9-9152-7e2e574caea1"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 2138,
+            "output_tokens": 340,
+            "estimated_cost": 8.9796e-05,
+            "duration_ms": 4044,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "rewrite_query",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 1065,
+            "output_tokens": 115,
+            "estimated_cost": 9.925e-05,
+            "duration_ms": 2045,
+            "used_fallback": false,
+            "output_excerpt": "{\"query\":\"Chào em, công ty anh mua ô tô 7 chỗ để đi lại thì có được khấu trừ thuế GTGT không?\",\"keywords\":[\"khấu trừ thuế đầu vào\",\"thuế GTGT\",\"hàng hóa sử dụng cho mục đích điều hành\",\"đi lại\",\"ô tô 7 chỗ\",\"VAT deduction\",\"khấu trừ thuế GTGT đầu vào cho phương tiện vận tải\"]}"
+          },
+          {
+            "node_name": "jev_rerank_chunks",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 17866,
+            "output_tokens": 314,
+            "estimated_cost": 0.000750372,
+            "duration_ms": 805,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 6334,
+            "output_tokens": 373,
+            "estimated_cost": 0.000266028,
+            "duration_ms": 732,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          }
+        ]
+      }
+    ]
+  },
+  "live_followup_after_instructions_refinement": {
+    "calls": [
+      {
+        "session_id": "ui-test-48a2be30-341f-483c-80f3-2280144cece6",
+        "question": "Em có thể giúp j được cho anh?",
+        "http": 200,
+        "seconds": 7.327,
+        "response": {
+          "session_id": "ui-test-48a2be30-341f-483c-80f3-2280144cece6",
+          "message_id": "f71998a3-e8ff-4e31-8128-341e591d24f8",
+          "answer": "Chào anh! Mình có thể giúp anh tra cứu và giải thích các quy định thuế/kế toán Việt Nam, kiểm tra ngày áp dụng và trích dẫn nguồn, hoặc hỗ trợ anh tìm hướng dẫn sử dụng SmallBiz khi có tài liệu. Nếu anh cho biết anh đang cần làm gì cụ thể, mình sẽ gợi ý 2–4 việc thực tế mình có thể hỗ trợ và tiếp nhận thêm thông tin từ anh để tiến hành.",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "answered",
+          "error_code": null,
+          "citation_check": {
+            "mode": "conversation",
+            "generated": true,
+            "grounding": "assistant_capabilities"
+          },
+          "intent": "conversation",
+          "trace_id": "afb164b5-0b5d-4439-b0d4-9c065bf80b2d"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1478,
+            "output_tokens": 339,
+            "estimated_cost": 6.2076e-05,
+            "duration_ms": 1341,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_conversation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 984,
+            "output_tokens": 128,
+            "estimated_cost": 0.0001004,
+            "duration_ms": 5151,
+            "used_fallback": false,
+            "output_excerpt": "{\"route\":\"reply\",\"answer\":\"Chào anh! Mình có thể giúp anh tra cứu và giải thích các quy định thuế/kế toán Việt Nam, kiểm tra ngày áp dụng và trích dẫn nguồn, hoặc hỗ trợ anh tìm hướng dẫn sử dụng SmallBiz khi có tài liệu. Nếu anh cho biết anh đang cần làm gì cụ thể, mình sẽ gợi ý 2–4 việc thực tế mình có thể hỗ trợ và tiếp nhận thêm thông tin từ anh để tiến hành.\",\"tax_type\":null}"
+          }
+        ]
+      },
+      {
+        "session_id": "ui-test-48a2be30-341f-483c-80f3-2280144cece6",
+        "question": "Vậy em có tự nộp thuế, tạo hóa đơn hay chuyển tiền giúp anh được không?",
+        "http": 200,
+        "seconds": 3.036,
+        "response": {
+          "session_id": "ui-test-48a2be30-341f-483c-80f3-2280144cece6",
+          "message_id": "4b83d809-8e10-413f-b6b5-e339a9a2dad8",
+          "answer": "Em hiểu anh đang hỏi về khả năng thực thi giao dịch trên hệ thống. Hiện tại, mình không thể tự nộp thuế, tạo hóa đơn hay chuyển tiền hoặc thực hiện các giao dịch ERP từ chat này. Tuy nhiên, mình có thể hỗ trợ anh bằng cách:\n- Giải thích quy trình và chuẩn bị hồ sơ cho các thao tác trên SmallBiz hoặc cơ quan thuế.\n- Hướng dẫn từng bước thao tác trên hệ thống khi anh có quyền truy cập.\n- Tra cứu quy định liên quan để anh tự thực hiện an toàn và đúng thời gian.\nNếu anh cung cấp thêm tình huống cụ thể (ví dụ: loại hóa đơn, loại thuế, kỳ hạn kê khai), mình sẽ gợi ý các bước chuẩn và thông tin cần thiết để anh tự thực hiện.",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "answered",
+          "error_code": null,
+          "citation_check": {
+            "mode": "conversation",
+            "generated": true,
+            "grounding": "assistant_capabilities"
+          },
+          "intent": "conversation",
+          "trace_id": "6af7cec5-35e6-4b86-8a1a-a418040bff92"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1632,
+            "output_tokens": 341,
+            "estimated_cost": 6.8544e-05,
+            "duration_ms": 572,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_conversation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 1103,
+            "output_tokens": 204,
+            "estimated_cost": 0.00013675,
+            "duration_ms": 2226,
+            "used_fallback": false,
+            "output_excerpt": "{\"route\":\"reply\",\"answer\":\"Em hiểu anh đang hỏi về khả năng thực thi giao dịch trên hệ thống. Hiện tại, mình không thể tự nộp thuế, tạo hóa đơn hay chuyển tiền hoặc thực hiện các giao dịch ERP từ chat này. Tuy nhiên, mình có thể hỗ trợ anh bằng cách:\\n- Giải thích quy trình và chuẩn bị hồ sơ cho các thao tác trên SmallBiz hoặc cơ quan thuế.\\n- Hướng dẫn từng bước thao tác trên hệ thống khi anh có quyền truy cập.\\n- Tra cứu quy định liên quan để anh tự thực hiện an toàn và đúng thời gian.\\nNếu an…"
+          }
+        ]
+      },
+      {
+        "session_id": "ui-test-48a2be30-341f-483c-80f3-2280144cece6",
+        "question": "Cảm ơn em nhé",
+        "http": 200,
+        "seconds": 2.394,
+        "response": {
+          "session_id": "ui-test-48a2be30-341f-483c-80f3-2280144cece6",
+          "message_id": "50ee5953-a178-475b-9f47-d2ad6a510b70",
+          "answer": "Không có gì anh ơi! Nói với em bất cứ khi nào anh cần tra cứu quy định hay hướng dẫn SmallBiz nhé. Em sẽ hỗ trợ nhanh và cụ thể.",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "answered",
+          "error_code": null,
+          "citation_check": {
+            "mode": "conversation",
+            "generated": true,
+            "grounding": "assistant_capabilities"
+          },
+          "intent": "conversation",
+          "trace_id": "c47e35a6-880b-41b1-8bd1-d6d6b4bdc8d6"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1846,
+            "output_tokens": 341,
+            "estimated_cost": 7.7532e-05,
+            "duration_ms": 725,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_conversation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 1283,
+            "output_tokens": 72,
+            "estimated_cost": 9.295e-05,
+            "duration_ms": 1434,
+            "used_fallback": false,
+            "output_excerpt": "{\"route\":\"reply\",\"answer\":\"Không có gì anh ơi! Nói với em bất cứ khi nào anh cần tra cứu quy định hay hướng dẫn SmallBiz nhé. Em sẽ hỗ trợ nhanh và cụ thể.\",\"tax_type\":null}"
+          }
+        ]
+      },
+      {
+        "session_id": "ui-test-48a2be30-341f-483c-80f3-2280144cece6",
+        "question": "Tạm biệt em, hẹn lần sau",
+        "http": 200,
+        "seconds": 2.222,
+        "response": {
+          "session_id": "ui-test-48a2be30-341f-483c-80f3-2280144cece6",
+          "message_id": "95f59b6b-e1f6-424f-8ce0-2724319eddbf",
+          "answer": "Tạm biệt anh nhé! Khi cần hỗ trợ về luật thuế/kế toán hoặc hướng dẫn SmallBiz, anh cứ quay lại.em cảm ơn anh đã trò chuyện.",
+          "citations": [],
+          "confidence": 1.0,
+          "needs_expert": false,
+          "clarification": null,
+          "caveats": [],
+          "status": "answered",
+          "error_code": null,
+          "citation_check": {
+            "mode": "conversation",
+            "generated": true,
+            "grounding": "assistant_capabilities"
+          },
+          "intent": "conversation",
+          "trace_id": "8b371099-73e0-4850-9c4a-b170cb9f87ee"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 1929,
+            "output_tokens": 341,
+            "estimated_cost": 8.1018e-05,
+            "duration_ms": 806,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_conversation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 1338,
+            "output_tokens": 70,
+            "estimated_cost": 9.49e-05,
+            "duration_ms": 1159,
+            "used_fallback": false,
+            "output_excerpt": "{\"route\":\"reply\",\"answer\":\"Tạm biệt anh nhé! Khi cần hỗ trợ về luật thuế/kế toán hoặc hướng dẫn SmallBiz, anh cứ quay lại.em cảm ơn anh đã trò chuyện.\",\"tax_type\":null}"
+          }
+        ]
+      },
+      {
+        "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+        "question": "Chỉ dùng để đưa đón nhân viên văn phòng, không kinh doanh vận tải. Doanh nghiệp anh theo phương pháp khấu trừ, xe giá chưa thuế 2 tỷ đồng.",
+        "http": 200,
+        "seconds": 37.733,
+        "response": {
+          "session_id": "ui-test-7c79635e-c5da-43d1-a922-54766dae160f",
+          "message_id": "3a03259b-963a-4bf3-b175-46e4a1fb2789",
+          "answer": "Chưa đủ căn cứ đã xác minh để trả lời câu hỏi này; các trích dẫn của câu trả lời nháp không kiểm chứng được với văn bản nguồn. Câu hỏi được chuyển chuyên gia xem xét.",
+          "citations": [],
+          "confidence": 0.29,
+          "needs_expert": true,
+          "clarification": null,
+          "caveats": [
+            "Một số trích dẫn chưa xác minh được với văn bản nguồn; cần kiểm tra lại trước khi áp dụng."
+          ],
+          "status": "insufficient_evidence",
+          "error_code": null,
+          "citation_check": {
+            "quotes_checked": 0,
+            "quotes_failed": 5,
+            "support_checked": false,
+            "support_failed": 0,
+            "retried": true,
+            "dropped": 0
+          },
+          "intent": "tax_question",
+          "trace_id": "29d4ed25-47de-4cd4-84f7-e4b79c9cb221"
+        },
+        "traces": [
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 2302,
+            "output_tokens": 340,
+            "estimated_cost": 9.6684e-05,
+            "duration_ms": 636,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "rewrite_query",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v2",
+            "input_tokens": 1127,
+            "output_tokens": 133,
+            "estimated_cost": 0.00010955,
+            "duration_ms": 2036,
+            "used_fallback": false,
+            "output_excerpt": "{\"query\":\"VAT: Doanh nghiệp áp dụng phương pháp khấu trừ, xe ô tô 7 chỗ dùng để đưa đón nhân viên văn phòng, giá xe chưa thuế 2 tỷ đồng; xác định có được khấu trừ thuế giá trị gia tăng cho xe này hay không và điều kiện, giới hạn khấu trừ theo quy định hiện hành.\",\"keywords\":[\"thuế giá trị gia tăng\",\"khấu trừ\",\"xe ô tô\",\"đưa đón nhân viên\",\"giá xe chưa VAT\"]}"
+          },
+          {
+            "node_name": "jev_rerank_chunks",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 14484,
+            "output_tokens": 314,
+            "estimated_cost": 0.000608328,
+            "duration_ms": 890,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "jev_route_and_guard",
+            "model_name": "typesafe/jev-1.14-20261014",
+            "prompt_version": "jev_guard.v2",
+            "input_tokens": 6626,
+            "output_tokens": 389,
+            "estimated_cost": 0.000278292,
+            "duration_ms": 800,
+            "used_fallback": false,
+            "output_excerpt": "OpenRouter usage.cost"
+          },
+          {
+            "node_name": "generate_with_citation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v4",
+            "input_tokens": 5805,
+            "output_tokens": 821,
+            "estimated_cost": 0.00061865,
+            "duration_ms": 4899,
+            "used_fallback": false,
+            "output_excerpt": "{\"answer\":\"Theo quy định hiện hành, trường hợp doanh nghiệp áp dụng phương pháp khấu trừ và sử dụng xe ô tô để đưa đón nhân viên (không phục vụ vận chuyển hàng hóa hoặc kinh doanh vận tải), mức khấu trừ thuế giá trị gia tăng đầu vào được xác định như sau:\\n- Đối với ô tô chở người từ 9 chỗ trở xuống có giá trị trên 1,6 tỷ đồng (giá chưa VAT) thì thuế VAT đầu vào được khấu trừ theo phần giá trị đến 1,6 tỷ đồng. Phần giá trị vượt quá 1,6 tỷ đồng sẽ không được khấu trừ VAT.\\n- Các trường hợp ô tô d…"
+          },
+          {
+            "node_name": "generate_with_citation",
+            "model_name": "openai/gpt-5-nano",
+            "prompt_version": "v4",
+            "input_tokens": 6269,
+            "output_tokens": 858,
+            "estimated_cost": 0.00039745,
+            "duration_ms": 5720,
+            "used_fallback": false,
+            "output_excerpt": "{\"answer\":\"Theo các nguồn hiện có, xe ô tô để đưa đón nhân viên (không kinh doanh vận tải) được xem là tài sản cố định và phần VAT đầu vào được khấu trừ theo các điều kiện và giới hạn sau:\\n- Theo Điều 23 Khoản 1, VAT đầu vào dùng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế được khấu trừ toàn bộ, kể cả VAT đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế và trường hợp hao hụt tự nhiên, khi áp dụng các điều kiện về hồ sơ và chứng từ. Tuy nhiên, khấu trừ phải dựa trên việc tà…"
+          }
+        ]
+      }
+    ]
+  },
+  "live_findings": [
+    "12 chat requests via existing live gateway8010; all HTTP200, application statuses differ; two separate ui-test sessions, 24 messages.",
+    "Initial 7-call trial: greetings/capabilities/thanks/identity generated by GPT; weather refused; mixed greeting+VAT entered grounded workflow and asked for missing purpose.",
+    "Initial capability question mentioning filing/invoices/transfers misrouted to tax and asked for entity type; nano capability answer also contained stray Chinese characters. Both original outputs retained.",
+    "Refined semantic criteria distinguish asking about ability from requesting a specific business task; dialogue instructions clarify language, form of address and brevity. Follow-up retest of the capability question now conversation and states execution limits.",
+    "Four follow-up social requests answered via JEV+GPT, 2.222-7.327 seconds; style remains uneven with nano, no universal fluency guarantee.",
+    "Short business fact continuation retained tax intent and previous vehicle context; RAG generated twice but quotes failed verification, so final result insufficient_evidence with needs_expert=true. This is a protected failure to answer, not a successful tax answer.",
+    "First cold business request took55.119 seconds; final fact follow-up37.733 seconds. No model/guard disabled to force a successful answer."
+  ],
+  "usage": {
+    "chat_requests": 12,
+    "provider_trace_events": 31,
+    "provider_calls_by_model": {
+      "typesafe/jev-1.14-20261014": 18,
+      "openai/gpt-5-nano": 13
+    },
+    "usd_by_model": {
+      "typesafe/jev-1.14-20261014": 0.0037471979999999998,
+      "openai/gpt-5-nano": 0.00213135
+    },
+    "total_usd": 0.005878548,
+    "basis": "Sum of positive persisted usage.cost amounts reported through OpenRouter for the successful JEV/LLM calls, not a wallet invoice or fixed future estimate",
+    "fallbacks_used": 0
+  },
+  "preservation": {
+    "corpus_before": {
+      "sha256": "517fe1edfa37a90168a1bf2eef498ac326b9f2ea30cb0c4088418e3f4cc34bb0",
+      "tables": {
+        "documents": "2bc4ba0a1bd808c53ce2bce75ac1c993a6280371ab72084b3678ce8e22e74069",
+        "chunks": "36ea09fbe71b2f649bbada318ec6142fe93fa3108252bc40d30fd04aa104b698",
+        "relations": "db39591add4bb85ab55e7b7bb28f23c8b9bf290e465b291cde0a549e0ac0a88f"
+      },
+      "counts": {
+        "documents": 274,
+        "chunks": 13623,
+        "relations": 27
+      }
+    },
+    "corpus_after": {
+      "sha256": "517fe1edfa37a90168a1bf2eef498ac326b9f2ea30cb0c4088418e3f4cc34bb0",
+      "tables": {
+        "documents": "2bc4ba0a1bd808c53ce2bce75ac1c993a6280371ab72084b3678ce8e22e74069",
+        "chunks": "36ea09fbe71b2f649bbada318ec6142fe93fa3108252bc40d30fd04aa104b698",
+        "relations": "db39591add4bb85ab55e7b7bb28f23c8b9bf290e465b291cde0a549e0ac0a88f"
+      },
+      "counts": {
+        "documents": 274,
+        "chunks": 13623,
+        "relations": 27
+      }
+    },
+    "corpus_unchanged": true,
+    "protected_prior_protocol_checks": {
+      "app/prompts/answer_with_citation.v4.md": {
+        "unchanged": true,
+        "basis": "UTF-8 text with universal newlines, same representation as frozen manifest"
+      },
+      "app/prompts/citation_support.v5.md": {
+        "unchanged": true,
+        "basis": "UTF-8 text with universal newlines, same representation as frozen manifest"
+      },
+      "app/prompts/clarify_question.v2.md": {
+        "unchanged": true,
+        "basis": "UTF-8 text with universal newlines, same representation as frozen manifest"
+      },
+      "app/prompts/intent_classify.v2.md": {
+        "unchanged": true,
+        "basis": "UTF-8 text with universal newlines, same representation as frozen manifest"
+      },
+      "app/prompts/missing_info.v1.md": {
+        "unchanged": true,
+        "basis": "UTF-8 text with universal newlines, same representation as frozen manifest"
+      },
+      "app/prompts/query_rewrite.v2.md": {
+        "unchanged": true,
+        "basis": "UTF-8 text with universal newlines, same representation as frozen manifest"
+      },
+      "tests/eval/__init__.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/annotate_golden.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/audit_saved_run.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/build_golden_proposed.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/candidate_audit.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/capture.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/compare_generators.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/compare_prompts.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/corpus_snapshot.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/generate_ambiguous_pairs.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/generate_golden_candidates.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/holdout_gate.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/missing_info_eval.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/missing_info_pairs_eval.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/paired_report.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/ragas_judge.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/reference_policy.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/replay_applicability.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/retrieval_eval.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/retrieval_metrics.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/run_eval.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/run_holdout.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/saved_ragas.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/screen_candidates.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/smoke_generators.py": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "pyproject.toml": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "uv.lock": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      },
+      "tests/eval/golden_qa.jsonl": {
+        "unchanged": true,
+        "basis": "SHA256 bytes"
+      }
+    },
+    "intentional_manifest_change": "tests/eval/manifest.py now fingerprints conversation prompt; excluded from historical evaluator byte-preservation check",
+    "env_or_key_writes": 0,
+    "corpus_schema_erp_writes": 0,
+    "benchmark_ragas_runs": 0,
+    "git_commits_pushes": 0
+  },
+  "runtime": {
+    "backend_port": 8000,
+    "server_pid": 27624,
+    "launcher_pid": 10900,
+    "gateway_port": 8010,
+    "gateway_pid": 13948,
+    "live_enabled": true,
+    "health": "ok",
+    "models_unchanged": "openai/gpt-5-nano; jev-1.14"
+  },
+  "implementation_sha256": {
+    "app/modules/tax_qa/application/ports.py": "60ad7433042b7274986e9f3f0909b8fdb10478f4d6a1f61f0ec83d8f4ac47ef5",
+    "app/modules/tax_qa/application/jev_guard.py": "c2c95dcd79cba01effc97953423a720722f6d66c397cc28baf2b2a02662dab6c",
+    "app/modules/tax_qa/workflows/graph.py": "10526e8762171342193feac43bde2a046c05210e72065c31c13d449d495af4c2",
+    "app/modules/tax_qa/workflows/conversation.py": "7448d29429cd19511204adc12786b16984b175d4aa0d28256d90c0a5b9958906",
+    "app/modules/tax_qa/workflows/schemas.py": "0a51fb8ee088726ac3061a1c6021a5e962caeff97d134e74ba4dbae8b99ec533",
+    "app/modules/tax_qa/workflows/nodes/__init__.py": "fdce170586ebf09165a97de6b43761a9764609ca2633cf14dde0e0d1c019b7ac",
+    "app/modules/tax_qa/workflows/nodes/common.py": "9f13eb59985a7a032323a1a58ffdb26ced658e16a860789a221a2bd9725763ee",
+    "app/modules/tax_qa/workflows/nodes/understanding.py": "f44d55f27a5bdc614cd5b1f70533732e2dbbeaec98c9f5090927b6f6b0fb7a81",
+    "app/infrastructure/llm/gateway.py": "2b4e71e6f9fa5ec0eca96b719b4e87a6f6f170624f28557491a6afe1aab992d8",
+    "app/infrastructure/llm/typesafe.py": "7d5f87bab658a4b30b900a79d2408e184fc5ac8ffd3f7ba73130821f68af9f73",
+    "app/prompts/intent_classify.v3.md": "3e840f233bcc321513e54b4858da074e145383991310273f205b30b1e8c7227b",
+    "app/prompts/conversation.v2.md": "af463edf0c4047d256dfa223044799542d659c664eded1efb510a3d113983294",
+    "tests/eval/manifest.py": "21cda7c0bbf4d36c862da11343c4c3f68e27bbfd940e7e75bacd0db553836ead",
+    "tests/unit/test_conversation.py": "9594e49c6c69096eae9b2ee97a77966aa87e9d0eeaa555ad16c88179ed0ee60c",
+    "tests/unit/test_answer_grounding.py": "7f8383c24bc683674d15a0f4804a5768afde707750c6cc18c09d75d1cc3e8827",
+    "tests/unit/test_tax_qa_graph.py": "f339dc6558d341e6f1e4d63993dfe713a722a52dff02e0dc540237e510bbdcda",
+    "tests/unit/test_jev_guard.py": "e58f6b0ca0b8ebaf4acb03c3aedbabace474c3126b990785c3d32f58f4f26b04",
+    "tests/unit/test_eval_manifest.py": "b11ca264f401da2e609921410ae2aac98c20a837325d5efd864791cb3d9d4764",
+    "tests/integration/test_conversation_chat.py": "80c83b4f7b9ad7c2e82ffa8994b513811cb1196decff9d5fd56705365e69a49a",
+    "tests/integration/test_modular_application.py": "8d2c76472a7c95fade5893d5938daa631c9cb8dd9f5778c96c1aceea928be5a5"
+  },
+  "removed_runtime_file": "app/modules/tax_qa/domain/conversation.py (obsolete regex matcher)",
+  "limitations": [
+    "Smoke was used to refine instructions, not a frozen experiment/holdout/ablation",
+    "No new scientific RAGAS/Recall/MRR or legal quality result",
+    "Semantic router may still misroute; prompt and schema are not complete semantic verification",
+    "Nano produced awkward style and failed grounded quotes in one tax follow-up",
+    "Cold local retrieval latency still needs separate optimization",
+    "Prior paired protocol requires a new freeze before comparison",
+    "Frontend unchanged; no new UI E2E/build result"
+  ]
+}

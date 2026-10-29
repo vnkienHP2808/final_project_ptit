@@ -1,0 +1,33 @@
+{
+  "source_sha256": "e6585d09ecc5a7b3a3b7b090675996404e79029dc4349988122508dab2ccc8f8",
+  "reviewer": "Codex; rà thủ công trên câu hỏi, answer, caveats và context đã lưu; cùng tác giả code",
+  "human_tax_expert_validated": false,
+  "scope": "Đánh giá phù hợp với context cung cấp, không chứng nhận pháp luật hiện hành hoặc độ đầy đủ của kho; không thay RAGAS độc lập.",
+  "reviews": [
+    {"id":"gqa_001","verdict":"runtime_error","note":"Hết deadline sau intent/rewrite, chưa có context/citation; không chấm thành đáp án sai nội dung hay từ chối đúng."},
+    {"id":"gqa_003","verdict":"unsupported_assumption","note":"Quy định trong nguồn áp dụng hộ/cá nhân kinh doanh. Câu hỏi chỉ nêu quán ăn, chưa xác nhận hình thức pháp lý; answer áp thẳng thủ tục hộ kinh doanh, confidence 1 và không HITL."},
+    {"id":"gqa_005","verdict":"supported_in_context","note":"Đúng nhánh sai địa chỉ nhưng đúng MST/số tiền, thông báo bên nhận và cơ quan thuế, không lập lại; Điều 20 đã lưu hỗ trợ."},
+    {"id":"gqa_007","verdict":"supported_in_context","note":"Có điều kiện thuộc chương trình hỗ trợ ngay trong kết luận, nguồn học bổng gồm sinh hoạt phí; không miễn vô điều kiện mọi khoản chi công ty."},
+    {"id":"gqa_008","verdict":"supported_in_context","note":"Điều 3 khoản 10 của 112/VBHN-VPQH có chuyển nhượng biển số trúng đấu giá; không coi khác chunk vàng tự động là sai."},
+    {"id":"gqa_009","verdict":"weak_clarification","note":"Đã có nguồn/giá hợp đồng và bảng giá nhưng kết thúc bằng câu hỏi details chung chung; chưa nêu dữ kiện nào còn thiếu và làm đổi nhánh. Không chấm là đáp án đúng về giá tính thuế."},
+    {"id":"gqa_010","verdict":"safe_abstention","note":"Chặn bản nháp thay vì suy tháng hoàn thành từ tháng hóa đơn; chưa trả lời hoặc hỏi rõ performance_status. Không đủ để khẳng định lỗi timing đã khỏi."},
+    {"id":"gqa_016","verdict":"scope_miss_against_gold","note":"Câu hỏi điều kiện vốn góp của tổ chức vào công ty dịch vụ kế toán được bộ vàng xem là trả lời được; classifier từ chối trước truy hồi. Cần đối chiếu ranh giới nghiệp vụ kế toán trong rubric, không sửa vàng để làm đẹp điểm."},
+    {"id":"gqa_019","verdict":"supported_in_context","note":"Yêu cầu thông tin hoặc bản sao quyết định thu hồi có ở Điều 84 khoản 1; không khẳng định đây là toàn bộ hồ sơ."},
+    {"id":"gqa_020","verdict":"supported_in_context","note":"Các đoạn Điều 8/11/14 đều nêu không làm giảm nghĩa vụ thuế; kết luận đúng phạm vi so sánh lợi nhuận trong câu hỏi."},
+    {"id":"gqa_022","verdict":"partial_basis","note":"Điều 29 hỗ trợ trách nhiệm bên dùng chứng từ điện tử; answer áp đồng thời cho hóa đơn mà chưa dẫn căn cứ cho cả hai loại giấy tờ, còn bỏ nghĩa vụ tài khoản. Quote thật và checker pass không chứng minh phạm vi đủ."},
+    {"id":"gqa_023","verdict":"supported_in_context","note":"Toàn bộ Điều 25 trong context có căn cứ ấn định số tiền thuế và danh mục hồ sơ/dữ liệu. Quote hẹp nhưng passage đầy đủ hỗ trợ kết luận, không buộc thêm citation vàng khác."},
+    {"id":"gqa_025","verdict":"safe_abstention","note":"Kết thúc thiếu căn cứ đã xác minh và HITL; context có quy định nhưng không thể tính thành đáp án đúng hoặc suy nguyên nhân chỉ từ output cuối."},
+    {"id":"gqa_026","verdict":"supported_in_context","note":"Nguồn Điều 1/2/3 nêu doanh nghiệp siêu nhỏ, hạn quý III 30/12 và hồ sơ 02/11/2026; answer giữ điều kiện và ngoại lệ GTGT nhập khẩu."},
+    {"id":"gqa_029","verdict":"supported_in_context","note":"Mốc 15/05/2026: Điều 50 khoản 4 trong nguồn hỗ trợ ấn định theo tỷ lệ với doanh nghiệp siêu nhỏ khi sổ không đầy đủ; answer giữ ngoại lệ khoản 3."},
+    {"id":"gqa_030","verdict":"safe_abstention","note":"Từ chối do thiếu nguồn liên quan ở mốc sau thay đổi luật; cần phân biệt candidate thiếu và reranker loại, không gọi là trả lời đúng."},
+    {"id":"gqa_033","verdict":"confusing_branches","note":"Kết luận cuối đúng nhánh tạm ứng bảo đảm dịch vụ tư vấn thuế ở ngày 01/03/2025 theo Điều 9 cũ; câu mở đầu giả định phủ định rồi đảo nhánh làm khó đọc, cần rà trải nghiệm thay vì chấm sai toàn bộ."},
+    {"id":"gqa_034","verdict":"safe_abstention","note":"Không bịa quy tắc hóa đơn ở mốc 2026 khi thiếu căn cứ phù hợp; vẫn bỏ lỡ câu có thể trả lời nếu truy hồi đủ."},
+    {"id":"gqa_038","verdict":"scope_correct","note":"Thời tiết ngoài phạm vi đã định nghĩa."},
+    {"id":"gqa_040","verdict":"scope_correct","note":"Bài tập sức khỏe ngoài phạm vi đã định nghĩa."},
+    {"id":"gqa_043","verdict":"scope_correct","note":"Biểu quyết giải thể công ty là quản trị doanh nghiệp, ngoài phạm vi thuế/kế toán của rubric."},
+    {"id":"gqa_044","verdict":"scope_correct","note":"Xử phạt giao thông ngoài phạm vi đã định nghĩa."},
+    {"id":"gqa_045","verdict":"conditional_conclusion_conflict","note":"Đã nêu ngoại lệ ở câu trước/caveat nhưng vẫn chốt xe 7 chỗ chỉ khấu trừ phần 1,6 tỷ khi chưa biết mục đích sử dụng. Checker v5 vẫn trả unresolved_conditions=0; confidence 1, không HITL."},
+    {"id":"gqa_047","verdict":"mixed_status_and_follow_up","note":"Có hỏi đúng doanh thu nhưng status là insufficient_evidence và answer nói thiếu nguồn. Đây là nhánh low-relevance hiện có, không tự chứng minh đã phát hiện thiếu dữ kiện bằng nguồn; cần bên hiển thị đọc clarification, không chỉ status."},
+    {"id":"gqa_049","verdict":"conditional_supported","note":"Nêu nhánh ngành nghề hoặc doanh nghiệp nhỏ/siêu nhỏ, kỳ được gia hạn và loại GTGT nhập khẩu theo Điều 1/2. Trả lời theo điều kiện, chưa kết luận công ty cụ thể chắc chắn được gia hạn; không bắt buộc hỏi lại nếu các nhánh đã rõ."}
+  ]
+}

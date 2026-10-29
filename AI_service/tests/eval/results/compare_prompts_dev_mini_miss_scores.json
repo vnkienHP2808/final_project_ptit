@@ -1,0 +1,61 @@
+{
+ "openai/gpt-4.1-mini@v3": {
+  "n": 25,
+  "failed_generation": 1,
+  "cites_expected_doc": "0.61 [0.39–0.83]",
+  "cites_expected_article": "0.50 [0.28–0.72]",
+  "cites_all_source_docs": "0.44 [0.22–0.67]",
+  "refused_or_clarified_when_expected": "1.00 [1.00–1.00]",
+  "n_refusal_cases": 7,
+  "ambiguous_clarified": "3/3",
+  "clarifications_pending_review": [
+   {
+    "question_id": "gqa_016",
+    "clarification_text": "Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?",
+    "expected_clarification": false
+   },
+   {
+    "question_id": "gqa_030",
+    "clarification_text": "Anh/chị đang áp dụng phương pháp tính thuế nào cho loại thuế đang hỏi?",
+    "expected_clarification": false
+   },
+   {
+    "question_id": "gqa_034",
+    "clarification_text": "Hàng hóa hoặc dịch vụ cụ thể cần tra cứu là gì?",
+    "expected_clarification": false
+   },
+   {
+    "question_id": "gqa_043",
+    "clarification_text": "Anh/chị có thể bổ sung thông tin về trường hợp cần tra cứu không?",
+    "expected_clarification": false
+   },
+   {
+    "question_id": "gqa_044",
+    "clarification_text": "Anh/chị có thể bổ sung thông tin về trường hợp cần tra cứu không?",
+    "expected_clarification": false
+   },
+   {
+    "question_id": "gqa_045",
+    "clarification_text": "Hàng hóa hoặc tài sản được sử dụng vào mục đích gì?",
+    "expected_clarification": true
+   },
+   {
+    "question_id": "gqa_047",
+    "clarification_text": "Anh/chị đang áp dụng phương pháp tính thuế nào cho loại thuế đang hỏi?",
+    "expected_clarification": true
+   },
+   {
+    "question_id": "gqa_049",
+    "clarification_text": "Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?",
+    "expected_clarification": true
+   }
+  ],
+  "quotes_verbatim": "18/18",
+  "citations_dropped_unverified": 0,
+  "answers_retried": 2,
+  "latency_mean_s": 6.9,
+  "latency_max_s": 55.02,
+  "cost_mean_usd": 0.0038,
+  "cost_total_usd": 0.095
+ }
+}

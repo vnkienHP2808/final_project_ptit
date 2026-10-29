@@ -1,0 +1,92 @@
+{
+  "created_at_utc": "2026-10-27T01:42:23.998548+00:00",
+  "status": "completed",
+  "paid_mode": true,
+  "cases_sha256": "06df580a91103cdb1ce606778284d2ccac4e988b3a96844298a38a98603318db",
+  "cases": [
+    {
+      "id": "cit25_rate_30bn",
+      "request": {
+        "session_id": "spotcheck-cit25_rate_30bn-392ffd50-0f60-498a-be5a-e90235b8530e",
+        "question": "Theo Luật Thuế TNDN số 67/2025/QH15, doanh nghiệp có doanh thu 30 tỷ đồng/năm thì áp dụng thuế suất thuế TNDN là bao nhiêu?",
+        "company_context": {},
+        "as_of_date": "2026-10-27"
+      },
+      "question_sha256": "6c6974397082a44e3abe52409868e143875a86aa923bfcdb65883ce68b23aa68",
+      "expected_points": [
+        "17%",
+        "trên 03 tỷ đồng đến không quá 50 tỷ đồng",
+        "Khoản 3 Điều 10"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "cit25_rate_30bn",
+      "session_id": "spotcheck-cit25_rate_30bn-392ffd50-0f60-498a-be5a-e90235b8530e",
+      "http_status": 200,
+      "response": {
+        "session_id": "spotcheck-cit25_rate_30bn-392ffd50-0f60-498a-be5a-e90235b8530e",
+        "message_id": "17b49c1c-04ac-4ad1-9d94-155a00a92d00",
+        "answer": "Doanh nghiệp có tổng doanh thu năm là 30 tỷ đồng áp dụng thuế suất thuế thu nhập doanh nghiệp 17%, nếu không thuộc trường hợp ưu đãi hoặc các trường hợp đặc biệt khác. [C1]\n\nTổng doanh thu dùng để xác định mức thuế suất là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề. [C1]",
+        "citations": [
+          {
+            "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 10",
+            "quote": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 10",
+            "quote": "Doanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng được áp dụng thuế suất 15% và 17% quy định tại khoản 2, khoản 3 Điều này là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 10",
+            "quote": "Thuế suất thuế thu nhập doanh nghiệp là 20%, trừ trường hợp quy định tại các khoản 2, 3 và 4 Điều này và đối tượng được ưu đãi về thuế suất quy định tại Điều 13 của Luật này.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 10",
+            "quote": "Thuế suất thuế thu nhập doanh nghiệp đối với một số trường hợp khác được quy định như sau:",
+            "label": "C1"
+          }
+        ],
+        "confidence": 0.95,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [
+          "Nếu doanh nghiệp thuộc diện ưu đãi thuế suất hoặc hoạt động trong lĩnh vực dầu khí, khai thác tài nguyên quý hiếm thì có thể áp dụng mức thuế suất khác. [C1]"
+        ],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 4,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": false,
+          "caveats_removed": 0,
+          "claims_checked": 2,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "ca3462ef-29a6-4e1b-829a-66be23aa113a"
+      },
+      "elapsed_seconds": 11.162
+    }
+  ]
+}

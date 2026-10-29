@@ -1,6 +1,6 @@
 # AI database contract
 
-The AI database has 19 application tables at Alembic revision `0005`.
+The AI database has 21 application tables at Alembic revision `0008`.
 The standalone bootstrap SQL is `../db/ai_schema.sql`; it is for empty databases only.
 `erp` and `ai` are separate databases. Each deployment serves one company.
 User/product/variant/supplier IDs are BIGINT logical references to ERP, not physical
@@ -8,7 +8,7 @@ cross-database foreign keys. AI-owned IDs are UUID except chat session IDs and s
 
 | Area | Tables | Purpose |
 |---|---|---|
-| Legal corpus | legal_documents, legal_document_versions, legal_document_relations, legal_chunks | Current document metadata, source snapshots, clause relations, searchable/cited chunks |
+| Legal corpus | legal_documents, legal_document_versions, legal_document_relations, legal_chunks, legal_admin_audit | Current document metadata, source snapshots, clause relations, searchable/cited chunks, reviewer audit log |
 | Tax checks | tax_rules, tax_alerts, tax_alert_citations, alert_feedback | Effective rules, input snapshots, relational evidence, accountant decisions |
 | Conversations | chat_sessions, chat_messages, chat_citations, chat_reviews | Messages, stable evidence, feedback, explicit review history |
 | Execution | ai_jobs, ai_traces, ai_settings | Work lifecycle, model metrics, persisted configuration |
@@ -45,7 +45,7 @@ management must populate those fields explicitly. Retrieval filters both documen
 
 Chunk columns (`legal_chunks`): `level` is `dieu` (whole Article, parent context, no embedding),
 `khoan` (clause, the searchable and cited unit, embedded) or `bieu_mau` (form text, not embedded).
-`status` is `active`/`superseded`/`archived`; `document_version_id` ties each chunk to the source
+`status` is `staged` (draft, never read by chat)/`active`/`superseded`/`archived`; `document_version_id` ties each chunk to the source
 version it came from; `effective_from`/`effective_to` are the chunk-level validity window.
 Revision `0005` only adds indexes on foreign keys (`ai_traces.job_id`, `chat_reviews.corrected_message_id`,
 `legal_chunks.parent_chunk_id`, `tax_alerts.job_id`, `tax_rules.legal_document_id`); it changes no data.
@@ -63,6 +63,33 @@ Legacy versions are explicitly marked `metadata_snapshot.legacy=true`: they pres
 was available at upgrade time, not unavailable historical source files. Existing NULL citation
 links cannot be reconstructed. Legacy review timestamps are retained but never interpreted
 as approval/rejection, because the old schema did not record that distinction.
+
+## Legal corpus administration (revision 0008)
+
+`legal_documents.status` is one of `pending, in_review, active, superseded, expired, failed, rejected, withdrawn`
+(CHECK `ck_legal_documents_status`). `active_version_id` points at the published version whose chunks are
+`active`; the composite foreign key `(active_version_id, id)` keeps it inside the same document. The migration
+fills it with the highest version of every document that has active chunks.
+
+`legal_document_versions.review_status` is `ingesting → in_review → published | rejected`, or `ingesting →
+failed`; legacy rows are `published`. A partial unique index allows one `ingesting`/`in_review` version per
+document. `pending_relations` holds relations declared with a draft and applied only on publish;
+`ingest_report` holds structure counts, warnings and the failure code; `file_hash` is the SHA-256 of the uploaded
+file, unique among versions that are not `rejected`/`failed` (`uq_legal_versions_file_hash`), distinct from
+`content_hash` (metadata + chunk fingerprint used for idempotent re-ingestion). `uploaded_by`, `published_by` are
+Spring Boot `users.id`.
+
+Draft chunks are `staged`; retrieval reads only `active` chunks of `active` documents (unchanged). A document
+replaced or repealed through the admin keeps `status='active'` and gets an exclusive `effective_to`, like the
+corpus catalog does, so it still answers questions dated before its end; "superseded"/"expired" shown to
+reviewers is computed from incoming relations whose date has passed and from `effective_to`. Publishing swaps
+the document's `active` chunks to `superseded` and the version's `staged` chunks to `active` in one transaction;
+rollback re-activates an older version's `superseded`/`archived` chunks without re-embedding. Published chunks are
+never deleted; only `staged` chunks of a rejected or deleted draft are.
+
+`legal_admin_audit` is append-only (`actor_id`, `actor_roles`, `action`, `document_id`, `version_id`, `before`,
+`after`, `reason`, `created_at`). Document/version ids are logical references so the log survives deleting a
+draft. Downgrading 0008 drops the log and the review columns; restore a backup instead on a populated database.
 
 ## Review and tax workflows
 

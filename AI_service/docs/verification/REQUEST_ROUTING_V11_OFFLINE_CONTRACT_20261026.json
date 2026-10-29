@@ -1,0 +1,435 @@
+{
+  "kind": "offline_contract_regression",
+  "source": "REQUEST_ROUTING_V10_LIVE_OTHER_20261026_224050.json",
+  "source_sha256": "241a217621215f10a0c33a1d21a192881422c5028af513d3dd57b39222d34f1f",
+  "saved_incompatible_shapes_detected": 11,
+  "outcomes": [
+    {
+      "id": "rr_rate_explain",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "RequestedOutputs"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "keywords"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "b8838428c7848aacc8b7ada6ee322b75b1e19f1c8991a722f8ab2605baa89d56"
+    },
+    {
+      "id": "rr_rate_calc_two_goals",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "RequestedOutputs"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "requested_outputs"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "dff63eeff24f0221c63e45bfa6da31f222f09cfb3bb6b41bda8792f639cbb5e6"
+    },
+    {
+      "id": "rr_rate_vat",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "RequestedOutputs"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "SearchQueries"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "evidence"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "source_id"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "3b2d9780137eae8c61d34baefc408e66c67f992c61481499891b3f1f21c1791c"
+    },
+    {
+      "id": "rr_amount_vat",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "RequestedOutput"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "requested_outputs"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "4bdee7c732d489ea2768b8c7246ba496ff030f3eff1f20c1bf19b306f31aac0b"
+    },
+    {
+      "id": "rr_rate_product",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "keywords"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "740edc9c4decf812e34a79aef890824861c7a15e2e0327d692326d515d43cc5f"
+    },
+    {
+      "id": "rr_amount_car",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "evidence"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "keywords"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "Kind"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "evidence"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "kind"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "source_id"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "c1e879dddb7722445dad356a3822bad84e08b979e5ab3e16323d16d142a50cac"
+    },
+    {
+      "id": "rr_docs_calc_context",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "evidence"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "query"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "keywords"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "evidence"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "source_id"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "3695666b2489b5f61b15dc2f6b3a7a27343eecece568eeb2eb2f0e0cb2d5eebe"
+    },
+    {
+      "id": "rr_eligibility_docs",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "query"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "keywords"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "evidence"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "requested_outputs",
+            0,
+            "source_id"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "f89745542ffe718b103b32f92724909fdce889d118e9102c33471553d1048149"
+    },
+    {
+      "id": "rr_followup_rate",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "RequestedOutputs"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "query"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "keywords"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "60c47e3f0bc56f26996049dddfa5f079d1e893edee2656a4c002fe8d1d3ac395"
+    },
+    {
+      "id": "rr_followup_amount",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "RequestedOutputs"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "6394eec726f5706b12e5fa7823d9c9e3f700992a0447024600039d15f65826bc"
+    },
+    {
+      "id": "rr_new_topic",
+      "invalid_shape_detected": true,
+      "errors": [
+        {
+          "loc": [
+            "RequestedOutputs"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "monetary_amount"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "rate_or_threshold"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "formula"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "documents"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "title"
+          ],
+          "type": "extra_forbidden"
+        },
+        {
+          "loc": [
+            "query"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "keywords"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "search_queries"
+          ],
+          "type": "missing"
+        },
+        {
+          "loc": [
+            "requested_outputs"
+          ],
+          "type": "missing"
+        }
+      ],
+      "raw_sha256": "d4e88bb9c95d4049499046ee778aedaa493917fe5903cdf5246a6a8dd4e3420f"
+    }
+  ],
+  "constructed_reference_control": {
+    "request_types": [
+      "rate"
+    ],
+    "requested_outputs": [
+      {
+        "kind": "rate_or_threshold",
+        "source_id": 1,
+        "evidence": "Siêu thị bán nhóm hàng này thì áp dụng thuế suất GTGT mấy phần trăm?"
+      }
+    ],
+    "rejected_outputs": [],
+    "classification_status": "resolved"
+  },
+  "external_calls": 0,
+  "new_model_predictions": 0,
+  "quality_score": null,
+  "limitation": "Shape rejection and a constructed reference control are not repaired model answers or measured semantic accuracy."
+}

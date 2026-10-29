@@ -1,0 +1,91 @@
+{
+  "kind": "colloquial_capabilities_routing_fix_not_model_quality",
+  "date": "2026-10-25",
+  "recorded_at_utc": "2026-10-25T09:49:02.192613+00:00",
+  "reported_trace_id": "f36652de-e942-4ee6-8b19-ce716779bdcb",
+  "original_trace": [
+    {
+      "node_name": "jev_route_and_guard",
+      "duration_ms": 1237,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "input_tokens": 1301,
+      "output_tokens": 334,
+      "estimated_cost": 5.4642e-05
+    }
+  ],
+  "root_cause": "Local whole-utterance matcher did not understand shorthand j or the word order gi duoc cho anh; request fell through to a tax-scoped JEV classification",
+  "changes": [
+    "Normalize routing-only aliases j/dc/ko/hok",
+    "Accept recipient and duoc positions in general capability questions",
+    "Recognize feature/name and English capability questions; still require whole-utterance match"
+  ],
+  "original_question_preserved": true,
+  "prompt_and_jev_taxonomy_changed": false,
+  "pre_fix_reproduction": {
+    "failed": 13,
+    "passed": 56,
+    "scope": "new and existing conversation unit tests"
+  },
+  "targeted_regression": {
+    "passed": 137,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 7.1,
+    "scope": [
+      "conversation unit and API integration",
+      "tax graph",
+      "JEV guard",
+      "architecture"
+    ],
+    "ruff": "passed",
+    "diff_check": "passed"
+  },
+  "production_gateway_retest": {
+    "request": {
+      "session_id": "ui-test-d377303e-a9f2-481a-8a0c-7a53deabe043",
+      "question": "Em có thể giúp j được cho anh?"
+    },
+    "response": {
+      "session_id": "ui-test-d377303e-a9f2-481a-8a0c-7a53deabe043",
+      "message_id": "ce74ca4f-d878-4082-b573-f7b361976105",
+      "answer": "Mình có thể giúp bạn tra cứu quy định thuế, kế toán và giải thích câu trả lời kèm nguồn Điều/Khoản. Mình sẽ hỏi thêm khi thiếu dữ kiện và nói rõ khi chưa đủ căn cứ. Mình cũng có thể hướng dẫn sử dụng SmallBiz khi có tài liệu phù hợp. Bạn hãy nêu vấn đề cần hỏi và thời điểm áp dụng nhé.",
+      "citations": [],
+      "confidence": 1.0,
+      "needs_expert": false,
+      "clarification": null,
+      "caveats": [],
+      "status": "answered",
+      "error_code": null,
+      "citation_check": {
+        "mode": "conversation",
+        "paid_calls": 0
+      },
+      "intent": "capabilities",
+      "trace_id": "313e3769-77e4-417b-a64c-c3eb96574333"
+    },
+    "elapsed_seconds": 0.675,
+    "trace_nodes": [
+      "conversation"
+    ],
+    "provider_calls": 0
+  },
+  "golden_questions_checked_for_accidental_social_routing": 50,
+  "golden_questions_intercepted": 0,
+  "new_paid_provider_calls": 0,
+  "env_or_key_changes": 0,
+  "corpus_writes": 0,
+  "prior_full_suite": {
+    "passed": 630,
+    "seconds": 99.45,
+    "scope": "previous conversation delivery; not rerun in this refinement"
+  },
+  "implementation_sha256": {
+    "app/modules/tax_qa/domain/conversation.py": "945fb98be4fa5f206dbfaec735121cc21b271b3180dccc477d4ec0497156454a",
+    "tests/unit/test_conversation.py": "bbc4bfe072a8bb5c08f3bcc7db4509de770d50a2b30e1471ccb517b131a1ec66",
+    "tests/integration/test_conversation_chat.py": "7310e06607824f27d0e36442c33934b271cabbb33fe6f80903d724e8f6b72494"
+  },
+  "limitations": [
+    "Bounded local phrase recognizer, not universal semantic conversation understanding",
+    "No new paid GPT/JEV evaluation"
+  ]
+}
