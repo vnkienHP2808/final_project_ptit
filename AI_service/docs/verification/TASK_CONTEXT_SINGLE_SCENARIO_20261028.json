@@ -1,0 +1,23 @@
+{
+  "name": "task_context_one_live_followup_v1",
+  "company_context": {
+    "business_type": "doanh nghiệp",
+    "industry": "siêu thị bán lẻ",
+    "tax_method": "khấu trừ"
+  },
+  "turns": [
+    {
+      "id": "context_fixture_only",
+      "question": "Trà xanh bên anh bán trong nước thì thuế GTGT thế nào?",
+      "product_ids": [
+        2
+      ],
+      "as_of_date": "2026-10-28"
+    },
+    {
+      "id": "one_live_import_followup",
+      "question": "Thế còn nhập khẩu?",
+      "as_of_date": "2026-10-28"
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "mode": "live_checker_only",
+  "cases": [
+    [
+      "supported_rate",
+      {
+        "answer": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng. [C1]",
+        "citations": [
+          {
+            "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 10",
+            "quote": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng.",
+            "label": "C1"
+          }
+        ],
+        "caveats": [],
+        "confidence": 0.9,
+        "evidence_bindings": {
+          "claims": [
+            [
+              1
+            ]
+          ],
+          "caveats": []
+        }
+      }
+    ],
+    [
+      "overbroad_old_caveat",
+      {
+        "answer": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng. [C1]",
+        "citations": [
+          {
+            "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 10",
+            "quote": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng.",
+            "label": "C1"
+          }
+        ],
+        "caveats": [
+          "Thuế suất 17% không áp dụng nếu doanh nghiệp thuộc đối tượng ưu đãi thuế suất hoặc các trường hợp đặc biệt khác quy định tại Điều 10 và Điều 13 của Luật Thuế TNDN [C1]."
+        ],
+        "confidence": 0.9,
+        "evidence_bindings": {
+          "claims": [
+            [
+              1
+            ]
+          ],
+          "caveats": [
+            [
+              1
+            ]
+          ]
+        }
+      }
+    ]
+  ],
+  "limitation": "Dev regression controls; no new chatbot accuracy estimate",
+  "results": [
+    {
+      "id": "supported_rate",
+      "result": {
+        "citation_check": {
+          "support_checked": true,
+          "support_failed": 0,
+          "caveats_removed": 0,
+          "claims_checked": 1,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0
+        },
+        "validation_error": null,
+        "conditional_retry_pending": false
+      },
+      "trace": [
+        {
+          "node_name": "verify_citation_support",
+          "duration_ms": 3074,
+          "model_name": "google/gemini-2.5-flash",
+          "prompt_version": "v14",
+          "input_tokens": 3888,
+          "output_tokens": 83,
+          "estimated_cost": 0.0013739,
+          "used_fallback": false,
+          "input_excerpt": "Ngày áp dụng: 2026-10-27\nHồ sơ: (không có)\nLịch sử: (không có)\nCâu hỏi: Theo Luật 67/2025/QH15, doanh thu 30 tỷ đồng áp dụng thuế suất bao nhiêu?\n\nPhản hồi: Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng. [C1]\n\nDANH SÁCH NHẬN ĐỊNH (ID do hệ thống gán):\n1. Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng. [C1]\n   Citation indices cho ý này: [1]\n\nCAVEATS (đánh số từ 1):\n(không …",
+          "output_excerpt": "{\"checked_claims\": [1], \"unsupported_claims\": [], \"unsupported\": [], \"unsupported_caveats\": [], \"source_conflicts\": [], \"unresolved_conditions\": [], \"omitted_conditions\": [], \"claim_evidence\": [{\"item_id\": 1, \"supported\": true, \"citation_indices\": [1]}], \"caveat_evidence\": []}",
+          "cost_known": true
+        },
+        {
+          "node_name": "statement_support",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "v14",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 1, \"supported\": true, \"citation_indices\": [1]}",
+          "cost_known": true
+        }
+      ]
+    },
+    {
+      "id": "overbroad_old_caveat",
+      "result": {
+        "citation_check": {
+          "support_checked": true,
+          "support_failed": 0,
+          "caveats_removed": 1,
+          "claims_checked": 1,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0
+        },
+        "answer": {
+          "answer": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng. [C1]",
+          "citations": [
+            {
+              "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+              "document_number": "113/VBHN-VPQH",
+              "structure_path": "Điều 10",
+              "quote": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng.",
+              "label": "C1"
+            }
+          ],
+          "caveats": [],
+          "confidence": 0.9,
+          "evidence_bindings": {
+            "claims": [
+              [
+                1
+              ]
+            ],
+            "caveats": [
+              [
+                1
+              ]
+            ]
+          }
+        },
+        "caveats_removed": true,
+        "validation_error": null,
+        "conditional_retry_pending": false
+      },
+      "trace": [
+        {
+          "node_name": "structured_output_repair",
+          "duration_ms": 1640,
+          "model_name": null,
+          "prompt_version": "v14",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"schema\": \"BoundStatementSupport1_1\", \"outcome\": \"repaired\", \"errors\": [{\"loc\": [], \"type\": \"value_error\"}]}",
+          "cost_known": true
+        },
+        {
+          "node_name": "verify_citation_support",
+          "duration_ms": 3267,
+          "model_name": "google/gemini-2.5-flash",
+          "prompt_version": "v14",
+          "input_tokens": 8585,
+          "output_tokens": 211,
+          "estimated_cost": 0.00289537,
+          "used_fallback": false,
+          "input_excerpt": "Ngày áp dụng: 2026-10-27\nHồ sơ: (không có)\nLịch sử: (không có)\nCâu hỏi: Theo Luật 67/2025/QH15, doanh thu 30 tỷ đồng áp dụng thuế suất bao nhiêu?\n\nPhản hồi: Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng. [C1]\n\nDANH SÁCH NHẬN ĐỊNH (ID do hệ thống gán):\n1. Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng. [C1]\n   Citation indices cho ý này: [1]\n\nCAVEATS (đánh số từ 1):\n1. Thuế…",
+          "output_excerpt": "{\"checked_claims\": [1], \"unsupported_claims\": [], \"unsupported\": [], \"unsupported_caveats\": [1], \"source_conflicts\": [], \"unresolved_conditions\": [], \"omitted_conditions\": [], \"claim_evidence\": [{\"item_id\": 1, \"supported\": true, \"citation_indices\": [1]}], \"caveat_evidence\": [{\"item_id\": 1, \"supported\": false, \"citation_indices\": [1]}]}",
+          "cost_known": true
+        },
+        {
+          "node_name": "statement_support",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "v14",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 1, \"supported\": true, \"citation_indices\": [1]}",
+          "cost_known": true
+        },
+        {
+          "node_name": "statement_support",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "v14",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"surface\": \"caveat\", \"item_id\": 1, \"supported\": false, \"citation_indices\": [1]}",
+          "cost_known": true
+        }
+      ]
+    }
+  ]
+}

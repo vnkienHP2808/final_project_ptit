@@ -1,0 +1,1054 @@
+{
+ "gqa_001": {
+  "v1": {
+   "q": "Tỷ lệ thuế giá trị gia tăng áp dụng đối với dịch vụ lắp đặt do nhà cung cấp nước ngoài thực hiện tại Việt Nam khi hợp đồng có giá gộp cho cả máy móc và dịch vụ lắp đặt, không tách bạch giá trị.",
+   "k": [
+    "thuế nhà thầu",
+    "thuế giá trị gia tăng",
+    "dịch vụ lắp đặt",
+    "nhà cung cấp nước ngoài",
+    "giá gộp"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "Doanh nghiệp Việt Nam ký hợp đồng mua dây chuyền sản xuất của nhà cung cấp nước ngoài, hợp đồng bao gồm cung cấp máy móc và dịch vụ lắp đặt tại Việt Nam, nhà cung cấp nước ngoài chỉ ghi một giá gộp cho cả gói, không tách riêng giá trị máy móc và dịch vụ lắp đặt. Khi doanh nghiệp Việt Nam tính thuế nhà thầu để nộp thay, áp dụng tỷ lệ thuế giá trị gia tăng đối với dịch vụ lắp đặt là bao nhiêu?",
+   "k": [
+    "thuế nhà thầu",
+    "dịch vụ lắp đặt",
+    "giá gộp",
+    "thuế giá trị gia tăng"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_003": {
+  "v1": {
+   "q": "Thủ tục đăng ký kinh doanh chi nhánh quán ăn vặt với cơ quan thuế",
+   "k": [
+    "đăng ký kinh doanh",
+    "chi nhánh",
+    "quán ăn vặt",
+    "cơ quan thuế",
+    "thủ tục"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    false,
+    false,
+    false
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "hộ kinh doanh cá thể mở địa điểm kinh doanh thứ hai có phải báo cáo cơ quan thuế không, thủ tục đăng ký địa điểm kinh doanh",
+   "k": [
+    "hộ kinh doanh",
+    "địa điểm kinh doanh",
+    "báo cáo thuế",
+    "đăng ký kinh doanh"
+   ],
+   "m5": [
+    true,
+    true,
+    false
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_005": {
+  "v1": {
+   "q": "Về việc xử lý chứng từ khấu trừ thuế thu nhập cá nhân điện tử đã phát hành có sai sót về địa chỉ người nhận, trong khi các thông tin quan trọng khác như mã số thuế, số tiền ghi đúng, có cần lập lại chứng từ khấu trừ thuế thu nhập cá nhân khác hay có phương án xử lý thay thế không?",
+   "k": [
+    "chứng từ khấu trừ",
+    "thuế thu nhập cá nhân",
+    "sai sót",
+    "lập lại chứng từ"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "chứng từ khấu trừ thuế thu nhập cá nhân điện tử sai địa chỉ xử lý",
+   "k": [
+    "chứng từ khấu trừ",
+    "thuế thu nhập cá nhân",
+    "sai địa chỉ",
+    "lập lại chứng từ"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_007": {
+  "v1": {
+   "q": "Các khoản chi cho quỹ khuyến học có được trừ khi tính thuế thu nhập doanh nghiệp không?",
+   "k": [
+    "quỹ khuyến học",
+    "chi phí được trừ",
+    "thu nhập doanh nghiệp"
+   ],
+   "m5": [
+    true,
+    true,
+    false
+   ],
+   "m10": [
+    true,
+    true,
+    false
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "học bổng toàn phần có bị tính thuế thu nhập cá nhân không",
+   "k": [
+    "học bổng",
+    "thu nhập cá nhân",
+    "trợ cấp sinh hoạt"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_008": {
+  "v1": {
+   "q": "Khoản thu nhập từ việc bán lại biển số xe trúng đấu giá có chịu thuế thu nhập cá nhân không?",
+   "k": [
+    "thu nhập cá nhân",
+    "biển số xe",
+    "trúng đấu giá",
+    "bán lại"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    true,
+    false
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "Cá nhân trúng đấu giá biển số xe nhận khoản tiền từ việc bán lại biển số xe có phải chịu thuế thu nhập cá nhân không?",
+   "k": [
+    "biển số xe",
+    "thu nhập cá nhân",
+    "bán lại",
+    "trúng đấu giá"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    true,
+    false
+   ],
+   "m20": [
+    true,
+    true,
+    false
+   ]
+  }
+ },
+ "gqa_009": {
+  "v1": {
+   "q": "Thuế thu nhập cá nhân đối với thu nhập từ chuyển nhượng bất động sản được tính trên giá chuyển nhượng hay giá đất theo quy định của nhà nước, và mức thuế suất thuế thu nhập cá nhân áp dụng là bao nhiêu phần trăm?",
+   "k": [
+    "thu nhập cá nhân",
+    "chuyển nhượng bất động sản",
+    "giá chuyển nhượng",
+    "giá đất",
+    "thuế suất"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "thuế thu nhập cá nhân chuyển nhượng bất động sản tính trên giá nào và mức thuế suất bao nhiêu",
+   "k": [
+    "thu nhập cá nhân",
+    "chuyển nhượng bất động sản",
+    "giá chuyển nhượng",
+    "giá nhà nước",
+    "thuế suất"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_010": {
+  "v1": {
+   "q": "Doanh thu tính thuế thu nhập doanh nghiệp đối với dịch vụ đã xuất hóa đơn trong kỳ nhưng chưa thu được tiền có được ghi nhận vào kỳ tính thuế hay phải đợi đến kỳ nhận được tiền?",
+   "k": [
+    "doanh thu",
+    "thu nhập doanh nghiệp",
+    "xuất hóa đơn",
+    "chưa thu tiền",
+    "kỳ tính thuế"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    false,
+    false,
+    false
+   ],
+   "m20": [
+    false,
+    false,
+    false
+   ]
+  },
+  "v2": {
+   "q": "Doanh thu tính thuế thu nhập doanh nghiệp đối với dịch vụ đã xuất hóa đơn trong kỳ nhưng chưa nhận được thanh toán từ khách hàng, thời điểm ghi nhận doanh thu để kê khai thuế thu nhập doanh nghiệp cuối năm.",
+   "k": [
+    "doanh thu",
+    "thu nhập doanh nghiệp",
+    "xuất hóa đơn",
+    "thanh toán",
+    "ghi nhận doanh thu"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_016": {
+  "v1": {
+   "q": "Tỷ lệ góp vốn của thành viên công ty trách nhiệm hữu hạn",
+   "k": [
+    "công ty TNHH",
+    "góp vốn",
+    "thành viên",
+    "tỷ lệ góp vốn"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "thành viên góp vốn công ty TNHH tỷ lệ 50%",
+   "k": [
+    "góp vốn",
+    "công ty TNHH",
+    "thành viên",
+    "tỷ lệ"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_019": {
+  "v1": {
+   "q": "Thủ tục khoanh nợ thuế đối với doanh nghiệp bị thu hồi giấy phép đăng ký kinh doanh, hồ sơ cần chuẩn bị bao gồm những giấy tờ gì liên quan đến quyết định thu hồi giấy phép.",
+   "k": [
+    "khoanh nợ thuế",
+    "thu hồi giấy phép",
+    "thủ tục thuế",
+    "giấy tờ hồ sơ"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "thủ tục khoanh nợ thuế đối với doanh nghiệp bị thu hồi giấy phép đăng ký kinh doanh",
+   "k": [
+    "khoanh nợ thuế",
+    "thu hồi giấy phép",
+    "giấy tờ hồ sơ"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_020": {
+  "v1": {
+   "q": "Doanh nghiệp có được điều chỉnh giảm số thuế thu nhập doanh nghiệp đã kê khai khi kết quả so sánh tỷ suất lợi nhuận với các công ty độc lập cho thấy tỷ suất lợi nhuận của doanh nghiệp thấp hơn mức đã kê khai không?",
+   "k": [
+    "thuế thu nhập doanh nghiệp",
+    "tỷ suất lợi nhuận",
+    "công ty độc lập",
+    "điều chỉnh thuế"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "Doanh nghiệp có được điều chỉnh giảm số thuế thu nhập doanh nghiệp đã kê khai ban đầu khi kết quả so sánh tỷ suất lợi nhuận với các công ty độc lập trong ngành cho thấy tỷ suất lợi nhuận của doanh nghiệp thấp hơn không?",
+   "k": [
+    "thuế thu nhập doanh nghiệp",
+    "tỷ suất lợi nhuận",
+    "công ty độc lập",
+    "điều chỉnh thuế"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_022": {
+  "v1": {
+   "q": "Nghĩa vụ lưu trữ và cung cấp thông tin cho cơ quan thuế đối với hóa đơn điện tử có mã của cơ quan thuế và chứng từ khấu trừ thuế thu nhập cá nhân điện tử.",
+   "k": [
+    "hóa đơn điện tử",
+    "chứng từ khấu trừ",
+    "lưu trữ",
+    "cơ quan thuế"
+   ],
+   "m5": [
+    true,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    false,
+    true
+   ],
+   "m20": [
+    true,
+    false,
+    true
+   ]
+  },
+  "v2": {
+   "q": "nghĩa vụ lưu trữ và làm việc với cơ quan thuế đối với hóa đơn điện tử có mã của cơ quan thuế và chứng từ khấu trừ thuế thu nhập cá nhân điện tử",
+   "k": [
+    "hóa đơn điện tử có mã",
+    "chứng từ khấu trừ thuế thu nhập cá nhân điện tử",
+    "lưu trữ chứng từ điện tử",
+    "nghĩa vụ với cơ quan thuế"
+   ],
+   "m5": [
+    true,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    false,
+    true
+   ],
+   "m20": [
+    true,
+    false,
+    true
+   ]
+  }
+ },
+ "gqa_023": {
+  "v1": {
+   "q": "Quy định về việc cơ quan hải quan tính lại thuế nhập khẩu đối với trường hợp khai giá thấp, bao gồm phạm vi tính lại thuế và các loại giấy tờ, thông tin được xem xét khi ra quyết định.",
+   "k": [
+    "tính lại thuế nhập khẩu",
+    "khai giá thấp",
+    "cơ quan hải quan",
+    "giá trị hàng hóa",
+    "giấy tờ thông tin"
+   ],
+   "m5": [
+    true,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    false,
+    false
+   ],
+   "m20": [
+    true,
+    false,
+    false
+   ]
+  },
+  "v2": {
+   "q": "quyền tính lại thuế nhập khẩu, thuế giá trị gia tăng hàng nhập khẩu, cơ sở tính thuế, giá trị hải quan, hồ sơ, chứng từ, thông tin doanh nghiệp, cơ quan hải quan",
+   "k": [
+    "tính lại thuế",
+    "giá trị hải quan",
+    "hồ sơ chứng từ",
+    "cơ quan hải quan"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    false,
+    false,
+    false
+   ],
+   "m20": [
+    true,
+    false,
+    false
+   ]
+  }
+ },
+ "gqa_025": {
+  "v1": {
+   "q": "Doanh nghiệp có phải nộp thuế thu nhập doanh nghiệp năm 2026 khi có tổng doanh thu năm 2025 là 900 triệu đồng và đã tạm nộp thuế thu nhập doanh nghiệp quý I năm 2026 hay không?",
+   "k": [
+    "thuế thu nhập doanh nghiệp",
+    "doanh thu",
+    "năm 2025",
+    "năm 2026",
+    "tạm nộp"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "Doanh nghiệp có phải nộp thuế thu nhập doanh nghiệp năm 2026 không, dựa trên tổng doanh thu khoảng 900 triệu đồng trong 12 tháng năm 2025, không phải công ty con, không có quan hệ liên kết. Xử lý tạm nộp thuế thu nhập doanh nghiệp quý I năm 2026 như thế nào?",
+   "k": [
+    "thuế thu nhập doanh nghiệp",
+    "doanh thu",
+    "tạm nộp",
+    "năm 2026"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_026": {
+  "v1": {
+   "q": "Doanh nghiệp siêu nhỏ được gia hạn nộp thuế giá trị gia tăng quý III/2026 đến ngày nào và thời hạn nộp giấy đề nghị gia hạn chậm nhất là khi nào?",
+   "k": [
+    "doanh nghiệp siêu nhỏ",
+    "gia hạn nộp thuế",
+    "thuế giá trị gia tăng",
+    "quý III/2026",
+    "giấy đề nghị gia hạn"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "Doanh nghiệp siêu nhỏ được gia hạn nộp thuế GTGT quý III/2026 đến ngày nào và gửi giấy đề nghị gia hạn chậm nhất khi nào?",
+   "k": [
+    "gia hạn thuế GTGT",
+    "doanh nghiệp siêu nhỏ",
+    "quý III/2026",
+    "giấy đề nghị gia hạn"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_029": {
+  "v1": {
+   "q": "Doanh nghiệp siêu nhỏ bị cơ quan thuế kết luận sổ kế toán không đầy đủ, không hợp pháp có được ấn định thuế theo tỷ lệ trên doanh thu không?",
+   "k": [
+    "doanh nghiệp siêu nhỏ",
+    "sổ kế toán",
+    "ấn định thuế",
+    "tỷ lệ trên doanh thu"
+   ],
+   "m5": [
+    true,
+    false,
+    true
+   ],
+   "m10": [
+    true,
+    false,
+    true
+   ],
+   "m20": [
+    true,
+    false,
+    true
+   ]
+  },
+  "v2": {
+   "q": "Doanh nghiệp siêu nhỏ ấn định thuế theo tỷ lệ trên doanh thu khi sổ kế toán không đầy đủ không hợp pháp quý I năm 2026",
+   "k": [
+    "ấn định thuế",
+    "doanh nghiệp siêu nhỏ",
+    "sổ kế toán",
+    "tỷ lệ trên doanh thu"
+   ],
+   "m5": [
+    true,
+    false,
+    true
+   ],
+   "m10": [
+    true,
+    false,
+    true
+   ],
+   "m20": [
+    true,
+    false,
+    true
+   ]
+  }
+ },
+ "gqa_030": {
+  "v1": {
+   "q": "Doanh nghiệp siêu nhỏ có được ấn định thuế theo tỷ lệ trên doanh thu khi sổ kế toán không đầy đủ, không hợp pháp không?",
+   "k": [
+    "doanh nghiệp siêu nhỏ",
+    "ấn định thuế",
+    "tỷ lệ trên doanh thu",
+    "sổ kế toán"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    false,
+    false,
+    false
+   ],
+   "m20": [
+    false,
+    false,
+    false
+   ]
+  },
+  "v2": {
+   "q": "doanh nghiệp siêu nhỏ ấn định thuế theo tỷ lệ trên doanh thu sổ kế toán không đầy đủ không hợp pháp quý III năm 2026",
+   "k": [
+    "doanh nghiệp siêu nhỏ",
+    "ấn định thuế",
+    "sổ kế toán",
+    "tỷ lệ trên doanh thu"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    false,
+    false,
+    false
+   ],
+   "m20": [
+    false,
+    false,
+    false
+   ]
+  }
+ },
+ "gqa_033": {
+  "v1": {
+   "q": "Doanh nghiệp nhận tiền tạm ứng theo hợp đồng dịch vụ tư vấn thuế có phải xuất hóa đơn giá trị gia tăng tại thời điểm nhận tiền hay không?",
+   "k": [
+    "hóa đơn giá trị gia tăng",
+    "tiền tạm ứng",
+    "dịch vụ tư vấn thuế",
+    "thời điểm xuất hóa đơn"
+   ],
+   "m5": [
+    true,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    false,
+    false
+   ],
+   "m20": [
+    true,
+    false,
+    false
+   ]
+  },
+  "v2": {
+   "q": "Doanh nghiệp có phải xuất hóa đơn ngay khi nhận khoản tiền khách tạm ứng để bảo đảm thực hiện hợp đồng dịch vụ tư vấn thuế hay không",
+   "k": [
+    "hóa đơn",
+    "tạm ứng",
+    "hợp đồng dịch vụ",
+    "tư vấn thuế"
+   ],
+   "m5": [
+    true,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    false,
+    false
+   ],
+   "m20": [
+    true,
+    false,
+    true
+   ]
+  }
+ },
+ "gqa_034": {
+  "v1": {
+   "q": "Doanh nghiệp nhận tiền tạm ứng theo hợp đồng dịch vụ tư vấn thuế có phải xuất hóa đơn giá trị gia tăng tại thời điểm nhận tiền hay không?",
+   "k": [
+    "hóa đơn giá trị gia tăng",
+    "tiền tạm ứng",
+    "dịch vụ tư vấn thuế",
+    "thời điểm xuất hóa đơn"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    false,
+    false,
+    false
+   ],
+   "m20": [
+    true,
+    false,
+    false
+   ]
+  },
+  "v2": {
+   "q": "Doanh nghiệp có phải xuất hóa đơn ngay khi nhận khoản tiền khách tạm ứng để bảo đảm thực hiện hợp đồng dịch vụ tư vấn thuế hay không",
+   "k": [
+    "hóa đơn",
+    "tạm ứng",
+    "hợp đồng dịch vụ",
+    "tư vấn thuế"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    false,
+    false
+   ],
+   "m20": [
+    true,
+    false,
+    false
+   ]
+  }
+ },
+ "gqa_045": {
+  "v1": {
+   "q": "Quy định về khấu trừ thuế giá trị gia tăng đối với tài sản cố định phục vụ cho hoạt động sản xuất kinh doanh của doanh nghiệp, cụ thể là xe ô tô có giá trị lớn.",
+   "k": [
+    "khấu trừ thuế GTGT",
+    "xe ô tô",
+    "tài sản cố định",
+    "giá trị lớn"
+   ],
+   "m5": [
+    true,
+    true,
+    false
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "xe ô tô 7 chỗ giá chưa thuế 2 tỷ đồng thuế GTGT đầu vào có được khấu trừ hết không",
+   "k": [
+    "xe ô tô 7 chỗ",
+    "thuế GTGT đầu vào",
+    "khấu trừ thuế",
+    "xe 7 chỗ"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "gqa_047": {
+  "v1": {
+   "q": "Hộ kinh doanh nộp thuế giá trị gia tăng theo phương pháp khoán có phải nộp thuế GTGT không?",
+   "k": [
+    "hộ kinh doanh",
+    "thuế giá trị gia tăng",
+    "phương pháp khoán"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    false,
+    false,
+    false
+   ],
+   "m20": [
+    false,
+    false,
+    false
+   ]
+  },
+  "v2": {
+   "q": "hộ kinh doanh quán cà phê có phải nộp thuế GTGT không",
+   "k": [
+    "hộ kinh doanh",
+    "quán cà phê",
+    "thuế GTGT"
+   ],
+   "m5": [
+    false,
+    false,
+    false
+   ],
+   "m10": [
+    false,
+    false,
+    false
+   ],
+   "m20": [
+    false,
+    false,
+    false
+   ]
+  }
+ },
+ "gqa_049": {
+  "v1": {
+   "q": "Điều kiện gia hạn nộp thuế giá trị gia tăng năm 2026",
+   "k": [
+    "gia hạn nộp thuế",
+    "thuế GTGT",
+    "năm 2026"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  },
+  "v2": {
+   "q": "thời hạn nộp thuế giá trị gia tăng năm 2026",
+   "k": [
+    "gia hạn nộp thuế",
+    "thuế GTGT",
+    "năm 2026"
+   ],
+   "m5": [
+    true,
+    true,
+    true
+   ],
+   "m10": [
+    true,
+    true,
+    true
+   ],
+   "m20": [
+    true,
+    true,
+    true
+   ]
+  }
+ }
+}

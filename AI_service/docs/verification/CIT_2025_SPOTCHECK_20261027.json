@@ -1,0 +1,172 @@
+{
+  "created_at_utc": "2026-10-26T17:37:44.511979+00:00",
+  "base_url": "http://127.0.0.1:8000/ai/chat",
+  "note": "Four live, isolated chat spot checks requested by user. No answer was supplied as system context.",
+  "results": [
+    {
+      "id": "cit25_rate_30bn",
+      "question": "Theo Lu?t Thu? TNDN s? 67/2025/QH15, doanh nghi?p c? doanh thu 30 t? ??ng/n?m th? ?p d?ng thu? su?t thu? TNDN l? bao nhi?u?",
+      "http_status": 200,
+      "elapsed_seconds": 22.55,
+      "response": {
+        "session_id": "spotcheck-cit25_rate_30bn-f32593f4-8b35-46dd-b8e1-1d905e4b22fd",
+        "message_id": "04faaaab-a800-4855-85cb-bb149d907b78",
+        "answer": "Chưa đủ căn cứ đã xác minh để trả lời câu hỏi này; các trích dẫn của câu trả lời nháp không kiểm chứng được với văn bản nguồn. Câu hỏi được chuyển chuyên gia xem xét.",
+        "citations": [],
+        "confidence": 0.3,
+        "needs_expert": true,
+        "clarification": null,
+        "caveats": [
+          "Một số trích dẫn chưa xác minh được với văn bản nguồn; cần kiểm tra lại trước khi áp dụng."
+        ],
+        "status": "insufficient_evidence",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 3,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": true,
+          "caveats_removed": 1,
+          "claims_checked": 5,
+          "claims_failed": 1,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "dropped": 0
+        },
+        "intent": "tax_question",
+        "trace_id": "c8e3c1fa-a227-4cb3-a934-ece0141f762b"
+      }
+    },
+    {
+      "id": "cit25_sci_fund_cap",
+      "question": "Doanh nghi?p ???c tr?ch t?i ?a bao nhi?u ph?n tr?m thu nh?p t?nh thu? h?ng n?m ?? l?p Qu? ph?t tri?n khoa h?c v? c?ng ngh? theo Lu?t Thu? thu nh?p doanh nghi?p n?m 2025?",
+      "http_status": 200,
+      "elapsed_seconds": 5.44,
+      "response": {
+        "session_id": "spotcheck-cit25_sci_fund_cap-e6e382ee-c209-478f-9c9b-80826d08bd54",
+        "message_id": "a1625709-886e-4e3a-9f9f-8150b6c89b0c",
+        "answer": "Chưa tìm thấy căn cứ pháp lý đủ liên quan trong kho văn bản để trả lời câu hỏi này.",
+        "citations": [],
+        "confidence": 0.0,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [],
+        "status": "insufficient_evidence",
+        "error_code": null,
+        "citation_check": null,
+        "intent": "tax_question",
+        "trace_id": "dca3b452-2843-477b-ae22-ca2b84170af4"
+      }
+    },
+    {
+      "id": "cit25_rd_expense",
+      "question": "Theo ?i?u 9 Lu?t Thu? thu nh?p doanh nghi?p s? 67/2025/QH15, kho?n chi cho ho?t ??ng nghi?n c?u v? ph?t tri?n (R&D) c? ???c ?u ??i g? khi t?nh chi ph? ???c tr? kh?ng?",
+      "http_status": 200,
+      "elapsed_seconds": 17.2,
+      "response": {
+        "session_id": "spotcheck-cit25_rd_expense-eab84abb-f8d6-4596-a82e-e75fdeb462d5",
+        "message_id": "20e9c1e9-44ac-450b-b5aa-71d45045e816",
+        "answer": "Theo quy định hiện hành áp dụng từ ngày 27/10/2026, khoản chi cho hoạt động nghiên cứu và phát triển (R&D) của doanh nghiệp được ưu đãi khi tính vào chi phí được trừ. Cụ thể, doanh nghiệp được tính vào chi phí được trừ đối với khoản chi cho hoạt động R&D bằng 200% chi phí thực tế của hoạt động này khi xác định thu nhập chịu thuế thu nhập doanh nghiệp, nếu đáp ứng các điều kiện theo quy định của pháp luật chuyên ngành và các điều kiện về hóa đơn, chứng từ, thanh toán không dùng tiền mặt, không thuộc các khoản chi không được trừ [C3][Q10], [C2][Q13], [C4][Q15]. Tuy nhiên, mức chi bổ sung này không áp dụng cho các khoản chi đã được bù đắp bằng nguồn kinh phí khác hoặc đã chi từ quỹ phát triển khoa học, công nghệ và đổi mới sáng tạo, chuyển đổi số của doanh nghiệp [C5][Q10]. Ngoài ra, việc xác định mức chi được trừ cho hoạt động nghiên cứu và phát triển phải đảm bảo sau khi áp dụng mức chi bổ sung, doanh nghiệp không bị lỗ [C1][Q7].",
+        "citations": [
+          {
+            "chunk_id": "b66da8e7-609d-4ef3-86ef-f0d85b0bb0ef",
+            "document_number": "198/2025/QH15",
+            "structure_path": "Điều 12",
+            "quote": "200% chi phí thực tế của hoạt động này khi tính thuế thu nhập doanh nghiệp theo quy định của Chính phủ.",
+            "label": "C3"
+          },
+          {
+            "chunk_id": "fb3d9f59-7369-42b3-90a9-ec503ea7ee14",
+            "document_number": "20/2026/NĐ-CP",
+            "structure_path": "Điều 9",
+            "quote": "b) Khoản chi cho hoạt động nghiên cứu và phát triển của doanh nghiệp được thực hiện theo quy định của Luật Khoa học, công nghệ và đổi mới sáng tạo và các văn bản hướng dẫn đối với hoạt động nghiên cứu khoa học và phát triển công nghệ và được tính bằng 200% chi phí thực tế của hoạt động này tại doanh nghiệp.",
+            "label": "C2"
+          },
+          {
+            "chunk_id": "fe7b8eea-7445-4028-92d4-4a03ae26102e",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 9",
+            "quote": "b6) Khoản chi cho nghiên cứu khoa học, phát triển công nghệ và đổi mới sáng tạo, chuyển đổi số;",
+            "label": "C4"
+          },
+          {
+            "chunk_id": "b20a0958-bd0a-4c16-9bd0-fc22c7dba567",
+            "document_number": "19/VBHN-BTC",
+            "structure_path": "Điều 10 > Khoản 1–3",
+            "quote": "khoản chi đã được chi từ Quỹ phát triển khoa học và công nghệ của doanh nghiệp, Quỹ phát triển khoa học, công nghệ và đổi mới sáng tạo, chuyển đổi số của doanh nghiệp.",
+            "label": "C5"
+          },
+          {
+            "chunk_id": "d0ebacac-2b86-4e2d-b6dd-93587985e2de",
+            "document_number": "19/VBHN-BTC",
+            "structure_path": "Điều 9 > Khoản 1 > Điểm a",
+            "quote": "a2) Việc xác định mức chi được trừ cho hoạt động nghiên cứu và phát triển quy định tại điểm này phải đảm bảo sau khi áp dụng mức chi bổ sung, doanh nghiệp không bị lỗ;",
+            "label": "C1"
+          }
+        ],
+        "confidence": 0.95,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [
+          "Doanh nghiệp phải đáp ứng điều kiện về hóa đơn, chứng từ, thanh toán không dùng tiền mặt và các điều kiện khác theo quy định của pháp luật chuyên ngành.",
+          "Không áp dụng cho khoản chi đã được bù đắp bằng nguồn kinh phí khác hoặc đã chi từ quỹ phát triển khoa học, công nghệ và đổi mới sáng tạo, chuyển đổi số của doanh nghiệp.",
+          "Sau khi áp dụng mức chi bổ sung, doanh nghiệp không được bị lỗ."
+        ],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 5,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": true,
+          "caveats_removed": 0,
+          "claims_checked": 4,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "c90e4b92-15a7-4fd6-9ef4-02b4d2e2b3fd"
+      }
+    },
+    {
+      "id": "cit25_effective_period",
+      "question": "Lu?t Thu? thu nh?p doanh nghi?p s? 67/2025/QH15 c? hi?u l?c t? ng?y n?o, ?p d?ng cho k? t?nh thu? n?o v? thay th? lu?t n?o tr??c ???",
+      "http_status": 200,
+      "elapsed_seconds": 15.59,
+      "response": {
+        "session_id": "spotcheck-cit25_effective_period-7bfe785e-af7a-4c5d-b1c3-481ae8ef89e8",
+        "message_id": "77fc58a2-995d-4f86-a1ae-ba0de9680679",
+        "answer": "Chưa đủ căn cứ đã xác minh để trả lời câu hỏi này; các trích dẫn của câu trả lời nháp không kiểm chứng được với văn bản nguồn. Câu hỏi được chuyển chuyên gia xem xét.",
+        "citations": [],
+        "confidence": 0.3,
+        "needs_expert": true,
+        "clarification": null,
+        "caveats": [],
+        "status": "insufficient_evidence",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 1,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": true,
+          "caveats_removed": 0,
+          "claims_checked": 4,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 3
+        },
+        "intent": "tax_question",
+        "trace_id": "cde65f7c-2d56-4270-98a5-94fc2c315aec"
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+ "openai/gpt-4.1-mini@v3": {
+  "n": 25,
+  "failed_generation": 1,
+  "cites_expected_doc": "0.83 [0.67–1.00]",
+  "cites_expected_article": "0.78 [0.56–0.94]",
+  "cites_all_source_docs": "0.67 [0.44–0.89]",
+  "refused_or_clarified_when_expected": "0.57 [0.29–0.86]",
+  "n_refusal_cases": 7,
+  "ambiguous_clarified": "0/3",
+  "clarifications_pending_review": [],
+  "quotes_verbatim": "30/30",
+  "citations_dropped_unverified": 3,
+  "answers_retried": 4,
+  "latency_mean_s": 8.5,
+  "latency_max_s": 55.02,
+  "cost_mean_usd": 0.004,
+  "cost_total_usd": 0.1
+ }
+}

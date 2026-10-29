@@ -1,0 +1,18 @@
+{
+  "purpose": "source snapshot before final closeout calls",
+  "sources": {
+    "app/prompts/query_rewrite.v15.md": "5ac4dce84d555db832f554a3845fa7aa2f582f49e4dca9001e7f017a44b3cbb7",
+    "app/prompts/answer_with_citation.v15.md": "9c60743f6c327053a83a56c5c740c10975ca6a07cb6b79b2596aac27e0a27b4c",
+    "app/prompts/citation_support.v14.md": "3f87a76514600817def29b51da78d369e2f8da973a14b93f21e3096fb5a1eb8c",
+    "app/data/document_reading_links.v1.json": "5756ef12f6fb94e7c04965715ebe676b9d6686cc366a350a59ae11e36292eb19",
+    "app/modules/tax_qa/retrieval.py": "7ced00f1fd8a53554e10fe5e735d8f2beb460559a4b1e40815569f2f7bbeef2c",
+    "app/infrastructure/persistence/chunk_repository.py": "36fc617f03f366800e47d4816646bcaae38241e586f1cdd1025bf24d310f01d3",
+    "app/modules/tax_qa/domain/document_reading.py": "6697401a518ded13603d2748a6a97eea3cd5e6fac536f3a8bf46e6966186c0d7",
+    "app/modules/tax_qa/workflows/statement_answer.py": "70d248039319fbb1571eb80860be5a44513ee2939b459a22555e65036d9e57a0",
+    "app/modules/tax_qa/workflows/support_contract.py": "c2784b04f38259b80590a3fa9dbd3996edf7a9890aa6b5c3b2465fbd8b989778",
+    "app/modules/tax_qa/workflows/nodes/generation.py": "964f1a9bef9bf2dfc9814080e2ca6a7d6c80238f8abf96d71e632df131666f74",
+    "app/modules/tax_qa/workflows/nodes/verification.py": "079e42fe9b1e61133793d9e0366b10a2441ce940138ec616936af3f37ab7f935",
+    "app/modules/tax_qa/workflows/nodes/retrieval.py": "c2e350153f37718042a552f86786adb64f86c9e864712dc35482a09a3be0e678",
+    "app/modules/tax_qa/workflows/nodes/common.py": "692c0cd6cb32b5a0ec540958fd92df5592d6fb670a149ea7e0ec27e86d5fa776"
+  }
+}

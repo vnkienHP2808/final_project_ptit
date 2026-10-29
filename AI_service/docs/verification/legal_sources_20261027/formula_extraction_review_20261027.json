@@ -1,0 +1,23 @@
+{
+  "status": "reviewed_extraction_defect_quarantined_not_repaired_in_database",
+  "row": "Thu nhập tính thuế | = | Thu nhập chịu thuế | - | Thu nhập được miễn thuế | + | Các khoản lỗ được kết chuyển theo quy định",
+  "row_sha256": "ea1dd780552a69c40eb42570fe0140e41083d948fb6a49252f3e7ee99e850b4b",
+  "visual_transcription": "Thu nhập tính thuế | = | Thu nhập chịu thuế | - | (Thu nhập được miễn thuế | + | Các khoản lỗ được kết chuyển theo quy định)",
+  "evidence": [
+    {
+      "path": "docs\\verification\\legal_sources_20261027\\113-vbhn-vpqh.pdf",
+      "sha256": "33b692864ead2f30b7cc7deaed755d894ae6165e1dad85c54b4ef96546d54a98",
+      "page": 8
+    },
+    {
+      "path": "..\\..\\Tailieu\\du_lieu_phap_luat\\nhom_B_sac_thue_khac\\67_2025_QH15.pdf",
+      "sha256": "2035cacf3a1dfa98f7f317e537768a25f0569e6d7169638133aaf35fd561d3d8",
+      "page": 7
+    }
+  ],
+  "official_urls": [
+    "https://chinhphu.vn/?classid=0&docid=218265&pageid=27160",
+    "https://chinhphu.vn/?docid=214607&pageid=27160"
+  ],
+  "runtime_action": "Exclude only the reviewed flattened row before source quote selection. Preserve corpus and historical citations."
+}

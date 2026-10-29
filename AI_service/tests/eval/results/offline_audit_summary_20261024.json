@@ -1,0 +1,130 @@
+{
+  "kind": "completed_three_local_audits_not_answer_quality_benchmark",
+  "paid_requests": 0,
+  "paid_api_cost_usd": 0,
+  "new_chunks": 0,
+  "ingestion_runs": 0,
+  "metadata_or_schema_writes": 0,
+  "production_corpus_unchanged": true,
+  "historical_files_unchanged": 131,
+  "prepared_runtime_source_and_golden_unchanged": true,
+  "prior_full_suite": {
+    "passed": 477,
+    "scope": "previous turn, before adding offline audit tools"
+  },
+  "this_change_tests": {
+    "passed": 18,
+    "seconds": 0.9,
+    "scope": "tests/unit/test_offline_qa_audit.py"
+  },
+  "retrieval_questions": 25,
+  "retrieval_metrics_denominator": 18,
+  "reranker_fallback_ids": [],
+  "legacy_reference_eligibility_issues": [
+    {
+      "chunk_id": "fcd4ea1d-b142-499d-b18d-2e3ffc440b9b",
+      "document": "123/2020/NĐ-CP",
+      "path": "Điều 22 > Khoản 4–5",
+      "eligibility_issues": [
+        "outside_stored_effective_period"
+      ],
+      "candidate_position": null,
+      "ranked_position": null,
+      "question": "gqa_022"
+    },
+    {
+      "chunk_id": "8c7b3d38-101d-4e94-b51d-59ae30847958",
+      "document": "38/2019/QH14",
+      "path": "Điều 49 > Khoản 1–2",
+      "eligibility_issues": [
+        "outside_stored_effective_period"
+      ],
+      "candidate_position": null,
+      "ranked_position": null,
+      "question": "gqa_023"
+    },
+    {
+      "chunk_id": "3a006960-2a50-4c50-b1b7-211e053ebcdd",
+      "document": "108/2025/QH15",
+      "path": "Điều 24 > Khoản 1–2",
+      "eligibility_issues": [
+        "outside_stored_effective_period"
+      ],
+      "candidate_position": null,
+      "ranked_position": null,
+      "question": "gqa_029"
+    },
+    {
+      "chunk_id": "bbced04e-cccf-43a2-ae98-141ad9adcbe4",
+      "document": "38/2019/QH14",
+      "path": "Điều 50 > Khoản 4–5",
+      "eligibility_issues": [
+        "outside_stored_effective_period"
+      ],
+      "candidate_position": null,
+      "ranked_position": null,
+      "question": "gqa_030"
+    },
+    {
+      "chunk_id": "c9a6466b-5618-4783-ac94-519e7495bdb4",
+      "document": "254/2026/NĐ-CP",
+      "path": "Điều 9 > Khoản 1–3",
+      "eligibility_issues": [
+        "outside_stored_effective_period"
+      ],
+      "candidate_position": null,
+      "ranked_position": null,
+      "question": "gqa_033"
+    },
+    {
+      "chunk_id": "676bf44f-43a1-4b68-bc99-082b680b506e",
+      "document": "123/2020/NĐ-CP",
+      "path": "Điều 9 > Khoản 1–3",
+      "eligibility_issues": [
+        "outside_stored_effective_period"
+      ],
+      "candidate_position": null,
+      "ranked_position": null,
+      "question": "gqa_034"
+    }
+  ],
+  "input_hashes": {
+    "tests\\eval\\results\\baseline_closeout_dev_20261024.json": "e6585d09ecc5a7b3a3b7b090675996404e79029dc4349988122508dab2ccc8f8",
+    "tests\\eval\\artifacts\\BASELINE25_OFFLINE_REVIEW_20261024.json": "a36ef1a73768dca978065f22c8d4ccadf5e6174b84e42fcab945a7da2d22c212",
+    "tests\\eval\\results\\offline_corpus_audit_refined_20261024.json": "de7a34fa300a41ac4df42d20ce1ae6bfab271262ab0d9a38ac83baf4be1f8cc3",
+    "tests\\eval\\results\\offline_corpus_warning_evidence_20261024.json": "d063ed62da0073f62c594bfd0b0ca0585ea1ab55fc922b318da0d13124ad8a5a",
+    "tests\\eval\\results\\offline_local_retrieval_fixed_20261024.json": "ee4a3d9d446cec332c82800b6a026da9f79b6d0b383353af84502ae8fa68d8a1",
+    "scripts\\audit_offline_qa.py": "ab803d8b898ae36b7bb7d9c5972631dca4e55920e96c2329d771ce3528dca97c",
+    "scripts\\diagnose_local_retrieval.py": "f0b85c97ef27667081a313e0e6846de72f340983d7b71eeb16e088f9942c74ac",
+    "tests\\unit\\test_offline_qa_audit.py": "48f30e44266ab9c971c96c0ccd3f27ebc4fc32f06f68a4204867d3cf0432883c",
+    "tests\\eval\\results\\offline_saved_baseline_reviewed_20261024.json": "b1a8a73bbbb2fb2b04e7b4cef6b8ee69155c1a84de1a081efa47e0944673d43a"
+  },
+  "incomplete_development_artifacts_retained": [
+    {
+      "file": "offline_local_retrieval_20261024.json",
+      "complete": false,
+      "note": "Process handle disappeared during environment interruption; no completed question recorded."
+    },
+    {
+      "file": "offline_local_retrieval_complete_20261024.json",
+      "complete": false,
+      "note": "Diagnostic helper did not handle unfiltered tax category (None); fixed helper, retained run3 traceback."
+    }
+  ],
+  "limitations": [
+    "Manual review is by the coding agent, not an independent tax expert.",
+    "Cached historical query understanding; no newly generated answers or JEV/RAGAS decisions.",
+    "All reported retrieval metrics retain legacy gold, including dated reference issues.",
+    "Runtime prompts, thresholds, ranking settings, golden answers and production corpus unchanged."
+  ],
+  "report_sha256": "77e34b6811b5aaae7107f6a49ad639d6a3a5718600469bc5675855ef6a7d25bb",
+  "reference_date_questions": [
+    "gqa_022",
+    "gqa_023",
+    "gqa_029",
+    "gqa_030",
+    "gqa_033",
+    "gqa_034"
+  ],
+  "scope_of_reference_date_finding": "Temporal references include versions from both dates. Review required-vs-alternative source semantics; no references removed and no original scores changed."
+}

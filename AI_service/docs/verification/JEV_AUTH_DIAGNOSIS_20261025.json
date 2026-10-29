@@ -1,0 +1,81 @@
+{
+  "kind": "jev_authentication_diagnosis_not_model_quality",
+  "date": "2026-10-25",
+  "recorded_at_utc": "2026-10-25T09:15:18.059903+00:00",
+  "original_trace_id": "e763397b-4df4-47c2-b922-2c99a1ec9706",
+  "original_node": "jev_route_and_guard",
+  "original_duration_ms": 885,
+  "original_trace_limitation": "No HTTP code/exception persisted by old adapter; original provider error cannot be recovered from that trace alone",
+  "reproduction": {
+    "ok": false,
+    "exception_type": "TypeSafeAuthenticationError",
+    "http_status": 401,
+    "field_path": null,
+    "safe_provider_message": "User not found.",
+    "trace": [
+      {
+        "node": "jev_route_and_guard",
+        "duration_ms": 782,
+        "estimated_cost": 0.0,
+        "cost_known": false,
+        "output_excerpt": "JEV decision did not complete; billing unknown."
+      }
+    ]
+  },
+  "read_only_key_metadata": {
+    "http_status": 200,
+    "is_management_key": true,
+    "is_provisioning_key": true,
+    "usage": 0
+  },
+  "credit_observation": {
+    "http_status": 200,
+    "total_credits": 5,
+    "total_usage": 0
+  },
+  "non_inference_validation_probes": [
+    {
+      "endpoint": "/api/v1/systemone",
+      "empty_body": true,
+      "http_status": 401,
+      "message": "User not found."
+    },
+    {
+      "endpoint": "/api/v1/chat/completions",
+      "empty_body": true,
+      "http_status": 401,
+      "message": "User not found."
+    }
+  ],
+  "transport_check": {
+    "sdk_http_client_GET_key": 200,
+    "sdk_key_matches_config": true,
+    "sdk_base_url": "https://openrouter.ai/api"
+  },
+  "root_cause": "Configured credential is a management/provisioning key, which cannot be used for model inference",
+  "fix_required_from_user": "Create a standard inference API key in OpenRouter and replace OPENROUTER_API_KEY locally; do not paste it into chat",
+  "account_or_key_mutations": 0,
+  "env_mutations": 0,
+  "automatic_key_creation": false,
+  "code_change": "Log and trace exception type and integer HTTP status only; preserve generic public error and unknown billing; no raw response body or headers",
+  "offline_tests": {
+    "passed": 74,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 7.45,
+    "new_redaction_cases": 4
+  },
+  "JEV_decision_requests_attempted": 1,
+  "successful_JEV_inferences": 0,
+  "GPT_requests": 0,
+  "benchmark_runs": 0,
+  "billed_cost_of_rejected_attempt": "not returned; unknown in trace",
+  "sources": [
+    "https://openrouter.ai/docs/guides/overview/auth/management-api-keys",
+    "https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key"
+  ],
+  "implementation_sha256": {
+    "app/infrastructure/llm/typesafe.py": "5d41417858ee996a62c0ca131967f1e091ad9e53d6c82f0c9c7bf972694dc1a2",
+    "tests/unit/test_jev_guard.py": "b2b70d214ef7f121bba10d83a740679863926c8cbb122817f20c15f4192f50a4"
+  }
+}

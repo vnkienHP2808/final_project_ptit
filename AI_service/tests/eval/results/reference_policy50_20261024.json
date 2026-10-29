@@ -1,0 +1,1175 @@
+{
+  "version": "applicable_references_v1",
+  "metadata": {
+    "7750e84e-b164-4ab4-b42f-9286d99f226d": {
+      "document_number": "18/VBHN-BTC",
+      "structure_path": "Điều 24 > Khoản 4–5",
+      "document_from": "2025-07-01",
+      "document_to": null,
+      "chunk_from": "2025-07-01",
+      "chunk_to": null
+    },
+    "3b7f896d-f83d-4498-8d0a-4d0cd371f637": {
+      "document_number": "69/2025/TT-BTC",
+      "structure_path": "Điều 9 > Khoản 6 > Điểm c",
+      "document_from": "2025-07-01",
+      "document_to": null,
+      "chunk_from": "2025-07-01",
+      "chunk_to": null
+    },
+    "3c152317-f2c9-48f7-addb-b485c924dab4": {
+      "document_number": "38/2019/QH14",
+      "structure_path": "Điều 47 > Khoản 1–5",
+      "document_from": "2020-07-01",
+      "document_to": "2026-07-01",
+      "chunk_from": "2020-07-01",
+      "chunk_to": "2026-07-01"
+    },
+    "8c7b3d38-101d-4e94-b51d-59ae30847958": {
+      "document_number": "38/2019/QH14",
+      "structure_path": "Điều 49 > Khoản 1–2",
+      "document_from": "2020-07-01",
+      "document_to": "2026-07-01",
+      "chunk_from": "2020-07-01",
+      "chunk_to": "2026-07-01"
+    },
+    "bbced04e-cccf-43a2-ae98-141ad9adcbe4": {
+      "document_number": "38/2019/QH14",
+      "structure_path": "Điều 50 > Khoản 4–5",
+      "document_from": "2020-07-01",
+      "document_to": "2026-07-01",
+      "chunk_from": "2020-07-01",
+      "chunk_to": "2026-07-01"
+    },
+    "d1d2b50c-0441-43e3-b549-946643bdbf1c": {
+      "document_number": "108/2025/QH15",
+      "structure_path": "Điều 12 > Khoản 5 > Điểm a–d",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "ef553807-8cfe-4bac-b438-b3bef380adb6": {
+      "document_number": "108/2025/QH15",
+      "structure_path": "Điều 16 > Khoản 1",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "3a006960-2a50-4c50-b1b7-211e053ebcdd": {
+      "document_number": "108/2025/QH15",
+      "structure_path": "Điều 24 > Khoản 1–2",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "563e3ce9-c5a7-40ec-898b-7cc3aa9bccd1": {
+      "document_number": "108/2025/QH15",
+      "structure_path": "Điều 25 > Khoản 2–3",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "7936d27e-61f3-45dd-8bc0-781dec3668c5": {
+      "document_number": "108/2025/QH15",
+      "structure_path": "Điều 44 > Khoản 1–2",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "a467ccc3-d07d-4f17-8438-6ae898319547": {
+      "document_number": "108/2025/QH15",
+      "structure_path": "Điều 44 > Khoản 5–10",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "19cb1e9c-0f10-4e5d-8de2-03a5a460d71b": {
+      "document_number": "108/2025/QH15",
+      "structure_path": "Điều 45 > Khoản 1–3",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "f1aab777-06c5-4e79-b860-98a43526c78f": {
+      "document_number": "252/2026/NĐ-CP",
+      "structure_path": "Điều 12 > Khoản 7–10",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "b4be0198-7537-41f3-a308-fabd53638556": {
+      "document_number": "252/2026/NĐ-CP",
+      "structure_path": "Điều 36 > Khoản 2 > Điểm b",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "676bf44f-43a1-4b68-bc99-082b680b506e": {
+      "document_number": "123/2020/NĐ-CP",
+      "structure_path": "Điều 9 > Khoản 1–3",
+      "document_from": "2022-07-01",
+      "document_to": "2026-07-01",
+      "chunk_from": "2022-07-01",
+      "chunk_to": "2026-07-01"
+    },
+    "fcd4ea1d-b142-499d-b18d-2e3ffc440b9b": {
+      "document_number": "123/2020/NĐ-CP",
+      "structure_path": "Điều 22 > Khoản 4–5",
+      "document_from": "2022-07-01",
+      "document_to": "2026-07-01",
+      "chunk_from": "2022-07-01",
+      "chunk_to": "2026-07-01"
+    },
+    "c9a6466b-5618-4783-ac94-519e7495bdb4": {
+      "document_number": "254/2026/NĐ-CP",
+      "structure_path": "Điều 9 > Khoản 1–3",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "3ebb1ad8-a2a9-4705-bf8d-da6ded36276a": {
+      "document_number": "254/2026/NĐ-CP",
+      "structure_path": "Điều 29 > Khoản 4–5",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "3155bfc0-8b54-4714-b5df-6fe885c916f5": {
+      "document_number": "91/2026/TT-BTC",
+      "structure_path": "Điều 20 > Khoản 1–2",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "fd5fdaa9-52f4-4194-8d5f-25ae714db3a8": {
+      "document_number": "125/2020/NĐ-CP",
+      "structure_path": "Điều 31 > Khoản 1–2",
+      "document_from": "2020-12-05",
+      "document_to": null,
+      "chunk_from": "2020-12-05",
+      "chunk_to": null
+    },
+    "8c4c45f0-374c-4bdf-82b8-17f8cd5fc566": {
+      "document_number": "245/2026/NĐ-CP",
+      "structure_path": "Điều 2 > Khoản 3–5",
+      "document_from": "2026-06-27",
+      "document_to": "2026-12-31",
+      "chunk_from": "2026-06-27",
+      "chunk_to": "2026-12-31"
+    },
+    "62ca6bf5-28a2-4d7b-a13c-7e8752c5477d": {
+      "document_number": "310/2025/NĐ-CP",
+      "structure_path": "Điều 1 > Khoản 18",
+      "document_from": "2026-01-16",
+      "document_to": null,
+      "chunk_from": "2026-01-16",
+      "chunk_to": null
+    },
+    "79db27af-a2d2-49b0-b88b-8ee5cc3afc6b": {
+      "document_number": "245/2026/NĐ-CP",
+      "structure_path": "Điều 1 > Khoản 1–2",
+      "document_from": "2026-06-27",
+      "document_to": "2026-12-31",
+      "chunk_from": "2026-06-27",
+      "chunk_to": "2026-12-31"
+    },
+    "a97ea765-3c0e-4cd3-b960-26f4b8a74f2b": {
+      "document_number": "245/2026/NĐ-CP",
+      "structure_path": "Điều 2 > Khoản 1–2",
+      "document_from": "2026-06-27",
+      "document_to": "2026-12-31",
+      "chunk_from": "2026-06-27",
+      "chunk_to": "2026-12-31"
+    },
+    "66c7f591-89bb-42d2-b9e9-1f0382034abf": {
+      "document_number": "245/2026/NĐ-CP",
+      "structure_path": "Điều 3 > Khoản 1–2",
+      "document_from": "2026-06-27",
+      "document_to": "2026-12-31",
+      "chunk_from": "2026-06-27",
+      "chunk_to": "2026-12-31"
+    },
+    "e765ff7c-39f9-4f46-b2bb-e9e106c95e6d": {
+      "document_number": "245/2026/NĐ-CP",
+      "structure_path": "Điều 3 > Khoản 3–5",
+      "document_from": "2026-06-27",
+      "document_to": "2026-12-31",
+      "chunk_from": "2026-06-27",
+      "chunk_to": "2026-12-31"
+    },
+    "72bd61f4-13e9-4f88-ad4e-1e55a079e97f": {
+      "document_number": "245/2026/NĐ-CP",
+      "structure_path": "Điều 4",
+      "document_from": "2026-06-27",
+      "document_to": "2026-12-31",
+      "chunk_from": "2026-06-27",
+      "chunk_to": "2026-12-31"
+    },
+    "8de62992-fa87-4aa8-8ae2-0829fb46a3e9": {
+      "document_number": "68/2026/NĐ-CP",
+      "structure_path": "Điều 3 > Khoản 1–2",
+      "document_from": "2026-03-05",
+      "document_to": null,
+      "chunk_from": "2026-03-05",
+      "chunk_to": null
+    },
+    "463fda30-88bf-4891-b6d6-73f3159bc851": {
+      "document_number": "68/2026/NĐ-CP",
+      "structure_path": "Điều 4 > Khoản 1–3",
+      "document_from": "2026-03-05",
+      "document_to": null,
+      "chunk_from": "2026-03-05",
+      "chunk_to": null
+    },
+    "dbbd6053-312b-4601-b749-34a0ede914e4": {
+      "document_number": "68/2026/NĐ-CP",
+      "structure_path": "Điều 10 > Khoản 1–2",
+      "document_from": "2026-03-05",
+      "document_to": null,
+      "chunk_from": "2026-03-05",
+      "chunk_to": null
+    },
+    "fd4df716-4bd2-47d0-8d2f-438393c220d9": {
+      "document_number": "141/2026/NĐ-CP",
+      "structure_path": "Điều 1 > Khoản 1–2",
+      "document_from": "2026-01-01",
+      "document_to": null,
+      "chunk_from": "2026-01-01",
+      "chunk_to": null
+    },
+    "95aeabeb-89d3-4cd9-a358-a6b16e8903a7": {
+      "document_number": "141/2026/NĐ-CP",
+      "structure_path": "Điều 2",
+      "document_from": "2026-01-01",
+      "document_to": null,
+      "chunk_from": "2026-01-01",
+      "chunk_to": null
+    },
+    "6ad1785d-9719-429e-8d70-008951708857": {
+      "document_number": "141/2026/NĐ-CP",
+      "structure_path": "Điều 4 > Khoản 1–3",
+      "document_from": "2026-01-01",
+      "document_to": null,
+      "chunk_from": "2026-01-01",
+      "chunk_to": null
+    },
+    "f3ec809f-b220-499d-8494-463897a7b561": {
+      "document_number": "50/2026/TT-BTC",
+      "structure_path": "Điều 4 > Khoản 1–3",
+      "document_from": "2026-05-13",
+      "document_to": null,
+      "chunk_from": "2026-05-13",
+      "chunk_to": null
+    },
+    "80536df9-44c5-490f-a093-a0198eaaecd9": {
+      "document_number": "253/2026/NĐ-CP",
+      "structure_path": "Điều 16 > Khoản 1–4",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "29c830d1-b1db-443b-981d-e68172ef5b51": {
+      "document_number": "253/2026/NĐ-CP",
+      "structure_path": "Điều 28 > Khoản 1–3",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "a177136d-edde-40f7-9533-9baf0983d272": {
+      "document_number": "253/2026/NĐ-CP",
+      "structure_path": "Điều 57 > Khoản 1–2",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "04ef3f85-e53b-49bd-af27-daaeb703600a": {
+      "document_number": "253/2026/NĐ-CP",
+      "structure_path": "Điều 64 > Khoản 4–5",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "73ac475c-ee5e-4dfc-b55b-03e9b8e650b6": {
+      "document_number": "113/VBHN-VPQH",
+      "structure_path": "Điều 8 > Khoản 1–2",
+      "document_from": "2025-10-01",
+      "document_to": null,
+      "chunk_from": "2025-10-01",
+      "chunk_to": null
+    },
+    "e3beed26-e2c8-4530-8388-6289f9abfdbb": {
+      "document_number": "19/VBHN-BTC",
+      "structure_path": "Điều 11 > Khoản 5",
+      "document_from": "2025-12-15",
+      "document_to": null,
+      "chunk_from": "2025-12-15",
+      "chunk_to": null
+    },
+    "f5ed2cba-d9ee-475c-959c-7c431700e32e": {
+      "document_number": "19/VBHN-BTC",
+      "structure_path": "Điều 16 > Khoản 7",
+      "document_from": "2025-12-15",
+      "document_to": null,
+      "chunk_from": "2025-12-15",
+      "chunk_to": null
+    },
+    "cee39b60-9b00-4f88-af4a-9ea35e538e12": {
+      "document_number": "19/VBHN-BTC",
+      "structure_path": "Điều 17 > Khoản 1 > Điểm c",
+      "document_from": "2025-12-15",
+      "document_to": null,
+      "chunk_from": "2025-12-15",
+      "chunk_to": null
+    },
+    "7571f79e-df1d-46eb-8d2c-b76c9d8b80dd": {
+      "document_number": "19/VBHN-BTC",
+      "structure_path": "Điều 19 > Khoản 4–5",
+      "document_from": "2025-12-15",
+      "document_to": null,
+      "chunk_from": "2025-12-15",
+      "chunk_to": null
+    },
+    "2e9e8bda-041c-4786-bbac-ca0e8b38da97": {
+      "document_number": "19/VBHN-BTC",
+      "structure_path": "Điều 20 > Khoản 5 > Điểm c",
+      "document_from": "2025-12-15",
+      "document_to": null,
+      "chunk_from": "2025-12-15",
+      "chunk_to": null
+    },
+    "14f806e8-0425-4692-a101-82cc9f7dd43b": {
+      "document_number": "18/2026/TT-BTC",
+      "structure_path": "Điều 3 > Khoản 1–2",
+      "document_from": "2026-03-05",
+      "document_to": null,
+      "chunk_from": "2026-03-05",
+      "chunk_to": null
+    },
+    "223f16c6-01fd-4fb2-a98a-5421d1429c36": {
+      "document_number": "18/2026/TT-BTC",
+      "structure_path": "Điều 5 > Khoản 1–2",
+      "document_from": "2026-03-05",
+      "document_to": null,
+      "chunk_from": "2026-03-05",
+      "chunk_to": null
+    },
+    "5182bef7-47e3-43a9-89f2-7cd02b4254d7": {
+      "document_number": "18/2026/TT-BTC",
+      "structure_path": "Điều 9 > Khoản 1–4",
+      "document_from": "2026-03-05",
+      "document_to": null,
+      "chunk_from": "2026-03-05",
+      "chunk_to": null
+    },
+    "2c9eaefc-1c3d-43a2-b966-90b9a408084f": {
+      "document_number": "50/2026/TT-BTC",
+      "structure_path": "Điều 2",
+      "document_from": "2026-05-13",
+      "document_to": null,
+      "chunk_from": "2026-05-13",
+      "chunk_to": null
+    },
+    "2469aed5-4a0e-4fbd-bd39-ed815dcab110": {
+      "document_number": "20/2026/NĐ-CP",
+      "structure_path": "Điều 7 > Khoản 3",
+      "document_from": "2026-01-15",
+      "document_to": null,
+      "chunk_from": "2026-01-15",
+      "chunk_to": null
+    },
+    "52ae02d9-ad61-42a6-a9da-33ee52ee1fce": {
+      "document_number": "89/2026/TT-BTC",
+      "structure_path": "Điều 84 > Khoản 1 > Điểm a (phần 2/2)",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "2b2501dd-241f-4f41-9dd3-b2e5a40d07dd": {
+      "document_number": "255/2026/NĐ-CP",
+      "structure_path": "Điều 14 > Khoản 4",
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "chunk_from": "2026-07-01",
+      "chunk_to": null
+    },
+    "3d7ee5f3-26ee-4a00-b60f-a84063bd1aa6": {
+      "document_number": "152/2025/TT-BTC",
+      "structure_path": "Điều 2",
+      "document_from": "2026-01-01",
+      "document_to": null,
+      "chunk_from": "2026-01-01",
+      "chunk_to": null
+    },
+    "62c0b064-7d7c-47ea-a714-23b427f83c66": {
+      "document_number": "02/VBHN-BTC",
+      "structure_path": "Điều 26",
+      "document_from": null,
+      "document_to": null,
+      "chunk_from": null,
+      "chunk_to": null
+    },
+    "7c5056b7-f521-4287-b358-da53775a24ab": {
+      "document_number": "99/2025/TT-BTC",
+      "structure_path": "Điều 6 > Khoản 3 > Điểm b–c",
+      "document_from": "2026-01-01",
+      "document_to": null,
+      "chunk_from": "2026-01-01",
+      "chunk_to": null
+    },
+    "d0a8d52b-036e-4f71-b104-ec9f676a44fe": {
+      "document_number": "40/2021/TT-BTC",
+      "structure_path": "Điều 4 > Khoản 1–3",
+      "document_from": "2021-08-01",
+      "document_to": "2026-03-05",
+      "chunk_from": "2021-08-01",
+      "chunk_to": "2026-03-05"
+    }
+  },
+  "questions": {
+    "gqa_001": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "3b7f896d-f83d-4498-8d0a-4d0cd371f637"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "69/2025/TT-BTC|Điều 9"
+      ],
+      "required_documents": [
+        "69/2025/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_002": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "72bd61f4-13e9-4f88-ad4e-1e55a079e97f",
+        "8c4c45f0-374c-4bdf-82b8-17f8cd5fc566"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "245/2026/NĐ-CP|Điều 2",
+        "245/2026/NĐ-CP|Điều 4"
+      ],
+      "required_documents": [
+        "245/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_003": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "14f806e8-0425-4692-a101-82cc9f7dd43b"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "18/2026/TT-BTC|Điều 3"
+      ],
+      "required_documents": [
+        "18/2026/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_004": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "3ebb1ad8-a2a9-4705-bf8d-da6ded36276a"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "254/2026/NĐ-CP|Điều 29"
+      ],
+      "required_documents": [
+        "254/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_005": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "3155bfc0-8b54-4714-b5df-6fe885c916f5"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "91/2026/TT-BTC|Điều 20"
+      ],
+      "required_documents": [
+        "91/2026/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_006": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "04ef3f85-e53b-49bd-af27-daaeb703600a"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "253/2026/NĐ-CP|Điều 64"
+      ],
+      "required_documents": [
+        "253/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_007": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "29c830d1-b1db-443b-981d-e68172ef5b51"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "253/2026/NĐ-CP|Điều 28"
+      ],
+      "required_documents": [
+        "253/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_008": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "80536df9-44c5-490f-a093-a0198eaaecd9"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "253/2026/NĐ-CP|Điều 16"
+      ],
+      "required_documents": [
+        "253/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_009": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "a177136d-edde-40f7-9533-9baf0983d272"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "253/2026/NĐ-CP|Điều 57"
+      ],
+      "required_documents": [
+        "253/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_010": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "73ac475c-ee5e-4dfc-b55b-03e9b8e650b6"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "113/VBHN-VPQH|Điều 8"
+      ],
+      "required_documents": [
+        "113/VBHN-VPQH"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_011": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "2e9e8bda-041c-4786-bbac-ca0e8b38da97"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "19/VBHN-BTC|Điều 20"
+      ],
+      "required_documents": [
+        "19/VBHN-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_012": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "e3beed26-e2c8-4530-8388-6289f9abfdbb"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "19/VBHN-BTC|Điều 11"
+      ],
+      "required_documents": [
+        "19/VBHN-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_013": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "f5ed2cba-d9ee-475c-959c-7c431700e32e"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "19/VBHN-BTC|Điều 16"
+      ],
+      "required_documents": [
+        "19/VBHN-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_014": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "3d7ee5f3-26ee-4a00-b60f-a84063bd1aa6"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "152/2025/TT-BTC|Điều 2"
+      ],
+      "required_documents": [
+        "152/2025/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_015": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "463fda30-88bf-4891-b6d6-73f3159bc851",
+        "fd4df716-4bd2-47d0-8d2f-438393c220d9"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "141/2026/NĐ-CP|Điều 1",
+        "68/2026/NĐ-CP|Điều 4"
+      ],
+      "required_documents": [
+        "141/2026/NĐ-CP",
+        "68/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_016": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "62c0b064-7d7c-47ea-a714-23b427f83c66"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "02/VBHN-BTC|Điều 26"
+      ],
+      "required_documents": [
+        "02/VBHN-BTC"
+      ],
+      "unknown_interval_chunk_ids": [
+        "62c0b064-7d7c-47ea-a714-23b427f83c66"
+      ]
+    },
+    "gqa_017": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "7c5056b7-f521-4287-b358-da53775a24ab"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "99/2025/TT-BTC|Điều 6"
+      ],
+      "required_documents": [
+        "99/2025/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_018": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "cee39b60-9b00-4f88-af4a-9ea35e538e12"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "19/VBHN-BTC|Điều 17"
+      ],
+      "required_documents": [
+        "19/VBHN-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_019": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "52ae02d9-ad61-42a6-a9da-33ee52ee1fce"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "89/2026/TT-BTC|Điều 84"
+      ],
+      "required_documents": [
+        "89/2026/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_020": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "2b2501dd-241f-4f41-9dd3-b2e5a40d07dd"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "255/2026/NĐ-CP|Điều 14"
+      ],
+      "required_documents": [
+        "255/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_021": {
+      "as_of_date": "2026-07-10",
+      "applicable_chunk_ids": [
+        "f3ec809f-b220-499d-8494-463897a7b561",
+        "5182bef7-47e3-43a9-89f2-7cd02b4254d7"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "18/2026/TT-BTC|Điều 9",
+        "50/2026/TT-BTC|Điều 4"
+      ],
+      "required_documents": [
+        "18/2026/TT-BTC",
+        "50/2026/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_022": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "3ebb1ad8-a2a9-4705-bf8d-da6ded36276a"
+      ],
+      "contextual_chunk_ids": [
+        "fcd4ea1d-b142-499d-b18d-2e3ffc440b9b"
+      ],
+      "applicable_articles": [
+        "254/2026/NĐ-CP|Điều 29"
+      ],
+      "required_documents": [
+        "254/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_023": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "563e3ce9-c5a7-40ec-898b-7cc3aa9bccd1"
+      ],
+      "contextual_chunk_ids": [
+        "8c7b3d38-101d-4e94-b51d-59ae30847958"
+      ],
+      "applicable_articles": [
+        "108/2025/QH15|Điều 25"
+      ],
+      "required_documents": [
+        "108/2025/QH15"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_024": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "62ca6bf5-28a2-4d7b-a13c-7e8752c5477d",
+        "fd5fdaa9-52f4-4194-8d5f-25ae714db3a8"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "125/2020/NĐ-CP|Điều 31",
+        "310/2025/NĐ-CP|Điều 1"
+      ],
+      "required_documents": [
+        "125/2020/NĐ-CP",
+        "310/2025/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_025": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "95aeabeb-89d3-4cd9-a358-a6b16e8903a7",
+        "6ad1785d-9719-429e-8d70-008951708857"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "141/2026/NĐ-CP|Điều 2",
+        "141/2026/NĐ-CP|Điều 4"
+      ],
+      "required_documents": [
+        "141/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_026": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "a97ea765-3c0e-4cd3-b960-26f4b8a74f2b",
+        "66c7f591-89bb-42d2-b9e9-1f0382034abf",
+        "e765ff7c-39f9-4f46-b2bb-e9e106c95e6d",
+        "79db27af-a2d2-49b0-b88b-8ee5cc3afc6b"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "245/2026/NĐ-CP|Điều 1",
+        "245/2026/NĐ-CP|Điều 2",
+        "245/2026/NĐ-CP|Điều 3"
+      ],
+      "required_documents": [
+        "245/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_027": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "d1d2b50c-0441-43e3-b549-946643bdbf1c",
+        "7936d27e-61f3-45dd-8bc0-781dec3668c5",
+        "19cb1e9c-0f10-4e5d-8de2-03a5a460d71b",
+        "ef553807-8cfe-4bac-b438-b3bef380adb6"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "108/2025/QH15|Điều 12",
+        "108/2025/QH15|Điều 16",
+        "108/2025/QH15|Điều 44",
+        "108/2025/QH15|Điều 45"
+      ],
+      "required_documents": [
+        "108/2025/QH15"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_028": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "8de62992-fa87-4aa8-8ae2-0829fb46a3e9",
+        "dbbd6053-312b-4601-b749-34a0ede914e4",
+        "fd4df716-4bd2-47d0-8d2f-438393c220d9"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "141/2026/NĐ-CP|Điều 1",
+        "68/2026/NĐ-CP|Điều 10",
+        "68/2026/NĐ-CP|Điều 3"
+      ],
+      "required_documents": [
+        "141/2026/NĐ-CP",
+        "68/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_029": {
+      "as_of_date": "2026-05-15",
+      "applicable_chunk_ids": [
+        "bbced04e-cccf-43a2-ae98-141ad9adcbe4"
+      ],
+      "contextual_chunk_ids": [
+        "3a006960-2a50-4c50-b1b7-211e053ebcdd"
+      ],
+      "applicable_articles": [
+        "38/2019/QH14|Điều 50"
+      ],
+      "required_documents": [
+        "38/2019/QH14"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_030": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "3a006960-2a50-4c50-b1b7-211e053ebcdd",
+        "b4be0198-7537-41f3-a308-fabd53638556"
+      ],
+      "contextual_chunk_ids": [
+        "bbced04e-cccf-43a2-ae98-141ad9adcbe4"
+      ],
+      "applicable_articles": [
+        "108/2025/QH15|Điều 24",
+        "252/2026/NĐ-CP|Điều 36"
+      ],
+      "required_documents": [
+        "108/2025/QH15",
+        "252/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_031": {
+      "as_of_date": "2025-12-01",
+      "applicable_chunk_ids": [
+        "d0a8d52b-036e-4f71-b104-ec9f676a44fe"
+      ],
+      "contextual_chunk_ids": [
+        "8de62992-fa87-4aa8-8ae2-0829fb46a3e9"
+      ],
+      "applicable_articles": [
+        "40/2021/TT-BTC|Điều 4"
+      ],
+      "required_documents": [
+        "40/2021/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_032": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "8de62992-fa87-4aa8-8ae2-0829fb46a3e9",
+        "fd4df716-4bd2-47d0-8d2f-438393c220d9"
+      ],
+      "contextual_chunk_ids": [
+        "d0a8d52b-036e-4f71-b104-ec9f676a44fe"
+      ],
+      "applicable_articles": [
+        "141/2026/NĐ-CP|Điều 1",
+        "68/2026/NĐ-CP|Điều 3"
+      ],
+      "required_documents": [
+        "141/2026/NĐ-CP",
+        "68/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_033": {
+      "as_of_date": "2025-03-01",
+      "applicable_chunk_ids": [
+        "676bf44f-43a1-4b68-bc99-082b680b506e"
+      ],
+      "contextual_chunk_ids": [
+        "c9a6466b-5618-4783-ac94-519e7495bdb4"
+      ],
+      "applicable_articles": [
+        "123/2020/NĐ-CP|Điều 9"
+      ],
+      "required_documents": [
+        "123/2020/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_034": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "c9a6466b-5618-4783-ac94-519e7495bdb4"
+      ],
+      "contextual_chunk_ids": [
+        "676bf44f-43a1-4b68-bc99-082b680b506e"
+      ],
+      "applicable_articles": [
+        "254/2026/NĐ-CP|Điều 9"
+      ],
+      "required_documents": [
+        "254/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_035": {
+      "as_of_date": "2025-12-01",
+      "applicable_chunk_ids": [
+        "3c152317-f2c9-48f7-addb-b485c924dab4"
+      ],
+      "contextual_chunk_ids": [
+        "d1d2b50c-0441-43e3-b549-946643bdbf1c"
+      ],
+      "applicable_articles": [
+        "38/2019/QH14|Điều 47"
+      ],
+      "required_documents": [
+        "38/2019/QH14"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_036": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "d1d2b50c-0441-43e3-b549-946643bdbf1c",
+        "f1aab777-06c5-4e79-b860-98a43526c78f",
+        "a467ccc3-d07d-4f17-8438-6ae898319547"
+      ],
+      "contextual_chunk_ids": [
+        "3c152317-f2c9-48f7-addb-b485c924dab4"
+      ],
+      "applicable_articles": [
+        "108/2025/QH15|Điều 12",
+        "108/2025/QH15|Điều 44",
+        "252/2026/NĐ-CP|Điều 12"
+      ],
+      "required_documents": [
+        "108/2025/QH15",
+        "252/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_037": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [],
+      "required_documents": [],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_038": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [],
+      "required_documents": [],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_039": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [],
+      "required_documents": [],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_040": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [],
+      "required_documents": [],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_041": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [],
+      "required_documents": [],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_042": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [],
+      "required_documents": [],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_043": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [],
+      "required_documents": [],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_044": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [],
+      "required_documents": [],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_045": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "7750e84e-b164-4ab4-b42f-9286d99f226d"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "18/VBHN-BTC|Điều 24"
+      ],
+      "required_documents": [
+        "18/VBHN-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_046": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "7571f79e-df1d-46eb-8d2c-b76c9d8b80dd"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "19/VBHN-BTC|Điều 19"
+      ],
+      "required_documents": [
+        "19/VBHN-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_047": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "8de62992-fa87-4aa8-8ae2-0829fb46a3e9",
+        "fd4df716-4bd2-47d0-8d2f-438393c220d9"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "141/2026/NĐ-CP|Điều 1",
+        "68/2026/NĐ-CP|Điều 3"
+      ],
+      "required_documents": [
+        "141/2026/NĐ-CP",
+        "68/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_048": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "2469aed5-4a0e-4fbd-bd39-ed815dcab110",
+        "95aeabeb-89d3-4cd9-a358-a6b16e8903a7"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "141/2026/NĐ-CP|Điều 2",
+        "20/2026/NĐ-CP|Điều 7"
+      ],
+      "required_documents": [
+        "141/2026/NĐ-CP",
+        "20/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_049": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "79db27af-a2d2-49b0-b88b-8ee5cc3afc6b",
+        "a97ea765-3c0e-4cd3-b960-26f4b8a74f2b",
+        "e765ff7c-39f9-4f46-b2bb-e9e106c95e6d"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "245/2026/NĐ-CP|Điều 1",
+        "245/2026/NĐ-CP|Điều 2",
+        "245/2026/NĐ-CP|Điều 3"
+      ],
+      "required_documents": [
+        "245/2026/NĐ-CP"
+      ],
+      "unknown_interval_chunk_ids": []
+    },
+    "gqa_050": {
+      "as_of_date": "2026-10-16",
+      "applicable_chunk_ids": [
+        "223f16c6-01fd-4fb2-a98a-5421d1429c36",
+        "2c9eaefc-1c3d-43a2-b966-90b9a408084f"
+      ],
+      "contextual_chunk_ids": [],
+      "applicable_articles": [
+        "18/2026/TT-BTC|Điều 5",
+        "50/2026/TT-BTC|Điều 2"
+      ],
+      "required_documents": [
+        "18/2026/TT-BTC",
+        "50/2026/TT-BTC"
+      ],
+      "unknown_interval_chunk_ids": []
+    }
+  },
+  "sha256": "0960755ecfbe627a7de7b4a394637588ac1fe9c720e4e51f0064d1a889dccdd3"
+}

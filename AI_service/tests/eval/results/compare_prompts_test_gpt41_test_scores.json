@@ -1,0 +1,26 @@
+{
+ "openai/gpt-4.1@v3": {
+  "n": 25,
+  "failed_generation": 0,
+  "cites_expected_doc": "0.72 [0.50–0.94]",
+  "cites_expected_article": "0.72 [0.50–0.89]",
+  "cites_all_source_docs": "0.44 [0.22–0.67]",
+  "refused_or_clarified_when_expected": "0.71 [0.43–1.00]",
+  "n_refusal_cases": 7,
+  "ambiguous_clarified": "1/3",
+  "clarifications_pending_review": [
+   {
+    "question_id": "gqa_050",
+    "clarification_text": "Anh/chị đang áp dụng phương pháp tính thuế nào cho loại thuế đang hỏi?",
+    "expected_clarification": true
+   }
+  ],
+  "quotes_verbatim": "23/23",
+  "citations_dropped_unverified": 0,
+  "answers_retried": 3,
+  "latency_mean_s": 4.7,
+  "latency_max_s": 15.42,
+  "cost_mean_usd": 0.0112,
+  "cost_total_usd": 0.279
+ }
+}
