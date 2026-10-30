@@ -119,6 +119,30 @@ jwt:
   access-token-expiration-ms: 900000       # 15 phút
   refresh-token-expiration-ms: 604800000   # 7 ngày
 
+# Tích hợp AI service (PLATFORM_API_CONTRACT.md). Backend chỉ là proxy /api/ai/** -> /ai/**,
+# không chứa logic nghiệp vụ AI.
+ai:
+  # Chỉ dùng trong network docker; FE không bao giờ gọi thẳng cổng 8000.
+  base-url: ${AI_BASE_URL:http://localhost:8000}
+
+  http:
+    connect-timeout-ms: 5000
+    # Mặc định cho phần lớn endpoint (documents, tax, forecast, jobs).
+    default-read-timeout-ms: 15000
+    # Chat chạy pipeline dài (AI tự giới hạn 55s) nên phải chờ lâu hơn.
+    chat-read-timeout-ms: 65000
+    # Upload tài liệu: AI trích xuất + OCR có thể mất gần 1 phút.
+    upload-read-timeout-ms: 60000
+
+  # JWT nội bộ Java -> AI (HS256). Secret phải trùng INTERNAL_JWT_SECRET của AI
+  # và >= 32 byte; thiếu/sai thì app vẫn start, chỉ lỗi ở lần gọi AI đầu tiên.
+  internal-jwt:
+    secret: ${INTERNAL_JWT_SECRET:}
+    issuer: spring-boot
+    ttl-seconds: 300
+    # AI không cho phép lệch iat, nên lùi iat 30s để bù lệch giờ giữa 2 container.
+    clock-skew-seconds: 30
+
 # Webhook SePay: secret HMAC do SePay cấp khi tạo webhook, tên header chứa chữ ký
 sepay:
   webhook-secret: ${SEPAY_WEBHOOK_SECRET:}

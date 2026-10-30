@@ -80,6 +80,10 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET}
       ATTENDANCE_INBOX: /data/attendance-inbox          
       SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET}
+      # AI service (PLATFORM_API_CONTRACT.md): backend proxy /api/ai/** -> /ai/**
+      AI_BASE_URL: ${AI_BASE_URL:-http://ai:8000}
+      # Phải trùng INTERNAL_JWT_SECRET của AI; lấy từ biến gốc AI_INTERNAL_JWT_SECRET.
+      INTERNAL_JWT_SECRET: ${AI_INTERNAL_JWT_SECRET}
     ports:
       - "8080:8080"
     volumes:

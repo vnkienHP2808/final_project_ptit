@@ -2,6 +2,7 @@
 backend/.env
 frontend/.env
 ai/.env
+PLATFORM_API_CONTRACT.md
 
 /target/
 /backend/target/
