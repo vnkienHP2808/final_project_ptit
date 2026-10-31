@@ -1,0 +1,163 @@
+{
+  "id": "009",
+  "query": "Hàng mẫu, hàng dùng thử phát miễn phí có phải tính thuế GTGT đầu ra không?",
+  "check": "Xác định đúng trường hợp hàng mẫu/khuyến mại; không suy miễn thuế chỉ từ việc không thu tiền.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 7.2,
+  "usd": 0.002254,
+  "llm_calls": 1,
+  "context": [
+    "C1 18/VBHN-BTC | Điều 6",
+    "C2 26/2015/TT-BTC | Điều 3 > Khoản 7 > Điểm a",
+    "C3 26/2015/TT-BTC | Điều 3 > Khoản 7 > Điểm b (phần 2/3)",
+    "C4 26/2015/TT-BTC | Điều 3 > Khoản 1"
+  ],
+  "searches": [],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu hàng mẫu/hàng dùng thử được phát miễn phí theo quy định về khuyến mại của pháp luật thương mại, hàng mẫu có giá tính thuế GTGT bằng 0; do đó không phải tính thuế GTGT đầu ra trên giá trị hàng mẫu.",
+          "source": {
+            "label": "C1",
+            "quote_index": 14
+          }
+        },
+        {
+          "case": "Nếu hàng được phát miễn phí nhưng việc khuyến mại không thực hiện theo quy định của pháp luật về thương mại, giá tính thuế được xác định như hàng hóa biếu, tặng, cho: giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "source": {
+            "label": "C1",
+            "quote_index": 20
+          }
+        },
+        {
+          "case": "Dù hàng mẫu thuộc trường hợp có giá tính thuế bằng 0, người bán vẫn phải lập hóa đơn; với hàng khuyến mại theo quy định thương mại, hóa đơn ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại, quảng cáo hoặc hàng mẫu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu hàng mẫu/hàng dùng thử phát miễn phí là hàng khuyến mại theo quy định của pháp luật về thương mại thì giá tính thuế GTGT bằng 0, nên không phải tính thuế GTGT đầu ra trên hàng mẫu đó.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 13
+            },
+            {
+              "label": "C1",
+              "quote_index": 14
+            }
+          ]
+        },
+        {
+          "text": "Nếu việc phát hàng miễn phí không thực hiện theo quy định về khuyến mại của pháp luật thương mại thì giá tính thuế được xác định như hàng hóa biếu, tặng, cho, tức là giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 20
+            },
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Người bán phải lập hóa đơn cho hàng mẫu; đối với hàng khuyến mại theo quy định thương mại, hóa đơn ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại, quảng cáo hoặc hàng mẫu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C3",
+              "quote_index": 8
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": []
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu hàng mẫu/hàng dùng thử phát miễn phí là hàng khuyến mại theo quy định của pháp luật về thương mại thì giá tính thuế GTGT bằng 0, nên không phải tính thuế GTGT đầu ra trên hàng mẫu đó.",
+      "refs": [
+        [
+          "C1",
+          13
+        ],
+        [
+          "C1",
+          14
+        ]
+      ],
+      "quotes": [
+        "2. Đối với hàng hóa, dịch vụ dùng để khuyến mại theo quy định của pháp luật về thương mại, giá tính thuế được xác định bằng không (0), trừ trường hợp bán hàng, cung cấp dịch vụ với giá thấp hơn giá bán hàng, cung cấp dịch vụ trước đó, được áp dụng trong thời gian khuyến mại (khuyến mại bằng hình thức giảm giá) thì giá tính thuế là giá bán đã giảm áp dụng trong thời gian khuyến mại đã đăng ký hoặc thông báo theo quy định của pháp luật thương mại về hoạt động xúc tiến thương mại.",
+        "Các hình thức khuyến mại của hàng hóa, dịch vụ khuyến mại có giá tính thuế bằng không (0) hoặc giá tính thuế của hàng hóa, dịch vụ bán ra không bao gồm giá trị của hàng hóa, dịch vụ dùng để khuyến mại, cụ thể như sau: a) Đưa hàng mẫu, cung cấp dịch vụ mẫu để khách hàng dùng thử không phải trả tiền thì hàng mẫu, dịch vụ mẫu có giá tính thuế bằng không (0)."
+      ]
+    },
+    {
+      "text": "Nếu việc phát hàng miễn phí không thực hiện theo quy định về khuyến mại của pháp luật thương mại thì giá tính thuế được xác định như hàng hóa biếu, tặng, cho, tức là giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+      "refs": [
+        [
+          "C1",
+          20
+        ],
+        [
+          "C1",
+          2
+        ]
+      ],
+      "quotes": [
+        "Trường hợp bán hàng hóa, cung cấp dịch vụ quy định tại khoản này nhưng không thực hiện theo quy định về khuyến mại của pháp luật về thương mại thì giá tính thuế thực hiện như hàng hóa biếu, tặng, cho quy định tại khoản 1 Điều này.",
+        "Đối với hàng hóa, dịch vụ dùng để trao đổi, tiêu dùng nội bộ, biếu, tặng, cho là giá tính thuế giá trị gia tăng của hàng hóa, dịch vụ cùng loại hoặc tương đương tại thời điểm phát sinh các hoạt động này."
+      ]
+    },
+    {
+      "text": "Người bán phải lập hóa đơn cho hàng mẫu; đối với hàng khuyến mại theo quy định thương mại, hóa đơn ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại, quảng cáo hoặc hàng mẫu.",
+      "refs": [
+        [
+          "C2",
+          2
+        ],
+        [
+          "C3",
+          8
+        ]
+      ],
+      "quotes": [
+        "Sửa đổi, bổ sung Điều 16 như sau: a) Sửa đổi, bổ sung điểm b Khoản 1 Điều 16 (đã được sửa đổi, bổ sung tại Khoản 3 Điều 5 Thông tư số 119/2014/TT-BTC) như sau: “b) Người bán phải lập hóa đơn khi bán hàng hóa, dịch vụ, bao gồm cả các trường hợp hàng hóa, dịch vụ dùng để khuyến mại, quảng cáo, hàng mẫu;",
+        "Sử dụng hóa đơn, chứng từ đối với hàng hóa, dịch vụ khuyến mại, quảng cáo, hàng mẫu, cho, biếu, tặng đối với tổ chức kê khai, nộp thuế GTGT theo phương pháp khấu trừ: a) Đối với sản phẩm, hàng hóa, dịch vụ dùng để khuyến mại theo quy định của pháp luật về thương mại thì phải lập hóa đơn, trên hóa đơn ghi tên và số lượng hàng hóa, ghi rõ là hàng khuyến mại, quảng cáo, hàng mẫu và thực hiện theo hướng dẫn của pháp luật về thuế GTGT."
+      ]
+    }
+  ],
+  "answer": "Nếu hàng mẫu/hàng dùng thử phát miễn phí là hàng khuyến mại theo quy định của pháp luật về thương mại thì giá tính thuế GTGT bằng 0, nên không phải tính thuế GTGT đầu ra trên hàng mẫu đó. [C1]\n\nNếu việc phát hàng miễn phí không thực hiện theo quy định về khuyến mại của pháp luật thương mại thì giá tính thuế được xác định như hàng hóa biếu, tặng, cho, tức là giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh. [C1]\n\nNgười bán phải lập hóa đơn cho hàng mẫu; đối với hàng khuyến mại theo quy định thương mại, hóa đơn ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại, quảng cáo hoặc hàng mẫu. [C2][C3]\n\nNguồn: [C1] 18/VBHN-BTC Điều 6; [C2] 26/2015/TT-BTC Điều 3 > Khoản 7 > Điểm a; [C3] 26/2015/TT-BTC Điều 3 > Khoản 7 > Điểm b (phần 2/3)"
+}

@@ -17,6 +17,13 @@ class ReasonedVerdict(EvidenceVerdict):
     reason: str = Field(default="", description="Lý do cụ thể nếu supported=false; rỗng nếu đạt")
 
 
+class PartVerdict(ReasonedVerdict):
+    # Flat flags on the existing verdict: a new nested structure made Anthropic reject the schema as too large.
+    depends_on_unknown: bool = Field(default=False, description="true nếu ý dựa vào dữ kiện còn unknown")
+    application_valid: bool | None = Field(default=None, description=(
+        "Chỉ cho ý có application: tình huống đủ mọi dấu hiệu, không bị ngoại lệ loại ra, đúng sắc thuế/đối tượng"))
+
+
 class UnitProviderSupport(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     provider_strict_json: ClassVar[bool] = True
@@ -31,6 +38,8 @@ class UnitProviderSupport(BaseModel):
     @property
     def unsupported_claims(self):
         return sorted({v.item_id for v in self.claim_evidence if not v.supported} | {
+            v.item_id for v in self.claim_evidence
+            if getattr(v, "depends_on_unknown", False) or getattr(v, "application_valid", None) is False} | {
             c.claim_id for c in [*self.source_conflicts, *self.unresolved_conditions, *self.omitted_conditions]})
 
     def to_workflow_result(self):
@@ -46,7 +55,7 @@ class UnitProviderSupport(BaseModel):
             case_checks=self.model_dump().get("case_checks", []))
 
 
-def unit_support_schema(claim_bindings, caveat_bindings, source_labels):
+def unit_support_schema(claim_bindings, caveat_bindings, source_labels, *, part_flags: bool = False):
     keyed = {"claim_evidence": ("claim", len(claim_bindings)), "caveat_evidence": ("caveat", len(caveat_bindings))}
 
     def from_keyed(cls, value):
@@ -86,8 +95,9 @@ def unit_support_schema(claim_bindings, caveat_bindings, source_labels):
             if not 1 <= issue.claim_id <= len(claim_bindings) or issue.label not in source_labels:
                 raise ValueError("Source issues must reference existing claim IDs and source labels")
         return self
+    overrides = {"claim_evidence": (list[PartVerdict], ...)} if part_flags else {}
     model = create_model("UnitBoundSupport", __base__=UnitProviderSupport, __validators__={
         "from_keyed": model_validator(mode="before")(classmethod(from_keyed)),
-        "valid_bindings": model_validator(mode="after")(valid_bindings)})
+        "valid_bindings": model_validator(mode="after")(valid_bindings)}, **overrides)
     model.keyed_lists = keyed
     return model

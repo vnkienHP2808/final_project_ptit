@@ -1,6 +1,7 @@
 """Source-grounded applicability per request unit, sharing generation and support calls."""
 
 import json
+import re
 from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -8,7 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.modules.tax_qa.domain.citations import quote_in_source, source_quote_blocks
 from app.modules.tax_qa.domain.clarification import MissingField
 from app.modules.tax_qa.domain.conversation_memory import conversation_view
-from app.modules.tax_qa.workflows.statement_answer import EvidenceSelection, StatementAnswerResult
+from app.modules.tax_qa.workflows.statement_answer import EvidenceSelection, PartStatement, StatementAnswerResult
+from app.shared.money import format_rate, rates_in_text
 
 
 class SourceReference(BaseModel):
@@ -152,9 +154,107 @@ def validate_assessments(checks: list[CaseAssessment], state: dict) -> None:
                     raise ValueError("Product identity is already known; ask the decisive attribute instead")
 
 
-def bound_case_answer(state: dict):
+class ClarificationOption(EvidenceSelection):
+    choice: str = Field(min_length=2, max_length=80, description="Tên ngắn của một trường hợp, ví dụ 'Chỉ sơ chế'")
+
+
+class CaseClarification(BaseModel):
+    """Only the question is model prose. What each option means legally is shown as the selected source text."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    question: str = Field(min_length=8, max_length=300)
+    asked_about_quote: str = Field(min_length=2, max_length=300)
+    options: list[ClarificationOption] = Field(max_length=4)
+
+
+# A value is asked for, not chosen between: these questions have no options and no "why" of their own.
+VALUE_FIELDS = {"revenue", "taxable_income", "tax_period", "application_date"}
+CLARIFICATION_WHY = "Nguồn quy định theo từng trường hợp sau:"
+RATE_WORD = re.compile(r"thuế suất", re.IGNORECASE)
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*\s*%?")
+
+
+def checked_clarification(clarification: CaseClarification | None, field: str | None,
+                          state: dict) -> tuple[dict | None, str | None]:
+    """The rendered question, or why the template is used instead. Code checks only what code can know: the
+    question is one, it targets the user's own words, it adds no number, and each option is a distinctly named
+    real source sentence. Whether it is the right question is measured, not checked here."""
+    if clarification is None:
+        return None, "missing"
+    users = [text for key, text in fact_sources(state).items() if key.startswith("user:")]
+    question = " ".join(clarification.question.split())
+    if not question.endswith("?") or question.count("?") > 1:
+        return None, "not_one_question"
+    if not any(clarification.asked_about_quote in text for text in users):
+        return None, "asked_about_quote_not_in_user_turns"
+    if any(n.strip() not in " ".join(users) for n in NUMBER.findall(question)):
+        return None, "question_adds_number"
+    choices = {c["label"]: c.get("quote_choices", source_quote_blocks(c["content"]))
+               for c in state.get("context_chunks", [])}
+    options, seen = [], set()
+    for option in clarification.options:
+        rows = choices.get(option.label, [])
+        if not 1 <= option.quote_index <= len(rows):
+            return None, "option_source_invalid"
+        # Two cases may share one sentence that states both (cư trú / không cư trú, 30/10); the names must differ.
+        name = " ".join(option.choice.lower().split())
+        if name in seen:
+            return None, "options_not_distinct"
+        seen.add(name)
+        quote = rows[option.quote_index - 1]
+        rates = rates_in_text(quote)
+        # A short rate only when the sentence states exactly one rate as a rate: "giảm 20%" or a rate inside an
+        # exception clause would otherwise be shown as this branch's consequence.
+        rate = format_rate(rates[0]) if len(rates) == 1 and RATE_WORD.search(quote) else None
+        options.append({"choice": option.choice.strip(), "label": option.label, "quote": quote, "rate": rate})
+    if field in VALUE_FIELDS:
+        return {"field": field, "question": question, "why": None, "options": []}, None
+    if len(options) < 2:
+        # The question itself passed every check; only its options did not. Keep the model's question without
+        # options: live 30/10 (048) the fallback built from a condition sentence asked about an unrelated rule.
+        return {"field": field, "question": question, "why": None, "options": []}, "fewer_than_two_options"
+    # Not worded from the field name: live 30/10 a question on "wrong goods name" chose product_composition and read
+    # "theo thành phần, công dụng của hàng". The options below already say what the cases are.
+    return {"field": field, "question": question, "why": CLARIFICATION_WHY, "options": options}, None
+
+
+def grounded_clarification(answer: dict, field: str | None, state: dict) -> dict | None:
+    """The question when no written one passed: the user's own request and the source sentence of the condition
+    left unknown, both quoted. It cannot drift to another topic the way a question chosen by field name did,
+    because it is about that exact condition. Value fields keep their template: a number is not a condition."""
+    if field in VALUE_FIELDS:
+        return None
+    requests = {u["unit_id"]: u.get("request_quote", "") for u in state.get("request_units", [])}
+    for check in answer.get("case_assessments") or []:
+        for condition in check.get("conditions", []):
+            if condition.get("state") == "unknown" and condition.get("field") == field and condition.get("quote"):
+                request = " ".join((requests.get(check.get("unit_id")) or state.get("question", "")).split())
+                return {"field": field, "request": request[:200], "label": condition["label"],
+                        "quote": condition["quote"]}
+    return None
+
+
+def rule_sentence(state: dict, app) -> str:
+    """The source sentence an application cites, so its reasoning may repeat the rule's own numbers."""
+    for chunk in state.get("context_chunks", []):
+        if chunk.get("label") == app.label:
+            choices = chunk.get("quote_choices") or source_quote_blocks(chunk.get("content", ""))
+            return choices[app.quote_index - 1] if 0 < app.quote_index <= len(choices) else ""
+    return ""
+
+
+def bound_case_answer(state: dict, *, clarify: bool = False, per_part: bool = False):
+    clarify = clarify or per_part
+
     class CaseStatementAnswer(StatementAnswerResult):
         case_assessments: list[CaseSelection] = Field(min_length=1, max_length=4)
+        if per_part:
+            statements: list[PartStatement] = Field(default_factory=list)
+            caveats: list[PartStatement] = Field(default_factory=list)
+        if clarify:
+            wire_field_order: ClassVar[tuple[str, ...]] = (
+                "case_assessments", "insufficient_context", "needs_clarification", "missing_field", "clarification",
+                "statements")
+            clarification: CaseClarification | None = None
 
         @model_validator(mode="before")
         @classmethod
@@ -177,7 +277,9 @@ def bound_case_answer(state: dict):
             value = {**value, "case_assessments": checks}
             if unknown and not value.get("insufficient_context") and (
                     not value.get("needs_clarification") or value.get("missing_field") not in unknown):
-                value.update(needs_clarification=True, missing_field=unknown[0], statements=[], caveats=[])
+                # v19 keeps the statements: code later drops only those depending on the unknown fact (§3.1).
+                value.update(needs_clarification=True, missing_field=unknown[0],
+                             **({} if per_part else {"statements": [], "caveats": []}))
             return value
 
         @model_validator(mode="after")
@@ -199,16 +301,49 @@ def bound_case_answer(state: dict):
                                  f"missing_field={self.missing_field} has no unknown condition (assessed: {assessed})."
                                  " Either add that condition as unknown with its source quote and facts=[] and set "
                                  "status=missing_facts, or set needs_clarification=false and answer")
-            if any(c.status == "source_missing" for c in self.case_assessments) and not self.insufficient_context:
-                raise ValueError("source_missing must use insufficient_context, never a confident conclusion")
+            # v19: one unit without a source no longer refuses the answered units, and a unit marked source_missing
+            # beside sourced statements is partial (per_part.unit_outcomes): only a turn with nothing sourced refuses.
+            missing_source = [c.status == "source_missing" for c in self.case_assessments]
+            nothing_said = not getattr(self, "statements", None)
+            if ((all(missing_source) and nothing_said) if per_part else any(missing_source)) and (
+                    not self.insufficient_context):
+                raise ValueError("source_missing must use insufficient_context, never a confident conclusion"
+                                 + (" (every unit lacks a source and no statement is sourced)" if per_part else ""))
             return self
+
+        if per_part:
+            @model_validator(mode="after")
+            def valid_parts(self):
+                units = {u["unit_id"] for u in state.get("request_units", [])}
+                users = [t for k, t in fact_sources(state).items() if k.startswith(("user:", "company:"))]
+                for n, item in enumerate([*self.statements, *self.caveats], 1):
+                    if units and item.unit_id not in units:
+                        raise ValueError(f"statement {n}: unit_id must be one of {sorted(units)}")
+                    app = item.application
+                    if app is None:
+                        continue
+                    if (app.label, app.quote_index) not in {(e.label, e.quote_index) for e in item.evidence}:
+                        raise ValueError(f"statement {n}: application rule must be one of its own evidence quotes")
+                    if not any(app.case_quote in text for text in users):
+                        raise ValueError(f"statement {n}: application case_quote must be verbatim USER/company text")
+                    number = r"\d+(?:[.,]\d+)*"
+                    allowed = {d for text in [app.case_quote, *users, rule_sentence(state, app)]
+                               for d in re.findall(number, text)}
+                    if not set(re.findall(number, app.reasoning)) <= allowed:
+                        raise ValueError(f"statement {n}: application reasoning adds a number not in the case")
+                return self
     return CaseStatementAnswer
 
 
-def with_case_checks(base, state: dict):
+def with_case_checks(base, state: dict, *, clarify: bool = False):
     class CaseCheckedSupport(base):
         wire_field_order: ClassVar[tuple[str, ...]] = ("case_checks",)  # assess the case, then each claim
         case_checks: list[CaseSelection] = Field(min_length=1, max_length=4)
+        if clarify:
+            # The checker that finds a decisive fact unknown words the question, like the generator does: a
+            # question taken from the field name asked about the wrong thing whenever the name was off (29–30/10).
+            wire_field_order: ClassVar[tuple[str, ...]] = ("case_checks", "clarification")
+            clarification: CaseClarification | None = None
 
         @model_validator(mode="after")
         def valid_cases(self):
@@ -218,6 +353,8 @@ def with_case_checks(base, state: dict):
         def to_workflow_result(self):
             result = super().to_workflow_result()
             result.case_checks = [c.model_dump() for c in resolved_assessments(self.case_checks, state)]
+            if getattr(self, "clarification", None) is not None:
+                result.case_clarification = self.clarification.model_dump()
             return result
     return CaseCheckedSupport
 
@@ -264,3 +401,23 @@ FACT_SOURCES chứa đúng dữ kiện đó (ví dụ con số kèm kỳ), khôn
 Khi cần hỏi làm rõ, needs_clarification=true, statements=[] và caveats=[]; backend
 sẽ giữ quyết định hỏi dữ kiện, loại phần nháp khác và không công bố kết luận tạm.
 """
+# v19 replaces the over-broad "never use one concept to prove another" (it stopped applying a general rule to the
+# user's situation, 30/10: 6 of 13 wrong refusals) with explicit, checked subsumption (spec 2026-10-30 §4). The
+# closing "ask ⇒ statements=[]" would contradict PER_PART_ANSWER_STYLE (spec §9 #3), so v19 words it per part.
+def per_part_case_instructions(text: str) -> str:
+    """One wording for generator (v19) and checker (v18): the concept ban becomes explicit subsumption."""
+    return text.replace(
+        "không viện dẫn\nđiều về một khái niệm để chứng minh khái niệm khác.",
+        "không đồng nhất các khái niệm pháp lý khác nhau.").replace(
+        "Khi cần hỏi làm rõ, needs_clarification=true, statements=[] và caveats=[]; backend\n"
+        "sẽ giữ quyết định hỏi dữ kiện, loại phần nháp khác và không công bố kết luận tạm.\n",
+        "Khi cần hỏi làm rõ, needs_clarification=true; backend loại mọi nhận định phụ thuộc\n"
+        "dữ kiện chưa biết và không công bố kết luận tạm.\n") + """
+Được xếp tình huống của USER vào một khái niệm/quy tắc chung của nguồn khi tình huống có đủ mọi dấu hiệu
+của khái niệm đó; khi đó statement có application: label/quote_index của câu quy định (phải nằm trong evidence),
+case_quote nguyên văn lời USER mô tả tình huống, reasoning một câu vì sao đủ dấu hiệu. Dấu hiệu nào chưa biết
+là condition unknown, phải hỏi, không đoán. Statement không áp quy định vào tình huống thì application=null.
+"""
+
+
+PER_PART_CASE_INSTRUCTIONS = per_part_case_instructions(CASE_INSTRUCTIONS)

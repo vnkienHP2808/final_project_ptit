@@ -1,0 +1,580 @@
+{
+  "id": "039",
+  "query": "Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?",
+  "check": "Xác định dịch vụ/phạm vi cung cấp/tình trạng khai thuế của nhà cung cấp khi quyết định nghĩa vụ; không suy mọi phần mềm có cùng cách tính.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 37.6,
+  "usd": 0.008806,
+  "llm_calls": 3,
+  "context": [
+    "C1 252/2026/NĐ-CP | Điều 43",
+    "C2 20/2026/TT-BTC | Điều 7 > Khoản 2 > Điểm i, k, l",
+    "C3 99/2025/TT-BTC | Phụ lục II (phần 410/730)",
+    "C4 69/2025/TT-BTC | Điều 9 > Khoản 3",
+    "C5 18/VBHN-BTC | Điều 13",
+    "C6 20/2026/TT-BTC | Điều 7 > Khoản 1 > Điểm a–b",
+    "C7 99/2025/TT-BTC | Phụ lục II (phần 1/730)",
+    "C8 252/2026/NĐ-CP | Điều 44",
+    "C9 89/2026/TT-BTC | Điều 30",
+    "C10 20/2026/TT-BTC | Điều 7 > Khoản 3"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Điều 44 Nghị định 252/2026/NĐ-CP: cách khấu trừ, kê khai và nộp thay thuế TNDN đối với nhà cung cấp nước ngoài cung cấp dịch vụ phần mềm/POS",
+          "tax_type": "CIT"
+        },
+        {
+          "query": "Quy định thuế nhà thầu áp dụng với phí thuê phần mềm/POS định kỳ từ nhà cung cấp nước ngoài: thuế GTGT, thuế TNDN và trường hợp mua trực tiếp không qua nền tảng",
+          "tax_type": "OTHER"
+        }
+      ],
+      "added": [
+        "C8 252/2026/NĐ-CP | Điều 44",
+        "C9 89/2026/TT-BTC | Điều 30"
+      ],
+      "log": [
+        {
+          "seed": "ae58d8dd-c231-4473-a43a-860d563a6d94",
+          "added": [
+            "c6f797fa-b9ac-428a-bfbe-1afb01d97e7c"
+          ]
+        },
+        {
+          "seed": "f979a5e5-7732-46ec-ac35-a4ff4920f10e",
+          "skipped": "known"
+        },
+        {
+          "seed": "08929493-36a9-4a26-a3a4-e96edbbc8842",
+          "skipped": "known"
+        },
+        {
+          "seed": "ed3c4ded-3a2c-4052-8ea9-dcef71310d84",
+          "added": [
+            "693d2225-bafe-42b5-bb22-66393d810486"
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Tỷ lệ thuế GTGT và thuế TNDN nhà thầu nước ngoài đối với dịch vụ phần mềm POS, quyền sử dụng phần mềm hoặc thuê bao định kỳ",
+          "tax_type": "OTHER"
+        }
+      ],
+      "added": [
+        "C10 20/2026/TT-BTC | Điều 7 > Khoản 3"
+      ],
+      "log": [
+        {
+          "seed": "302dffb5-00c8-4849-850e-8c5e4623a28c",
+          "skipped": "budget"
+        },
+        {
+          "seed": "295f04be-ff03-4167-9fb7-37ca39d77758",
+          "skipped": "budget"
+        },
+        {
+          "seed": "bb8cf5ee-264d-40a7-8e12-511b7293a8c7",
+          "added": [
+            "bb8cf5ee-264d-40a7-8e12-511b7293a8c7"
+          ]
+        },
+        {
+          "seed": "7fb7a50e-0711-4da8-9102-28d18e295a75",
+          "skipped": "budget"
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu siêu thị mua dịch vụ POS trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, và siêu thị áp dụng phương pháp khấu trừ thuế GTGT, siêu thị phải khấu trừ, nộp thay thuế GTGT của nhà cung cấp nước ngoài; đồng thời khấu trừ, nộp thay thuế TNDN theo Điều 44. Nếu là cá nhân không cư trú cung cấp dịch vụ, nghĩa vụ khấu trừ, nộp thay được quy định riêng đối với thuế GTGT và thuế TNCN.",
+          "source": {
+            "label": "C1",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu dịch vụ POS được mua qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, nhưng siêu thị không áp dụng phương pháp khấu trừ thuế GTGT, nguồn không quy định nghĩa vụ khấu trừ, nộp thay của siêu thị tại khoản 3 Điều 43. Nền tảng có trách nhiệm khấu trừ, khai và nộp thay thuế GTGT, thuế TNDN đối với giao dịch cung cấp dịch vụ phát sinh doanh thu tại Việt Nam.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu siêu thị mua trực tiếp từ nhà cung cấp nước ngoài, không qua nền tảng thương mại điện tử, nguồn xác định doanh nghiệp nước ngoài cung cấp dịch vụ và có thu nhập phát sinh tại Việt Nam theo hợp đồng với tổ chức Việt Nam thuộc phạm vi áp dụng quy định về thuế TNDN. Nguồn hiện có chưa nêu thủ tục khấu trừ, nộp thay trong trường hợp mua trực tiếp.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu dịch vụ POS được cung cấp ngoài Việt Nam nhưng được tiêu dùng tại Việt Nam, dịch vụ thuộc trường hợp chịu thuế GTGT theo quy định được trích dẫn, trừ trường hợp ngoại lệ tại khoản 2 Điều 9. Nếu dịch vụ được cung cấp ngoài Việt Nam và không tiêu dùng tại Việt Nam, quy định TNDN được trích dẫn loại trừ một số dịch vụ khỏi phạm vi áp dụng; nguồn chưa đủ để xác định dịch vụ POS có thuộc nhóm bị loại trừ đó hay không.",
+          "source": {
+            "label": "C4",
+            "quote_index": 3
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Điều 44 Nghị định 252/2026/NĐ-CP: cách khấu trừ, kê khai và nộp thay thuế TNDN đối với nhà cung cấp nước ngoài cung cấp dịch vụ phần mềm/POS",
+          "tax_type": "CIT"
+        },
+        {
+          "query": "Quy định thuế nhà thầu áp dụng với phí thuê phần mềm/POS định kỳ từ nhà cung cấp nước ngoài: thuế GTGT, thuế TNDN và trường hợp mua trực tiếp không qua nền tảng",
+          "tax_type": "OTHER"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Có thể phát sinh nghĩa vụ thuế đối với khoản phí phần mềm POS, nhưng chưa thể kết luận dứt khoát từ dữ kiện hiện có: cần biết giao dịch mua trực tiếp hay qua nền tảng thương mại điện tử, nền tảng có chức năng đặt hàng và thanh toán hay không, và dịch vụ được tiêu dùng ở đâu.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu siêu thị mua dịch vụ trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, đồng thời áp dụng phương pháp khấu trừ thuế GTGT, siêu thị phải khấu trừ, nộp thay thuế GTGT và thuế TNDN của nhà cung cấp nước ngoài; quy định về thuế TNDN dẫn chiếu đến Điều 44.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu giao dịch diễn ra trên nền tảng có chức năng đặt hàng trực tuyến và thanh toán, nền tảng có trách nhiệm khấu trừ, khai và nộp thay thuế GTGT, thuế TNDN đối với giao dịch cung cấp dịch vụ của nhà cung cấp nước ngoài phát sinh doanh thu tại Việt Nam. Nhà cung cấp nước ngoài không phải khai, nộp lại các sắc thuế này đối với hoạt động trên nền tảng đã được khấu trừ, nộp thay.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhà cung cấp nước ngoài cung cấp dịch vụ theo hợp đồng với siêu thị và có thu nhập phát sinh tại Việt Nam, quy định TNDN được trích dẫn áp dụng cho doanh nghiệp nước ngoài kinh doanh hoặc có thu nhập phát sinh tại Việt Nam; tuy nhiên nguồn hiện có chưa nêu cụ thể thủ tục nộp thay cho trường hợp mua trực tiếp ngoài nền tảng.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu dịch vụ được cung cấp ngoài Việt Nam nhưng tiêu dùng tại Việt Nam, dịch vụ thuộc trường hợp chịu thuế GTGT theo quy định được trích dẫn, trừ các trường hợp ngoại lệ tại khoản 2 Điều 9.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 3
+            }
+          ]
+        }
+      ],
+      "clarification": "Siêu thị trả phí trực tiếp cho nhà cung cấp nước ngoài hay mua qua nền tảng có chức năng đặt hàng trực tuyến và thanh toán?",
+      "missing": [
+        "Cách xác định và mức thuế TNDN, thủ tục kê khai/nộp thay theo Điều 44 đối với phí phần mềm POS.",
+        "Quy định cụ thể về thuế GTGT và thủ tục thuế nhà thầu khi mua trực tiếp dịch vụ phần mềm từ nhà cung cấp nước ngoài."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu siêu thị mua POS trực tiếp từ nhà cung cấp nước ngoài theo hợp đồng, và dịch vụ được cung cấp hoặc tiêu dùng tại Việt Nam, giao dịch thuộc diện cần xem xét thuế nhà thầu: quy định TNDN áp dụng với doanh nghiệp nước ngoài có thu nhập phát sinh tại Việt Nam theo hợp đồng với tổ chức Việt Nam; quy định GTGT bao gồm dịch vụ cung cấp ngoài Việt Nam nhưng tiêu dùng tại Việt Nam. Khi bên Việt Nam thanh toán cho nhà thầu nước ngoài theo phương pháp nộp GTGT trực tiếp trên doanh thu và nộp TNDN theo tỷ lệ trên doanh thu, bên Việt Nam khấu trừ, nộp thay; thời điểm khấu trừ là lúc thanh toán.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu giao dịch POS phát sinh qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, nền tảng có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài đối với từng giao dịch phát sinh doanh thu tại Việt Nam. Riêng nếu siêu thị áp dụng phương pháp khấu trừ GTGT và mua dịch vụ của nhà cung cấp nước ngoài trên nền tảng, siêu thị có trách nhiệm khấu trừ, nộp thay GTGT và TNDN theo Điều 44; nếu đã nộp thay thì phải thông báo cho nền tảng để tránh khấu trừ trùng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu dịch vụ POS được cung cấp ngoài Việt Nam và không tiêu dùng tại Việt Nam, quy định TNDN được trích dẫn loại trừ một số dịch vụ khỏi phạm vi áp dụng; nguồn chưa xác định dịch vụ POS có thuộc nhóm ngoại lệ đó hay không. Với GTGT, nguồn nêu trường hợp dịch vụ cung cấp ngoài Việt Nam nhưng tiêu dùng tại Việt Nam thuộc diện chịu thuế, nhưng không nêu trường hợp không tiêu dùng tại Việt Nam.",
+          "source": {
+            "label": "C2",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu bên Việt Nam thanh toán cho nhà thầu nước ngoài nhiều lần trong tháng theo trường hợp khai thuế GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, bên Việt Nam có thể đăng ký khai thuế theo tháng thay cho khai từng lần thanh toán.",
+          "source": {
+            "label": "C9",
+            "quote_index": 5
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Tỷ lệ thuế GTGT và thuế TNDN nhà thầu nước ngoài đối với dịch vụ phần mềm POS, quyền sử dụng phần mềm hoặc thuê bao định kỳ",
+          "tax_type": "OTHER"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Có thể phát sinh thuế nhà thầu. Nếu siêu thị mua trực tiếp từ nhà cung cấp nước ngoài và dịch vụ được cung cấp hoặc tiêu dùng tại Việt Nam, quy định nguồn bao quát thu nhập của doanh nghiệp nước ngoài phát sinh tại Việt Nam theo hợp đồng với tổ chức Việt Nam; dịch vụ cung cấp ngoài Việt Nam nhưng tiêu dùng tại Việt Nam cũng thuộc trường hợp chịu thuế GTGT được nêu.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu mua trực tiếp và thuộc trường hợp bên Việt Nam khấu trừ, nộp thuế thay theo phương pháp GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, bên Việt Nam khai, khấu trừ và nộp thay; thời điểm khấu trừ là lúc thanh toán cho nhà cung cấp nước ngoài.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 4
+            },
+            {
+              "label": "C9",
+              "quote_index": 6
+            },
+            {
+              "label": "C8",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu mua qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, nền tảng có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài đối với giao dịch phát sinh doanh thu tại Việt Nam. Nếu siêu thị áp dụng phương pháp khấu trừ GTGT khi mua dịch vụ của nhà cung cấp nước ngoài trên nền tảng, siêu thị cũng có trách nhiệm khấu trừ, nộp thay theo quy định; nếu đã nộp thay thì phải thông báo cho nền tảng để tránh khấu trừ trùng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C1",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nếu dịch vụ được cung cấp ngoài Việt Nam và không tiêu dùng tại Việt Nam, nguồn TNDN có ngoại lệ cho một số dịch vụ thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam; nguồn hiện có chưa xác định POS có thuộc nhóm dịch vụ ngoại lệ đó hay không.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Với khoản phí định kỳ, nếu bên Việt Nam thanh toán nhà thầu nhiều lần trong tháng và thuộc trường hợp khai GTGT trực tiếp trên doanh thu, TNDN theo tỷ lệ trên doanh thu, bên Việt Nam có thể đăng ký khai thuế theo tháng thay cho khai từng lần thanh toán.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 4
+            },
+            {
+              "label": "C9",
+              "quote_index": 5
+            }
+          ]
+        }
+      ],
+      "clarification": "Siêu thị mua POS trực tiếp từ nhà cung cấp hay qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán?",
+      "missing": [
+        "Nguồn hiện có chưa xác định riêng cách phân loại phí thuê bao POS/phần mềm (dịch vụ hay quyền sử dụng phần mềm) để xác định chính xác thuế suất, tỷ lệ khấu trừ; cần tra cứu quy định chuyên biệt về thuế nhà thầu đối với phần mềm."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu siêu thị mua phần mềm POS trực tiếp theo hợp đồng với nhà cung cấp nước ngoài và phần mềm/dịch vụ được sử dụng, tiêu dùng tại Việt Nam, giao dịch thuộc diện cần xem xét thuế nhà thầu: thuế TNDN áp dụng với doanh nghiệp nước ngoài có thu nhập phát sinh tại Việt Nam theo hợp đồng với tổ chức Việt Nam; thuế GTGT áp dụng với dịch vụ chịu thuế cung cấp tại Việt Nam hoặc cung cấp ngoài Việt Nam nhưng tiêu dùng tại Việt Nam. Khi bên Việt Nam thanh toán theo phương pháp GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, bên Việt Nam khấu trừ, nộp thay; thời điểm khấu trừ là lúc thanh toán.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu siêu thị mua dịch vụ POS qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, nền tảng có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài đối với từng giao dịch phát sinh doanh thu tại Việt Nam. Riêng nếu siêu thị áp dụng phương pháp khấu trừ GTGT, siêu thị có trách nhiệm khấu trừ, nộp thay GTGT và TNDN theo Điều 44; nếu đã nộp thay thì thông báo cho nền tảng để tránh khấu trừ trùng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu dịch vụ POS được cung cấp ở nước ngoài và không tiêu dùng tại Việt Nam, quy định TNDN được trích dẫn loại trừ một số dịch vụ khỏi phạm vi áp dụng, nhưng nguồn không xác định dịch vụ POS có thuộc nhóm ngoại lệ đó hay không. Nguồn về GTGT chỉ nêu dịch vụ cung cấp ngoài Việt Nam nhưng tiêu dùng tại Việt Nam, không nêu trường hợp không tiêu dùng tại Việt Nam.",
+          "source": {
+            "label": "C2",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu bên Việt Nam thanh toán cho nhà thầu nước ngoài nhiều lần trong tháng theo trường hợp khai GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, bên Việt Nam có thể đăng ký khai thuế theo tháng thay cho khai theo từng lần thanh toán.",
+          "source": {
+            "label": "C9",
+            "quote_index": 5
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Có thể phát sinh thuế nhà thầu: nếu phí định kỳ là khoản trả cho nhà cung cấp nước ngoài theo hợp đồng và dịch vụ POS được sử dụng, tiêu dùng tại Việt Nam, giao dịch thuộc diện cần xem xét thuế TNDN và thuế GTGT theo các quy định được trích dẫn.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu siêu thị thanh toán trực tiếp cho nhà cung cấp nước ngoài theo phương pháp GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, bên Việt Nam khấu trừ, nộp thay; thời điểm khấu trừ là thời điểm thanh toán.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 4
+            },
+            {
+              "label": "C8",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu mua qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, nền tảng khấu trừ, nộp thay GTGT và TNDN đối với giao dịch của nhà cung cấp nước ngoài phát sinh doanh thu tại Việt Nam. Nếu siêu thị áp dụng phương pháp khấu trừ GTGT khi mua trên nền tảng, siêu thị có trách nhiệm khấu trừ, nộp thay theo Điều 44; nếu đã nộp thay thì thông báo cho nền tảng để tránh khấu trừ trùng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C1",
+              "quote_index": 8
+            },
+            {
+              "label": "C1",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nếu bên Việt Nam thanh toán cho nhà thầu nước ngoài nhiều lần trong tháng theo phương pháp GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, có thể đăng ký khai thuế theo tháng thay cho khai theo từng lần thanh toán.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 4
+            },
+            {
+              "label": "C9",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nguồn hiện có không nêu tỷ lệ GTGT và TNDN cụ thể áp dụng cho dịch vụ phần mềm POS, cũng không xác định dịch vụ POS có thuộc ngoại lệ TNDN trong trường hợp cung cấp ngoài Việt Nam và không tiêu dùng tại Việt Nam hay không.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 5
+            },
+            {
+              "label": "C10",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        }
+      ],
+      "clarification": "Nhà cung cấp nước ngoài được trả trực tiếp hay qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, và dịch vụ POS được sử dụng/tiêu dùng tại Việt Nam không?",
+      "missing": [
+        "Tỷ lệ thuế GTGT và thuế TNDN cụ thể áp dụng cho phí phần mềm POS định kỳ.",
+        "Kết luận về thuế GTGT và TNDN nếu dịch vụ POS được cung cấp ngoài Việt Nam và không tiêu dùng tại Việt Nam."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Có thể phát sinh thuế nhà thầu: nếu phí định kỳ là khoản trả cho nhà cung cấp nước ngoài theo hợp đồng và dịch vụ POS được sử dụng, tiêu dùng tại Việt Nam, giao dịch thuộc diện cần xem xét thuế TNDN và thuế GTGT theo các quy định được trích dẫn.",
+      "refs": [
+        [
+          "C6",
+          2
+        ],
+        [
+          "C4",
+          2
+        ],
+        [
+          "C4",
+          3
+        ]
+      ],
+      "quotes": [
+        "Quy định tại Điều này áp dụng đối với doanh nghiệp nước ngoài quy định tại các điểm b2, b3 và b4 khoản 1 Điều 2 của Nghị định số 320/2025/NĐ-CP (trừ các trường hợp quy định tại khoản 2 Điều này) thuộc các trường hợp sau đây: a) Doanh nghiệp nước ngoài có cơ sở thường trú tại Việt Nam hoặc không có cơ sở thường trú tại Việt Nam, bao gồm cả các doanh nghiệp có hoạt động kinh doanh thương mại điện tử, kinh doanh dựa trên nền tảng số (sau đây gọi chung là nhà thầu nước ngoài, nhà thầu phụ nước ngoài) kinh doanh tại Việt Nam hoặc có thu nhập phát sinh tại Việt Nam trên cơ sở hợp đồng, thoả thuận hoặc cam kết giữa nhà thầu nước ngoài với tổ chức, cá nhân Việt Nam hoặc giữa nhà thầu nước ngoài với nhà thầu phụ nước ngoài để thực hiện một phần công việc của hợp đồng nhà thầu;",
+        "Hàng hóa, dịch vụ chịu thuế giá trị gia tăng áp dụng đối với tổ chức, cá nhân nước ngoài kinh doanh tại Việt Nam: a) Dịch vụ hoặc dịch vụ gắn với hàng hóa thuộc đối tượng chịu thuế giá trị gia tăng do Nhà thầu nước ngoài, Nhà thầu phụ nước ngoài cung cấp trên cơ sở hợp đồng nhà thầu, hợp đồng nhà thầu phụ sử dụng cho sản xuất, kinh doanh và tiêu dùng tại Việt Nam (trừ các trường hợp quy định tại khoản 2 Điều này) mà các dịch vụ này được cung cấp tại Việt Nam và tiêu dùng tại Việt Nam.",
+        "b) Dịch vụ hoặc dịch vụ gắn với hàng hóa thuộc đối tượng chịu thuế giá trị gia tăng do Nhà thầu nước ngoài, Nhà thầu phụ nước ngoài cung cấp trên cơ sở hợp đồng nhà thầu, hợp đồng nhà thầu phụ sử dụng cho sản xuất, kinh doanh và tiêu dùng tại Việt Nam (trừ các trường hợp quy định tại khoản 2 Điều này) mà các dịch vụ này được cung cấp ngoài Việt Nam và tiêu dùng tại Việt Nam."
+      ]
+    },
+    {
+      "text": "Nếu siêu thị thanh toán trực tiếp cho nhà cung cấp nước ngoài theo phương pháp GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, bên Việt Nam khấu trừ, nộp thay; thời điểm khấu trừ là thời điểm thanh toán.",
+      "refs": [
+        [
+          "C9",
+          4
+        ],
+        [
+          "C8",
+          2
+        ]
+      ],
+      "quotes": [
+        "2. Khai thuế đối với trường hợp nộp thuế giá trị gia tăng tính trực tiếp trên doanh thu, nộp thuế thu nhập doanh nghiệp theo tỷ lệ % trên doanh thu tính thuế: a) Khai thuế đối với trường hợp nộp thuế giá trị gia tăng tính trực tiếp trên doanh thu, nộp thuế thu nhập doanh nghiệp theo tỷ lệ % trên doanh thu tính thuế là loại khai theo lần phát sinh thanh toán tiền cho nhà thầu nước ngoài và khai quyết toán khi kết thúc hợp đồng nhà thầu nếu có phát sinh thay đổi số thuế đã khai và nộp.",
+        "Thời điểm thực hiện khấu trừ: a) Đối với tổ chức kinh doanh tại Việt Nam quy định tại khoản 3 Điều 43 Nghị định này là thời điểm thanh toán cho nhà cung cấp nước ngoài, cá nhân không cư trú;"
+      ]
+    },
+    {
+      "text": "Nếu mua qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, nền tảng khấu trừ, nộp thay GTGT và TNDN đối với giao dịch của nhà cung cấp nước ngoài phát sinh doanh thu tại Việt Nam. Nếu siêu thị áp dụng phương pháp khấu trừ GTGT khi mua trên nền tảng, siêu thị có trách nhiệm khấu trừ, nộp thay theo Điều 44; nếu đã nộp thay thì thông báo cho nền tảng để tránh khấu trừ trùng.",
+      "refs": [
+        [
+          "C1",
+          5
+        ],
+        [
+          "C1",
+          7
+        ],
+        [
+          "C1",
+          8
+        ],
+        [
+          "C1",
+          10
+        ]
+      ],
+      "quotes": [
+        "2. Chủ quản nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và chức năng thanh toán (trong nước và ngoài nước) thực hiện khấu trừ, nộp thay số thuế giá trị gia tăng và thuế thu nhập doanh nghiệp phải nộp theo quy định của pháp luật thuế giá trị gia tăng, pháp luật thuế thu nhập doanh nghiệp đối với từng giao dịch cung cấp hàng hóa, dịch vụ phát sinh doanh thu tại Việt Nam của nhà cung cấp nước ngoài có hoạt động kinh doanh trên nền tảng thương mại điện tử.",
+        "3. Tổ chức kinh doanh tại Việt Nam áp dụng phương pháp khấu trừ thuế giá trị gia tăng khi mua hàng hóa, dịch vụ của nhà cung cấp nước ngoài, cá nhân không cư trú trên nền tảng thương mại điện tử có trách nhiệm: a) Khấu trừ, nộp thay số thuế giá trị gia tăng phải nộp của nhà cung cấp nước ngoài, cá nhân không cư trú đối với việc cung cấp dịch vụ theo quy định của pháp luật thuế giá trị gia tăng;",
+        "b) Khấu trừ, nộp thay số thuế thu nhập doanh nghiệp phải nộp của nhà cung cấp nước ngoài theo quy định tại Điều 44 Nghị định này;",
+        "4. Trường hợp tổ chức kinh doanh tại Việt Nam đã thực hiện khấu trừ, nộp thay theo quy định tại khoản 3 Điều này đối với giao dịch phát sinh trên nền tảng thương mại điện tử có chức năng thanh toán và chức năng đặt hàng trực tuyến thì thông báo bằng phương thức điện tử cho chủ quản nền tảng thương mại điện tử để không thực hiện khấu trừ thuế đối với cùng giao dịch đó."
+      ]
+    },
+    {
+      "text": "Nếu bên Việt Nam thanh toán cho nhà thầu nước ngoài nhiều lần trong tháng theo phương pháp GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, có thể đăng ký khai thuế theo tháng thay cho khai theo từng lần thanh toán.",
+      "refs": [
+        [
+          "C9",
+          4
+        ],
+        [
+          "C9",
+          5
+        ]
+      ],
+      "quotes": [
+        "2. Khai thuế đối với trường hợp nộp thuế giá trị gia tăng tính trực tiếp trên doanh thu, nộp thuế thu nhập doanh nghiệp theo tỷ lệ % trên doanh thu tính thuế: a) Khai thuế đối với trường hợp nộp thuế giá trị gia tăng tính trực tiếp trên doanh thu, nộp thuế thu nhập doanh nghiệp theo tỷ lệ % trên doanh thu tính thuế là loại khai theo lần phát sinh thanh toán tiền cho nhà thầu nước ngoài và khai quyết toán khi kết thúc hợp đồng nhà thầu nếu có phát sinh thay đổi số thuế đã khai và nộp.",
+        "Trường hợp bên Việt Nam thanh toán cho nhà thầu nước ngoài nhiều lần trong tháng thì có thể đăng ký khai thuế theo tháng thay cho việc khai theo từng lần phát sinh thanh toán tiền cho nhà thầu nước ngoài."
+      ]
+    },
+    {
+      "text": "Nguồn hiện có không nêu tỷ lệ GTGT và TNDN cụ thể áp dụng cho dịch vụ phần mềm POS, cũng không xác định dịch vụ POS có thuộc ngoại lệ TNDN trong trường hợp cung cấp ngoài Việt Nam và không tiêu dùng tại Việt Nam hay không.",
+      "refs": [
+        [
+          "C8",
+          5
+        ],
+        [
+          "C10",
+          2
+        ],
+        [
+          "C2",
+          4
+        ]
+      ],
+      "quotes": [
+        "Trong đó: a.1) Tỷ lệ % thuế suất thực hiện theo quy định của pháp luật thuế giá trị gia tăng, thuế thu nhập doanh nghiệp, thuế thu nhập cá nhân đối với mỗi giao dịch bán hàng hóa, cung cấp dịch vụ;",
+        "Cách xác định số thuế thu nhập doanh nghiệp phải nộp như sau: Số thuế thu nhập doanh nghiệp phải nộp của nhà thầu nước ngoài, nhà thầu phụ nước ngoài được xác định căn cứ theo doanh thu tính thuế và tỷ lệ % trên doanh thu tính thuế thu nhập doanh nghiệp.",
+        "l) Nhà thầu nước ngoài, nhà thầu phụ nước ngoài thực hiện cung cấp dịch vụ khác với các dịch vụ nêu tại các điểm c, d, đ, e, g, h và i khoản này cho tổ chức, cá nhân Việt Nam mà việc cung cấp các dịch vụ này được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam;"
+      ]
+    }
+  ],
+  "answer": "Có thể phát sinh thuế nhà thầu: nếu phí định kỳ là khoản trả cho nhà cung cấp nước ngoài theo hợp đồng và dịch vụ POS được sử dụng, tiêu dùng tại Việt Nam, giao dịch thuộc diện cần xem xét thuế TNDN và thuế GTGT theo các quy định được trích dẫn. [C6][C4]\n\nNếu siêu thị thanh toán trực tiếp cho nhà cung cấp nước ngoài theo phương pháp GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, bên Việt Nam khấu trừ, nộp thay; thời điểm khấu trừ là thời điểm thanh toán. [C9][C8]\n\nNếu mua qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, nền tảng khấu trừ, nộp thay GTGT và TNDN đối với giao dịch của nhà cung cấp nước ngoài phát sinh doanh thu tại Việt Nam. Nếu siêu thị áp dụng phương pháp khấu trừ GTGT khi mua trên nền tảng, siêu thị có trách nhiệm khấu trừ, nộp thay theo Điều 44; nếu đã nộp thay thì thông báo cho nền tảng để tránh khấu trừ trùng. [C1]\n\nNếu bên Việt Nam thanh toán cho nhà thầu nước ngoài nhiều lần trong tháng theo phương pháp GTGT trực tiếp trên doanh thu và TNDN theo tỷ lệ trên doanh thu, có thể đăng ký khai thuế theo tháng thay cho khai theo từng lần thanh toán. [C9]\n\nNguồn hiện có không nêu tỷ lệ GTGT và TNDN cụ thể áp dụng cho dịch vụ phần mềm POS, cũng không xác định dịch vụ POS có thuộc ngoại lệ TNDN trong trường hợp cung cấp ngoài Việt Nam và không tiêu dùng tại Việt Nam hay không. [C8][C10][C2]\n\nNguồn trong kho chưa có: Tỷ lệ thuế GTGT và thuế TNDN cụ thể áp dụng cho phí phần mềm POS định kỳ.; Kết luận về thuế GTGT và TNDN nếu dịch vụ POS được cung cấp ngoài Việt Nam và không tiêu dùng tại Việt Nam.\n\nHỏi thêm: Nhà cung cấp nước ngoài được trả trực tiếp hay qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, và dịch vụ POS được sử dụng/tiêu dùng tại Việt Nam không?\n\nNguồn: [C6] 20/2026/TT-BTC Điều 7 > Khoản 1 > Điểm a–b; [C4] 69/2025/TT-BTC Điều 9 > Khoản 3; [C9] 89/2026/TT-BTC Điều 30; [C8] 252/2026/NĐ-CP Điều 44; [C1] 252/2026/NĐ-CP Điều 43; [C10] 20/2026/TT-BTC Điều 7 > Khoản 3; [C2] 20/2026/TT-BTC Điều 7 > Khoản 2 > Điểm i, k, l"
+}

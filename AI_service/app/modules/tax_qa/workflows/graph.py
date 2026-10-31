@@ -11,7 +11,6 @@ from uuid import uuid4
 from langgraph.graph import END, START, StateGraph
 
 from app.modules.tax_qa.domain.applicability import confirmed_company_context
-from app.modules.tax_qa.domain.clarification import clarification_for
 from app.modules.tax_qa.domain.conversation_memory import completed_memory, with_failed_replies_marked
 from app.modules.tax_qa.workflows.nodes import TaxQADeps, make_nodes, response
 from app.modules.tax_qa.workflows.state import TaxQAState
@@ -26,8 +25,13 @@ __all__ = ["TaxQADeps", "build_tax_qa_graph", "run_tax_qa"]
 def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     nodes = make_nodes(deps, trace)
     graph = StateGraph(TaxQAState)
+    agent = deps.settings.tax_qa_agent_answer_enabled  # spec 2026-10-31-agent-answer
     for name, node in nodes.items():
         graph.add_node(name, node)
+
+    def use_agent(state: TaxQAState) -> bool:
+        # User-guide questions are not tax advice: they keep the old path (spec 3.1).
+        return agent and state.get("source_type") != "user_guide" and state.get("intent") != "system_action"
 
     def route_intent(state: TaxQAState) -> str:
         if state.get("response"):
@@ -44,6 +48,10 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     def route_relevance(state: TaxQAState) -> str:
         if state.get("response"):  # retrieval failed and already produced the safe answer
             return END
+        if use_agent(state):
+            # The agent searches again by itself (spec §3.1), like spike 2: any passage found is a start. The unit
+            # relevance retry belongs to the old answer path and would lead back into it.
+            return "expand_context" if state.get("candidates") else "ask_clarification"
         if state.get("request_units") and not state.get("retrieval_relevance", {}).get("passed"):
             return "prepare_retry"
         return "expand_context" if state.get("retrieval_relevance", {}).get("passed") else "ask_clarification"
@@ -85,9 +93,25 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     graph.add_conditional_edges("retrieve", route_relevance,
                                 ["expand_context", "ask_clarification", "prepare_retry", END])
     graph.add_edge("ask_clarification", END)
+    def after_expand(state: TaxQAState) -> str:
+        if state.get("response"):
+            return END
+        if not use_agent(state):
+            return "plan_cases"
+        # An agent with no source to cite can only guess: ask instead.
+        return "agent_research" if state.get("context_chunks") else "ask_clarification"
+
+    graph.add_conditional_edges("expand_context", after_expand,
+                                [END, "plan_cases", "agent_research", "ask_clarification"])
+    graph.add_conditional_edges("agent_research", lambda state: END if state.get("response") else "agent_check",
+                                [END, "agent_check"])
     graph.add_conditional_edges(
-        "expand_context", lambda state: END if state.get("response") else "check_missing", [END, "check_missing"]
-    )
+        "agent_check", lambda state: "agent_revise" if (state.get("agent_review") or {}).get("flagged")
+        else "agent_respond", ["agent_revise", "agent_respond"])
+    graph.add_edge("agent_revise", "agent_respond")
+    graph.add_edge("agent_respond", END)
+    graph.add_edge("plan_cases", "retrieve_branches")
+    graph.add_edge("retrieve_branches", "check_missing")
     graph.add_conditional_edges(
         "check_missing",
         lambda state: END if state.get("response") else "generate_with_citation",
@@ -129,6 +153,7 @@ async def run_tax_qa(
         "needs_expert": False,
         "clarification": None,
         "trace_id": trace.trace_id,
+        "graph_started_at": time.perf_counter(),
     }
     state["company_context"] = confirmed_company_context(state)
     state["selected_products"] = request.get("selected_products", [])
@@ -165,8 +190,7 @@ async def run_tax_qa(
     result = final["response"]
     hints = state["product_candidates"]
     if (hints and not final.get("selected_products") and not final.get("product_resolution")
-            and result.get("status") == "needs_clarification" and result.get("clarification") == clarification_for(
-                "product")):
+            and result.get("status") == "needs_clarification" and result.get("clarification_field") == "product"):
         # The analysis, not a word match, decided a product is needed: offer the partial matches as the picker.
         final = {**final, "product_resolution": {"status": "ambiguous", "matched_by": "partial", "products": [],
                                                  "candidates": hints[:10], "more_candidates": len(hints) > 10}}

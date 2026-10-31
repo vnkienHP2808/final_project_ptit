@@ -10,7 +10,7 @@ from app.auth import Principal, require_internal_jwt
 from app.bootstrap import get_idempotency_store
 from app.dependencies import get_chat_service
 from app.graphs.tax_qa import nodes
-from app.graphs.tax_qa.citations import check_quotes, nearest_sentences, quote_in_source
+from app.graphs.tax_qa.citations import check_quotes, nearest_sentences, quote_in_source, source_quote_blocks_v2
 from app.graphs.tax_qa.clarification import clarification_for
 from app.graphs.tax_qa.graph import TaxQADeps, run_tax_qa
 from app.graphs.tax_qa.nodes import NEED_INFO_ANSWER, NO_BASIS_ANSWER
@@ -64,6 +64,15 @@ def test_quote_must_come_from_the_cited_passage_not_another_one() -> None:
 )
 def test_quote_matching_rules(quote: str, expected: bool) -> None:
     assert quote_in_source(quote, f"Điều 3.\n{REAL_QUOTE}\nKhoản 2.") is expected
+
+
+def test_an_ellipsis_the_source_itself_contains_is_quoted_verbatim() -> None:
+    source = ("Ghi vào bên Nợ Tài khoản 138 (nếu số liệu của kế toán lớn hơn số liệu của ngân hàng,...) "
+              "hoặc ghi vào bên Có.")
+    assert quote_in_source("(nếu số liệu của kế toán lớn hơn số liệu của ngân hàng,...) hoặc ghi vào bên Có", source)
+    # Every choice offered to the model must pass the check that later validates it.
+    assert all(quote_in_source(b, source) for b in source_quote_blocks_v2(source))
+    assert not quote_in_source("Ghi vào bên Nợ Tài khoản 138 ... hoặc ghi vào bên Có.", source)
 
 
 async def test_invented_quote_is_retried_with_feedback_and_a_good_retry_is_accepted() -> None:

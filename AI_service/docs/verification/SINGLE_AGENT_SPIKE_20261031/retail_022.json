@@ -1,0 +1,364 @@
+{
+  "id": "022",
+  "query": "Hóa đơn đầu vào của nhà cung cấp có mã số thuế hoặc tên hàng sai. Siêu thị cần yêu cầu điều chỉnh trước khi kê khai không?",
+  "check": "Phân biệt loại sai sót và điều kiện chứng từ/khấu trừ, không khẳng định mọi sai sót đều cùng thủ tục.",
+  "latency_s": 31.6,
+  "usd": 0.00778,
+  "llm_calls": 3,
+  "context": [
+    "C1 91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm b (phần 1/2)",
+    "C2 5763/CT-CS | Toàn văn (phần 2/3)",
+    "C3 5763/CT-CS | Toàn văn (phần 1/3)",
+    "C4 26/2015/TT-BTC | Điều 3 > Khoản 7 > Điểm b (phần 2/3)",
+    "C5 26/2015/TT-BTC | Điều 3 > Khoản 7 > Điểm b (phần 1/3)",
+    "C6 91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm a",
+    "C7 26/2015/TT-BTC | Điều 3 > Khoản 1",
+    "C8 3514/CT-CS | Toàn văn (phần 2/2)",
+    "C9 91/2026/TT-BTC | Điều 10 > Khoản 5 > Điểm c (phần 1/2)",
+    "C10 91/2026/TT-BTC | Điều 10 > Khoản 5 > Điểm c (phần 2/2)",
+    "C11 91/2026/TT-BTC | Điều 10 > Khoản 6–7",
+    "C12 254/2026/NĐ-CP | Phụ lục (phần 11/16)",
+    "C13 91/2026/TT-BTC | Điều 10 > Khoản 2–4"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Điều kiện khấu trừ thuế GTGT đầu vào khi hóa đơn sai mã số thuế, tên hàng; có phải chờ hóa đơn điều chỉnh/thay thế trước khi kê khai không",
+          "tax_type": "VAT"
+        },
+        {
+          "query": "Thời điểm kê khai, điều chỉnh thuế GTGT đầu vào khi hóa đơn mua vào được điều chỉnh hoặc thay thế do sai sót",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C8 3514/CT-CS | Toàn văn (phần 2/2)",
+        "C9 91/2026/TT-BTC | Điều 10 > Khoản 5 > Điểm c (phần 1/2)",
+        "C10 91/2026/TT-BTC | Điều 10 > Khoản 5 > Điểm c (phần 2/2)",
+        "C11 91/2026/TT-BTC | Điều 10 > Khoản 6–7"
+      ],
+      "log": [
+        {
+          "seed": "b44b2e9e-e930-4229-9ece-e377d3e2e5af",
+          "added": [
+            "b44b2e9e-e930-4229-9ece-e377d3e2e5af",
+            "93bc2c83-8ff4-43cc-8a38-0d41b26dfe54",
+            "c31e3790-209a-4a38-bff6-d378397113e3",
+            "350136f4-dadf-4f09-8dbd-c60f04925b0a"
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Điều kiện khấu trừ và thời điểm kê khai thuế GTGT đầu vào khi hóa đơn mua vào sai mã số thuế hoặc tên hàng, phải xử lý hóa đơn trước khi kê khai không",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C12 254/2026/NĐ-CP | Phụ lục (phần 11/16)",
+        "C13 91/2026/TT-BTC | Điều 10 > Khoản 2–4"
+      ],
+      "log": [
+        {
+          "seed": "c863bf6f-0ce2-473a-a31f-747e58542229",
+          "added": [
+            "c863bf6f-0ce2-473a-a31f-747e58542229"
+          ]
+        },
+        {
+          "seed": "d2253535-007a-4d21-a596-cfe9d81d70a6",
+          "added": [
+            "d2253535-007a-4d21-a596-cfe9d81d70a6"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu hóa đơn sai mã số thuế hoặc sai tên hàng hóa/hàng hóa ghi không đúng quy cách, chất lượng, người bán xử lý bằng cách lập hóa đơn điều chỉnh hoặc hóa đơn thay thế. Nguồn không quy định người mua phải yêu cầu hoàn tất việc này trước khi kê khai.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu sai sót chỉ thuộc nội dung khác và không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn, người bán thông báo cho người mua; không phải lập lại hóa đơn. Trường hợp này khác với sai mã số thuế hoặc sai nội dung hàng hóa.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Trước khi người bán điều chỉnh hoặc thay thế hóa đơn sai theo điểm b khoản 1 Điều 10, nếu người mua là tổ chức kinh tế, tổ chức khác, hộ kinh doanh hoặc cá nhân kinh doanh thì người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "source": {
+            "label": "C1",
+            "quote_index": 16
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Điều kiện khấu trừ thuế GTGT đầu vào khi hóa đơn sai mã số thuế, tên hàng; có phải chờ hóa đơn điều chỉnh/thay thế trước khi kê khai không",
+          "tax_type": "VAT"
+        },
+        {
+          "query": "Thời điểm kê khai, điều chỉnh thuế GTGT đầu vào khi hóa đơn mua vào được điều chỉnh hoặc thay thế do sai sót",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu hóa đơn đầu vào sai mã số thuế hoặc sai tên hàng hóa/hàng hóa ghi không đúng quy cách, chất lượng, người bán có thể lựa chọn lập hóa đơn điều chỉnh hoặc hóa đơn mới thay thế; nguồn hiện có không nói siêu thị phải yêu cầu hoàn tất điều chỉnh/thay thế trước khi kê khai.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Trước khi điều chỉnh hoặc thay thế loại hóa đơn sai nêu trên, nếu siêu thị là tổ chức kinh tế thì người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 16
+            }
+          ]
+        },
+        {
+          "text": "Nếu sai sót chỉ là nội dung khác và không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn, người bán thông báo cho người mua và không phải lập lại hóa đơn; quy định này không áp dụng cho sai mã số thuế hoặc sai nội dung hàng hóa.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn chưa xác định có phải chờ hóa đơn điều chỉnh/thay thế trước khi kê khai thuế GTGT đầu vào hay không, cũng chưa nêu cách kê khai/điều chỉnh thuế GTGT sau khi nhận hóa đơn sửa sai."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu hóa đơn sai mã số thuế hoặc sai tên hàng hóa/hàng hóa ghi không đúng quy cách, chất lượng, người bán được chọn lập hóa đơn điều chỉnh hoặc hóa đơn thay thế. Nguồn hiện có không nói rõ người mua phải yêu cầu hoàn tất việc xử lý trước khi kê khai thuế GTGT đầu vào.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hóa đơn sai nội dung khác nhưng không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn, người bán thông báo cho người mua và không phải lập lại hóa đơn; đây là trường hợp khác với sai mã số thuế hoặc sai tên hàng hóa.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Trước khi người bán điều chỉnh hoặc thay thế hóa đơn sai theo điểm b khoản 1 Điều 10, nếu người mua là tổ chức kinh tế, tổ chức khác, hộ kinh doanh hoặc cá nhân kinh doanh thì người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "source": {
+            "label": "C1",
+            "quote_index": 16
+          }
+        },
+        {
+          "case": "Đối với hóa đơn điều chỉnh, nguồn nêu bên bán và bên mua kê khai điều chỉnh doanh thu mua, bán, thuế đầu ra, đầu vào tại kỳ lập hóa đơn điều chỉnh; nguồn này không xác nhận rõ thời điểm kê khai ban đầu trong trường hợp đang hỏi.",
+          "source": {
+            "label": "C8",
+            "quote_index": 1
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Điều kiện khấu trừ và thời điểm kê khai thuế GTGT đầu vào khi hóa đơn mua vào sai mã số thuế hoặc tên hàng, phải xử lý hóa đơn trước khi kê khai không",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu hóa đơn đầu vào sai mã số thuế hoặc sai tên hàng hóa/hàng hóa ghi trên hóa đơn không đúng quy cách, chất lượng, người bán có thể chọn lập hóa đơn điều chỉnh hoặc hóa đơn thay thế; nguồn hiện có chưa đủ để kết luận siêu thị bắt buộc phải yêu cầu xử lý xong trước khi kê khai thuế GTGT đầu vào.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu người bán xử lý bằng hóa đơn điều chỉnh, nguồn nêu bên mua kê khai điều chỉnh thuế đầu vào tại kỳ lập hóa đơn điều chỉnh.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 1
+            }
+          ]
+        },
+        {
+          "text": "Trước khi điều chỉnh hoặc thay thế hóa đơn sai theo quy định nêu trên, nếu người mua là tổ chức kinh tế thì người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 16
+            }
+          ]
+        },
+        {
+          "text": "Nếu sai sót chỉ thuộc nội dung khác và không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn, người bán thông báo cho người mua và không phải lập lại hóa đơn.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Quy định cụ thể về việc siêu thị có được kê khai thuế GTGT đầu vào trước khi nhận hóa đơn điều chỉnh/thay thế hay phải chờ xử lý xong; thời điểm kê khai đầu vào khi hóa đơn sai được thay thế."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu hóa đơn đầu vào sai mã số thuế hoặc sai tên hàng hóa/hàng hóa ghi không đúng quy cách, chất lượng, người bán được chọn lập hóa đơn điều chỉnh hoặc hóa đơn thay thế và gửi hóa đơn mới cho người mua. Với người mua là doanh nghiệp, trước khi điều chỉnh hoặc thay thế, người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hóa đơn sai nội dung khác nhưng không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn, người bán thông báo cho người mua và không phải lập lại hóa đơn; đây là trường hợp khác với sai mã số thuế hoặc tên hàng hóa.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu người bán lập hóa đơn điều chỉnh theo khoản 1 Điều 10, nguồn quy định người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh. Nguồn không nói rõ có thể kê khai hóa đơn ban đầu khi chưa nhận được hóa đơn điều chỉnh hay không.",
+          "source": {
+            "label": "C11",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu người mua nhận được hóa đơn điện tử bảo đảm đúng, đầy đủ về hình thức và nội dung theo Điều 10 Nghị định 254/2026/NĐ-CP, thời điểm khai thuế của người mua là thời điểm nhận hóa đơn đó.",
+          "source": {
+            "label": "C12",
+            "quote_index": 8
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu hóa đơn đầu vào sai mã số thuế hoặc sai tên hàng hóa, siêu thị cần yêu cầu nhà cung cấp xử lý hóa đơn sai; người bán được chọn lập hóa đơn điều chỉnh hoặc hóa đơn thay thế. Với người mua là doanh nghiệp, trước khi xử lý theo một trong hai cách này, hai bên phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 16
+            }
+          ]
+        },
+        {
+          "text": "Nguồn không quy định rõ rằng hóa đơn điều chỉnh/thay thế phải được lập xong trước khi kê khai ban đầu trong mọi trường hợp. Tuy nhiên, nếu nhà cung cấp lập hóa đơn điều chỉnh theo khoản 1 Điều 10, người mua kê khai vào kỳ nhận hóa đơn điều chỉnh; quy định về thời điểm khai thuế của người mua cũng gắn với việc nhận hóa đơn bảo đảm đúng, đầy đủ về hình thức và nội dung.",
+          "evidence": [
+            {
+              "label": "C11",
+              "quote_index": 5
+            },
+            {
+              "label": "C12",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu hóa đơn chỉ sai nội dung khác mà không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn, người bán thông báo cho người mua và không phải lập lại hóa đơn.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn không xác định rõ việc người mua có được kê khai hóa đơn đầu vào ban đầu trước khi nhà cung cấp điều chỉnh hoặc thay thế hóa đơn sai mã số thuế/tên hàng hóa hay không."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu hóa đơn đầu vào sai mã số thuế hoặc sai tên hàng hóa, siêu thị cần yêu cầu nhà cung cấp xử lý hóa đơn sai; người bán được chọn lập hóa đơn điều chỉnh hoặc hóa đơn thay thế. Với người mua là doanh nghiệp, trước khi xử lý theo một trong hai cách này, hai bên phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+      "refs": [
+        [
+          "C1",
+          2
+        ],
+        [
+          "C1",
+          16
+        ]
+      ],
+      "quotes": [
+        "Trường hợp phát hiện hóa đơn điện tử đã lập sai (bao gồm hóa đơn điện tử đã được cấp mã của cơ quan thuế, hóa đơn điện tử không có mã của cơ quan thuế đã gửi dữ liệu đến cơ quan thuế) thì người bán thực hiện xử lý như sau: b) Trường hợp hóa đơn điện tử đã lập sai các nội dung về: mã số thuế;",
+        "Trước khi điều chỉnh, thay thế hóa đơn điện tử đã lập sai theo quy định tại điểm b khoản 1 Điều này: Trường hợp người mua là tổ chức kinh tế, tổ chức khác, hộ kinh doanh, cá nhân kinh doanh thì người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai;"
+      ]
+    },
+    {
+      "text": "Nguồn không quy định rõ rằng hóa đơn điều chỉnh/thay thế phải được lập xong trước khi kê khai ban đầu trong mọi trường hợp. Tuy nhiên, nếu nhà cung cấp lập hóa đơn điều chỉnh theo khoản 1 Điều 10, người mua kê khai vào kỳ nhận hóa đơn điều chỉnh; quy định về thời điểm khai thuế của người mua cũng gắn với việc nhận hóa đơn bảo đảm đúng, đầy đủ về hình thức và nội dung.",
+      "refs": [
+        [
+          "C11",
+          5
+        ],
+        [
+          "C12",
+          8
+        ]
+      ],
+      "quotes": [
+        "d) Hóa đơn điều chỉnh đối với trường hợp quy định tại khoản 5 Điều này thì người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh, người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh.",
+        "thời điểm khai thuế đối với người mua là thời điểm nhận hóa đơn đảm bảo đúng, đầy đủ về hình thức và nội dung theo quy định tại Điều 10 Nghị định này."
+      ]
+    },
+    {
+      "text": "Nếu hóa đơn chỉ sai nội dung khác mà không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn, người bán thông báo cho người mua và không phải lập lại hóa đơn.",
+      "refs": [
+        [
+          "C6",
+          2
+        ]
+      ],
+      "quotes": [
+        "Trường hợp phát hiện hóa đơn điện tử đã lập sai (bao gồm hóa đơn điện tử đã được cấp mã của cơ quan thuế, hóa đơn điện tử không có mã của cơ quan thuế đã gửi dữ liệu đến cơ quan thuế) thì người bán thực hiện xử lý như sau: a) Trường hợp sai về các nội dung trên hóa đơn như tên, địa chỉ, số tiền bằng chữ hoặc các nội dung khác nhưng không sai về: mã số thuế, số tiền ghi trên hóa đơn, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn thì người bán thông báo cho người mua về việc hóa đơn đã lập sai và không phải lập lại hóa đơn."
+      ]
+    }
+  ],
+  "answer": "Nếu hóa đơn đầu vào sai mã số thuế hoặc sai tên hàng hóa, siêu thị cần yêu cầu nhà cung cấp xử lý hóa đơn sai; người bán được chọn lập hóa đơn điều chỉnh hoặc hóa đơn thay thế. Với người mua là doanh nghiệp, trước khi xử lý theo một trong hai cách này, hai bên phải lập văn bản thỏa thuận ghi rõ nội dung sai. [C1]\n\nNguồn không quy định rõ rằng hóa đơn điều chỉnh/thay thế phải được lập xong trước khi kê khai ban đầu trong mọi trường hợp. Tuy nhiên, nếu nhà cung cấp lập hóa đơn điều chỉnh theo khoản 1 Điều 10, người mua kê khai vào kỳ nhận hóa đơn điều chỉnh; quy định về thời điểm khai thuế của người mua cũng gắn với việc nhận hóa đơn bảo đảm đúng, đầy đủ về hình thức và nội dung. [C11][C12]\n\nNếu hóa đơn chỉ sai nội dung khác mà không sai mã số thuế, số tiền, thuế suất, tiền thuế hoặc hàng hóa ghi trên hóa đơn, người bán thông báo cho người mua và không phải lập lại hóa đơn. [C6]\n\nNguồn trong kho chưa có: Nguồn không xác định rõ việc người mua có được kê khai hóa đơn đầu vào ban đầu trước khi nhà cung cấp điều chỉnh hoặc thay thế hóa đơn sai mã số thuế/tên hàng hóa hay không.\n\nNguồn: [C1] 91/2026/TT-BTC Điều 10 > Khoản 1 > Điểm b (phần 1/2); [C11] 91/2026/TT-BTC Điều 10 > Khoản 6–7; [C12] 254/2026/NĐ-CP Phụ lục (phần 11/16); [C6] 91/2026/TT-BTC Điều 10 > Khoản 1 > Điểm a"
+}

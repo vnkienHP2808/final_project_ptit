@@ -6,6 +6,8 @@ from app.config import Settings, get_settings
 from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps
 from app.modules.tax_qa.workflows import conversation
 from app.modules.tax_qa.workflows.nodes import (
+    agent,
+    case_planning,
     decision,
     generation,
     retrieval,
@@ -109,7 +111,10 @@ def current_prompt_versions(settings: Settings | None = None) -> PromptVersions:
     active_settings = settings or get_settings()
     if active_settings.tax_qa_case_resolution_enabled:
         if active_settings.tax_qa_latency_optimization_enabled:
-            return replace(versions, rewrite="v19", answer="v17", support="v17")
+            if active_settings.tax_qa_per_part_decision_enabled:  # v19 includes v18 clarification
+                return replace(versions, rewrite="v19", answer="v19", support="v18")
+            answer = "v18" if active_settings.tax_qa_contextual_clarification_enabled else "v17"
+            return replace(versions, rewrite="v19", answer=answer, support="v17")
         return replace(versions, rewrite="v18", answer="v16", support="v16")
     if active_settings.tax_qa_request_units_enabled:
         return replace(versions, rewrite="v17", answer="v15", support="v15")
@@ -136,7 +141,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
         deps = replace(deps, retrieval=JevRetrieval(deps.retrieval, deps.jev, deps.settings, trace))
     nodes = {}
-    for group in (understanding, conversation, retrieval, generation, verification, decision, task_context):
+    for group in (understanding, conversation, retrieval, case_planning, agent, generation, verification, decision,
+                  task_context):
         nodes.update(group.make_nodes(deps, trace))
     if deps.settings.enable_jev and deps.jev is not None:
         from app.modules.tax_qa.workflows.nodes.jev import decorate

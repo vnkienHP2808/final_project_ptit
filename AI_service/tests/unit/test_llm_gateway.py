@@ -248,6 +248,25 @@ async def test_nano_fallback_rebuilds_sampling_parameters_for_gpt41(gateway):
 
 
 @respx.mock
+@pytest.mark.parametrize("model", ["openai/gpt-6-luna", "anthropic/claude-haiku-5.5"])
+async def test_reasoning_models_omit_temperature_but_keep_provider_policy(gateway, model):
+    gateway.routes["answer"] = type(gateway.routes["answer"])(model, "", 25, 12000)
+    requests = []
+
+    def respond(request):
+        requests.append(json.loads(request.read()))
+        return httpx.Response(200, json=chat_completion_json('{"intent":"ok","confidence":1}'))
+
+    respx.post(CHAT_URL).mock(side_effect=respond)
+    await gateway.structured_completion("answer", "sys", "q", IntentOut)
+    body = requests[0]
+    assert "temperature" not in body and body["reasoning"] == {"effort": "low", "exclude": True}
+    assert body.get("seed") == (2026 if model == "openai/gpt-6-luna" else None)
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["provider"]["require_parameters"] is True and body["provider"]["data_collection"] == "deny"
+
+
+@respx.mock
 async def test_deepseek_runs_without_thinking_and_keeps_its_sampling_parameters(gateway):
     gateway.routes["answer"] = type(gateway.routes["answer"])("deepseek/deepseek-v4.1-flash", "openai/gpt-4.1", 25,
                                                               12000)

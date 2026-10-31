@@ -19,14 +19,28 @@ from app.modules.tax_qa.domain.citations import (
     text_labels,
     unsupported_absence_claims,
 )
-from app.modules.tax_qa.domain.clarification import CASE_FIELD_GUIDE
+from app.modules.tax_qa.domain.clarification import CASE_FIELD_GUIDE, CHECK_CLARIFICATION_GUIDE
 from app.modules.tax_qa.domain.evidence import EvidenceBindingError, validate_evidence_bindings
 from app.modules.tax_qa.domain.evidence_scope import evidence_scope_risks
 from app.modules.tax_qa.domain.polarity import polarity_risks, revenue_focuses
 from app.modules.tax_qa.domain.query import answered_product_field
 from app.modules.tax_qa.domain.request_profiles import request_contract, review_criteria
 from app.modules.tax_qa.domain.source_integrity import formula_subject_failures
-from app.modules.tax_qa.workflows.case_resolution import CASE_INSTRUCTIONS, case_context, with_case_checks
+from app.modules.tax_qa.workflows.case_plan import (
+    CASE_PLAN_CHECK_RULE,
+    describe_violations,
+    enforce_plan,
+    format_case_plan,
+)
+from app.modules.tax_qa.workflows.case_resolution import (
+    CASE_INSTRUCTIONS,
+    CaseClarification,
+    case_context,
+    checked_clarification,
+    fact_sources,
+    per_part_case_instructions,
+    with_case_checks,
+)
 from app.modules.tax_qa.workflows.cit_rate_answer import PART_LABELS, section_coverage
 from app.modules.tax_qa.workflows.nodes.common import (
     INSUFFICIENT_CONFIDENCE_CAP,
@@ -39,6 +53,7 @@ from app.modules.tax_qa.workflows.nodes.common import (
     format_request_company,
     without_basis,
 )
+from app.modules.tax_qa.workflows.per_part import plan_violations, unit_outcomes, violating_claims
 from app.modules.tax_qa.workflows.request_coverage import (
     INSTRUCTIONS,
     answer_fingerprint,
@@ -64,8 +79,82 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     gateway, settings = deps.gateway, deps.settings
     versions = deps.prompts or PromptVersions()
 
+    def checker_clarification(state, result, field):
+        context = state.get("context_chunks", [])
+        if versions.support in {"v17", "v18"}:  # the [Q#] numbering the checker was shown
+            context = [{**c, "quote_choices": source_quote_blocks_v2(c["content"])} for c in context]
+        written = getattr(result, "case_clarification", None)
+        try:
+            written = CaseClarification.model_validate(written) if written else None
+        except ValueError:
+            written = None
+        view, fallback = checked_clarification(written, field, {**state, "context_chunks": context})
+        if trace is not None:
+            trace.record("case_clarification", time.perf_counter(), prompt_version="checker",
+                         output_excerpt=json.dumps({"field": field, "written": view is not None,
+                                                    "fallback_reason": fallback}, ensure_ascii=False))
+        return view
+
+    def claim_units(answer):
+        return (answer.get("evidence_bindings") or {}).get("claim_units") or []
+
+    def per_part(answer):
+        return versions.support == "v18" and (answer.get("evidence_bindings") or {}).get("claim_units") is not None
+
+    def code_drops(state, answer, checks) -> tuple[set[int], set[int]]:
+        """Claims and caveats code removes on the checker's case view (layers 1–2): no model can repair them, so
+        they are pruned in place, never retried."""
+        if not checks or not per_part(answer) or set(unit_outcomes(checks, claim_units(answer)).values()) == {
+                "no_source"}:
+            return set(), set()
+        known_text = "\n".join(t for k, t in fact_sources(state).items() if k.startswith(("user:", "company:")))
+        return (set(violating_claims(answer, checks, known_text=known_text)),
+                set(violating_claims(answer, checks, known_text=known_text, surface="caveats")))
+
+    def pruned_by_code(answer, result, claims, caveats):
+        """The answer without the code drops, and the checker's verdicts renumbered to match it."""
+        kept = [n for n in range(1, len(split_claims(answer.get("answer", ""))) + 1) if n not in claims]
+        kept_caveats = [n for n in range(1, len(answer.get("caveats", [])) + 1) if n not in caveats]
+        to_claim = {old: new for new, old in enumerate(kept, 1)}
+        to_caveat = {old: new for new, old in enumerate(kept_caveats, 1)}
+
+        def issues(items):
+            return [i.model_copy(update={"claim_id": to_claim[i.claim_id]}) for i in items if i.claim_id in to_claim]
+
+        def verdicts(items, ids):
+            return [{**v, "item_id": ids[v["item_id"]]} for v in items if v["item_id"] in ids]
+
+        def coverage(check):
+            ids = [to_claim[i] for i in check.get("claim_ids", []) if i in to_claim]
+            if check.get("status") == "answered" and not ids:
+                return {**check, "status": "unverified", "claim_ids": [], "label": "", "quote": ""}
+            return {**check, "claim_ids": ids}
+
+        update = {"checked_claims": [to_claim[n] for n in result.checked_claims if n in to_claim],
+                  "unsupported_claims": [to_claim[n] for n in result.unsupported_claims if n in to_claim],
+                  "unsupported_caveats": [to_caveat[n] for n in result.unsupported_caveats if n in to_caveat],
+                  "source_conflicts": issues(result.source_conflicts),
+                  "unresolved_conditions": issues(result.unresolved_conditions),
+                  "omission_checks": issues(getattr(result, "omission_checks", [])),
+                  "claim_evidence": verdicts(getattr(result, "claim_evidence", []), to_claim),
+                  "caveat_evidence": verdicts(getattr(result, "caveat_evidence", []), to_caveat),
+                  "request_checks": [coverage(c) for c in getattr(result, "request_checks", [])]}
+        result = result.model_copy(update={k: v for k, v in update.items() if hasattr(result, k)})
+        return retain_statement_evidence(answer, kept, kept_caveats), result
+
+    def asks_instead(answer):
+        """Spec §3: every claim pruned while a part still waits for a fact ⇒ that part's question, as in v18."""
+        field = answer.get("pending_field")
+        if not (per_part(answer) and field):
+            return None
+        view = answer.get("clarification_view")
+        return {"answer": "", "citations": [], "caveats": [], "confidence": .3, "needs_clarification": True,
+                "missing_field": field, "insufficient_context": False,
+                "case_assessments": answer.get("case_checks") or answer.get("case_assessments") or [],
+                "clarification_view": view if view and view.get("field") == field else None}
+
     def gate_case(state, answer, result, report, *, final=False):
-        if (versions.support not in {"v16", "v17"} or state.get("source_type") == "user_guide"
+        if (versions.support not in {"v16", "v17", "v18"} or state.get("source_type") == "user_guide"
                 or state.get("intent") == "system_action"):
             return None
         checks = result.case_checks
@@ -82,6 +171,23 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         report.update(coverage_report(result.request_checks))
         missing = [condition for check in checks for condition in check["conditions"]
                    if condition["state"] == "unknown"]
+        if per_part(answer) and set(unit_outcomes(checks, claim_units(answer)).values()) != {"no_source"}:
+            # Spec §3, §5: one unit without a source or missing a fact no longer replaces the whole answer. The
+            # caller prunes the code-layer drops on the checker's case view (code_drops) in place.
+            code_claims, _ = code_drops(state, answer, checks)
+            remaining = (set(range(1, len(split_claims(answer.get("answer", ""))) + 1)) - code_claims
+                         - set(result.unsupported_claims))
+            field = missing[0]["field"] if missing else None
+            # Nothing left to say beside a question, or a product fact the user just gave: the v18 paths below.
+            if remaining and not (field and answered_product_field(state, field)):
+                if field:
+                    # The checker's case view decides which fact is asked (spec §3).
+                    view = answer.get("clarification_view")
+                    if not view or view.get("field") != field:
+                        view = checker_clarification(state, result, field)
+                    answer.update(pending_field=field, clarification_view=view)
+                answer["case_checks"] = checks
+                return None
         update = {"citation_check": report, "support_certificate": {}}
         if missing:
             field = missing[0]["field"]
@@ -91,9 +197,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 return {**update, "validation_error": "Dữ kiện vừa được xác nhận; đánh giá lại nhánh "
                         "áp dụng thay vì hỏi lặp cùng field.", "support_check_pending": True,
                         "failed_claims": list(range(1, len(split_claims(answer.get("answer", ""))) + 1))}
-            return {**update, "answer": {"answer": "", "citations": [], "caveats": [], "confidence": .3,
-                "needs_clarification": True, "missing_field": field, "insufficient_context": False,
-                "case_assessments": checks}, "validation_error": None, "failed_claims": [],
+            asked = {"answer": "", "citations": [], "caveats": [], "confidence": .3,
+                     "needs_clarification": True, "missing_field": field, "insufficient_context": False,
+                     "case_assessments": checks}
+            if versions.answer in {"v18", "v19"}:
+                asked["clarification_view"] = checker_clarification(state, result, field)
+            return {**update, "answer": asked, "validation_error": None, "failed_claims": [],
                 "support_check_pending": False, "conditional_retry_pending": False}
         if "source_missing" in statuses.values():
             if final or state.get("retry_count", 0) >= 1:
@@ -142,6 +251,24 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             "failed_claims": sorted({r.claim_id for r in risks}),
             "citation_check": report,
         }
+
+    def plan_in_force(state, answer) -> bool:
+        return bool(state.get("case_plan") and not answer.get("needs_clarification")
+                    and not answer.get("insufficient_context"))
+
+    def trace_plan(event, state, violations, **extra):
+        if trace is not None:
+            trace.record(event, time.perf_counter(), output_excerpt=json.dumps(
+                {"attempt": state.get("retry_count", 0), **extra,
+                 "violations": [{"kind": v["kind"], "branch_ids": v.get("branch_ids") or [v["branch_id"]]}
+                                for v in violations]}, ensure_ascii=False))
+
+    def trace_masked_plan(state, answer):
+        """An earlier error is answered first, so the plan is not enforced this attempt; record what it would have
+        said (spec case-planning §5.4) so a plan violation hidden behind another retry is still visible."""
+        if plan_in_force(state, answer) and (violations := plan_violations(
+                answer, answer.get("case_assessments") or [], state["case_plan"])):
+            trace_plan("case_plan_violations_masked", state, violations)
 
     async def validate_answer(state: TaxQAState) -> dict[str, Any]:
         answer = state.get("answer") or {}
@@ -212,12 +339,14 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         report.update(section_coverage(answer))
         if error is None and (formula_failures := formula_subject_failures(answer)):
             report["formula_subject_failures"] = formula_failures
+            trace_masked_plan(state, answer)
             return {"validation_error": "Nhận định " + str(formula_failures) +
                     " đổi tên đại lượng ở vế trái công thức so với quote đã chọn. "
                     "Giữ đúng tên đại lượng trong nguồn; không đồng nhất hai chỉ tiêu khác nhau.",
                     "failed_claims": formula_failures, "failed_labels": [], "citation_check": report}
         if error is None and (risks := polarity_risks(answer, context)):
             report["polarity_guard"] = [asdict(r) for r in risks]
+            trace_masked_plan(state, answer)
             return {
                 "validation_error": "Sai phạm vi phủ định: "
                 + "; ".join(
@@ -232,15 +361,37 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             }
         if error is None and (scope_risks := evidence_scope_risks(answer, context)):
             report["evidence_scope_guard"] = [asdict(r) for r in scope_risks]
+            trace_masked_plan(state, answer)
             return {
                 "validation_error": "; ".join(f"{r.surface} {r.item_id}, [{r.label}]: {r.reason}" for r in scope_risks),
                 "failed_labels": sorted({r.label for r in scope_risks}),
                 "failed_claims": sorted({r.item_id for r in scope_risks if r.surface == "answer"}),
                 "citation_check": report,
             }
+        plan_fix = {}
+        if error is not None:
+            trace_masked_plan(state, answer)
+        elif plan_in_force(state, answer):
+            violations = plan_violations(answer, answer.get("case_assessments") or [], state["case_plan"])
+            if violations:
+                report["case_plan_violations"] = violations
+                if trace is not None:
+                    trace.record("case_plan_violations", time.perf_counter(), output_excerpt=json.dumps(
+                        {"attempt": state.get("retry_count", 0), "violations": violations}, ensure_ascii=False))
+                if state.get("retry_count", 0) < 1:
+                    # One answer retry naming each case (§5.4); a schema repair lost content live (022, 30/10).
+                    # It runs before the support checker, which then never sees this attempt.
+                    trace_plan("case_plan_retry_preempted_checker", state, violations)
+                    return {"validation_error": describe_violations(violations, state["case_plan"]),
+                            "failed_labels": [], "citation_check": report, "failed_claims": sorted(
+                                {n for v in violations if v["kind"] == "merged_branches" for n in v["claims"]})}
+                answer = enforce_plan(answer, violations, answer.get("case_assessments") or [], state["case_plan"])
+                plan_fix = {"answer": answer}
         if error is None and (guarded := gate_application({**state, "citation_check": report}, answer)):
-            return {"failed_labels": sorted(failed), "support_unchecked": False, "caveats_removed": False, **guarded}
+            return {"failed_labels": sorted(failed), "support_unchecked": False, "caveats_removed": False,
+                    **plan_fix, **guarded}
         return {
+            **plan_fix,
             "validation_error": error,
             "failed_labels": sorted(failed),
             "failed_claims": absence_failures,
@@ -252,12 +403,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     async def check_support(state: TaxQAState, answer: dict[str, Any]) -> SupportResult | None:
         """Ask the checker whether the cited passages back the claims and the passages back the caveats."""
         support_version = versions.support
-        if support_version in {"v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17"} and (
+        if support_version in {"v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18"} and (
             state.get("source_type") == "user_guide" or state.get("intent") == "system_action"
         ):
             support_version = "v7"
         context = state.get("context_chunks", [])
-        if support_version == "v17":
+        if support_version in {"v17", "v18"}:
             context = [{**c, "quote_choices": source_quote_blocks_v2(c["content"])} for c in context]
         by_label = {c["label"]: c for c in context}
         cited = [c for c in answer.get("citations", []) if c.get("label") in by_label]
@@ -266,7 +417,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             f"Quote đã chọn: {c.get('quote', '')}\nNội dung đoạn:\n{by_label[c['label']]['content']}"
             for c in cited
         )
-        if support_version in {"v13", "v14", "v15", "v16", "v17"}:
+        if support_version in {"v13", "v14", "v15", "v16", "v17", "v18"}:
             # The full content is already in all_passages. Repeating it for
             # every selected quote makes a multi-quote source dominate context.
             passages = "\n\n".join(
@@ -281,7 +432,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         claims = []
         for n, text in enumerate(split_claims(answer.get("answer", "")), 1):
             claims.append(f"{n}. {text}")
-            if support_version in {"v14", "v15", "v16", "v17"}:
+            if support_version in {"v14", "v15", "v16", "v17", "v18"}:
                 assigned = bindings.get("claims", [])
                 claims.append(f"   Citation indices cho ý này: {assigned[n - 1] if n <= len(assigned) else []}")
             for term in focuses.get(n, []):
@@ -289,6 +440,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     f"   Đối chiếu riêng thành phần «{term}»: câu trả lời có giữ đúng bao gồm/loại trừ "
                     f"và phạm vi ngoặc của nguồn không? Nếu sai, đánh unsupported_claims cho ID {n}."
                 )
+        cards = statement_evidence_cards(answer)
+        applications = bindings.get("claim_applications")
+        if support_version == "v18" and applications:
+            for card in cards:
+                if card.get("surface") == "claims" and 1 <= card.get("item_id", 0) <= len(applications):
+                    card["application"] = applications[card["item_id"] - 1]
         system, user = render_prompt(
             "citation_support",
             support_version,
@@ -302,11 +459,11 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             caveats=caveats or "(không có)",
             evidence_bindings=json.dumps(bindings, ensure_ascii=False),
             indexed_citations=json.dumps(answer.get("citations", []), ensure_ascii=False),
-            evidence_cards=json.dumps(statement_evidence_cards(answer), ensure_ascii=False),
+            evidence_cards=json.dumps(cards, ensure_ascii=False),
             all_passages=format_context([{
                 **c, "content": "\n".join(f"[Q{i}] {quote}" for i, quote in enumerate(
                     c.get("quote_choices", source_quote_blocks(c["content"])), 1))}
-                for c in context]) if support_version in {"v16", "v17"} else format_context(context),
+                for c in context]) if support_version in {"v16", "v17", "v18"} else format_context(context),
             policy_passages=format_context([c for c in context if c.get("context_role") == "policy"]) or "(không có)",
             answer_requirements=format_requirements(state.get("answer_requirements", [])),
             request_contract=request_contract(state.get("request_types")),
@@ -315,16 +472,27 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         schema = ExplanationSupportResult if versions.support == "v9" else SupportResult
         if support_version in {"v11", "v12", "v13"}:
             schema = support_schema(len(split_claims(answer.get("answer", ""))))
-        elif support_version in {"v14", "v15", "v16", "v17"}:
-            factory = unit_support_schema if support_version in {"v15", "v16", "v17"} else statement_support_schema
+        elif support_version in {"v14", "v15", "v16", "v17", "v18"}:
+            factory = (unit_support_schema if support_version in {"v15", "v16", "v17", "v18"}
+                       else statement_support_schema)
             schema = factory(tuple(tuple(refs) for refs in bindings.get("claims", [])),
                                               tuple(tuple(refs) for refs in bindings.get("caveats", [])),
-                                              tuple(c["label"] for c in context))
+                                              tuple(c["label"] for c in context),
+                                              **({"part_flags": True} if support_version == "v18" else {}))
             if factory is unit_support_schema:
                 # The field description saying so is stripped from the compact wire schema; live 29/10 every
                 # supported verdict still carried a ~120-char reason, the largest text in the checker output.
                 system += "\nreason chỉ ghi khi supported=false (một câu ngắn); supported=true thì reason=\"\"."
-        if support_version in {"v14", "v15", "v16", "v17"} and state.get("conversation_resolution"):
+                if support_version == "v18":
+                    # Descriptions are stripped from the compact wire schema, so the flags are defined here.
+                    system += ("\nVới mỗi claim_evidence: depends_on_unknown=true nếu ý dựa vào dữ kiện của một "
+                               "condition unknown trong case_checks (quy tắc chung/công thức/kết luận từ dữ kiện "
+                               "đã biết là false; ý nêu một nhánh đúng như điều kiện của nguồn, dạng 'Nếu/Trường "
+                               "hợp X thì Y', mà không nói tình huống thuộc nhánh đó cũng là false). "
+                               "application_valid chỉ cho ý có APPLICATION trong evidence_cards: "
+                               "true khi tình huống đủ mọi dấu hiệu của quy định, không bị ngoại lệ trong nguồn "
+                               "loại ra, đúng sắc thuế và đối tượng; false nếu không; null nếu ý không có application.")
+        if support_version in {"v14", "v15", "v16", "v17", "v18"} and state.get("conversation_resolution"):
             schema = coverage_schema(schema, state["question"], context,
                                      len(split_claims(answer.get("answer", ""))),
                                      tuple(state.get("request_parts", [])),
@@ -338,16 +506,24 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                            "Kiểm tra đúng chủ thể, sự kiện và điều kiện của nguồn: mở thêm khác chuyển địa chỉ; "
                            "địa điểm không tự là doanh nghiệp/đơn vị kế toán mới; không bỏ điều kiện "
                            "loại hóa đơn hoặc tiếp tục dùng hóa đơn cũ. Không kéo việc ngoài scope summary vào.")
-        if support_version in {"v16", "v17"}:
-            schema = with_case_checks(schema, {**state, "context_chunks": context})
-            system += "\n" + (CASE_INSTRUCTIONS.replace("CASE_UNITS", "request_units trong ngữ cảnh")
-                               if support_version == "v17" else CASE_INSTRUCTIONS) + CASE_FIELD_GUIDE
-            user += case_context(state, include_units=support_version != "v17")
+        if support_version in {"v16", "v17", "v18"}:
+            clarify = versions.answer in {"v18", "v19"}
+            schema = with_case_checks(schema, {**state, "context_chunks": context}, clarify=clarify)
+            case_text = (CASE_INSTRUCTIONS.replace("CASE_UNITS", "request_units trong ngữ cảnh")
+                         if support_version in {"v17", "v18"} else CASE_INSTRUCTIONS)
+            if support_version == "v18":
+                case_text = per_part_case_instructions(case_text)
+            system += "\n" + case_text + CASE_FIELD_GUIDE + (
+                CHECK_CLARIFICATION_GUIDE if clarify else "")
+            user += case_context(state, include_units=support_version not in {"v17", "v18"})
+            if support_version == "v18" and state.get("case_plan"):
+                system += CASE_PLAN_CHECK_RULE  # spec case-planning §6.1
+                user += "\n" + format_case_plan(state["case_plan"])
         try:
             result = await gateway.structured_completion(
                 "verify",
                 system,
-                user + conversation_context(state, compact=support_version == "v17"),
+                user + conversation_context(state, compact=support_version in {"v17", "v18"}),
                 schema,
                 trace=trace,
                 node_name="verify_citation_support",
@@ -393,7 +569,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         if set(result.checked_claims) != expected or len(result.checked_claims) != len(expected):
             return "bộ kiểm tra chưa đánh giá đủ từng nhận định hoặc trả ID trùng"
         if (
-            versions.support in {"v14", "v15", "v16", "v17"}
+            versions.support in {"v14", "v15", "v16", "v17", "v18"}
             and state.get("source_type") != "user_guide"
             and state.get("intent") != "system_action"
         ):
@@ -479,7 +655,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
     def needs_support_check(answer: dict[str, Any]) -> bool:
         return bool(
-            (settings.verify_citation_support or versions.support in {"v14", "v15", "v16", "v17"})
+            (settings.verify_citation_support or versions.support in {"v14", "v15", "v16", "v17", "v18"})
             and not answer.get("insufficient_context")
             and not answer.get("needs_clarification")
             and (answer.get("citations") or answer.get("caveats"))
@@ -529,7 +705,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     {"attempt": state.get("retry_count", 0)}))
             result = await check_support(state, answer)
         if result is None:
-            if versions.support in {"v14", "v15", "v16", "v17"} and state.get("source_type") != "user_guide":
+            if versions.support in {"v14", "v15", "v16", "v17", "v18"} and state.get("source_type") != "user_guide":
                 report.update(support_checked=False, support_error=True)
                 return {
                     # Twice unable to check: regenerating the answer would not help the checker; end safely.
@@ -537,8 +713,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     "validation_error": "chưa kiểm chứng được từng nhận định và căn cứ",
                     "failed_claims": list(range(1, len(split_claims(answer.get("answer", ""))) + 1)),
                     "conditional_retry_pending": (state.get("conditional_retry_pending", False)
-                                                   if versions.support in {"v15", "v16", "v17"} else True),
-                    "support_check_pending": versions.support in {"v15", "v16", "v17"},
+                                                   if versions.support in {"v15", "v16", "v17", "v18"} else True),
+                    "support_check_pending": versions.support in {"v15", "v16", "v17", "v18"},
                     "citation_check": report,
                 }
             if state.get("conditional_retry_pending"):
@@ -557,9 +733,10 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 "validation_error": error,
                 "citation_check": report,
                 "failed_claims": list(range(1, len(split_claims(answer.get("answer", ""))) + 1)),
-                "support_check_pending": versions.support in {"v15", "v16", "v17"},
+                "support_check_pending": versions.support in {"v15", "v16", "v17", "v18"},
             }
-        if versions.support in {"v14", "v15", "v16", "v17"} and trace is not None and hasattr(result, "claim_evidence"):
+        if (versions.support in {"v14", "v15", "v16", "v17", "v18"} and trace is not None
+                and hasattr(result, "claim_evidence")):
             for surface, verdicts in (("claim", result.claim_evidence), ("caveat", result.caveat_evidence)):
                 for verdict in verdicts:
                     trace.record(
@@ -588,9 +765,29 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             **completeness_report(result, state),
         )
         update: dict[str, Any] = {"citation_check": report}
+        if per_part(answer):
+            answer = dict(answer)  # gate_case adds the follow-up question; the state's own dict stays as it was
         if guarded := gate_case(state, answer, result, report):
             return guarded
-        if (versions.support in {"v15", "v16", "v17"} and state.get("source_type") != "user_guide"
+        if per_part(answer):
+            update["answer"] = answer
+            code_claims, code_caveats = code_drops(state, answer, result.case_checks)
+            if code_claims or code_caveats:
+                # Code-layer drops are pruned here, never retried; only the checker's own verdicts can retry.
+                answer, result = pruned_by_code(answer, result, code_claims, code_caveats)
+                update["answer"] = answer
+                caveats = answer.get("caveats", [])
+                drop = {n for n in result.unsupported_caveats if 1 <= n <= len(caveats)}
+                failed_claims = sorted({*result.unsupported_claims, *(c.claim_id for c in result.source_conflicts),
+                                        *(c.claim_id for c in result.unresolved_conditions)})
+                report.update(caveats_removed=len(drop), claims_checked=len(result.checked_claims),
+                              claims_failed=len(failed_claims), per_part_dropped_claims=sorted(code_claims),
+                              per_part_dropped_caveats=sorted(code_caveats))
+                if not split_claims(answer.get("answer", "")):
+                    return {**update, "answer": asks_instead(answer) or without_basis(answer),
+                            "validation_error": None, "failed_claims": [], "support_check_pending": False,
+                            "conditional_retry_pending": False}
+        if (versions.support in {"v15", "v16", "v17", "v18"} and state.get("source_type") != "user_guide"
                 and state.get("intent") != "system_action"):
             update["support_certificate"] = certificate(answer, result, state.get("context_chunks", []))
             update["support_check_pending"] = False
@@ -614,9 +811,15 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 cleaned["evidence_bindings"] = {
                     **bindings, "caveats": [refs for n, refs in enumerate(bindings.get("caveats", []), 1)
                                            if n not in drop],
+                    # A kept caveat must keep its own unit, or a later per-part check reads another unit's case.
+                    **({"caveat_units": [u for n, u in enumerate(bindings["caveat_units"], 1) if n not in drop]}
+                       if "caveat_units" in bindings else {}),
                 }
             update.update(answer=cleaned, caveats_removed=True)
-        if result.unresolved_conditions:
+        claims_left = set(range(1, len(split_claims(answer.get("answer", ""))) + 1)) - set(result.unsupported_claims)
+        # Per part, a condition-dependent claim is already among unsupported_claims and takes the unsupported path
+        # below; the claims left still answer their parts, so they are neither failed nor regenerated.
+        if result.unresolved_conditions and not (per_part(answer) and claims_left):
             if state.get("retry_count", 0) >= 1 and (clarified := clarification_from_conditions(result)):
                 return {
                     **update,
@@ -739,7 +942,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         if state.get("conditional_retry_pending") or state.get("support_check_pending"):
             # A failed retry cannot erase a previously detected condition by
             # trimming another bad claim, nor by skipping an unavailable check.
-            return {"answer": without_basis(state.get("answer") or {}), "validation_error": None}
+            current = state.get("answer") or {}
+            return {"answer": asks_instead(current) or without_basis(current), "validation_error": None}
         answer = dict(state.get("answer") or {})
         context_labels = {c["label"] for c in state.get("context_chunks", [])}
         valid = (context_labels & {c["label"] for c in answer.get("citations", [])}) - set(
@@ -765,6 +969,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 answer = retain_statement_evidence(answer, retained_ids, caveat_ids)
             else:
                 answer["answer"], answer["citations"] = " ".join(kept), citations
+        elif asked := asks_instead(answer):
+            return {"answer": asked, "validation_error": None, "citation_check": report,
+                    "jev_verification_pending": False}
         else:
             answer = without_basis(answer)
         answer["system_caveats"] = system_caveats
@@ -799,7 +1006,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         if not needs_support_check(answer):
             return {}
         report = dict(state.get("citation_check") or {})
-        if versions.support in {"v15", "v16", "v17"} and (reused := reuse_certificate(
+        if versions.support in {"v15", "v16", "v17", "v18"} and (reused := reuse_certificate(
             state.get("support_certificate"), answer, state.get("context_chunks", [])
         )):
             if trace is not None:
@@ -818,7 +1025,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         report.update(completeness_report(result, state))
         if checks := getattr(result, "request_checks", []):
             report.update(coverage_report(checks), request_coverage_answer_sha256=answer_fingerprint(answer))
-        if result.unresolved_conditions:
+        code_claims, code_caveats = code_drops(state, answer, getattr(result, "case_checks", []))
+        claims_left = set(range(1, len(split_claims(answer.get("answer", ""))) + 1)) - {
+            *result.unsupported_claims, *(c.claim_id for c in result.source_conflicts), *code_claims}
+        # Per part, a condition-dependent claim is already among unsupported_claims and is pruned below; the
+        # claims left still answer their parts, so they are not swapped for a bare question.
+        if result.unresolved_conditions and not (per_part(answer) and claims_left):
             report.update(support_checked=True, unresolved_conditions=len(result.unresolved_conditions))
             return {
                 "answer": clarification_from_conditions(result) or without_basis(answer),
@@ -828,9 +1040,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             report.update(support_checked=True, omitted_exceptions=len(omitted))
             return {"answer": without_basis(answer), "citation_check": report}
         bad = {u.label for u in result.unsupported}
-        bad_claims = {*result.unsupported_claims, *(c.claim_id for c in result.source_conflicts)}
+        bad_claims = {*result.unsupported_claims, *(c.claim_id for c in result.source_conflicts), *code_claims}
         caveats = answer.get("caveats", [])
-        drop = {n for n in result.unsupported_caveats if 1 <= n <= len(caveats)}
+        drop = {n for n in [*result.unsupported_caveats, *code_caveats] if 1 <= n <= len(caveats)}
         kept = [
             claim
             for n, claim in enumerate(split_claims(str(answer.get("answer", ""))), 1)
@@ -846,7 +1058,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         )
         if not kept:
             return {
-                "answer": {**without_basis(answer), "system_caveats": answer.get("system_caveats", [])},
+                "answer": asks_instead(answer) or {**without_basis(answer),
+                                                   "system_caveats": answer.get("system_caveats", [])},
                 "citation_check": report,
             }
         if answer.get("evidence_bindings"):

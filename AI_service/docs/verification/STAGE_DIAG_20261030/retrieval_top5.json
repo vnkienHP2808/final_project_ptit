@@ -1,0 +1,216 @@
+{
+  "settings": {
+    "rerank_top_k": 5,
+    "max_context_tokens": 6000
+  },
+  "usd": 0.006955,
+  "rows": [
+    {
+      "id": "002",
+      "before": [
+        {
+          "element": "quy tắc thuế suất theo từng loại hàng",
+          "ref": "114/VBHN-VPQH Điều 9",
+          "found": true
+        },
+        {
+          "element": "xử lý hóa đơn sai thuế suất",
+          "ref": "91/2026/TT-BTC Điều 10 K1 điểm b",
+          "found": false
+        }
+      ],
+      "after": [
+        {
+          "element": "quy tắc thuế suất theo từng loại hàng",
+          "ref": "114/VBHN-VPQH Điều 9",
+          "found": false
+        },
+        {
+          "element": "xử lý hóa đơn sai thuế suất",
+          "ref": "91/2026/TT-BTC Điều 10 K1 điểm b",
+          "found": false
+        }
+      ],
+      "usd": 0.001159,
+      "context": [
+        "254/2026/NĐ-CP | Phụ lục (phần 9/16) | retrieved",
+        "114/VBHN-VPQH | Điều 9 > Khoản 3–6 | retrieved",
+        "5763/CT-CS | Toàn văn (phần 2/3) | retrieved",
+        "254/2026/NĐ-CP | Phụ lục (phần 5/16) | retrieved",
+        "254/2026/NĐ-CP | Phụ lục (phần 1/16) | article_preamble",
+        "114/VBHN-VPQH | Điều 9 > Khoản 1 > Điểm a–c | article_preamble",
+        "174/2025/NĐ-CP | Điều 1 > Khoản 1–2 | policy",
+        "174/2025/NĐ-CP | Điều 1 > Khoản 3 | policy",
+        "174/2025/NĐ-CP | Điều 1 > Khoản 4–6 | policy"
+      ]
+    },
+    {
+      "id": "008",
+      "before": [
+        {
+          "element": "VAT tổn thất không bồi thường + hồ sơ chứng minh",
+          "ref": "18/VBHN-BTC Điều 23 K1",
+          "found": true
+        },
+        {
+          "element": "TNDN: hồ sơ tổn thất được trừ",
+          "ref": "20/2026/TT-BTC Điều 3 K6-8",
+          "found": false
+        }
+      ],
+      "after": [
+        {
+          "element": "VAT tổn thất không bồi thường + hồ sơ chứng minh",
+          "ref": "18/VBHN-BTC Điều 23 K1",
+          "found": true
+        },
+        {
+          "element": "TNDN: hồ sơ tổn thất được trừ",
+          "ref": "20/2026/TT-BTC Điều 3 K6-8",
+          "found": false
+        }
+      ],
+      "usd": 0.001291,
+      "context": [
+        "18/VBHN-BTC | Điều 23 | retrieved",
+        "18/VBHN-BTC | Điều 27 > Khoản 3 > Điểm s | retrieved",
+        "18/VBHN-BTC | Điều 27 > Khoản 1–2 | article_preamble"
+      ]
+    },
+    {
+      "id": "022",
+      "before": [
+        {
+          "element": "chỉ sai tên: không phải lập lại hóa đơn",
+          "ref": "91/2026/TT-BTC Điều 10 K1 điểm a",
+          "found": true
+        },
+        {
+          "element": "sai mã số thuế: điều chỉnh/thay thế",
+          "ref": "91/2026/TT-BTC Điều 10 K1 điểm b",
+          "found": true
+        }
+      ],
+      "after": [
+        {
+          "element": "chỉ sai tên: không phải lập lại hóa đơn",
+          "ref": "91/2026/TT-BTC Điều 10 K1 điểm a",
+          "found": true
+        },
+        {
+          "element": "sai mã số thuế: điều chỉnh/thay thế",
+          "ref": "91/2026/TT-BTC Điều 10 K1 điểm b",
+          "found": true
+        }
+      ],
+      "usd": 0.001254,
+      "context": [
+        "91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm b (phần 1/2) | retrieved",
+        "5763/CT-CS | Toàn văn (phần 2/3) | retrieved",
+        "26/2015/TT-BTC | Điều 3 > Khoản 7 > Điểm b (phần 2/3) | retrieved",
+        "5763/CT-CS | Toàn văn (phần 1/3) | retrieved",
+        "26/2015/TT-BTC | Điều 3 > Khoản 7 > Điểm b (phần 1/3) | retrieved",
+        "91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm a | article_preamble",
+        "26/2015/TT-BTC | Điều 3 > Khoản 1 | article_preamble"
+      ]
+    },
+    {
+      "id": "027",
+      "before": [
+        {
+          "element": "điều kiện chi phí được trừ, chứng từ",
+          "ref": "19/VBHN-BTC Điều 9 K1",
+          "found": true
+        },
+        {
+          "element": "phân biệt khuyến mại (giá 0) với biếu tặng (giá cùng loại)",
+          "ref": "18/VBHN-BTC Điều 6",
+          "found": false
+        }
+      ],
+      "after": [
+        {
+          "element": "điều kiện chi phí được trừ, chứng từ",
+          "ref": "19/VBHN-BTC Điều 9 K1",
+          "found": true
+        },
+        {
+          "element": "phân biệt khuyến mại (giá 0) với biếu tặng (giá cùng loại)",
+          "ref": "18/VBHN-BTC Điều 6",
+          "found": false
+        }
+      ],
+      "usd": 0.001148,
+      "context": [
+        "19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm c (phần 1/2) | retrieved",
+        "20/2026/TT-BTC | Điều 3 > Khoản 13 > Điểm c–d | retrieved",
+        "19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm a | article_preamble",
+        "20/2026/TT-BTC | Điều 3 > Khoản 1 | article_preamble"
+      ]
+    },
+    {
+      "id": "039",
+      "before": [
+        {
+          "element": "phạm vi áp dụng thuế nhà thầu theo hình thức cung cấp",
+          "ref": "20/2026/TT-BTC Điều 7 K1",
+          "found": true
+        }
+      ],
+      "after": [
+        {
+          "element": "phạm vi áp dụng thuế nhà thầu theo hình thức cung cấp",
+          "ref": "20/2026/TT-BTC Điều 7 K1",
+          "found": true
+        }
+      ],
+      "usd": 0.001139,
+      "context": [
+        "99/2025/TT-BTC | Phụ lục II (phần 410/730) | retrieved",
+        "252/2026/NĐ-CP | Điều 43 | retrieved",
+        "20/2026/TT-BTC | Điều 7 > Khoản 2 > Điểm i, k, l | retrieved",
+        "18/VBHN-BTC | Điều 13 | retrieved",
+        "69/2025/TT-BTC | Điều 9 > Khoản 3 | retrieved",
+        "99/2025/TT-BTC | Phụ lục II (phần 1/730) | article_preamble",
+        "20/2026/TT-BTC | Điều 7 > Khoản 1 > Điểm a–b | article_preamble"
+      ]
+    },
+    {
+      "id": "048",
+      "before": [
+        {
+          "element": "đăng ký kinh doanh địa điểm/chi nhánh",
+          "ref": "168/2025/NĐ-CP Điều 30",
+          "found": true
+        },
+        {
+          "element": "đăng ký thuế địa điểm kinh doanh cùng đăng ký kinh doanh",
+          "ref": "252/2026/NĐ-CP Điều 6",
+          "found": false
+        }
+      ],
+      "after": [
+        {
+          "element": "đăng ký kinh doanh địa điểm/chi nhánh",
+          "ref": "168/2025/NĐ-CP Điều 30",
+          "found": true
+        },
+        {
+          "element": "đăng ký thuế địa điểm kinh doanh cùng đăng ký kinh doanh",
+          "ref": "252/2026/NĐ-CP Điều 6",
+          "found": false
+        }
+      ],
+      "usd": 0.000964,
+      "context": [
+        "168/2025/NĐ-CP | Điều 30 | retrieved",
+        "168/2025/NĐ-CP | Điều 118 | retrieved",
+        "168/2025/NĐ-CP | Điều 119 > Khoản 3 | retrieved",
+        "108/2025/QH15 | Điều 10 | retrieved",
+        "168/2025/NĐ-CP | Điều 119 > Khoản 1 | article_preamble",
+        "67/VBHN-VPQH | Điều 44 > Khoản 1–3 | policy",
+        "67/VBHN-VPQH | Điều 45 > Khoản 1–6 | policy"
+      ]
+    }
+  ]
+}

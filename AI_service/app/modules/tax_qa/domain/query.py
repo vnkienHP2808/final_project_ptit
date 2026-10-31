@@ -3,7 +3,6 @@
 import re
 
 from app.modules.tax_qa.domain.applicability import CORPORATE, HOUSEHOLD, business_type, explicit_business_type_choice
-from app.modules.tax_qa.domain.clarification import QUESTIONS, clarification_for
 from app.modules.tax_qa.domain.product_resolution import product_field_reply
 from app.modules.tax_qa.domain.task_context import pending_field
 
@@ -40,7 +39,7 @@ def answered_product_field(state: dict, field: str | None) -> bool:
     if field not in {"product_form", "product_composition"} or not product_field_reply(state["question"]):
         return False
     assistant = next((m for m in reversed(state.get("history", [])) if m.get("role") == "assistant"), {})
-    return QUESTIONS[field] in assistant.get("content", "")
+    return pending_field(assistant) == field
 
 
 def _pending_user_history(state: dict) -> list[str]:
@@ -60,9 +59,7 @@ def _pending_user_history(state: dict) -> list[str]:
         # original task through that chain, not just the last short field reply.
         start = 0
         for i, message in enumerate(history):
-            if message.get("role") == "assistant" and not any(
-                q in message.get("content", "") for q in QUESTIONS.values()
-            ):
+            if message.get("role") == "assistant" and pending_field(message) is None:
                 start = i + 1
         return [m.get("content", "") for m in history[start:] if m.get("role") == "user"]
     return []
@@ -95,8 +92,8 @@ def focused_request(state: dict, *, segment: bool = False) -> dict:
     """A validated slot answer supplements the pending request; it is not a new goal."""
     assistant = next((m for m in reversed(state.get("history", [])) if m.get("role") == "assistant"), {})
     pending = _pending_user_history(state)
-    product_field = next((field for field in ("product_form", "product_composition")
-                          if QUESTIONS[field] in assistant.get("content", "")), None)
+    asked = pending_field(assistant)
+    product_field = asked if asked in {"product_form", "product_composition"} else None
     if product_field and pending and product_field_reply(state["question"]):
         sources = [{"source_id": i, "text": text} for i, text in enumerate(pending, 1)]
         return {"question": pending_question(state),
@@ -104,7 +101,7 @@ def focused_request(state: dict, *, segment: bool = False) -> dict:
                 "context_mode": "clarification_answer", "clarification_field": product_field,
                 "preserve_pending_query": True}
     if (
-        clarification_for("business_type") in assistant.get("content", "")
+        asked == "business_type"
         and explicit_business_type_choice(state["question"])
         and pending
     ):
@@ -122,7 +119,7 @@ def focused_request(state: dict, *, segment: bool = False) -> dict:
         "question": state["question"],
         "sources": _request_clauses(request_sources(state)) if segment else request_sources(state),
         "context_mode": "current_request",
-        "clarification_field": pending_field(assistant) if pending else None,
+        "clarification_field": asked if pending else None,
         "preserve_pending_query": False,
     }
 

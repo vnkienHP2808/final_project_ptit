@@ -3,7 +3,7 @@
 import json
 import time
 
-from app.modules.tax_qa.domain.clarification import clarification_for
+from app.modules.tax_qa.domain.clarification import asking
 from app.modules.tax_qa.domain.product_resolution import references
 from app.modules.tax_qa.domain.products import product_snapshot
 from app.modules.tax_qa.domain.task_context import TASK_CONTEXT_VERSION
@@ -25,7 +25,7 @@ def make_nodes(deps, trace):
         if task.get("ambiguous"):
             return {"selected_products": [], "response": response(state, status="needs_clarification",
                 answer="Cuộc trao đổi đang có nhiều sản phẩm khác nhau.",
-                clarification=clarification_for("product"))}
+                **asking("product"))}
         ids = list(dict.fromkeys(ref["id"] for ref in refs if ref["kind"] == "product"))
         if not ids or state.get("selected_products"):
             return {}
@@ -41,7 +41,7 @@ def make_nodes(deps, trace):
         if set(by_id) != set(ids):
             return {"selected_products": [], "response": response(state, status="needs_clarification",
                 answer="Sản phẩm trong trao đổi trước không còn khả dụng. Anh/chị vui lòng chọn lại.",
-                clarification=clarification_for("product"))}
+                **asking("product"))}
         products = [product_snapshot(by_id[n]) for n in ids]
         return {"selected_products": products, "product_resolution": {
             "status": "matched", "matched_by": "follow_up", "products": [references(p) for p in products],

@@ -1,0 +1,880 @@
+{
+  "id": "048",
+  "query": "Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế và cơ quan đăng ký kinh doanh?",
+  "check": "Giữ đối tượng công ty; phân biệt nghĩa vụ thuế và thủ tục đăng ký kinh doanh; không áp thủ tục hộ kinh doanh.",
+  "usd": 0.008856,
+  "response": {
+    "answer": "Nguồn quy định theo từng trường hợp sau:\n- Cùng tỉnh/thành với trụ sở chính: «b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.» [C1]\n- Khác tỉnh/thành với trụ sở chính: «đăng ký thay đổi nội dung đăng ký hoạt động, thông báo tạm ngừng kinh doanh, tạm ngừng hoạt động, tiếp tục kinh doanh, tiếp tục hoạt động trước thời hạn đã thông báo, đăng ký chấm dứt hoạt động đối với chi nhánh, văn phòng đại diện, địa điểm kinh doanh cùng tỉnh, thành phố trực thuộc trung ương nơi doanh nghiệp đặt trụ sở chính, doanh nghiệp nộp hồ sơ đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính.» [C2]",
+    "citations": [
+      {
+        "chunk_id": "06351ab7-d144-4b38-948e-d8beb545d536",
+        "document_number": "168/2025/NĐ-CP",
+        "structure_path": "Điều 30",
+        "quote": "b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.",
+        "label": "C1"
+      },
+      {
+        "chunk_id": "d33ea938-0311-4216-a1c2-1a5c988ea693",
+        "document_number": "168/2025/NĐ-CP",
+        "structure_path": "Điều 118",
+        "quote": "đăng ký thay đổi nội dung đăng ký hoạt động, thông báo tạm ngừng kinh doanh, tạm ngừng hoạt động, tiếp tục kinh doanh, tiếp tục hoạt động trước thời hạn đã thông báo, đăng ký chấm dứt hoạt động đối với chi nhánh, văn phòng đại diện, địa điểm kinh doanh cùng tỉnh, thành phố trực thuộc trung ương nơi doanh nghiệp đặt trụ sở chính, doanh nghiệp nộp hồ sơ đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính.",
+        "label": "C2"
+      }
+    ],
+    "confidence": 0.3,
+    "needs_expert": false,
+    "clarification": "Cửa hàng bán lẻ mới ở quận khác của anh/chị nằm cùng tỉnh/thành hay khác tỉnh/thành với trụ sở chính công ty?",
+    "caveats": [],
+    "status": "needs_clarification",
+    "citation_check": {
+      "quotes_checked": 3,
+      "quotes_failed": 0,
+      "support_checked": true,
+      "support_failed": 0,
+      "retried": false,
+      "caveats_removed": 0,
+      "claims_checked": 3,
+      "claims_failed": 0,
+      "source_conflicts": 0,
+      "unresolved_conditions": 0,
+      "case_checks": [
+        {
+          "unit_id": "U1",
+          "status": "missing_facts",
+          "rule_evidence": [],
+          "conditions": [
+            {
+              "label": "C1",
+              "quote": "b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.",
+              "field": "unit_accounting",
+              "state": "unknown",
+              "facts": [],
+              "reason": "Cửa hàng ở quận khác có thể cùng hoặc khác tỉnh/thành với trụ sở chính, và nguồn quy định nơi nộp hồ sơ khác nhau tùy điều kiện này."
+            }
+          ],
+          "reason": "Chưa biết cửa hàng ở quận khác thuộc cùng hay khác tỉnh/thành nơi đặt trụ sở chính nên chưa xác định được nghĩa vụ thông báo với cơ quan thuế."
+        },
+        {
+          "unit_id": "U2",
+          "status": "missing_facts",
+          "rule_evidence": [],
+          "conditions": [
+            {
+              "label": "C1",
+              "quote": "b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.",
+              "field": "unit_accounting",
+              "state": "unknown",
+              "facts": [],
+              "reason": "Nơi nộp hồ sơ thông báo lập địa điểm kinh doanh phụ thuộc việc địa điểm cùng hay khác tỉnh/thành nơi doanh nghiệp đặt trụ sở chính."
+            }
+          ],
+          "reason": "Chưa biết cửa hàng ở quận khác thuộc cùng hay khác tỉnh/thành nơi đặt trụ sở chính nên chưa chốt được cơ quan đăng ký kinh doanh nhận hồ sơ."
+        }
+      ],
+      "request_coverage_checked": true,
+      "request_checks": [
+        {
+          "request_quote": "Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế",
+          "status": "unverified",
+          "claim_ids": [],
+          "label": "",
+          "quote": "",
+          "unit_id": "U1"
+        },
+        {
+          "request_quote": "cơ quan đăng ký kinh doanh?",
+          "status": "unverified",
+          "claim_ids": [],
+          "label": "",
+          "quote": "",
+          "unit_id": "U2"
+        }
+      ],
+      "missing_requests": [
+        "Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế",
+        "cơ quan đăng ký kinh doanh?"
+      ],
+      "unavailable_requests": []
+    },
+    "intent": "tax_question",
+    "trace_id": "f1d8ce06-8a1a-4275-afe9-effb624046e1",
+    "clarification_field": "unit_accounting",
+    "clarification_options": [
+      {
+        "choice": "Cùng tỉnh/thành với trụ sở chính",
+        "rate": null,
+        "label": "C1"
+      },
+      {
+        "choice": "Khác tỉnh/thành với trụ sở chính",
+        "rate": null,
+        "label": "C2"
+      }
+    ],
+    "_conversation_state": {
+      "version": 1,
+      "facts": [
+        {
+          "field": "business_type",
+          "quote": "Công ty",
+          "source_turn_id": "e9731f9d-e6d6-4825-96e7-3951d43061a1",
+          "period": "",
+          "assertion": "reported",
+          "replaces_fact_ids": [],
+          "fact_id": "bb066007ca2453ef4793",
+          "superseded_by": null
+        }
+      ],
+      "requests": [
+        {
+          "turn_id": "e9731f9d-e6d6-4825-96e7-3951d43061a1",
+          "question": "Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế và cơ quan đăng ký kinh doanh?",
+          "resolved_question": "Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế và cơ quan đăng ký kinh doanh?",
+          "status": "needs_clarification",
+          "tax_type": "TAX_ADMIN",
+          "on_date": "2026-10-26",
+          "date_supplied": true,
+          "clarification": "Cửa hàng bán lẻ mới ở quận khác của anh/chị nằm cùng tỉnh/thành hay khác tỉnh/thành với trụ sở chính công ty?",
+          "task": {
+            "version": 1,
+            "root_turn_ids": [
+              "e9731f9d-e6d6-4825-96e7-3951d43061a1"
+            ],
+            "entity_refs": [],
+            "pending_field": "unit_accounting",
+            "pending_request_turn_ids": [
+              "e9731f9d-e6d6-4825-96e7-3951d43061a1"
+            ],
+            "pending_options": [
+              "Cùng tỉnh/thành với trụ sở chính",
+              "Khác tỉnh/thành với trụ sở chính"
+            ]
+          },
+          "request_units": [
+            {
+              "unit_id": "U1",
+              "request_quote": "Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế",
+              "source_turn_id": "e9731f9d-e6d6-4825-96e7-3951d43061a1",
+              "application_intent": "apply_to_case"
+            },
+            {
+              "unit_id": "U2",
+              "request_quote": "cơ quan đăng ký kinh doanh?",
+              "source_turn_id": "e9731f9d-e6d6-4825-96e7-3951d43061a1",
+              "application_intent": "apply_to_case"
+            }
+          ],
+          "citation_ids": []
+        }
+      ]
+    }
+  },
+  "calls": [
+    {
+      "task": "rewrite",
+      "model": "google/gemini-2.5-flash",
+      "repair": false,
+      "cost": 0.0021339,
+      "content": "{\"query\":\"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế và cơ quan đăng ký kinh doanh?\",\"keywords\":[\"mở cửa hàng\",\"quận khác\",\"thông báo\",\"đăng ký\",\"cơ quan thuế\",\"cơ quan đăng ký kinh doanh\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"steps\",\"source_id\":1},{\"kind\":\"steps\",\"source_id\":2}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[{\"field\":\"business_type\",\"quote\":\"Công ty\",\"source_turn_id\":\"e9731f9d-e6d6-4825-96e7-3951d43061a1\",\"period\":\"\",\"assertion\":\"reported\",\"replaces_fact_ids\":[]},{\"field\":\"industry\",\"quote\":\"Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa\",\"source_turn_id\":\"e9731f9d-e6d6-4825-96e7-3951d43061a1\",\"period\":\"\",\"assertion\":\"reported\",\"replaces_fact_ids\":[]},{\"field\":\"location\",\"quote\":\"quận khác\",\"source_turn_id\":\"e9731f9d-e6d6-4825-96e7-3951d43061a1\",\"period\":\"\",\"assertion\":\"reported\",\"replaces_fact_ids\":[]}],\"tax_type\":\"TAX_ADMIN\",\"inherit_date_from\":null,\"cancelled_turn_ids\":[],\"cancel_quote\":\"\"},\"units\":[{\"source_id\":1,\"query\":\"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế\",\"fallback_query\":\"Thủ tục đăng ký địa điểm kinh doanh khác quận với cơ quan thuế\",\"keywords\":[\"thông báo\",\"đăng ký\",\"cơ quan thuế\",\"địa điểm kinh doanh\",\"khác quận\"],\"tax_type\":\"TAX_ADMIN\",\"application_intent\":\"apply_to_case\"},{\"source_id\":2,\"query\":\"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan đăng ký kinh doanh?\",\"fallback_query\":\"Thủ tục đăng ký địa điểm kinh doanh khác quận với cơ quan đăng ký kinh doanh\",\"keywords\":[\"thông báo\",\"đăng ký\",\"cơ quan đăng ký kinh doanh\",\"địa điểm kinh doanh\",\"khác quận\"],\"tax_type\":\"OTHER\",\"application_intent\":\"apply_to_case\"}]}"
+    },
+    {
+      "task": "rewrite",
+      "model": "google/gemini-2.5-flash",
+      "repair": true,
+      "cost": 0.00222008,
+      "content": "{\"query\":\"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế và cơ quan đăng ký kinh doanh?\",\"keywords\":[\"mở cửa hàng\",\"quận khác\",\"thông báo\",\"đăng ký\",\"cơ quan thuế\",\"cơ quan đăng ký kinh doanh\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"steps\",\"source_id\":1},{\"kind\":\"steps\",\"source_id\":2}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[{\"field\":\"business_type\",\"quote\":\"Công ty\",\"source_turn_id\":\"e9731f9d-e6d6-4825-96e7-3951d43061a1\",\"period\":\"\",\"assertion\":\"reported\",\"replaces_fact_ids\":[]}],\"tax_type\":\"TAX_ADMIN\",\"inherit_date_from\":null,\"cancelled_turn_ids\":[],\"cancel_quote\":\"\"},\"units\":[{\"source_id\":1,\"query\":\"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế\",\"fallback_query\":\"Thủ tục đăng ký địa điểm kinh doanh khác quận với cơ quan thuế\",\"keywords\":[\"thông báo\",\"đăng ký\",\"cơ quan thuế\",\"địa điểm kinh doanh\",\"khác quận\"],\"tax_type\":\"TAX_ADMIN\",\"application_intent\":\"apply_to_case\"},{\"source_id\":2,\"query\":\"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan đăng ký kinh doanh?\",\"fallback_query\":\"Thủ tục đăng ký địa điểm kinh doanh khác quận với cơ quan đăng ký kinh doanh\",\"keywords\":[\"thông báo\",\"đăng ký\",\"cơ quan đăng ký kinh doanh\",\"địa điểm kinh doanh\",\"khác quận\"],\"tax_type\":\"OTHER\",\"application_intent\":\"apply_to_case\"}]}"
+    },
+    {
+      "task": "answer",
+      "model": "openai/gpt-6-luna",
+      "repair": false,
+      "cost": 0.0017798,
+      "content": "{\n  \"case_assessments\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"source_missing\",\n      \"rule_evidence\": [],\n      \"conditions\": [],\n      \"reason\": \"Các nguồn được cung cấp không quy định nghĩa vụ thông báo hoặc đăng ký với cơ quan thuế khi mở cửa hàng.\"\n    },\n    {\n      \"unit_id\": \"U2\",\n      \"status\": \"resolved\",\n      \"rule_evidence\": [\n        {\n          \"label\": \"C6\",\n          \"quote_index\": 6\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 7\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 8\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 9\n        }\n      ],\n      \"conditions\": [\n        {\n          \"label\": \"C6\",\n          \"quote_index\": 6,\n          \"field\": \"transaction_type\",\n          \"state\": \"known\",\n          \"facts\": [\n            {\n              \"source_id\": \"user:e9731f9d-e6d6-4825-96e7-3951d43061a1\",\n              \"quote\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác.\"\n            }\n          ],\n          \"reason\": \"Cửa hàng bán lẻ được mô tả là nơi công ty tiến hành hoạt động kinh doanh cụ thể.\"\n        }\n      ],\n      \"reason\": \"Tình huống phù hợp với địa điểm kinh doanh; nguồn quy định doanh nghiệp gửi thông báo lập địa điểm kinh doanh trong thời hạn 10 ngày kể từ ngày quyết định lập.\"\n    }\n  ],\n  \"insufficient_context\": false,\n  \"needs_clarification\": false,\n  \"missing_field\": null,\n  \"clarification\": null,\n  \"statements\": [\n    {\n      \"text\": \"Cửa hàng bán lẻ là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể; doanh nghiệp gửi thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng trong thời hạn 10 ngày kể từ ngày quyết định lập. Hồ sơ thông báo gồm thông báo lập địa điểm kinh doanh.\",\n      \"evidence\": [\n        {\n          \"label\": \"C6\",\n          \"quote_index\": 6\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 8\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 9\n        }\n      ],\n      \"unit_id\": \"U2\",\n      \"application\": {\n        \"label\": \"C6\",\n        \"quote_index\": 6,\n        \"case_quote\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác.\",\n        \"reasoning\": \"Cửa hàng bán lẻ được mô tả là nơi công ty tiến hành hoạt động kinh doanh cụ thể.\"\n      }\n    }\n  ],\n  \"caveats\": [],\n  \"confidence\": 0.94\n}"
+    },
+    {
+      "task": "verify",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "repair": false,
+      "cost": 0.0016582944,
+      "content": "{\n  \"case_checks\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [],\n      \"conditions\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 8,\n          \"field\": \"unit_accounting\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Cửa hàng ở quận khác có thể cùng hoặc khác tỉnh/thành với trụ sở chính, và nguồn quy định nơi nộp hồ sơ khác nhau tùy điều kiện này.\"\n        }\n      ],\n      \"reason\": \"Chưa biết cửa hàng ở quận khác thuộc cùng hay khác tỉnh/thành nơi đặt trụ sở chính nên chưa xác định được nghĩa vụ thông báo với cơ quan thuế.\"\n    },\n    {\n      \"unit_id\": \"U2\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [],\n      \"conditions\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 8,\n          \"field\": \"unit_accounting\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Nơi nộp hồ sơ thông báo lập địa điểm kinh doanh phụ thuộc việc địa điểm cùng hay khác tỉnh/thành nơi doanh nghiệp đặt trụ sở chính.\"\n        }\n      ],\n      \"reason\": \"Chưa biết cửa hàng ở quận khác thuộc cùng hay khác tỉnh/thành nơi đặt trụ sở chính nên chưa chốt được cơ quan đăng ký kinh doanh nhận hồ sơ.\"\n    }\n  ],\n  \"clarification\": {\n    \"question\": \"Cửa hàng bán lẻ mới ở quận khác của anh/chị nằm cùng tỉnh/thành hay khác tỉnh/thành với trụ sở chính công ty?\",\n    \"asked_about_quote\": \"một cửa hàng bán lẻ ở quận khác\",\n    \"options\": [\n      {\n        \"label\": \"C1\",\n        \"quote_index\": 8,\n        \"choice\": \"Cùng tỉnh/thành với trụ sở chính\"\n      },\n      {\n        \"label\": \"C2\",\n        \"quote_index\": 9,\n        \"choice\": \"Khác tỉnh/thành với trụ sở chính\"\n      }\n    ]\n  },\n  \"claim_evidence\": {\n    \"claim_1\": {\n      \"supported\": true,\n      \"citation_indices\": [1],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": true\n    },\n    \"claim_2\": {\n      \"supported\": true,\n      \"citation_indices\": [2],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": true\n    },\n    \"claim_3\": {\n      \"supported\": true,\n      \"citation_indices\": [3],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": true\n    }\n  },\n  \"caveat_evidence\": [],\n  \"source_conflicts\": [],\n  \"unresolved_conditions\": [],\n  \"omitted_conditions\": [],\n  \"request_checks\": [\n    {\n      \"status\": \"source_missing\",\n      \"claim_ids\": [],\n      \"label\": \"\",\n      \"quote\": \"\"\n   , \"unit_id\": \"U1\"},\n    {\n      \"status\": \"answered\",\n      \"claim_ids\": [1, 2, 3],\n      \"label\": \"\",\n      \"quote\": \"\"\n    , \"unit_id\": \"U2\"}\n  ]\n}"
+    }
+  ],
+  "trace": [
+    {
+      "node_name": "jev_route_and_guard",
+      "duration_ms": 618,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 2267,
+      "output_tokens": 428,
+      "estimated_cost": 9.5214e-05,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.98}, \"intent\": {\"confidence\": 0.96, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 0.84, \"choice\": \"TAX_ADMIN\"}, \"needs\": {\"noul\": 0.23}, \"field\": {\"confidence\": 0.84, \"choice\": \"unit_accounting\"}, \"evidence\": {\"confidence\": 1.0, \"choice\": \"none\"}}",
+      "cost_known": true
+    },
+    {
+      "node_name": "structured_output_repair",
+      "duration_ms": 2848,
+      "model_name": null,
+      "prompt_version": "v19",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"schema\": \"BoundUnitRewrite\", \"outcome\": \"repaired\", \"errors\": [{\"loc\": [], \"type\": \"value_error\", \"message\": \"Value error, Fact quote must be verbatim from an identified USER turn (field=industry, period='', quote='Si\\u00eau th\\u1ecb b\\u00e1n l\\u1ebb nhi\\u1ec1u lo\\u1ea1i h\\u00e0ng h\\u00f3a/t\\u1ea1p h\\u00f3a', source_turn_id=e9731f9d-e6d6-4825-96e7-3951d43061a1)\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_query",
+      "duration_ms": 7346,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": "v19",
+      "input_tokens": 12945,
+      "output_tokens": 1001,
+      "estimated_cost": 0.00435398,
+      "used_fallback": false,
+      "input_excerpt": "APPLICATION_INTENT cho từng unit:\nNgân sách facts của phiên bản này tối đa 12; chỉ ghi dữ kiện có quote USER thật,\nđúng kỳ và trạng thái reported/hypothetical. Không bỏ dữ kiện để ép vừa 8 mục.\nƯu tiên dữ kiện ảnh hưởng kết luận; tránh tách một dữ kiện thành nhiều fact trùng.\n- general_rule: người dùng hỏi nguyên tắc, các trường hợp, công thức hoặc nội dung\n  một điều luật; không yêu cầu xác định một mức/nghĩa vụ cho trường hợp cụ thể.\n- apply_to_case: xác định mức, quyền/nghĩa vụ hoặc số tiền c…",
+      "output_excerpt": "{\"query\":\"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế và cơ quan đăng ký kinh doanh?\",\"keywords\":[\"mở cửa hàng\",\"quận khác\",\"thông báo\",\"đăng ký\",\"cơ quan thuế\",\"cơ quan đăng ký kinh doanh\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"steps\",\"source_id\":1},{\"kind\":\"steps\",\"source_id\":2}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[{\"field\":\"business_type\",\"quote\":\"Công ty\",\"source_turn_id\":\"e9731f9d-e6d…",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"rewrite_query\", \"calls\": 2, \"input_tokens\": 12945, \"cached_input_tokens\": 7526, \"call_details\": [{\"provider\": \"Google AI Studio\", \"duration_ms\": 4501, \"output_tokens\": 573, \"tokens_per_s\": 127.3, \"output_chars\": {\"total\": 1766, \"query\": 331, \"keywords\": 200, \"kind\": 10, \"mode\": 9, \"field\": 29, \"quote\": 59, \"source_turn_id\": 108, \"period\": 0, \"assertion\": 24, \"tax_type\": 23, \"cancel_quote\": 0, \"fallback_query\": 138, \"application_intent\": 26}}, {\"provider\": \"Google AI Studio\", \"duration_ms\": 2845, \"output_tokens\": 428, \"tokens_per_s\": 150.4, \"output_chars\": {\"total\": 1422, \"query\": 331, \"keywords\": 200, \"kind\": 10, \"mode\": 9, \"field\": 13, \"quote\": 7, \"source_turn_id\": 36, \"period\": 0, \"assertion\": 8, \"tax_type\": 23, \"cancel_quote\": 0, \"fallback_query\": 138, \"application_intent\": 26}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_profile_selection",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "request_profiles.v4",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"request_types\": [\"procedure\"], \"selected_by\": \"rewrite\", \"rewrite_version\": \"v19\", \"requested_outputs\": [{\"kind\": \"steps\", \"source_id\": 1, \"evidence\": \"C\\u00f4ng ty m\\u1edf th\\u00eam m\\u1ed9t c\\u1eeda h\\u00e0ng b\\u00e1n l\\u1ebb \\u1edf qu\\u1eadn kh\\u00e1c. C\\u1ea7n th\\u00f4ng b\\u00e1o ho\\u1eb7c \\u0111\\u0103ng k\\u00fd g\\u00ec v\\u1edbi c\\u01a1 quan thu\\u1ebf v\\u00e0 c\\u01a1 quan \\u0111\\u0103ng k\\u00fd kinh doanh?\"}, {\"kind\": \"steps\", \"source_id\": 2, \"evidence\": \"C\\u00f4ng ty m\\u1edf th\\u00eam m\\u1ed9t c\\u1eeda h\\u00e0ng b\\u00e1n l\\u1ebb \\u1edf qu\\u1eadn kh\\u00e1c. C\\u1ea7n th\\u00f4ng b\\u00e1o ho\\u1eb7c \\u0111\\u0103ng k\\u00fd g\\u00ec v\\u1edbi c\\u01a1 quan thu\\u1ebf v\\u00e0 c\\u01a1 quan \\u0111\\u0103ng k\\u00fd kinh doanh?\"}], \"rejected_outputs\": [], \"classification_status\": \"resolved\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_keyword_normalization",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"scope\": \"global\", \"original_count\": 6, \"kept_count\": 5, \"overflow_count\": 1, \"appended_to_query\": 0, \"all_terms_preserved\": true}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_keyword_normalization",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"scope\": \"unit_1\", \"original_count\": 5, \"kept_count\": 4, \"overflow_count\": 1, \"appended_to_query\": 1, \"all_terms_preserved\": true}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_keyword_normalization",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"scope\": \"unit_2\", \"original_count\": 5, \"kept_count\": 4, \"overflow_count\": 1, \"appended_to_query\": 1, \"all_terms_preserved\": true}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_unit",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"source_id\": 1, \"query\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế; khác quận\", \"fallback_query\": \"Thủ tục đăng ký địa điểm kinh doanh khác quận với cơ quan thuế\", \"keywords\": [\"thông báo\", \"đăng ký\", \"cơ quan thuế\", \"địa điểm kinh doanh\"], \"tax_type\": \"TAX_ADMIN\", \"application_intent\": \"apply_to_case\", \"source_turn_id\": \"e9731f9d-e6d6-4825-96e7-3951d43061a1\", \"request_quote\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế\", \"requested_kinds\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_unit",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U2\", \"source_id\": 2, \"query\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan đăng ký kinh doanh?; khác quận\", \"fallback_query\": \"Thủ tục đăng ký địa điểm kinh doanh khác quận với cơ quan đăng ký kinh doanh\", \"keywords\": [\"thông báo\", \"đăng ký\", \"cơ quan đăng ký kinh doanh\", \"địa điểm kinh doanh\"], \"tax_type\": \"OTHER\", \"application_intent\": \"apply_to_case\", \"source_turn_id\": \"e9731f9d-e6d6-4825-96e7-3951d43061a1\", \"request_quote\": \"cơ quan đăng ký kinh doanh?\", \"requested_kinds\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_resolution",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"related_turn_ids\": [], \"facts_selected\": 1, \"evidence_candidates\": 0, \"tax_type\": \"TAX_ADMIN\", \"inherited_date\": null, \"ignored_fact_ids\": [], \"ignored_facts\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_fact",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"id\": \"bb066007ca2453ef4793\", \"source_turn_id\": \"e9731f9d-e6d6-4825-96e7-3951d43061a1\", \"field\": \"business_type\", \"period\": \"\", \"assertion\": \"reported\", \"quote\": \"Công ty\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "task_context_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v3",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"root_turn_ids\": [\"e9731f9d-e6d6-4825-96e7-3951d43061a1\"], \"entity_refs\": [], \"pending_request_turn_ids\": [], \"ambiguous\": false}",
+      "cost_known": true
+    },
+    {
+      "node_name": "embedding_encode",
+      "duration_ms": 235,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "query_embedding",
+      "duration_ms": 279,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "embedding_encode",
+      "duration_ms": 385,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "query_embedding",
+      "duration_ms": 669,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_sql",
+      "duration_ms": 497,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_sql",
+      "duration_ms": 392,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "jev_rerank_chunks",
+      "duration_ms": 705,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 11396,
+      "output_tokens": 234,
+      "estimated_cost": 0.000478632,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"chunk_0\": {\"score\": 0.14, \"confidence\": 0.87}, \"chunk_1\": {\"score\": 1.24, \"confidence\": 0.71}, \"chunk_2\": {\"score\": 1.17, \"confidence\": 0.76}, \"chunk_3\": {\"score\": 1.22, \"confidence\": 0.73}, \"chunk_4\": {\"score\": 1.03, \"confidence\": 0.64}, \"chunk_5\": {\"score\": 0.6, \"confidence\": 0.58}, \"chunk_6\": {\"score\": 0.21, \"confidence\": 0.81}, \"chunk_7\": {\"score\": 0.98, \"confidence\": 0.77}, \"chunk_8\": {\"score\": 0.31, \"confidence\": 0.68}, \"chunk_9\": {\"score\": 0.88, \"confide…",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_retrieval",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"request_quote\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế\", \"query\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế; khác quận\", \"repair\": false, \"candidate_count\": 30, \"scored_count\": 15, \"ranked_ids\": [\"32b712ef-f0f6-4c69-97da-da27fae3af94\", \"bb8e24a9-394b-48f1-8b4c-2999d984a0bc\", \"986fea1a-750b-4093-9ca2-e960d61813cc\", \"391a4721-4197-4160-8594-376e44c5ac2a\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "jev_rerank_chunks",
+      "duration_ms": 706,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 11662,
+      "output_tokens": 234,
+      "estimated_cost": 0.000489804,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"chunk_0\": {\"score\": 0.09, \"confidence\": 0.92}, \"chunk_1\": {\"score\": 1.25, \"confidence\": 0.7}, \"chunk_2\": {\"score\": 1.23, \"confidence\": 0.72}, \"chunk_3\": {\"score\": 1.3, \"confidence\": 0.64}, \"chunk_4\": {\"score\": 0.68, \"confidence\": 0.58}, \"chunk_5\": {\"score\": 0.65, \"confidence\": 0.62}, \"chunk_6\": {\"score\": 1.0, \"confidence\": 0.78}, \"chunk_7\": {\"score\": 0.08, \"confidence\": 0.92}, \"chunk_8\": {\"score\": 0.85, \"confidence\": 0.75}, \"chunk_9\": {\"score\": 0.56, \"confidenc…",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_retrieval",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U2\", \"request_quote\": \"cơ quan đăng ký kinh doanh?\", \"query\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan đăng ký kinh doanh?; khác quận\", \"repair\": false, \"candidate_count\": 30, \"scored_count\": 15, \"ranked_ids\": [\"32b712ef-f0f6-4c69-97da-da27fae3af94\", \"d201af64-a12b-47a3-a1e6-5435505cdc5f\", \"72f6e461-0e29-46a6-923e-141c3aed75a9\", \"391a4721-4197-4160-8594-376e44c5ac2a\", \"986fea1a-750b-4093-9ca2-e960d61813cc\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_retrieval_batch",
+      "duration_ms": 1767,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"concurrency\": 2, \"units\": 2, \"scored_total\": 30, \"result_order\": [\"U1\", \"U2\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_expand_context",
+      "duration_ms": 143,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"documents\": [\"168/2025/N\\u0110-CP\", \"67/VBHN-VPQH\"], \"policy_documents\": [\"67/VBHN-VPQH\"], \"chunk_count\": 7}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C1\", \"chunk_id\": \"06351ab7-d144-4b38-948e-d8beb545d536\", \"document_number\": \"168/2025/NĐ-CP\", \"structure_path\": \"Điều 30\", \"role\": \"retrieved\", \"sha256\": \"6a41d60bf86f8585236dd9217797cb47b30d9598f8470caa3502c5383bbaedfe\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C2\", \"chunk_id\": \"d33ea938-0311-4216-a1c2-1a5c988ea693\", \"document_number\": \"168/2025/NĐ-CP\", \"structure_path\": \"Điều 118\", \"role\": \"retrieved\", \"sha256\": \"122b8c56c49d11749f3978501274f975c327d0164f0238cc05d93798229b4b28\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C3\", \"chunk_id\": \"389a3d5e-3416-4a79-8250-18da8b9a6633\", \"document_number\": \"67/VBHN-VPQH\", \"structure_path\": \"Điều 30\", \"role\": \"retrieved\", \"sha256\": \"d1cc36cc3c49ec4231b520512228193d147fb2b3300cb4f0601da4b4dcd61dda\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C4\", \"chunk_id\": \"72f6e461-0e29-46a6-923e-141c3aed75a9\", \"document_number\": \"168/2025/NĐ-CP\", \"structure_path\": \"Điều 119 > Khoản 3\", \"role\": \"retrieved\", \"sha256\": \"9d653e620ee9d0dbf693774bd13848ee4053807965a6b59da4e9e1df3219f69b\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C5\", \"chunk_id\": \"d361071b-70a1-4a93-ac10-c59cd5997d13\", \"document_number\": \"168/2025/NĐ-CP\", \"structure_path\": \"Điều 119 > Khoản 1\", \"role\": \"article_preamble\", \"sha256\": \"cb98ef87906346795f0ab2d2dc53beb9c6449570cf99edc51aedea3a90f719a9\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C6\", \"chunk_id\": \"3199e96b-9d84-440c-82ae-f59441d51a01\", \"document_number\": \"67/VBHN-VPQH\", \"structure_path\": \"Điều 44 > Khoản 1–3\", \"role\": \"policy\", \"sha256\": \"9b4f13b454c9e50f4e4a2c4a7919326f05eb90649a0e4ac6feb850a89a89b3b2\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C7\", \"chunk_id\": \"47829c74-27e2-4a95-a0e6-71160ba8e048\", \"document_number\": \"67/VBHN-VPQH\", \"structure_path\": \"Điều 45 > Khoản 1–6\", \"role\": \"policy\", \"sha256\": \"3b48e4aca9d5fe88a1c456ad9578522074fd43094bfa98086cf35e59cc06c7c3\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_context_coverage",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "[{\"unit_id\": \"U1\", \"request_quote\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế\", \"query\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế; khác quận\", \"repair\": false, \"candidate_count\": 30, \"scored_count\": 15, \"ranked_ids\": [\"32b712ef-f0f6-4c69-97da-da27fae3af94\", \"bb8e24a9-394b-48f1-8b4c-2999d984a0bc\", \"986fea1a-750b-4093-9ca2-e960d61813cc\", \"391a4721-4197-4160-8594-376e44c5ac2a\"], \"context_labels\": [\"C1\", \"C3\"]}, {\"unit_id\": \"U2\", \"request_quote\": \"cơ quan đăng ký kinh doanh?\", \"query\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan đăng ký kinh doanh?; khác quận\", \"repair\": false, \"candidate_count\": 30, \"scored_count\": 15, \"ranked_ids\": [\"32b712ef-f0f6-4c69-97da-da27fae3af94\", \"d201af64-a12b-47a3-a1e6-5435505cdc5f\", \"72f6e461-0e29-46a6-923e-141c3aed75a9\", \"391a4721-4197-4160-8594-376e44c5ac2a\", \"986fea1a-750b-4093-9ca2-e960d61813cc\"], \"context_labels\": [\"C1\", \"C2\", \"C3\", \"C4\"]}]",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_profile",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "request_profiles.v4",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"configured_answer\": \"v19\", \"actual_answer\": \"v19\", \"request_types\": [\"procedure\"], \"schema\": \"StatementAnswerResult\", \"attempt\": 0, \"question_sha256\": \"5f9159b0daa4f7cc78e1f5bcc74c3e245e667efe50f09d5b0cb99b26b454bf84\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "generate_with_citation",
+      "duration_ms": 12034,
+      "model_name": "openai/gpt-6-luna",
+      "prompt_version": "v19",
+      "input_tokens": 10023,
+      "output_tokens": 1054,
+      "estimated_cost": 0.0017798,
+      "used_fallback": false,
+      "input_excerpt": "Ngày áp dụng: 2026-10-26\nHồ sơ doanh nghiệp: Loại hình: Doanh nghiệp; Ngành nghề: Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa\nLịch sử: (không có)\n\nCác đoạn nguồn:\n[C1] 168/2025/NĐ-CP — Điều 30 (Về đăng ký doanh nghiệp)\nHiệu lực từ: 2025-07-01.\n[Q1] Điều 30. Hồ sơ, trình tự, thủ tục đăng ký hoạt động chi nhánh, văn phòng đại diện, thông báo lập địa điểm kinh doanh 1.\n[Q2] Trong thời hạn 10 ngày kể từ ngày quyết định thành lập chi nhánh, văn phòng đại diện trong nước, doanh nghiệp gửi hồ sơ đăng k…",
+      "output_excerpt": "{\n  \"case_assessments\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"source_missing\",\n      \"rule_evidence\": [],\n      \"conditions\": [],\n      \"reason\": \"Các nguồn được cung cấp không quy định nghĩa vụ thông báo hoặc đăng ký với cơ quan thuế khi mở cửa hàng.\"\n    },\n    {\n      \"unit_id\": \"U2\",\n      \"status\": \"resolved\",\n      \"rule_evidence\": [\n        {\n          \"label\": \"C6\",\n          \"quote_index\": 6\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 7\n        },\n  …",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "openai/gpt-6-luna",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"generate_with_citation\", \"calls\": 1, \"input_tokens\": 10023, \"cached_input_tokens\": 0, \"call_details\": [{\"provider\": \"OpenAI\", \"duration_ms\": 12034, \"output_tokens\": 1054, \"tokens_per_s\": 87.6, \"output_chars\": {\"total\": 2345, \"unit_id\": 6, \"status\": 22, \"reason\": 343, \"label\": 18, \"field\": 16, \"state\": 5, \"source_id\": 41, \"quote\": 48, \"text\": 287, \"case_quote\": 48, \"reasoning\": 80}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_generation",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"status\": \"source_missing\", \"rule_evidence\": [], \"conditions\": [], \"reason\": \"Các nguồn được cung cấp không quy định nghĩa vụ thông báo hoặc đăng ký với cơ quan thuế khi mở cửa hàng.\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_generation",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U2\", \"status\": \"resolved\", \"rule_evidence\": [{\"label\": \"C6\", \"quote\": \"3. Địa điểm kinh doanh là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể.\"}, {\"label\": \"C1\", \"quote\": \"2. Thông báo lập địa điểm kinh doanh a) Doanh nghiệp có thể lập địa điểm kinh doanh tại địa chỉ khác nơi doanh nghiệp đặt trụ sở chính hoặc đặt chi nhánh;\"}, {\"label\": \"C1\", \"quote\": \"b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.\"}, {\"label\": \"C1\", \"quote\": \"Hồ sơ thông báo lập địa điểm kinh doanh bao gồm thông báo lập địa điểm kinh doanh.\"}], \"conditions\": [{\"label\": \"C6\", \"quote\": \"3. Địa điểm kinh doanh là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể.\", \"field\": \"transaction_type\", \"state\": \"known\", \"facts\": [{\"source_id\": \"user:e9731f9d-e6d6-4825-96e7-3951d43061a1\", \"quote\": \"Công ty mở thêm một cửa hàng bán lẻ ở quận khác.\"}], \"reason\": \"Cửa hàng bán lẻ được mô tả là nơi công ty tiến hành hoạt động kinh doanh cụ thể.\"}], \"reason\": \"Tình huống phù hợp với địa điểm kinh doanh; nguồn quy định doanh nghiệp gửi thông báo lập địa điểm kinh doanh trong thời hạn 10 ngày kể từ ngày quyết định lập.\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_answer_contract",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"needs_clarification\": false, \"missing_field\": null, \"insufficient_context\": false, \"citations\": 3, \"request_types\": [\"procedure\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 1, \"text\": \"Cửa hàng bán lẻ là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể; [C6][C1]\", \"citations\": [{\"citation_index\": 1, \"label\": \"C6\", \"quote_sha256\": \"453330b6a65567bb9ea7ebc580e605f3e0b2cd614c6e229985b8329adf09523e\"}, {\"citation_index\": 2, \"label\": \"C1\", \"quote_sha256\": \"cb8cf8e2a4debdb0243e152fa10305654b111e123a0402acab7940ee494811be\"}, {\"citation_index\": 3, \"label\": \"C1\", \"quote_sha256\": \"af7774053acfd78efd6261a767355296d13ad78e6d7d3e69608cb79bebef59de\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 2, \"text\": \"doanh nghiệp gửi thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng trong thời hạn 10 ngày kể từ ngày quyết định lập. [C6][C1]\", \"citations\": [{\"citation_index\": 1, \"label\": \"C6\", \"quote_sha256\": \"453330b6a65567bb9ea7ebc580e605f3e0b2cd614c6e229985b8329adf09523e\"}, {\"citation_index\": 2, \"label\": \"C1\", \"quote_sha256\": \"cb8cf8e2a4debdb0243e152fa10305654b111e123a0402acab7940ee494811be\"}, {\"citation_index\": 3, \"label\": \"C1\", \"quote_sha256\": \"af7774053acfd78efd6261a767355296d13ad78e6d7d3e69608cb79bebef59de\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 3, \"text\": \"Hồ sơ thông báo gồm thông báo lập địa điểm kinh doanh. [C6][C1]\", \"citations\": [{\"citation_index\": 1, \"label\": \"C6\", \"quote_sha256\": \"453330b6a65567bb9ea7ebc580e605f3e0b2cd614c6e229985b8329adf09523e\"}, {\"citation_index\": 2, \"label\": \"C1\", \"quote_sha256\": \"cb8cf8e2a4debdb0243e152fa10305654b111e123a0402acab7940ee494811be\"}, {\"citation_index\": 3, \"label\": \"C1\", \"quote_sha256\": \"af7774053acfd78efd6261a767355296d13ad78e6d7d3e69608cb79bebef59de\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "verify_citation_support",
+      "duration_ms": 6277,
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "prompt_version": "v18",
+      "input_tokens": 14671,
+      "output_tokens": 879,
+      "estimated_cost": 0.0016582944,
+      "used_fallback": false,
+      "input_excerpt": "Ngày áp dụng: 2026-10-26\nHồ sơ: Loại hình: Doanh nghiệp; Ngành nghề: Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa\nLịch sử: (không có)\nCâu hỏi: Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế và cơ quan đăng ký kinh doanh?\n\nPhản hồi: Cửa hàng bán lẻ là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể; [C6][C1]\n\ndoanh nghiệp gửi thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng trong thời hạn 10 ngày kể t…",
+      "output_excerpt": "{\n  \"case_checks\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [],\n      \"conditions\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 8,\n          \"field\": \"unit_accounting\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Cửa hàng ở quận khác có thể cùng hoặc khác tỉnh/thành với trụ sở chính, và nguồn quy định nơi nộp hồ sơ khác nhau tùy điều kiện này.\"\n        }\n      ],\n      \"reason\": \"Chưa biết cửa hàng ở qu…",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"verify_citation_support\", \"calls\": 1, \"input_tokens\": 14671, \"cached_input_tokens\": 5632, \"call_details\": [{\"provider\": \"DeepInfra\", \"duration_ms\": 6277, \"output_tokens\": 879, \"tokens_per_s\": 140.0, \"output_chars\": {\"total\": 2622, \"unit_id\": 8, \"status\": 48, \"label\": 8, \"field\": 30, \"state\": 14, \"reason\": 545, \"question\": 109, \"asked_about_quote\": 31, \"choice\": 64, \"quote\": 0}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 1, \"supported\": true, \"citation_indices\": [1], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": true}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 2, \"supported\": true, \"citation_indices\": [2], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": true}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 3, \"supported\": true, \"citation_indices\": [3], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": true}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_verification",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"status\": \"missing_facts\", \"rule_evidence\": [], \"conditions\": [{\"label\": \"C1\", \"quote\": \"b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.\", \"field\": \"unit_accounting\", \"state\": \"unknown\", \"facts\": [], \"reason\": \"Cửa hàng ở quận khác có thể cùng hoặc khác tỉnh/thành với trụ sở chính, và nguồn quy định nơi nộp hồ sơ khác nhau tùy điều kiện này.\"}], \"reason\": \"Chưa biết cửa hàng ở quận khác thuộc cùng hay khác tỉnh/thành nơi đặt trụ sở chính nên chưa xác định được nghĩa vụ thông báo với cơ quan thuế.\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_verification",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U2\", \"status\": \"missing_facts\", \"rule_evidence\": [], \"conditions\": [{\"label\": \"C1\", \"quote\": \"b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.\", \"field\": \"unit_accounting\", \"state\": \"unknown\", \"facts\": [], \"reason\": \"Nơi nộp hồ sơ thông báo lập địa điểm kinh doanh phụ thuộc việc địa điểm cùng hay khác tỉnh/thành nơi doanh nghiệp đặt trụ sở chính.\"}], \"reason\": \"Chưa biết cửa hàng ở quận khác thuộc cùng hay khác tỉnh/thành nơi đặt trụ sở chính nên chưa chốt được cơ quan đăng ký kinh doanh nhận hồ sơ.\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_clarification",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "checker",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"field\": \"unit_accounting\", \"written\": true, \"fallback_reason\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "qa_graph_total",
+      "duration_ms": 28328,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "finished",
+      "cost_known": true
+    }
+  ]
+}

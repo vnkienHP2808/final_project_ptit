@@ -1,6 +1,6 @@
 """Task frames reference user turns and entity IDs, never assistant legal conclusions."""
 
-from app.modules.tax_qa.domain.clarification import QUESTIONS
+from app.modules.tax_qa.domain.clarification import QUESTIONS, asked_field
 from app.modules.tax_qa.domain.product_resolution import references
 
 TASK_CONTEXT_VERSION = "v3"
@@ -51,7 +51,8 @@ def open_requests(requests: list[dict]) -> list[dict]:
         # topic does not, so an interrupted request can still be resumed until it expires.
         for turn_id in request.get("cancelled_turn_ids") or []:
             owed.pop(turn_id, None)
-        if request.get("status") in CLOSING_STATUSES:
+        # An answered turn that still carries a follow-up question leaves its request open, waiting for that field.
+        if request.get("status") in CLOSING_STATUSES and not task.get("pending_field"):
             for turn_id in {request["turn_id"], *goals, *task.get("root_turn_ids", [])}:
                 owed.pop(turn_id, None)
             continue
@@ -72,14 +73,7 @@ def owed_request_turn_ids(requests: list[dict], related: set[str]) -> list[str]:
             if e["turn_id"] in related or e["turn_id"] in pending_of_related]
 
 
-def pending_field(message: dict) -> str | None:
-    state = message.get("conversation_state") or {}
-    requests = state.get("requests") or []
-    if requests and "task" in requests[-1]:
-        task = requests[-1].get("task") or {}
-        return task.get("pending_field") if task.get("pending_field") in QUESTIONS else None
-    text = message.get("clarification") or message.get("content", "")
-    return next((field for field, question in QUESTIONS.items() if question in text), None)
+pending_field = asked_field
 
 
 def task_for_turn(current_id: str, selected_products: list, decision: dict, result: dict,
@@ -92,12 +86,17 @@ def task_for_turn(current_id: str, selected_products: list, decision: dict, resu
         refs = refs or [{"kind": "product", **references(p), "source_turn_id": current_id}
                         for p in selected_products]
     roots = task.get("root_turn_ids") or [current_id]
-    field = next((f for f, q in QUESTIONS.items() if q == result.get("clarification")), None)
+    field = result.get("clarification_field") if result.get("clarification_field") in QUESTIONS else next(
+        (f for f, q in QUESTIONS.items() if q == result.get("clarification")), None)  # results built without it
     pending = ((task.get("pending_request_turn_ids") or roots)
                if decision.get("mode") == "clarification" else list(dict.fromkeys(request_turn_ids or [current_id])))
     owed = field or result.get("status") not in CLOSING_STATUSES
-    return {"version": 1, "root_turn_ids": roots[:8], "entity_refs": refs[:3], "pending_field": field,
-            "pending_request_turn_ids": pending[:8] if owed else []}
+    frame = {"version": 1, "root_turn_ids": roots[:8], "entity_refs": refs[:3], "pending_field": field,
+             "pending_request_turn_ids": pending[:8] if owed else []}
+    if field and result.get("clarification_options"):
+        # The choice names let the next turn read a short reply ("loại thứ hai", "chỉ sơ chế") against them.
+        frame["pending_options"] = [o["choice"] for o in result["clarification_options"]][:4]
+    return frame
 
 
 def resolve_task(state: dict, decision: dict, requests: list[dict]) -> dict:

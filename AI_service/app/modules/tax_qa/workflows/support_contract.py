@@ -48,6 +48,7 @@ class GroundedSupportResult(SupportResult):
     caveat_evidence: list[dict] = Field(default_factory=list)
     request_checks: list[dict] = Field(default_factory=list)
     case_checks: list[dict] = Field(default_factory=list)
+    case_clarification: dict | None = None
 
 
 class ProviderSupportResult(BaseModel):

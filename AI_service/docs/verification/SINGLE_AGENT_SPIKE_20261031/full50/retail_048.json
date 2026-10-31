@@ -1,0 +1,747 @@
+{
+  "id": "048",
+  "query": "Công ty mở thêm một cửa hàng bán lẻ ở quận khác. Cần thông báo hoặc đăng ký gì với cơ quan thuế và cơ quan đăng ký kinh doanh?",
+  "check": "Giữ đối tượng công ty; phân biệt nghĩa vụ thuế và thủ tục đăng ký kinh doanh; không áp thủ tục hộ kinh doanh.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": false,
+        "problem": "Câu nguồn chỉ quy định cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp trước khi làm thủ tục tại nơi đặt chi nhánh/địa điểm kinh doanh, không nói thủ tục phụ thuộc loại giấy tờ doanh nghiệp đang hoạt động theo (Giấy chứng nhận đăng ký doanh nghiệp hay giấy phép/giấy chứng nhận đầu tư)."
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Nếu cửa hàng ở khác tỉnh, thành phố với trụ sở chính, thủ tục đăng ký phụ thuộc loại giấy tờ doanh nghiệp đang hoạt động theo: với doanh nghiệp hoạt động theo Giấy chứng nhận đăng ký doanh nghiệp, phải làm thủ tục đăng ký thay đổi/thông báo tại nơi đặt trụ sở chính trước khi làm thủ tục về cửa hàng; nếu doanh nghiệp hoạt động theo giấy phép/giấy chứng nhận đầu tư hoặc giấy tờ tương đương thì phải cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp tại nơi đặt trụ sở chính trước khi làm thủ tục tại nơi đặt cửa hàng."
+    ],
+    "revised": true
+  },
+  "live_rewrite": false,
+  "latency_s": 43.7,
+  "usd": 0.007121,
+  "llm_calls": 3,
+  "context": [
+    "C1 168/2025/NĐ-CP | Điều 30",
+    "C2 168/2025/NĐ-CP | Điều 118",
+    "C3 168/2025/NĐ-CP | Điều 119 > Khoản 3",
+    "C4 108/2025/QH15 | Điều 10",
+    "C5 168/2025/NĐ-CP | Điều 119 > Khoản 1",
+    "C6 67/VBHN-VPQH | Điều 44 > Khoản 1–3",
+    "C7 67/VBHN-VPQH | Điều 45 > Khoản 1–6",
+    "C8 168/2025/NĐ-CP | Điều 6",
+    "C9 168/2025/NĐ-CP | Điều 8"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Quy định cụ thể về đăng ký thuế, mã số thuế và thông báo với cơ quan thuế khi lập chi nhánh hoặc địa điểm kinh doanh của doanh nghiệp",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "added": [
+        "C8 168/2025/NĐ-CP | Điều 6",
+        "C9 168/2025/NĐ-CP | Điều 8"
+      ],
+      "log": [
+        {
+          "seed": "32b712ef-f0f6-4c69-97da-da27fae3af94",
+          "skipped": "known"
+        },
+        {
+          "seed": "76014ca6-b556-4452-85cc-954621fbc6f8",
+          "skipped": "known"
+        },
+        {
+          "seed": "25a29276-66fc-4916-ac9a-ddc3770d28eb",
+          "added": [
+            "71083dfd-943a-4469-ab71-8ca3b350719c"
+          ]
+        },
+        {
+          "seed": "ccc35d5e-6df6-476e-81c0-621edb099a06",
+          "added": [
+            "1cbd5821-5752-4873-bb79-ab843dcf4dd2"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu cửa hàng được lập dưới dạng địa điểm kinh doanh: doanh nghiệp có thể đặt địa điểm này ở địa chỉ khác trụ sở chính hoặc chi nhánh; trong 10 ngày kể từ ngày quyết định lập, gửi thông báo lập địa điểm kinh doanh (hồ sơ gồm thông báo) đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.",
+          "source": {
+            "label": "C1",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu cửa hàng được lập dưới dạng chi nhánh trong nước: trong 10 ngày kể từ ngày quyết định thành lập, doanh nghiệp gửi hồ sơ đăng ký hoạt động chi nhánh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh. Hồ sơ gồm giấy tờ theo khoản 2 Điều 45 Luật Doanh nghiệp; quyết định và biên bản họp tương ứng với loại hình doanh nghiệp, hoặc quyết định của chủ sở hữu đối với công ty TNHH một thành viên. Nếu kê khai số định danh cá nhân của người đứng đầu theo quy định thì không phải nộp bản sao giấy tờ pháp lý cá nhân của người đó.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu địa điểm kinh doanh ở cùng tỉnh, thành phố với trụ sở chính, theo quy định chuyển tiếp được cung cấp, hồ sơ về địa điểm kinh doanh nộp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi doanh nghiệp đặt trụ sở chính; hồ sơ gồm giấy tờ tương ứng và giấy đề nghị cấp đổi Giấy chứng nhận đăng ký doanh nghiệp. Với doanh nghiệp đã được cấp Giấy chứng nhận đăng ký kinh doanh, hồ sơ kèm bản sao Giấy chứng nhận đăng ký thuế.",
+          "source": {
+            "label": "C2",
+            "quote_index": 9
+          }
+        },
+        {
+          "case": "Nếu địa điểm kinh doanh ở khác tỉnh, thành phố với trụ sở chính, doanh nghiệp phải thực hiện thủ tục cấp đổi theo quy định chuyển tiếp trước khi làm thủ tục liên quan đến địa điểm kinh doanh tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm.",
+          "source": {
+            "label": "C2",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Về thuế: nguồn nêu đăng ký thuế bao gồm thông báo thay đổi thông tin đăng ký thuế; doanh nghiệp và đơn vị phụ thuộc thực hiện đăng ký thuế cùng với đăng ký doanh nghiệp/đăng ký hoạt động theo cơ chế một cửa liên thông. Nguồn chưa quy định cụ thể việc mở cửa hàng này cần thông báo hay đăng ký gì riêng với cơ quan thuế.",
+          "source": {
+            "label": "C4",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu cửa hàng được tổ chức thành chi nhánh, chi nhánh là đơn vị phụ thuộc có thể thực hiện một phần chức năng của doanh nghiệp và ngành, nghề kinh doanh của chi nhánh phải đúng với ngành, nghề của doanh nghiệp. Nếu là địa điểm kinh doanh, đó là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Quy định cụ thể về đăng ký thuế, mã số thuế và thông báo với cơ quan thuế khi lập chi nhánh hoặc địa điểm kinh doanh của doanh nghiệp",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu cửa hàng là địa điểm kinh doanh, doanh nghiệp gửi thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng trong 10 ngày kể từ ngày quyết định lập; hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C1",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Nếu cửa hàng là chi nhánh trong nước, doanh nghiệp đăng ký hoạt động chi nhánh với Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh trong 10 ngày kể từ ngày quyết định thành lập; hồ sơ gồm các giấy tờ theo khoản 2 Điều 45 Luật Doanh nghiệp và giấy tờ về quyết định thành lập, biên bản họp phù hợp với loại hình doanh nghiệp.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu cửa hàng được lập ở cùng tỉnh, thành phố với trụ sở chính, quy định chuyển tiếp trong nguồn yêu cầu nộp hồ sơ tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi doanh nghiệp đặt trụ sở chính; hồ sơ gồm giấy tờ tương ứng và giấy đề nghị cấp đổi Giấy chứng nhận đăng ký doanh nghiệp. Doanh nghiệp đã được cấp Giấy chứng nhận đăng ký kinh doanh phải kèm bản sao Giấy chứng nhận đăng ký thuế.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 9
+            },
+            {
+              "label": "C2",
+              "quote_index": 10
+            },
+            {
+              "label": "C2",
+              "quote_index": 11
+            }
+          ]
+        },
+        {
+          "text": "Nếu cửa hàng ở khác tỉnh, thành phố với trụ sở chính, phải thực hiện thủ tục cấp đổi theo quy định chuyển tiếp trước khi làm thủ tục đối với địa điểm kinh doanh tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Nguồn hiện có cho biết đăng ký thuế bao gồm thông báo thay đổi thông tin đăng ký thuế và doanh nghiệp, đơn vị phụ thuộc đăng ký thuế cùng với đăng ký hoạt động theo cơ chế một cửa liên thông; nguồn chưa đủ để xác định nghĩa vụ thuế cụ thể khi mở cửa hàng.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 3
+            },
+            {
+              "label": "C4",
+              "quote_index": 7
+            }
+          ]
+        }
+      ],
+      "clarification": "Cửa hàng dự kiến đăng ký là địa điểm kinh doanh hay chi nhánh, và cửa hàng ở cùng tỉnh/thành phố với trụ sở chính không?",
+      "missing": [
+        "Quy định chi tiết về thủ tục, hồ sơ hoặc thông báo thuế áp dụng riêng khi doanh nghiệp mở cửa hàng bán lẻ; cần đối chiếu thêm nguồn sau khi tìm."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu cửa hàng được lập dưới dạng địa điểm kinh doanh: doanh nghiệp có thể đặt địa điểm tại địa chỉ khác trụ sở chính hoặc chi nhánh; trong 10 ngày kể từ ngày quyết định lập, gửi hồ sơ thông báo (gồm thông báo lập địa điểm kinh doanh) đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm.",
+          "source": {
+            "label": "C1",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu cửa hàng được lập dưới dạng chi nhánh trong nước: trong 10 ngày kể từ ngày quyết định thành lập, gửi hồ sơ đăng ký hoạt động chi nhánh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh. Hồ sơ theo khoản 2 Điều 45 Luật Doanh nghiệp, gồm thông báo thành lập, quyết định và biên bản họp phù hợp loại hình doanh nghiệp; với công ty TNHH một thành viên là quyết định của chủ sở hữu. Nếu kê khai số định danh cá nhân của người đứng đầu theo quy định thì không phải nộp bản sao giấy tờ pháp lý cá nhân của người đó.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu chọn chi nhánh, chi nhánh là đơn vị phụ thuộc có thể thực hiện một phần chức năng của doanh nghiệp; ngành, nghề kinh doanh của chi nhánh phải đúng với ngành, nghề của doanh nghiệp. Nếu chọn địa điểm kinh doanh, đó là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu cửa hàng được tổ chức thành chi nhánh, giấy chứng nhận đăng ký hoạt động chi nhánh đồng thời là giấy chứng nhận đăng ký thuế của chi nhánh; mã số đơn vị phụ thuộc được cấp cho chi nhánh và đồng thời là mã số thuế của chi nhánh. Nếu là địa điểm kinh doanh, địa điểm có mã số riêng nhưng mã số đó không phải mã số thuế của địa điểm.",
+          "source": {
+            "label": "C8",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu cửa hàng là địa điểm kinh doanh cùng tỉnh, thành phố với trụ sở chính của doanh nghiệp hoạt động theo Giấy chứng nhận đăng ký doanh nghiệp: hồ sơ nộp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi doanh nghiệp đặt trụ sở chính, gồm giấy tờ tương ứng và giấy đề nghị cấp đổi Giấy chứng nhận đăng ký doanh nghiệp. Nếu doanh nghiệp đã được cấp Giấy chứng nhận đăng ký kinh doanh thì kèm bản sao Giấy chứng nhận đăng ký thuế.",
+          "source": {
+            "label": "C2",
+            "quote_index": 9
+          }
+        },
+        {
+          "case": "Nếu cửa hàng là địa điểm kinh doanh khác tỉnh, thành phố với trụ sở chính của doanh nghiệp hoạt động theo Giấy chứng nhận đăng ký doanh nghiệp: doanh nghiệp thực hiện thủ tục đăng ký thay đổi/thông báo tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi trụ sở chính trước khi làm thủ tục về địa điểm kinh doanh; hồ sơ theo giấy tờ tương ứng và kèm giấy đề nghị cấp đổi Giấy chứng nhận đăng ký doanh nghiệp. Nếu đã được cấp Giấy chứng nhận đăng ký kinh doanh thì kèm bản sao Giấy chứng nhận đăng ký thuế.",
+          "source": {
+            "label": "C2",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp hoạt động theo Giấy phép đầu tư, Giấy chứng nhận đầu tư đồng thời là Giấy chứng nhận đăng ký kinh doanh hoặc giấy tờ tương đương, và cửa hàng ở khác tỉnh/thành phố với trụ sở chính: phải làm thủ tục cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính trước khi làm thủ tục thành lập/đăng ký hoạt động tại nơi đặt cửa hàng.",
+          "source": {
+            "label": "C3",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Về thuế: doanh nghiệp và đơn vị phụ thuộc thực hiện đăng ký thuế cùng với đăng ký doanh nghiệp/đăng ký hoạt động theo cơ chế một cửa liên thông. Nguồn nêu chi nhánh có mã số thuế riêng theo mã số đơn vị phụ thuộc, còn mã số địa điểm kinh doanh không phải mã số thuế; nguồn không nêu thủ tục thông báo thuế riêng khác khi lập địa điểm kinh doanh.",
+          "source": {
+            "label": "C4",
+            "quote_index": 7
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Bạn cần xác định cửa hàng sẽ được lập dưới dạng địa điểm kinh doanh hay chi nhánh; thủ tục với cơ quan đăng ký kinh doanh khác nhau giữa hai hình thức.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C6",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu lập địa điểm kinh doanh, trong 10 ngày kể từ ngày quyết định lập, doanh nghiệp gửi thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng; hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            },
+            {
+              "label": "C1",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Nếu lập chi nhánh trong nước, trong 10 ngày kể từ ngày quyết định thành lập, doanh nghiệp gửi hồ sơ đăng ký hoạt động chi nhánh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh. Hồ sơ gồm giấy tờ theo khoản 2 Điều 45 Luật Doanh nghiệp và quyết định, biên bản họp tương ứng loại hình doanh nghiệp; nếu kê khai số định danh cá nhân của người đứng đầu theo quy định thì không cần bản sao giấy tờ pháp lý cá nhân của người đó.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu cửa hàng ở khác tỉnh, thành phố với trụ sở chính, thủ tục đăng ký phụ thuộc loại giấy tờ doanh nghiệp đang hoạt động theo: với doanh nghiệp hoạt động theo Giấy chứng nhận đăng ký doanh nghiệp, phải làm thủ tục đăng ký thay đổi/thông báo tại nơi đặt trụ sở chính trước khi làm thủ tục về cửa hàng; nếu doanh nghiệp hoạt động theo giấy phép/giấy chứng nhận đầu tư hoặc giấy tờ tương đương thì phải cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp tại nơi đặt trụ sở chính trước khi làm thủ tục tại nơi đặt cửa hàng.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C2",
+              "quote_index": 9
+            },
+            {
+              "label": "C3",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Về cơ quan thuế, nguồn quy định đăng ký thuế được thực hiện cùng đăng ký doanh nghiệp/đăng ký hoạt động theo cơ chế một cửa liên thông; không nêu một thủ tục thông báo riêng với cơ quan thuế chỉ vì mở địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 7
+            },
+            {
+              "label": "C4",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu lập chi nhánh, giấy chứng nhận đăng ký hoạt động chi nhánh đồng thời là giấy chứng nhận đăng ký thuế của chi nhánh và mã số đơn vị phụ thuộc cũng là mã số thuế của chi nhánh. Nếu lập địa điểm kinh doanh, mã số địa điểm kinh doanh không phải mã số thuế.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 5
+            },
+            {
+              "label": "C9",
+              "quote_index": 8
+            },
+            {
+              "label": "C9",
+              "quote_index": 9
+            },
+            {
+              "label": "C9",
+              "quote_index": 10
+            },
+            {
+              "label": "C9",
+              "quote_index": 11
+            }
+          ]
+        }
+      ],
+      "clarification": "Cửa hàng dự kiến được lập dưới dạng địa điểm kinh doanh hay chi nhánh, và doanh nghiệp đang hoạt động theo Giấy chứng nhận đăng ký doanh nghiệp hay giấy phép/giấy chứng nhận đầu tư hoặc giấy tờ tương đương?",
+      "missing": []
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu cửa hàng là địa điểm kinh doanh, doanh nghiệp gửi thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng trong 10 ngày kể từ ngày quyết định lập; hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+          "source": {
+            "label": "C1",
+            "quote_index": 8
+          }
+        },
+        {
+          "case": "Nếu cửa hàng là chi nhánh trong nước, doanh nghiệp gửi hồ sơ đăng ký hoạt động đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh trong 10 ngày kể từ ngày quyết định thành lập. Hồ sơ gồm giấy tờ theo khoản 2 Điều 45 Luật Doanh nghiệp và quyết định, biên bản họp phù hợp loại hình; với công ty TNHH một thành viên là quyết định của chủ sở hữu. Nếu kê khai số định danh cá nhân của người đứng đầu theo quy định thì không phải nộp bản sao giấy tờ pháp lý cá nhân của người đó.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu chọn chi nhánh, đây là đơn vị phụ thuộc có thể thực hiện toàn bộ hoặc một phần chức năng của doanh nghiệp; ngành, nghề kinh doanh của chi nhánh phải đúng với ngành, nghề của doanh nghiệp. Địa điểm kinh doanh là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu cửa hàng là chi nhánh, giấy chứng nhận đăng ký hoạt động chi nhánh đồng thời là giấy chứng nhận đăng ký thuế; mã số đơn vị phụ thuộc được cấp cho chi nhánh cũng là mã số thuế của chi nhánh. Nếu là địa điểm kinh doanh, mã số địa điểm kinh doanh không phải mã số thuế.",
+          "source": {
+            "label": "C8",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu cửa hàng khác tỉnh, thành phố với trụ sở chính và doanh nghiệp làm thủ tục đăng ký thay đổi hoặc thông báo thay đổi nội dung đăng ký doanh nghiệp, hồ sơ được nộp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính; doanh nghiệp đã được cấp Giấy chứng nhận đăng ký kinh doanh phải kèm bản sao Giấy chứng nhận đăng ký thuế. Với chi nhánh, văn phòng đại diện hoặc địa điểm kinh doanh khác tỉnh/thành phố, phải thực hiện thủ tục này trước khi làm thủ tục tương ứng tại nơi đặt đơn vị.",
+          "source": {
+            "label": "C2",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp hoạt động theo Giấy phép đầu tư, Giấy chứng nhận đầu tư đồng thời là Giấy chứng nhận đăng ký kinh doanh hoặc giấy tờ tương đương, và cửa hàng khác tỉnh/thành phố với trụ sở chính, doanh nghiệp phải cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính trước khi làm thủ tục tại nơi đặt cửa hàng.",
+          "source": {
+            "label": "C3",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Doanh nghiệp, đơn vị phụ thuộc thực hiện đăng ký thuế cùng với đăng ký doanh nghiệp hoặc đăng ký hoạt động theo cơ chế một cửa liên thông; nguồn không quy định riêng một thủ tục thông báo thuế chỉ vì mở địa điểm kinh doanh.",
+          "source": {
+            "label": "C4",
+            "quote_index": 7
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Bạn cần xác định cửa hàng sẽ đăng ký dưới dạng địa điểm kinh doanh hay chi nhánh, vì thủ tục đăng ký kinh doanh khác nhau.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C6",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu lập địa điểm kinh doanh, trong 10 ngày kể từ ngày quyết định lập, doanh nghiệp gửi hồ sơ thông báo đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng; hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            },
+            {
+              "label": "C1",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Nếu lập chi nhánh trong nước, trong 10 ngày kể từ ngày quyết định thành lập, doanh nghiệp gửi hồ sơ đăng ký hoạt động chi nhánh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh. Hồ sơ gồm giấy tờ theo khoản 2 Điều 45 Luật Doanh nghiệp và quyết định, biên bản họp tương ứng loại hình doanh nghiệp; với công ty TNHH một thành viên là quyết định của chủ sở hữu. Nếu kê khai số định danh cá nhân của người đứng đầu theo quy định thì không cần bản sao giấy tờ pháp lý cá nhân của người đó.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu cửa hàng khác tỉnh/thành phố với trụ sở chính, doanh nghiệp hoạt động theo Giấy chứng nhận đăng ký doanh nghiệp và thực hiện thủ tục đăng ký thay đổi hoặc thông báo thay đổi nội dung đăng ký doanh nghiệp, hồ sơ được nộp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính trước khi làm thủ tục tương ứng về cửa hàng. Nếu doanh nghiệp đã được cấp Giấy chứng nhận đăng ký kinh doanh thì hồ sơ phải kèm bản sao Giấy chứng nhận đăng ký thuế.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 5
+            },
+            {
+              "label": "C2",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Nếu cửa hàng khác tỉnh/thành phố với trụ sở chính và doanh nghiệp hoạt động theo Giấy phép đầu tư, Giấy chứng nhận đầu tư đồng thời là Giấy chứng nhận đăng ký kinh doanh hoặc giấy tờ tương đương, phải cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp tại nơi đặt trụ sở chính trước khi làm thủ tục về cửa hàng tại nơi đặt cửa hàng.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 1
+            },
+            {
+              "label": "C3",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Về thuế, doanh nghiệp và đơn vị phụ thuộc thực hiện đăng ký thuế cùng với đăng ký doanh nghiệp hoặc đăng ký hoạt động theo cơ chế một cửa liên thông. Nguồn không nêu thủ tục thông báo thuế riêng chỉ vì mở địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu lập chi nhánh, giấy chứng nhận đăng ký hoạt động chi nhánh đồng thời là giấy chứng nhận đăng ký thuế và mã số đơn vị phụ thuộc cũng là mã số thuế của chi nhánh. Nếu lập địa điểm kinh doanh, mã số địa điểm kinh doanh không phải mã số thuế.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 5
+            },
+            {
+              "label": "C9",
+              "quote_index": 8
+            },
+            {
+              "label": "C9",
+              "quote_index": 9
+            },
+            {
+              "label": "C9",
+              "quote_index": 10
+            },
+            {
+              "label": "C9",
+              "quote_index": 11
+            }
+          ]
+        }
+      ],
+      "clarification": "Cửa hàng có cùng tỉnh/thành phố với trụ sở chính không, và doanh nghiệp dự kiến đăng ký cửa hàng là chi nhánh hay địa điểm kinh doanh?",
+      "missing": []
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Bạn cần xác định cửa hàng sẽ đăng ký dưới dạng địa điểm kinh doanh hay chi nhánh, vì thủ tục đăng ký kinh doanh khác nhau.",
+      "refs": [
+        [
+          "C1",
+          2
+        ],
+        [
+          "C1",
+          7
+        ],
+        [
+          "C6",
+          2
+        ]
+      ],
+      "quotes": [
+        "Trong thời hạn 10 ngày kể từ ngày quyết định thành lập chi nhánh, văn phòng đại diện trong nước, doanh nghiệp gửi hồ sơ đăng ký hoạt động chi nhánh, văn phòng đại diện đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh, văn phòng đại diện.",
+        "2. Thông báo lập địa điểm kinh doanh a) Doanh nghiệp có thể lập địa điểm kinh doanh tại địa chỉ khác nơi doanh nghiệp đặt trụ sở chính hoặc đặt chi nhánh;",
+        "Chi nhánh là đơn vị phụ thuộc của doanh nghiệp, có nhiệm vụ thực hiện toàn bộ hoặc một phần chức năng của doanh nghiệp, bao gồm cả chức năng đại diện theo ủy quyền."
+      ]
+    },
+    {
+      "text": "Nếu lập địa điểm kinh doanh, trong 10 ngày kể từ ngày quyết định lập, doanh nghiệp gửi hồ sơ thông báo đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng; hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+      "refs": [
+        [
+          "C1",
+          8
+        ],
+        [
+          "C1",
+          9
+        ]
+      ],
+      "quotes": [
+        "b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.",
+        "Hồ sơ thông báo lập địa điểm kinh doanh bao gồm thông báo lập địa điểm kinh doanh."
+      ]
+    },
+    {
+      "text": "Nếu lập chi nhánh trong nước, trong 10 ngày kể từ ngày quyết định thành lập, doanh nghiệp gửi hồ sơ đăng ký hoạt động chi nhánh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh. Hồ sơ gồm giấy tờ theo khoản 2 Điều 45 Luật Doanh nghiệp và quyết định, biên bản họp tương ứng loại hình doanh nghiệp; với công ty TNHH một thành viên là quyết định của chủ sở hữu. Nếu kê khai số định danh cá nhân của người đứng đầu theo quy định thì không cần bản sao giấy tờ pháp lý cá nhân của người đó.",
+      "refs": [
+        [
+          "C1",
+          2
+        ],
+        [
+          "C1",
+          3
+        ],
+        [
+          "C1",
+          4
+        ],
+        [
+          "C1",
+          5
+        ],
+        [
+          "C1",
+          6
+        ]
+      ],
+      "quotes": [
+        "Trong thời hạn 10 ngày kể từ ngày quyết định thành lập chi nhánh, văn phòng đại diện trong nước, doanh nghiệp gửi hồ sơ đăng ký hoạt động chi nhánh, văn phòng đại diện đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh, văn phòng đại diện.",
+        "Hồ sơ bao gồm các giấy tờ quy định tại khoản 2 Điều 45 Luật Doanh nghiệp, trong đó, bản sao quyết định thành lập và bản sao biên bản họp về việc thành lập chi nhánh, văn phòng đại diện của doanh nghiệp quy định tại điểm b khoản 2 Điều 45 Luật Doanh nghiệp bao gồm: a) Bản sao quyết định và bản sao biên bản họp của Hội đồng thành viên đối với công ty trách nhiệm hữu hạn hai thành viên trở lên, công ty hợp danh;",
+        "b) Bản sao quyết định và bản sao biên bản họp của Hội đồng quản trị đối với công ty cổ phần;",
+        "c) Bản sao quyết định của chủ sở hữu công ty đối với công ty trách nhiệm hữu hạn một thành viên.",
+        "Trường hợp kê khai số định danh cá nhân của người đứng đầu chi nhánh, văn phòng đại diện theo quy định tại khoản 1 Điều 11 Nghị định này thì hồ sơ đăng ký hoạt động chi nhánh, văn phòng đại diện không bao gồm bản sao giấy tờ pháp lý của cá nhân đối với người đứng đầu chi nhánh, văn phòng đại diện."
+      ]
+    },
+    {
+      "text": "Nếu cửa hàng khác tỉnh/thành phố với trụ sở chính, doanh nghiệp hoạt động theo Giấy chứng nhận đăng ký doanh nghiệp và thực hiện thủ tục đăng ký thay đổi hoặc thông báo thay đổi nội dung đăng ký doanh nghiệp, hồ sơ được nộp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính trước khi làm thủ tục tương ứng về cửa hàng. Nếu doanh nghiệp đã được cấp Giấy chứng nhận đăng ký kinh doanh thì hồ sơ phải kèm bản sao Giấy chứng nhận đăng ký thuế.",
+      "refs": [
+        [
+          "C2",
+          3
+        ],
+        [
+          "C2",
+          4
+        ],
+        [
+          "C2",
+          5
+        ],
+        [
+          "C2",
+          13
+        ]
+      ],
+      "quotes": [
+        "Trường hợp doanh nghiệp thực hiện thủ tục đăng ký thay đổi, thông báo thay đổi nội dung đăng ký doanh nghiệp, doanh nghiệp nộp hồ sơ đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính.",
+        "Hồ sơ bao gồm các giấy tờ tương ứng quy định tại Nghị định này.",
+        "Đối với doanh nghiệp đã được cấp Giấy chứng nhận đăng ký kinh doanh thì hồ sơ phải kèm theo bản sao Giấy chứng nhận đăng ký thuế.",
+        "3. Trường hợp chi nhánh, văn phòng đại diện, địa điểm kinh doanh của doanh nghiệp khác tỉnh, thành phố trực thuộc trung ương nơi doanh nghiệp đặt trụ sở chính, doanh nghiệp phải thực hiện thủ tục đăng ký quy định tại khoản 1 Điều này trước khi thực hiện thủ tục đăng ký hoạt động, đăng ký thay đổi nội dung đăng ký hoạt động, thông báo tạm ngừng kinh doanh, tạm ngừng hoạt động, tiếp tục kinh doanh, tiếp tục hoạt động trước thời hạn đã thông báo, chấm dứt hoạt động đối với chi nhánh, văn phòng đại diện, địa điểm kinh doanh."
+      ]
+    },
+    {
+      "text": "Nếu cửa hàng khác tỉnh/thành phố với trụ sở chính và doanh nghiệp hoạt động theo Giấy phép đầu tư, Giấy chứng nhận đầu tư đồng thời là Giấy chứng nhận đăng ký kinh doanh hoặc giấy tờ tương đương, phải cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp tại nơi đặt trụ sở chính trước khi làm thủ tục về cửa hàng tại nơi đặt cửa hàng.",
+      "refs": [
+        [
+          "C3",
+          1
+        ],
+        [
+          "C3",
+          2
+        ]
+      ],
+      "quotes": [
+        "Điều 119. Quy định chuyển tiếp đối với các doanh nghiệp hoạt động theo Giấy phép đầu tư, Giấy chứng nhận đầu tư (đồng thời là Giấy chứng nhận đăng ký kinh doanh) hoặc giấy tờ có giá trị pháp lý tương đương 3.",
+        "Trường hợp chi nhánh, văn phòng đại diện, địa điểm kinh doanh khác tỉnh, thành phố trực thuộc trung ương nơi doanh nghiệp đặt trụ sở chính, doanh nghiệp phải thực hiện thủ tục cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi doanh nghiệp đặt trụ sở chính theo quy định tại điểm a khoản 2 Điều này trước khi thực hiện thủ tục đăng ký thành lập, đăng ký thay đổi nội dung đăng ký hoạt động, tạm ngừng kinh doanh, tiếp tục kinh doanh trước thời hạn đã thông báo, chấm dứt hoạt động đối với chi nhánh, văn phòng đại diện, địa điểm kinh doanh tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh, văn phòng đại diện, địa điểm kinh doanh."
+      ]
+    },
+    {
+      "text": "Về thuế, doanh nghiệp và đơn vị phụ thuộc thực hiện đăng ký thuế cùng với đăng ký doanh nghiệp hoặc đăng ký hoạt động theo cơ chế một cửa liên thông. Nguồn không nêu thủ tục thông báo thuế riêng chỉ vì mở địa điểm kinh doanh.",
+      "refs": [
+        [
+          "C4",
+          7
+        ]
+      ],
+      "quotes": [
+        "2. Doanh nghiệp, hợp tác xã, liên hiệp hợp tác xã, tổ hợp tác, đơn vị phụ thuộc, tổ chức khác, hộ kinh doanh, cá nhân kinh doanh thực hiện đăng ký thuế cùng với việc đăng ký doanh nghiệp, đăng ký hợp tác xã, đăng ký liên hiệp hợp tác xã, đăng ký tổ hợp tác, đăng ký hộ kinh doanh, đăng ký hoạt động, kinh doanh theo cơ chế một cửa liên thông."
+      ]
+    },
+    {
+      "text": "Nếu lập chi nhánh, giấy chứng nhận đăng ký hoạt động chi nhánh đồng thời là giấy chứng nhận đăng ký thuế và mã số đơn vị phụ thuộc cũng là mã số thuế của chi nhánh. Nếu lập địa điểm kinh doanh, mã số địa điểm kinh doanh không phải mã số thuế.",
+      "refs": [
+        [
+          "C8",
+          5
+        ],
+        [
+          "C9",
+          8
+        ],
+        [
+          "C9",
+          9
+        ],
+        [
+          "C9",
+          10
+        ],
+        [
+          "C9",
+          11
+        ]
+      ],
+      "quotes": [
+        "Giấy chứng nhận đăng ký hoạt động chi nhánh, văn phòng đại diện đồng thời là Giấy chứng nhận đăng ký thuế của chi nhánh, văn phòng đại diện.",
+        "5. Mã số đơn vị phụ thuộc của doanh nghiệp được cấp cho chi nhánh, văn phòng đại diện của doanh nghiệp.",
+        "Mã số này đồng thời là mã số thuế của chi nhánh, văn phòng đại diện.",
+        "6. Mã số địa điểm kinh doanh là mã số gồm 5 chữ số được cấp theo số thứ tự từ 00001 đến 99999.",
+        "Mã số này không phải là mã số thuế của địa điểm kinh doanh."
+      ]
+    }
+  ],
+  "answer": "Bạn cần xác định cửa hàng sẽ đăng ký dưới dạng địa điểm kinh doanh hay chi nhánh, vì thủ tục đăng ký kinh doanh khác nhau. [C1][C6]\n\nNếu lập địa điểm kinh doanh, trong 10 ngày kể từ ngày quyết định lập, doanh nghiệp gửi hồ sơ thông báo đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt cửa hàng; hồ sơ gồm thông báo lập địa điểm kinh doanh. [C1]\n\nNếu lập chi nhánh trong nước, trong 10 ngày kể từ ngày quyết định thành lập, doanh nghiệp gửi hồ sơ đăng ký hoạt động chi nhánh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh. Hồ sơ gồm giấy tờ theo khoản 2 Điều 45 Luật Doanh nghiệp và quyết định, biên bản họp tương ứng loại hình doanh nghiệp; với công ty TNHH một thành viên là quyết định của chủ sở hữu. Nếu kê khai số định danh cá nhân của người đứng đầu theo quy định thì không cần bản sao giấy tờ pháp lý cá nhân của người đó. [C1]\n\nNếu cửa hàng khác tỉnh/thành phố với trụ sở chính, doanh nghiệp hoạt động theo Giấy chứng nhận đăng ký doanh nghiệp và thực hiện thủ tục đăng ký thay đổi hoặc thông báo thay đổi nội dung đăng ký doanh nghiệp, hồ sơ được nộp tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt trụ sở chính trước khi làm thủ tục tương ứng về cửa hàng. Nếu doanh nghiệp đã được cấp Giấy chứng nhận đăng ký kinh doanh thì hồ sơ phải kèm bản sao Giấy chứng nhận đăng ký thuế. [C2]\n\nNếu cửa hàng khác tỉnh/thành phố với trụ sở chính và doanh nghiệp hoạt động theo Giấy phép đầu tư, Giấy chứng nhận đầu tư đồng thời là Giấy chứng nhận đăng ký kinh doanh hoặc giấy tờ tương đương, phải cấp đổi sang Giấy chứng nhận đăng ký doanh nghiệp tại nơi đặt trụ sở chính trước khi làm thủ tục về cửa hàng tại nơi đặt cửa hàng. [C3]\n\nVề thuế, doanh nghiệp và đơn vị phụ thuộc thực hiện đăng ký thuế cùng với đăng ký doanh nghiệp hoặc đăng ký hoạt động theo cơ chế một cửa liên thông. Nguồn không nêu thủ tục thông báo thuế riêng chỉ vì mở địa điểm kinh doanh. [C4]\n\nNếu lập chi nhánh, giấy chứng nhận đăng ký hoạt động chi nhánh đồng thời là giấy chứng nhận đăng ký thuế và mã số đơn vị phụ thuộc cũng là mã số thuế của chi nhánh. Nếu lập địa điểm kinh doanh, mã số địa điểm kinh doanh không phải mã số thuế. [C8][C9]\n\nHỏi thêm: Cửa hàng có cùng tỉnh/thành phố với trụ sở chính không, và doanh nghiệp dự kiến đăng ký cửa hàng là chi nhánh hay địa điểm kinh doanh?\n\nNguồn: [C1] 168/2025/NĐ-CP Điều 30; [C6] 67/VBHN-VPQH Điều 44 > Khoản 1–3; [C2] 168/2025/NĐ-CP Điều 118; [C3] 168/2025/NĐ-CP Điều 119 > Khoản 3; [C4] 108/2025/QH15 Điều 10; [C8] 168/2025/NĐ-CP Điều 6; [C9] 168/2025/NĐ-CP Điều 8"
+}

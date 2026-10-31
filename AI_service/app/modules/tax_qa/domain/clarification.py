@@ -96,6 +96,43 @@ Chỉ khi mọi condition đã known và trả lời: nếu mức được xét 
 doanh thu năm trước liền kề để xác định mức của năm nay), một statement nêu rõ số liệu và kỳ đó là căn cứ chọn
 mức, kèm nguồn. Mỗi công thức hoặc phép tính chỉ nêu một lần; không lặp lại công thức ở statement khác.
 """
+# answer v19 (spec 2026-10-30 §3.1): what is already determined is stated; only what depends on the unknown fact
+# is withheld and asked for. Code drops a claim that cites the unknown branch's own sentence (unless it states that
+# branch as a condition, "Nếu ... thì ...", without applying it) or states an amount.
+# It replaces CASE_ANSWER_STYLE's "always ask, statements=[]" (spec §9 #5) and keeps its period/formula rules.
+PER_PART_ANSWER_STYLE = """
+Mỗi statement ghi unit_id của phần câu hỏi nó trả lời. Đánh giá và trả lời từng phần riêng:
+- phần đủ nguồn: trả lời đầy đủ, có nguồn;
+- phần hoàn toàn không có nguồn (source_missing): không viết statement cho phần đó; phần chỉ thiếu nguồn cho
+  một ý phụ: vẫn viết statement cho các ý có nguồn, backend tự ghi chú phần còn thiếu;
+- phần còn condition unknown: vẫn viết statement cho quy tắc chung, công thức và kết luận chỉ dựa vào dữ kiện
+  đã biết (ví dụ mức thuế suất xác định từ doanh thu đã có), không viết kết luận phụ thuộc dữ kiện chưa biết,
+  không chọn nhánh của condition unknown và không tính số tiền khi còn thiếu số liệu; needs_clarification=true,
+  missing_field và clarification hỏi đúng dữ kiện đó. Trước câu hỏi, nêu điều đã xác định được: với mỗi nhánh
+  mà nguồn quy định khác nhau, một statement bắt đầu bằng "Nếu" hoặc "Trường hợp" nêu điều kiện của nguồn và
+  hệ quả của nhánh đó, application=null, không nói tình huống của người dùng thuộc nhánh nào;
+- câu hỏi về nguyên tắc, cách xử lý hay các trường hợp nói chung: trả lời bằng quy tắc và điều kiện của nguồn,
+  không hỏi lại dữ kiện mà câu hỏi không cần.
+Một phần thiếu nguồn hoặc thiếu dữ kiện không làm bỏ các phần khác.
+""" + "Khi trả lời, " + CASE_ANSWER_STYLE.split("trả lời: ", 1)[1]
+# answer v18. The model words the question for this case; code shows the legal content of each option as the
+# selected source sentence, so nothing the user reads about a branch is unverified model prose.
+CLARIFICATION_FIELDS_GUIDE = """
+- question: MỘT câu hỏi ngắn, xưng anh/chị, nhắc đúng sự vật/giao dịch người dùng đang hỏi và hỏi
+  đúng dữ kiện còn thiếu; không nêu kết luận, thuế suất hay số liệu; kết thúc bằng dấu hỏi.
+- asked_about_quote: cụm nguyên văn ngắn trong câu USER mà câu hỏi nhắm tới.
+- options: 2-4 trường hợp mà nguồn quy định khác nhau; choice là tên ngắn, khác nhau, của trường hợp
+  (ví dụ "Chỉ sơ chế"), label/quote_index chọn [Q#] trong [C#] nêu đúng trường hợp đó; hai trường
+  hợp được dùng chung một [Q#] khi chính câu đó nêu cả hai. Với dữ kiện là con số hay ngày (doanh
+  thu, thu nhập tính thuế, kỳ tính thuế, ngày áp dụng), options=[].
+"""
+CASE_CLARIFICATION_GUIDE = (
+    "\nKhi needs_clarification=true, điền clarification (khi không hỏi thì clarification=null):"
+    + CLARIFICATION_FIELDS_GUIDE)
+# The checker that marks a decisive fact unknown asks for it itself, in the same checked shape.
+CHECK_CLARIFICATION_GUIDE = (
+    "\nNếu case_checks có condition unknown, điền clarification để hỏi đúng dữ kiện của condition unknown"
+    " đầu tiên; ngược lại clarification=null:" + CLARIFICATION_FIELDS_GUIDE)
 FACT_FIELD_GUIDE = (
     "\nFIELD_GUIDE v1 cho facts: field đúng nghĩa của dữ kiện:\n"
     + _glossary(FACT_MEANINGS)
@@ -151,6 +188,25 @@ def justified_field(
 
 def clarification_for(field: str | None) -> str:
     return QUESTIONS.get(field or "", QUESTIONS["details"])
+
+
+def asking(field: str) -> dict[str, str]:
+    """Response fields of a clarification: the text shown and the field it waits for. The field, not the text, is
+    the conversation state, so the wording can change (or be written per case) without breaking later turns."""
+    return {"clarification": clarification_for(field), "clarification_field": field}
+
+
+def asked_field(message: dict) -> str | None:
+    """The field an assistant message waits for. Saved task frames are authoritative; the template match only
+    reads sessions saved before frames carried the field."""
+    requests = (message.get("conversation_state") or {}).get("requests") or []
+    if requests and "task" in requests[-1]:
+        field = (requests[-1].get("task") or {}).get("pending_field")
+        return field if field in QUESTIONS else None
+    if field := message.get("clarification_field"):
+        return field if field in QUESTIONS else None
+    text = message.get("clarification") or message.get("content", "")
+    return next((field for field, question in QUESTIONS.items() if question in text), None)
 
 
 def clarification_answer(field: str | None) -> str:

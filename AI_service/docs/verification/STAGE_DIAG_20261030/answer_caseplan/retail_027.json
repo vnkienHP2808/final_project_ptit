@@ -1,0 +1,312 @@
+{
+  "id": "027",
+  "query": "Chi phí khuyến mại, giảm giá và hàng tặng khách được tính vào chi phí được trừ ra sao?",
+  "check": "Phân biệt khuyến mại với quà tặng và điều kiện chứng từ; không tự xác nhận mọi khoản được trừ.",
+  "usd": 0.001815,
+  "response": {
+    "answer": "Hiện không thể tra cứu kho văn bản do dịch vụ truy xuất gặp sự cố. Vui lòng thử lại sau.",
+    "citations": [],
+    "confidence": 0.0,
+    "needs_expert": false,
+    "clarification": null,
+    "caveats": [],
+    "status": "error",
+    "citation_check": null,
+    "intent": "tax_question",
+    "trace_id": "55117c3f-b2b9-4a1b-a44a-b0efd981df4a",
+    "error_code": "retrieval_unavailable",
+    "_conversation_state": {
+      "version": 1,
+      "facts": [],
+      "requests": [
+        {
+          "turn_id": "05f74629-c396-49b5-ab3c-6013c50c531d",
+          "question": "Chi phí khuyến mại, giảm giá và hàng tặng khách được tính vào chi phí được trừ ra sao?",
+          "resolved_question": "Chi phí khuyến mại, giảm giá và hàng tặng khách được tính vào chi phí được trừ ra sao?",
+          "status": "error",
+          "tax_type": "CIT",
+          "on_date": "2026-10-26",
+          "date_supplied": true,
+          "clarification": null,
+          "task": {
+            "version": 1,
+            "root_turn_ids": [
+              "05f74629-c396-49b5-ab3c-6013c50c531d"
+            ],
+            "entity_refs": [],
+            "pending_field": null,
+            "pending_request_turn_ids": [
+              "05f74629-c396-49b5-ab3c-6013c50c531d"
+            ]
+          },
+          "request_units": [
+            {
+              "unit_id": "U1",
+              "request_quote": "Chi phí khuyến mại",
+              "source_turn_id": "05f74629-c396-49b5-ab3c-6013c50c531d",
+              "application_intent": "general_rule"
+            },
+            {
+              "unit_id": "U2",
+              "request_quote": "giảm giá",
+              "source_turn_id": "05f74629-c396-49b5-ab3c-6013c50c531d",
+              "application_intent": "general_rule"
+            },
+            {
+              "unit_id": "U3",
+              "request_quote": "hàng tặng khách được tính vào chi phí được trừ ra sao?",
+              "source_turn_id": "05f74629-c396-49b5-ab3c-6013c50c531d",
+              "application_intent": "general_rule"
+            }
+          ],
+          "citation_ids": []
+        }
+      ]
+    }
+  },
+  "calls": [
+    {
+      "task": "rewrite",
+      "model": "google/gemini-2.5-flash",
+      "repair": false,
+      "cost": 0.00172019,
+      "content": "{\"query\":\"Chi phí khuyến mại, giảm giá và hàng tặng khách được tính vào chi phí được trừ ra sao?\",\"keywords\":[\"chi phí khuyến mại\",\"giảm giá\",\"hàng tặng khách\",\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"eligibility\",\"source_id\":2},{\"kind\":\"eligibility\",\"source_id\":3}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[],\"tax_type\":\"CIT\",\"inherit_date_from\":null,\"cancelled_turn_ids\":[],\"cancel_quote\":\"\"},\"units\":[{\"source_id\":1,\"query\":\"Chi phí khuyến mại có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\",\"fallback_query\":\"Điều kiện để chi phí khuyến mại được tính vào chi phí được trừ thuế thu nhập doanh nghiệp\",\"keywords\":[\"chi phí khuyến mại\",\"chi phí được trừ\",\"thuế TNDN\"],\"tax_type\":\"CIT\",\"application_intent\":\"general_rule\"},{\"source_id\":2,\"query\":\"Chi phí giảm giá có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\",\"fallback_query\":\"Điều kiện để chi phí giảm giá được tính vào chi phí được trừ thuế thu nhập doanh nghiệp\",\"keywords\":[\"chi phí giảm giá\",\"chi phí được trừ\",\"thuế TNDN\"],\"tax_type\":\"CIT\",\"application_intent\":\"general_rule\"},{\"source_id\":3,\"query\":\"Chi phí hàng tặng khách có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\",\"fallback_query\":\"Điều kiện để chi phí hàng tặng khách được tính vào chi phí được trừ thuế thu nhập doanh nghiệp\",\"keywords\":[\"chi phí hàng tặng khách\",\"chi phí được trừ\",\"thuế TNDN\"],\"tax_type\":\"CIT\",\"application_intent\":\"general_rule\"}]}"
+    }
+  ],
+  "trace": [
+    {
+      "node_name": "jev_route_and_guard",
+      "duration_ms": 593,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 2256,
+      "output_tokens": 424,
+      "estimated_cost": 9.4752e-05,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.97}, \"intent\": {\"confidence\": 0.82, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 0.99, \"choice\": \"CIT\"}, \"needs\": {\"noul\": 0.14}, \"field\": {\"confidence\": 0.18, \"choice\": \"none\"}, \"evidence\": {\"confidence\": 1.0, \"choice\": \"none\"}}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_query",
+      "duration_ms": 3401,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": "v19",
+      "input_tokens": 6096,
+      "output_tokens": 404,
+      "estimated_cost": 0.00172019,
+      "used_fallback": false,
+      "input_excerpt": "APPLICATION_INTENT cho từng unit:\nNgân sách facts của phiên bản này tối đa 12; chỉ ghi dữ kiện có quote USER thật,\nđúng kỳ và trạng thái reported/hypothetical. Không bỏ dữ kiện để ép vừa 8 mục.\nƯu tiên dữ kiện ảnh hưởng kết luận; tránh tách một dữ kiện thành nhiều fact trùng.\n- general_rule: người dùng hỏi nguyên tắc, các trường hợp, công thức hoặc nội dung\n  một điều luật; không yêu cầu xác định một mức/nghĩa vụ cho trường hợp cụ thể.\n- apply_to_case: xác định mức, quyền/nghĩa vụ hoặc số tiền c…",
+      "output_excerpt": "{\"query\":\"Chi phí khuyến mại, giảm giá và hàng tặng khách được tính vào chi phí được trừ ra sao?\",\"keywords\":[\"chi phí khuyến mại\",\"giảm giá\",\"hàng tặng khách\",\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"eligibility\",\"source_id\":2},{\"kind\":\"eligibility\",\"source_id\":3}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[],\"tax_type\":\"CIT\",\"inherit_date_from\":null,\"cancelled_turn_ids\":[],\"cancel_quote\":\"\"},…",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"rewrite_query\", \"calls\": 1, \"input_tokens\": 6096, \"cached_input_tokens\": 4143, \"call_details\": [{\"provider\": \"Google AI Studio\", \"duration_ms\": 3401, \"output_tokens\": 404, \"tokens_per_s\": 118.8, \"output_chars\": {\"total\": 1566, \"query\": 374, \"keywords\": 189, \"kind\": 33, \"mode\": 9, \"tax_type\": 12, \"cancel_quote\": 0, \"fallback_query\": 270, \"application_intent\": 36}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_profile_selection",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "request_profiles.v4",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"request_types\": [\"eligibility\"], \"selected_by\": \"rewrite\", \"rewrite_version\": \"v19\", \"requested_outputs\": [{\"kind\": \"eligibility\", \"source_id\": 1, \"evidence\": \"Chi ph\\u00ed khuy\\u1ebfn m\\u1ea1i, gi\\u1ea3m gi\\u00e1 v\\u00e0 h\\u00e0ng t\\u1eb7ng kh\\u00e1ch \\u0111\\u01b0\\u1ee3c t\\u00ednh v\\u00e0o chi ph\\u00ed \\u0111\\u01b0\\u1ee3c tr\\u1eeb ra sao?\"}, {\"kind\": \"eligibility\", \"source_id\": 2, \"evidence\": \"Chi ph\\u00ed khuy\\u1ebfn m\\u1ea1i, gi\\u1ea3m gi\\u00e1 v\\u00e0 h\\u00e0ng t\\u1eb7ng kh\\u00e1ch \\u0111\\u01b0\\u1ee3c t\\u00ednh v\\u00e0o chi ph\\u00ed \\u0111\\u01b0\\u1ee3c tr\\u1eeb ra sao?\"}, {\"kind\": \"eligibility\", \"source_id\": 3, \"evidence\": \"Chi ph\\u00ed khuy\\u1ebfn m\\u1ea1i, gi\\u1ea3m gi\\u00e1 v\\u00e0 h\\u00e0ng t\\u1eb7ng kh\\u00e1ch \\u0111\\u01b0\\u1ee3c t\\u00ednh v\\u00e0o chi ph\\u00ed \\u0111\\u01b0\\u1ee3c tr\\u1eeb ra sao?\"}], \"rejected_outputs\": [], \"classification_status\": \"resolved\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_unit",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"source_id\": 1, \"query\": \"Chi phí khuyến mại có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\", \"fallback_query\": \"Điều kiện để chi phí khuyến mại được tính vào chi phí được trừ thuế thu nhập doanh nghiệp\", \"keywords\": [\"chi phí khuyến mại\", \"chi phí được trừ\", \"thuế TNDN\"], \"tax_type\": \"CIT\", \"application_intent\": \"general_rule\", \"source_turn_id\": \"05f74629-c396-49b5-ab3c-6013c50c531d\", \"request_quote\": \"Chi phí khuyến mại\", \"requested_kinds\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_unit",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U2\", \"source_id\": 2, \"query\": \"Chi phí giảm giá có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\", \"fallback_query\": \"Điều kiện để chi phí giảm giá được tính vào chi phí được trừ thuế thu nhập doanh nghiệp\", \"keywords\": [\"chi phí giảm giá\", \"chi phí được trừ\", \"thuế TNDN\"], \"tax_type\": \"CIT\", \"application_intent\": \"general_rule\", \"source_turn_id\": \"05f74629-c396-49b5-ab3c-6013c50c531d\", \"request_quote\": \"giảm giá\", \"requested_kinds\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_unit",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U3\", \"source_id\": 3, \"query\": \"Chi phí hàng tặng khách có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\", \"fallback_query\": \"Điều kiện để chi phí hàng tặng khách được tính vào chi phí được trừ thuế thu nhập doanh nghiệp\", \"keywords\": [\"chi phí hàng tặng khách\", \"chi phí được trừ\", \"thuế TNDN\"], \"tax_type\": \"CIT\", \"application_intent\": \"general_rule\", \"source_turn_id\": \"05f74629-c396-49b5-ab3c-6013c50c531d\", \"request_quote\": \"hàng tặng khách được tính vào chi phí được trừ ra sao?\", \"requested_kinds\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_resolution",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"related_turn_ids\": [], \"facts_selected\": 0, \"evidence_candidates\": 0, \"tax_type\": \"CIT\", \"inherited_date\": null, \"ignored_fact_ids\": [], \"ignored_facts\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "task_context_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v3",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"root_turn_ids\": [\"05f74629-c396-49b5-ab3c-6013c50c531d\"], \"entity_refs\": [], \"pending_request_turn_ids\": [], \"ambiguous\": false}",
+      "cost_known": true
+    },
+    {
+      "node_name": "embedding_encode",
+      "duration_ms": 200,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "embedding_encode",
+      "duration_ms": 207,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "embedding_encode",
+      "duration_ms": 229,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "query_embedding",
+      "duration_ms": 16376,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "query_embedding",
+      "duration_ms": 20466,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_sql",
+      "duration_ms": 4094,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "error",
+      "cost_known": true
+    },
+    {
+      "node_name": "query_embedding",
+      "duration_ms": 20470,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "cancelled",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_sql",
+      "duration_ms": 5,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "cancelled",
+      "cost_known": true
+    },
+    {
+      "node_name": "qa_graph_total",
+      "duration_ms": 24515,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "finished",
+      "cost_known": true
+    }
+  ]
+}

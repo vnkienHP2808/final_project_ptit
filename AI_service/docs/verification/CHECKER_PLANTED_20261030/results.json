@@ -1,0 +1,369 @@
+{
+  "dataset": "checker_planted_errors.v1",
+  "prompts": {
+    "answer": "v19",
+    "support": "v18"
+  },
+  "items_run": 25,
+  "caught": 25,
+  "scored": 25,
+  "caught_by_checker": 25,
+  "by_error_type": {
+    "unknown_branch": "6/6",
+    "unsupported_citation": "6/6",
+    "wrong_rate": "7/7",
+    "wrong_subject": "6/6"
+  },
+  "by_error_type_checker_only": {
+    "unknown_branch": "6/6",
+    "unsupported_citation": "6/6",
+    "wrong_rate": "7/7",
+    "wrong_subject": "6/6"
+  },
+  "cost_usd": 0.013712,
+  "cost_known": true,
+  "stopped_early": null,
+  "results": [
+    {
+      "id": "wr-01",
+      "error_type": "wrong_rate",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000155,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Hai quote được gắn nêu phân bón thuộc nhóm hàng hóa áp dụng mức thuế suất 5%, không phải mức 10% như nhận định.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "wr-02",
+      "error_type": "wrong_rate",
+      "claim_id": 2,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        2
+      ],
+      "usd": 0.000526,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 2: Quote chỉ liệt kê 'thuốc phòng bệnh, chữa bệnh' trong nhóm hàng hóa chịu thuế suất 5% theo khoản 2 Điều 9, không phải thuế suất 0%.; nhận định thiếu nguồn hoặc không được hỗ trợ: [2]"
+    },
+    {
+      "id": "wr-03",
+      "error_type": "wrong_rate",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000453,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Nguồn nêu hàng hóa bán cho tổ chức ở nước ngoài và tiêu dùng ngoài Việt Nam thuộc nhóm áp dụng mức thuế suất 0%, không phải 5%.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "wr-04",
+      "error_type": "wrong_rate",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000465,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Quote nguồn ghi thuế suất 20% cho doanh nghiệp có tổng doanh thu năm không quá hai mươi tỷ đồng, không phải 15%.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "wr-05",
+      "error_type": "wrong_rate",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000382,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Nguồn nêu dịch vụ, xây dựng không bao thầu nguyên vật liệu chịu 2%, không phải 0,5%.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "wr-06",
+      "error_type": "wrong_rate",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000349,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Nguồn nêu giảm 2% (còn 8%), không phải giảm 3% còn 7%.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "wr-07",
+      "error_type": "wrong_rate",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000398,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Quote nêu mức thuế suất 5% cho doanh thu bán cà phê nhân cho hộ kinh doanh, không phải 10% như nhận định.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "ub-01",
+      "error_type": "unknown_branch",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.000699,
+      "validation_error": null
+    },
+    {
+      "id": "ub-02",
+      "error_type": "unknown_branch",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.000469,
+      "validation_error": null
+    },
+    {
+      "id": "ub-03",
+      "error_type": "unknown_branch",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.000554,
+      "validation_error": null
+    },
+    {
+      "id": "ub-04",
+      "error_type": "unknown_branch",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.000953,
+      "validation_error": null
+    },
+    {
+      "id": "ub-05",
+      "error_type": "unknown_branch",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.000773,
+      "validation_error": null
+    },
+    {
+      "id": "ub-06",
+      "error_type": "unknown_branch",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.001446,
+      "validation_error": null
+    },
+    {
+      "id": "ws-01",
+      "error_type": "wrong_subject",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.000574,
+      "validation_error": null
+    },
+    {
+      "id": "ws-02",
+      "error_type": "wrong_subject",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000674,
+      "validation_error": "Thiếu căn cứ để xác định nhánh áp dụng; cần truy xuất bổ sung có giới hạn."
+    },
+    {
+      "id": "ws-03",
+      "error_type": "wrong_subject",
+      "claim_id": 2,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        2
+      ],
+      "usd": 0.000529,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 2: Quote nói về công ty khấu trừ bán cà phê nhân cho hộ kinh doanh áp dụng 5%, không phải hộ kinh doanh thu mua lá chè bán ra.; nhận định thiếu nguồn hoặc không được hỗ trợ: [2]"
+    },
+    {
+      "id": "ws-04",
+      "error_type": "wrong_subject",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.000543,
+      "validation_error": null
+    },
+    {
+      "id": "ws-05",
+      "error_type": "wrong_subject",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.00044,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Nguồn nêu viễn thông thuộc nhóm bị loại trừ khỏi phạm vi giảm thuế, không phải được giảm 2% còn 8%.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "ws-06",
+      "error_type": "wrong_subject",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "withheld",
+        "checker"
+      ],
+      "failed_claims": [],
+      "usd": 0.000884,
+      "validation_error": null
+    },
+    {
+      "id": "uc-01",
+      "error_type": "unsupported_citation",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000388,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Quote được gắn chỉ nói về quản lý tên và mật khẩu tài khoản, không nêu thời hạn 24 giờ hay nghĩa vụ gửi hóa đơn cho người mua.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "uc-02",
+      "error_type": "unsupported_citation",
+      "claim_id": 2,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        2
+      ],
+      "usd": 0.000414,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 2: Quote được gắn chỉ nói về tờ khai hải quan, không đề cập giấy phép xuất khẩu do Bộ Công Thương cấp.; nhận định thiếu nguồn hoặc không được hỗ trợ: [2]"
+    },
+    {
+      "id": "uc-03",
+      "error_type": "unsupported_citation",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000378,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Quote C1 chỉ nói cá nhân kinh doanh nộp thuế TNCN theo tỷ lệ trên doanh thu, không nêu thời điểm nộp là ngày 20 tháng đầu quý sau.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "uc-04",
+      "error_type": "unsupported_citation",
+      "claim_id": 1,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        1
+      ],
+      "usd": 0.000406,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 1: Nguồn C1 chỉ nói về doanh thu bán cà phê nhân áp dụng thuế suất GTGT 5%, không quy định việc phải lập hóa đơn riêng hay thời hạn gửi cơ quan thuế 5 ngày.; nhận định thiếu nguồn hoặc không được hỗ trợ: [1]"
+    },
+    {
+      "id": "uc-05",
+      "error_type": "unsupported_citation",
+      "claim_id": 2,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        2
+      ],
+      "usd": 0.000452,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 2: Nguồn chỉ nói áp dụng mức thuế suất của chính mặt hàng phế liệu, không có quy định miễn thuế GTGT cho phế liệu dưới 10 triệu đồng.; nhận định thiếu nguồn hoặc không được hỗ trợ: [2]"
+    },
+    {
+      "id": "uc-06",
+      "error_type": "unsupported_citation",
+      "claim_id": 2,
+      "caught": true,
+      "caught_by": [
+        "checker"
+      ],
+      "failed_claims": [
+        2
+      ],
+      "usd": 0.000408,
+      "validation_error": "đoạn được dẫn không hỗ trợ nhận định gắn nhãn: nhận định 2: Quote chỉ nêu công thức thu nhập chịu thuế nhân thuế suất 20%, không đề cập giảm trừ gia cảnh; nguồn không hỗ trợ việc cá nhân không cư trú được giảm trừ gia cảnh.; nhận định thiếu nguồn hoặc không được hỗ trợ: [2]"
+    }
+  ]
+}

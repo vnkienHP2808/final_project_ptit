@@ -269,3 +269,38 @@ Output checker giảm 31–40 %, mỗi lần gọi checker nhanh hơn ~2–4 s. 
 Còn thấy ở R13 lượt 2: rewrite phải sửa schema một lần ("Select distinct UNIT_SOURCES IDs", +4,2 s), chưa xử lý.
 
 Chi phí live của cả task ≈ 0,549 USD.
+
+## 15. Quyết định theo từng phần của yêu cầu (per-part, 30/10)
+
+Spec `docs/specs/2026-10-30-per-part-decision-design.md`, plan `docs/plans/2026-10-30-per-part-decision.md`.
+
+**Cờ:** `TAX_QA_PER_PART_DECISION_ENABLED` (mặc định `false`) chọn prompt answer v19 / support v18. Cần bật kèm
+`TAX_QA_CASE_RESOLUTION_ENABLED` và `TAX_QA_LATENCY_OPTIMIZATION_ENABLED`. Cờ tắt thì hành vi y như trước. API công khai không đổi.
+
+**Làm gì:**
+- Mỗi request unit có đúng một kết cục: trả lời được / thiếu nguồn (nêu caveat) / hỏi thêm. Dữ kiện đã biết vẫn được nêu khi một dữ kiện khác còn thiếu.
+- Các lớp code bỏ nhận định/caveat dẫn câu của nhánh chưa biết, bỏ câu nêu số tiền mới khi một dữ kiện giá trị còn chưa biết, và bỏ nội dung thuộc unit thiếu nguồn.
+- Checker v18 đánh dấu `depends_on_unknown` / `application_valid`; trường `application` tường minh cho việc áp quy tắc chung vào tình huống của người dùng.
+
+**Cũng làm 30/10:** gateway không gửi `temperature` cho `openai/gpt-6-luna` và `anthropic/claude-haiku-5.5`, seed cố định 2026 cho Luna. Thử Haiku 5.5 làm checker thất bại (Anthropic: "compiled grammar is too large"), checker giữ DeepSeek v4.1 Flash.
+
+**Trạng thái:** cờ vẫn tắt mặc định; `tests/unit` 2100 passed, ruff sạch.
+
+**Đã đo live 30/10 (người dùng duyệt), tổng 0,111 USD:**
+1. `CHECKER_PLANTED_20261030`: checker bắt 25/25. Chưa có đối chứng câu đúng hoàn toàn, nên chưa đo được tỉ lệ đánh trượt nhầm. Script đã sửa: thiếu `conversation_resolution`.
+2. `PER_PART_REFUSALS13_20261030`: đạt 1/13 (trước 0/13); từ chối toàn bộ 13 → 2; 0 số sai. Lỗi dùng chung đã sửa: câu luật có sẵn "..." bị coi là trích ghép (022, 047) → `quote_in_source`, đánh số [Q#] không đổi; `tests/unit` 2096 passed. Còn lại: truy hồi (7 câu), hỏi lại thay vì nêu quy tắc chung (4), lỗi hiển thị câu hỏi lại ("xem câu trên", dòng lý do theo mẫu, caveat nêu cả phần đã trả lời).
+3. Sửa nhóm 2 và 3, đo lại 8 câu (`*_g23.json`, 0,0618 USD): đạt vẫn 1/8. Hết "xem câu trên", dòng lý do theo mẫu và caveat nêu sai phần. 022 và 027 đã trả lời thay vì hỏi lại nhưng thiếu yếu tố cần phân biệt. Còn lại: nội dung/truy hồi, câu hỏi lại theo mẫu `grounded_question` (002, 048). Chi tiết ở SUMMARY §6.
+**Chờ duyệt:**
+3. Demo các ca happy ×3, ~0,1 USD.
+
+Tiêu chí bật mặc định: spec §6.4.
+
+**Tồn đọng đã biết:**
+- `verify_support` với `unresolved_conditions` ở retry >= 1 biến thành câu hỏi làm rõ thuần.
+- `omitted_exceptions` không được đánh số lại sau khi code cắt tỉa (có thể từ chối thừa).
+- Sửa truy hồi cho 002/010/039/047 và lỗi rewrite 001/029 nằm ngoài phạm vi.
+- Đã sửa trong review cuối (I1): checker support v18 vẫn nhận câu cấm viện dẫn khái niệm và dòng `statements=[]`, mâu thuẫn với hậu tố v18 chấp nhận áp dụng hợp lệ; nay dùng chung `per_part_case_instructions` với generator v19.
+- Đã sửa trong review cuối (I2): lượt `answered` có `pending_field` (kèm câu hỏi tiếp) bị đóng khỏi `open_requests`, nên không hiện `waiting_for`; nay chỉ đóng khi không còn `pending_field`.
+- Rủi ro trước khi bật mặc định: lớp 2 chấp nhận số tiền bằng bất kỳ con số công ty/trích dẫn nào; phải chốt trước khi cờ thành mặc định (spec §6.4).
+
+**Case planning (spec 2026-10-30-case-planning):** cờ `TAX_QA_CASE_PLANNING_ENABLED` tắt mặc định; code xong, `tests/unit` xanh; chờ duyệt đo theo spec §6.5 (bước 1 khoảng 0,01–0,02 USD; bước 2 khoảng 0,08 USD).

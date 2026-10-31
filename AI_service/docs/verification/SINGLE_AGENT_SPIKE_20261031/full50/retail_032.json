@@ -1,0 +1,478 @@
+{
+  "id": "032",
+  "query": "Siêu thị có nhiều chi nhánh phụ thuộc. Chi phí và doanh thu giữa trụ sở với chi nhánh được tổng hợp, kê khai thế nào?",
+  "check": "Phân biệt hạch toán phụ thuộc/khác địa bàn và nghĩa vụ thuế cụ thể; không áp quy định hộ kinh doanh.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 25.8,
+  "usd": 0.005806,
+  "llm_calls": 2,
+  "context": [
+    "C1 255/2026/NĐ-CP | Phụ lục I (phần 27/40)",
+    "C2 252/2026/NĐ-CP | Điều 15",
+    "C3 89/2026/TT-BTC | Điều 21 > Khoản 2 > Điểm a–c",
+    "C4 255/2026/NĐ-CP | Phụ lục I (phần 39/40)",
+    "C5 26/2015/TT-BTC | Điều 2 > Khoản 1 > Điểm e (phần 2/2)",
+    "C6 255/2026/NĐ-CP | Phụ lục I (phần 1/40)",
+    "C7 89/2026/TT-BTC | Điều 21 > Khoản 1 > Điểm a",
+    "C8 89/2026/TT-BTC | Điều 19 > Khoản 2 > Điểm c–d",
+    "C9 89/2026/TT-BTC | Điều 19 > Khoản 1 > Điểm a",
+    "C10 99/2025/TT-BTC | Phụ lục II (phần 586/730)",
+    "C11 99/2025/TT-BTC | Phụ lục II (phần 1/730)"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Quy định kê khai thuế GTGT, doanh thu bán hàng của đơn vị phụ thuộc hạch toán tập trung tại chi nhánh cùng tỉnh hoặc khác tỉnh",
+          "tax_type": "VAT"
+        },
+        {
+          "query": "Quy định hạch toán kế toán doanh thu, chi phí giữa trụ sở chính và chi nhánh phụ thuộc; chứng từ điều chuyển nội bộ",
+          "tax_type": "ACCOUNTING"
+        }
+      ],
+      "added": [
+        "C8 89/2026/TT-BTC | Điều 19 > Khoản 2 > Điểm c–d",
+        "C9 89/2026/TT-BTC | Điều 19 > Khoản 1 > Điểm a",
+        "C10 99/2025/TT-BTC | Phụ lục II (phần 586/730)",
+        "C11 99/2025/TT-BTC | Phụ lục II (phần 1/730)"
+      ],
+      "log": [
+        {
+          "seed": "db1e721d-e558-4801-a584-2c23531d558b",
+          "added": [
+            "db1e721d-e558-4801-a584-2c23531d558b",
+            "1a96293f-e3d2-476d-badc-0288364c7050"
+          ]
+        },
+        {
+          "seed": "23044e31-9389-4397-8042-eac89b4fc03e",
+          "added": [
+            "23044e31-9389-4397-8042-eac89b4fc03e",
+            "d16de943-1725-4bc2-a77a-a7ee5ad1117a"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu chi nhánh phụ thuộc ở cùng tỉnh với trụ sở chính: nguồn hiện có không nêu cách kê khai, tổng hợp doanh thu và chi phí giữa trụ sở với chi nhánh trong trường hợp này.",
+          "source": null
+        },
+        {
+          "case": "Nếu chi nhánh phụ thuộc ở tỉnh khác và doanh nghiệp hạch toán tập trung: về thuế TNDN, doanh nghiệp khai thuế, tính thuế và nộp hồ sơ tại cơ quan thuế quản lý trực tiếp, đồng thời phân bổ số thuế phải nộp cho từng tỉnh có hoạt động kinh doanh; doanh nghiệp siêu nhỏ không phải phân bổ.",
+          "source": {
+            "label": "C3",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu chi nhánh phụ thuộc ở tỉnh khác và thuộc trường hợp phải phân bổ theo quy định: người nộp thuế khai tập trung tại cơ quan thuế quản lý trực tiếp hoặc khai tại cơ quan thuế quản lý khoản thu nơi phát sinh hoạt động, đồng thời tính và phân bổ nghĩa vụ thuế theo quy định. Siêu thị bán lẻ thông thường không thuộc các trường hợp phân bổ GTGT hoặc TNDN được liệt kê ở nguồn; các trường hợp được liệt kê gồm, trong số những loại hoạt động khác, cơ sở sản xuất.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu chi nhánh ở tỉnh khác có thu nhập được hưởng ưu đãi thuế TNDN: phải xác định riêng số thuế TNDN phải nộp cho hoạt động được hưởng ưu đãi với cơ quan thuế quản lý nơi có chi nhánh.",
+          "source": {
+            "label": "C3",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp có giao dịch liên kết thuộc phạm vi kê khai tại Phụ lục I: các chi phí bán hàng, chi phí quản lý doanh nghiệp và chi phí phát sinh cần được theo dõi, hạch toán riêng theo các nhóm giao dịch liên kết/APA/bên độc lập; nếu không xác định riêng được thì chọn tiêu thức phân bổ phù hợp với bản chất hoạt động và ghi chi phí phân bổ vào các ô tương ứng. Quy định này không tự nó xác định cách tổng hợp nội bộ doanh thu, chi phí giữa trụ sở và chi nhánh phụ thuộc.",
+          "source": {
+            "label": "C1",
+            "quote_index": 3
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Quy định kê khai thuế GTGT, doanh thu bán hàng của đơn vị phụ thuộc hạch toán tập trung tại chi nhánh cùng tỉnh hoặc khác tỉnh",
+          "tax_type": "VAT"
+        },
+        {
+          "query": "Quy định hạch toán kế toán doanh thu, chi phí giữa trụ sở chính và chi nhánh phụ thuộc; chứng từ điều chuyển nội bộ",
+          "tax_type": "ACCOUNTING"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Với dữ kiện hiện có, chưa thể kết luận một cách kê khai áp dụng cho mọi chi nhánh: nguồn phân biệt theo địa bàn tỉnh, cách hạch toán và một số trường hợp phải phân bổ hoặc khai riêng.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C3",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu chi nhánh phụ thuộc ở tỉnh khác và doanh nghiệp hạch toán tập trung, doanh nghiệp kê khai, tính thuế TNDN và nộp hồ sơ tại cơ quan thuế quản lý trực tiếp, đồng thời phân bổ thuế phải nộp cho từng tỉnh có hoạt động kinh doanh; doanh nghiệp siêu nhỏ không phải phân bổ.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu chi nhánh ở tỉnh khác có thu nhập được hưởng ưu đãi thuế TNDN, phải xác định riêng số thuế TNDN phải nộp cho hoạt động được ưu đãi với cơ quan thuế quản lý nơi có chi nhánh.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu hoạt động thuộc trường hợp phải phân bổ nghĩa vụ thuế theo Điều 15, việc khai có thể tập trung tại cơ quan thuế quản lý trực tiếp hoặc khai tại cơ quan thuế quản lý khoản thu nơi phát sinh hoạt động theo hướng dẫn; đồng thời tính, phân bổ nghĩa vụ cho địa phương được hưởng nguồn thu. Nếu thuộc trường hợp khai riêng thì khai tại cơ quan thuế quản lý khoản thu nơi phát sinh hoạt động.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nguồn liệt kê các trường hợp phân bổ GTGT và TNDN, trong đó có cơ sở sản xuất; hoạt động bán lẻ siêu thị không được xác định là một trường hợp phân bổ riêng trong danh sách trích dẫn. Vì vậy chưa đủ căn cứ từ nguồn để xác định cách kê khai GTGT cụ thể cho các chi nhánh siêu thị.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 7
+            },
+            {
+              "label": "C2",
+              "quote_index": 11
+            },
+            {
+              "label": "C2",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp thuộc phạm vi kê khai giao dịch liên kết theo Phụ lục I, phải theo dõi, hạch toán riêng các khoản chi phí theo nhóm giao dịch liên kết/APA/bên độc lập; nếu không xác định riêng được thì lựa chọn tiêu thức phân bổ phù hợp với bản chất hoạt động.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        }
+      ],
+      "clarification": "Các chi nhánh nằm cùng tỉnh với trụ sở chính hay ở tỉnh khác; doanh nghiệp hạch toán tập trung hay chi nhánh hạch toán độc lập?",
+      "missing": [
+        "Nguồn hiện có chưa quy định cách tổng hợp/hạch toán nội bộ doanh thu và chi phí giữa trụ sở với chi nhánh phụ thuộc đối với siêu thị bán lẻ.",
+        "Nguồn hiện có chưa đủ hướng dẫn cụ thể về kê khai thuế GTGT của doanh thu bán lẻ tại các chi nhánh trong tình huống này."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu chi nhánh phụ thuộc cùng tỉnh với trụ sở chính: về thuế GTGT, doanh nghiệp khai chung cho cả chi nhánh tại cơ quan thuế quản lý trực tiếp. Chi nhánh có con dấu, tài khoản ngân hàng, trực tiếp bán hàng/cung cấp dịch vụ, dùng hóa đơn đã đăng ký, theo dõi đầy đủ thuế GTGT đầu ra, đầu vào và có nhu cầu kê khai riêng thì chi nhánh khai, nộp thuế GTGT tại cơ quan thuế quản lý trực tiếp chi nhánh.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu chi nhánh phụ thuộc ở tỉnh khác và hoạt động thuộc trường hợp phải phân bổ nghĩa vụ thuế theo quy định: doanh nghiệp khai tập trung tại cơ quan thuế quản lý trực tiếp hoặc khai tại cơ quan thuế quản lý khoản thu nơi phát sinh hoạt động theo hướng dẫn, đồng thời tính và phân bổ nghĩa vụ thuế cho từng địa phương. Các trường hợp phân bổ GTGT gồm xổ số điện toán, một số hoạt động xây dựng, chuyển nhượng bất động sản, cơ sở sản xuất và các trường hợp khác được liệt kê; các trường hợp phân bổ TNDN gồm xổ số điện toán, chuyển nhượng bất động sản, cơ sở sản xuất và nhà máy thủy điện nhiều tỉnh. Một siêu thị bán lẻ thông thường không thuộc các trường hợp được liệt kê chỉ vì có chi nhánh phụ thuộc.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp hạch toán tập trung và có chi nhánh phụ thuộc ở tỉnh khác: về thuế TNDN, doanh nghiệp khai, tính thuế và nộp hồ sơ tại cơ quan thuế quản lý trực tiếp, đồng thời phân bổ số thuế phải nộp cho từng tỉnh nơi có hoạt động kinh doanh; doanh nghiệp siêu nhỏ không phải phân bổ.",
+          "source": {
+            "label": "C3",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu chi nhánh ở tỉnh khác có thu nhập được hưởng ưu đãi thuế TNDN: phải xác định riêng số thuế TNDN phải nộp cho hoạt động được hưởng ưu đãi với cơ quan thuế quản lý nơi có chi nhánh.",
+          "source": {
+            "label": "C3",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp có giao dịch liên kết thuộc phạm vi kê khai tại Phụ lục I: chi phí phát sinh phải được theo dõi, hạch toán và xác định riêng theo các nhóm giao dịch được quy định; nếu không xác định riêng được thì lựa chọn tiêu thức phân bổ phù hợp với bản chất hoạt động. Quy định này áp dụng cho kê khai giao dịch liên kết, không tự xác định cách tổng hợp nội bộ giữa trụ sở và chi nhánh.",
+          "source": {
+            "label": "C1",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Khi luân chuyển hàng hóa, sản phẩm, dịch vụ giữa các đơn vị trực thuộc: doanh nghiệp có thể quyết định việc ghi nhận doanh thu tại đơn vị trực thuộc tùy đặc điểm hoạt động và phân cấp quản lý, không phụ thuộc chứng từ kèm theo là hóa đơn hay chứng từ nội bộ; khi lập báo cáo tài chính tổng hợp, phải loại trừ toàn bộ doanh thu giữa các đơn vị trực thuộc.",
+          "source": {
+            "label": "C10",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nguồn hiện có không nêu quy tắc tổng hợp hoặc loại trừ chi phí nội bộ giữa trụ sở và chi nhánh khi lập báo cáo tài chính tổng hợp.",
+          "source": null
+        },
+        {
+          "case": "Nếu chi nhánh ở tỉnh khác: nguồn hiện có không nêu cụ thể cách kê khai thuế GTGT đối với chi nhánh bán lẻ phụ thuộc tại tỉnh khác.",
+          "source": null
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Về kế toán doanh thu nội bộ: khi luân chuyển hàng hóa, sản phẩm, dịch vụ giữa trụ sở và các đơn vị trực thuộc, doanh nghiệp có thể quyết định ghi nhận doanh thu tại đơn vị trực thuộc tùy đặc điểm hoạt động và phân cấp quản lý; khi lập báo cáo tài chính tổng hợp, phải loại trừ doanh thu giữa các đơn vị trực thuộc.",
+          "evidence": [
+            {
+              "label": "C10",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu chi nhánh cùng tỉnh với trụ sở chính: doanh nghiệp khai thuế GTGT chung cho cả chi nhánh tại cơ quan thuế quản lý trực tiếp. Chi nhánh có con dấu, tài khoản ngân hàng, trực tiếp bán hàng/cung cấp dịch vụ, dùng hóa đơn đã đăng ký, theo dõi đầy đủ thuế GTGT đầu ra, đầu vào và có nhu cầu kê khai riêng thì chi nhánh khai, nộp thuế GTGT tại cơ quan thuế quản lý trực tiếp chi nhánh.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu chi nhánh ở tỉnh khác: việc khai và phân bổ thuế phải căn cứ vào loại hoạt động cụ thể; quy định nêu các trường hợp phải phân bổ thuế GTGT và TNDN, trong đó có cơ sở sản xuất, nhưng không liệt kê hoạt động bán lẻ thông thường chỉ vì doanh nghiệp có chi nhánh phụ thuộc.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 7
+            },
+            {
+              "label": "C2",
+              "quote_index": 11
+            },
+            {
+              "label": "C2",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp hạch toán tập trung và có chi nhánh ở tỉnh khác: về TNDN, doanh nghiệp khai, tính thuế và nộp hồ sơ tại cơ quan thuế quản lý trực tiếp, đồng thời phân bổ số thuế phải nộp cho từng tỉnh nơi có hoạt động kinh doanh; doanh nghiệp siêu nhỏ không phải phân bổ.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 5
+            },
+            {
+              "label": "C3",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu chi nhánh ở tỉnh khác có thu nhập được hưởng ưu đãi TNDN: phải xác định riêng số thuế TNDN phải nộp cho hoạt động được hưởng ưu đãi với cơ quan thuế quản lý nơi có chi nhánh.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp thuộc diện kê khai giao dịch liên kết theo Phụ lục I: chi phí phát sinh phải được theo dõi, hạch toán và xác định riêng theo các nhóm được quy định; nếu không xác định riêng được thì chọn tiêu thức phân bổ phù hợp với bản chất hoạt động.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nguồn hiện có không quy định cụ thể cách tổng hợp hoặc loại trừ chi phí nội bộ giữa trụ sở và chi nhánh trên báo cáo tài chính tổng hợp, cũng không nêu cách khai thuế GTGT riêng cho chi nhánh bán lẻ ở tỉnh khác.",
+          "evidence": []
+        }
+      ],
+      "clarification": "Các chi nhánh ở cùng tỉnh hay khác tỉnh với trụ sở chính, và doanh nghiệp hạch toán tập trung hay độc lập?",
+      "missing": [
+        "Quy tắc cụ thể về kê khai thuế GTGT cho chi nhánh phụ thuộc bán lẻ ở tỉnh khác.",
+        "Quy tắc tổng hợp hoặc loại trừ chi phí giữa trụ sở và chi nhánh khi lập báo cáo tài chính tổng hợp."
+      ]
+    }
+  ],
+  "dropped": [
+    {
+      "text": "Nguồn hiện có không quy định cụ thể cách tổng hợp hoặc loại trừ chi phí nội bộ giữa trụ sở và chi nhánh trên báo cáo tài chính tổng hợp, cũng không nêu cách khai thuế GTGT riêng cho chi nhánh bán lẻ ở tỉnh khác.",
+      "reason": "citation_not_in_sources"
+    }
+  ],
+  "statements": [
+    {
+      "text": "Về kế toán doanh thu nội bộ: khi luân chuyển hàng hóa, sản phẩm, dịch vụ giữa trụ sở và các đơn vị trực thuộc, doanh nghiệp có thể quyết định ghi nhận doanh thu tại đơn vị trực thuộc tùy đặc điểm hoạt động và phân cấp quản lý; khi lập báo cáo tài chính tổng hợp, phải loại trừ doanh thu giữa các đơn vị trực thuộc.",
+      "refs": [
+        [
+          "C10",
+          5
+        ]
+      ],
+      "quotes": [
+        "6. Khi luân chuyển sản phẩm, hàng hóa, dịch vụ giữa các đơn vị trực thuộc của doanh nghiệp, tùy theo đặc điểm hoạt động, phân cấp quản lý của từng đơn vị, doanh nghiệp có thể quyết định việc ghi nhận doanh thu tại các đơn vị trực thuộc mà không phụ thuộc vào chứng từ kèm theo (hóa đơn hay chứng từ nội bộ)."
+      ]
+    },
+    {
+      "text": "Nếu chi nhánh cùng tỉnh với trụ sở chính: doanh nghiệp khai thuế GTGT chung cho cả chi nhánh tại cơ quan thuế quản lý trực tiếp. Chi nhánh có con dấu, tài khoản ngân hàng, trực tiếp bán hàng/cung cấp dịch vụ, dùng hóa đơn đã đăng ký, theo dõi đầy đủ thuế GTGT đầu ra, đầu vào và có nhu cầu kê khai riêng thì chi nhánh khai, nộp thuế GTGT tại cơ quan thuế quản lý trực tiếp chi nhánh.",
+      "refs": [
+        [
+          "C8",
+          2
+        ]
+      ],
+      "quotes": [
+        "Cơ quan thuế tiếp nhận, xử lý hồ sơ khai thuế: c) Trường hợp người nộp thuế có đơn vị phụ thuộc, địa điểm kinh doanh đóng trụ sở ở địa bàn tỉnh cùng với nơi người nộp thuế có trụ sở chính thì người nộp thuế thực hiện khai thuế giá trị gia tăng chung cho cả đơn vị phụ thuộc, địa điểm kinh doanh tại cơ quan thuế quản lý trực tiếp;"
+      ]
+    },
+    {
+      "text": "Nếu chi nhánh ở tỉnh khác: việc khai và phân bổ thuế phải căn cứ vào loại hoạt động cụ thể; quy định nêu các trường hợp phải phân bổ thuế GTGT và TNDN, trong đó có cơ sở sản xuất, nhưng không liệt kê hoạt động bán lẻ thông thường chỉ vì doanh nghiệp có chi nhánh phụ thuộc.",
+      "refs": [
+        [
+          "C2",
+          4
+        ],
+        [
+          "C2",
+          7
+        ],
+        [
+          "C2",
+          11
+        ],
+        [
+          "C2",
+          13
+        ]
+      ],
+      "quotes": [
+        "2. Các trường hợp phải phân bổ thuế, khoản thu khác phải nộp: a) Người nộp thuế thực hiện phân bổ thuế giá trị gia tăng phải nộp trong các trường hợp sau: a.1) Hoạt động kinh doanh xổ số điện toán;",
+        "a.4) Đơn vị phụ thuộc, địa điểm kinh doanh là cơ sở sản xuất (bao gồm cả cơ sở gia công, lắp ráp) và cơ sở sản xuất điện mặt trời mái nhà, trừ trường hợp phân bổ của người nộp thuế là doanh nghiệp siêu nhỏ theo quy định của pháp luật về hỗ trợ doanh nghiệp nhỏ và vừa;",
+        "b) Người nộp thuế thực hiện phân bổ thuế thu nhập doanh nghiệp phải nộp trong các trường hợp sau: b.1) Hoạt động kinh doanh xổ số điện toán;",
+        "b.3) Đơn vị phụ thuộc, địa điểm kinh doanh là cơ sở sản xuất (bao gồm cả cơ sở gia công, lắp ráp và cơ sở sản xuất điện mặt trời mái nhà), trừ đơn vị phụ thuộc, địa điểm kinh doanh có thu nhập được hưởng ưu đãi thuế thu nhập doanh nghiệp và đơn vị phụ thuộc, địa điểm kinh doanh của người nộp thuế là doanh nghiệp siêu nhỏ theo quy định của pháp luật về hỗ trợ doanh nghiệp nhỏ và vừa;"
+      ]
+    },
+    {
+      "text": "Nếu doanh nghiệp hạch toán tập trung và có chi nhánh ở tỉnh khác: về TNDN, doanh nghiệp khai, tính thuế và nộp hồ sơ tại cơ quan thuế quản lý trực tiếp, đồng thời phân bổ số thuế phải nộp cho từng tỉnh nơi có hoạt động kinh doanh; doanh nghiệp siêu nhỏ không phải phân bổ.",
+      "refs": [
+        [
+          "C3",
+          5
+        ],
+        [
+          "C3",
+          6
+        ]
+      ],
+      "quotes": [
+        "c) Trường hợp người nộp thuế hạch toán tập trung có đơn vị phụ thuộc, địa điểm kinh doanh tại tỉnh khác nơi có trụ sở chính thì thực hiện khai thuế, tính thuế và nộp hồ sơ khai thuế thu nhập doanh nghiệp cho cơ quan thuế quản lý trực tiếp và phân bổ số thuế phải nộp cho từng tỉnh nơi có hoạt động kinh doanh theo quy định tại khoản 4 Điều này.",
+        "Trường hợp người nộp thuế là doanh nghiệp siêu nhỏ theo quy định của pháp luật về hỗ trợ doanh nghiệp nhỏ và vừa thì không phải phân bổ số thuế phải nộp;"
+      ]
+    },
+    {
+      "text": "Nếu chi nhánh ở tỉnh khác có thu nhập được hưởng ưu đãi TNDN: phải xác định riêng số thuế TNDN phải nộp cho hoạt động được hưởng ưu đãi với cơ quan thuế quản lý nơi có chi nhánh.",
+      "refs": [
+        [
+          "C3",
+          3
+        ]
+      ],
+      "quotes": [
+        "Người nộp thuế có đơn vị phụ thuộc, địa điểm kinh doanh tại tỉnh khác nơi có trụ sở chính có thu nhập được hưởng ưu đãi thuế thu nhập doanh nghiệp phải xác định riêng số thuế thu nhập doanh nghiệp phải nộp cho hoạt động được hưởng ưu đãi với cơ quan thuế quản lý nơi có đơn vị phụ thuộc, địa điểm kinh doanh;"
+      ]
+    },
+    {
+      "text": "Nếu doanh nghiệp thuộc diện kê khai giao dịch liên kết theo Phụ lục I: chi phí phát sinh phải được theo dõi, hạch toán và xác định riêng theo các nhóm được quy định; nếu không xác định riêng được thì chọn tiêu thức phân bổ phù hợp với bản chất hoạt động.",
+      "refs": [
+        [
+          "C1",
+          3
+        ],
+        [
+          "C1",
+          5
+        ]
+      ],
+      "quotes": [
+        "- Đối với các chỉ tiêu chi phí phát sinh trong hoạt động sản xuất kinh doanh, người nộp thuế theo dõi hạch toán và ghi giá trị hạch toán, xác định riêng đối với chi phí từ bên liên kết thuộc phạm vi xác định giá theo Hồ sơ xác định giá giao dịch liên kết;",
+        "Trường hợp không xác định riêng được thì người nộp thuế lựa chọn tiêu thức phân bổ phù hợp nhất theo một hoặc một số yếu tố như doanh thu, chi phí, tài sản, nhân lực hoặc yếu tố khác phù hợp với bản chất hoạt động và ghi giá trị chi phí phân bổ vào các ô tương ứng (3), (4) và (5)."
+      ]
+    }
+  ],
+  "answer": "Về kế toán doanh thu nội bộ: khi luân chuyển hàng hóa, sản phẩm, dịch vụ giữa trụ sở và các đơn vị trực thuộc, doanh nghiệp có thể quyết định ghi nhận doanh thu tại đơn vị trực thuộc tùy đặc điểm hoạt động và phân cấp quản lý; khi lập báo cáo tài chính tổng hợp, phải loại trừ doanh thu giữa các đơn vị trực thuộc. [C10]\n\nNếu chi nhánh cùng tỉnh với trụ sở chính: doanh nghiệp khai thuế GTGT chung cho cả chi nhánh tại cơ quan thuế quản lý trực tiếp. Chi nhánh có con dấu, tài khoản ngân hàng, trực tiếp bán hàng/cung cấp dịch vụ, dùng hóa đơn đã đăng ký, theo dõi đầy đủ thuế GTGT đầu ra, đầu vào và có nhu cầu kê khai riêng thì chi nhánh khai, nộp thuế GTGT tại cơ quan thuế quản lý trực tiếp chi nhánh. [C8]\n\nNếu chi nhánh ở tỉnh khác: việc khai và phân bổ thuế phải căn cứ vào loại hoạt động cụ thể; quy định nêu các trường hợp phải phân bổ thuế GTGT và TNDN, trong đó có cơ sở sản xuất, nhưng không liệt kê hoạt động bán lẻ thông thường chỉ vì doanh nghiệp có chi nhánh phụ thuộc. [C2]\n\nNếu doanh nghiệp hạch toán tập trung và có chi nhánh ở tỉnh khác: về TNDN, doanh nghiệp khai, tính thuế và nộp hồ sơ tại cơ quan thuế quản lý trực tiếp, đồng thời phân bổ số thuế phải nộp cho từng tỉnh nơi có hoạt động kinh doanh; doanh nghiệp siêu nhỏ không phải phân bổ. [C3]\n\nNếu chi nhánh ở tỉnh khác có thu nhập được hưởng ưu đãi TNDN: phải xác định riêng số thuế TNDN phải nộp cho hoạt động được hưởng ưu đãi với cơ quan thuế quản lý nơi có chi nhánh. [C3]\n\nNếu doanh nghiệp thuộc diện kê khai giao dịch liên kết theo Phụ lục I: chi phí phát sinh phải được theo dõi, hạch toán và xác định riêng theo các nhóm được quy định; nếu không xác định riêng được thì chọn tiêu thức phân bổ phù hợp với bản chất hoạt động. [C1]\n\nNguồn trong kho chưa có: Quy tắc cụ thể về kê khai thuế GTGT cho chi nhánh phụ thuộc bán lẻ ở tỉnh khác.; Quy tắc tổng hợp hoặc loại trừ chi phí giữa trụ sở và chi nhánh khi lập báo cáo tài chính tổng hợp.\n\nHỏi thêm: Các chi nhánh ở cùng tỉnh hay khác tỉnh với trụ sở chính, và doanh nghiệp hạch toán tập trung hay độc lập?\n\nNguồn: [C10] 99/2025/TT-BTC Phụ lục II (phần 586/730); [C8] 89/2026/TT-BTC Điều 19 > Khoản 2 > Điểm c–d; [C2] 252/2026/NĐ-CP Điều 15; [C3] 89/2026/TT-BTC Điều 21 > Khoản 2 > Điểm a–c; [C1] 255/2026/NĐ-CP Phụ lục I (phần 27/40)"
+}
