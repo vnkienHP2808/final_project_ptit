@@ -304,3 +304,18 @@
   padding: 10px 12px;
   height: auto;
 }
+/* Cột dính mép phải (Thao tác) khi bảng nhiều cột phải cuộn ngang */
+.sb-table .sb-col-sticky-right {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--surface-card);
+  box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.12);
+}
+.sb-table thead .sb-col-sticky-right {
+  z-index: 2;
+  background: var(--surface-subtle);
+}
+.sb-table tbody tr:hover .sb-col-sticky-right {
+  background: var(--slate-50);
+}

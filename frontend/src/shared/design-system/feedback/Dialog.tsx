@@ -20,6 +20,8 @@ export interface DialogProps {
   onClose?: () => void
   /** Position inside nearest relative parent instead of the viewport (previews) */
   inline?: boolean
+  /** false: bấm vùng tối không đóng (form nhập nhiều, tránh mất dữ liệu vì bấm nhầm); Esc và nút đóng vẫn đóng */
+  closeOnBackdrop?: boolean
   children?: ReactNode
 }
 
@@ -33,6 +35,7 @@ export function Dialog({
   footer,
   onClose,
   inline = false,
+  closeOnBackdrop = true,
   children
 }: DialogProps) {
   // Esc đóng dialog chỉ khi không có lớp nổi nào (menu, popover, dialog khác) nằm trên nó
@@ -46,7 +49,7 @@ export function Dialog({
     <div
       className={'sb-overlay' + (inline ? ' sb-overlay--inline' : '')}
       // Bấm vùng tối để đóng, trừ khi lúc nhấn chuột đang có lớp khác (menu, lịch) nằm trên: khi đó chỉ lớp đó đóng
-      onMouseDown={(e) => e.target === e.currentTarget && wasTopAtPointerDown() && onClose?.()}
+      onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && wasTopAtPointerDown() && onClose?.()}
     >
       <div
         className={['sb-dialog', size !== 'md' && 'sb-dialog--' + size].filter(Boolean).join(' ')}

@@ -1,19 +1,19 @@
-import { Button, Card, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { EyeOutlined, WalletOutlined } from '@ant-design/icons'
+import { DataTable, IconButton, Money, Pagination, StateView, type DataColumn } from '@/shared/design-system'
 import type { SupplierDebtSummary } from '@/shared/types/supplier.type'
-import { formatCurrency } from '@/shared/utils/number.util'
 
 interface SupplierDebtTableProps {
   data: SupplierDebtSummary[]
   isLoading: boolean
+  /** Trang hiện tại, đếm từ 0 như API */
   page: number
   pageSize: number
   total: number
+  /** Trang đếm từ 1 (giống Ant Design trước đây) để giữ nguyên handler của use-supplier-debt-list */
   onPageChange: (page: number, size: number) => void
   onDetail: (supplier: SupplierDebtSummary) => void
 }
 
+// Phần bảng và phân trang; khung Card flush cùng thanh lọc nằm ở trang cha
 const SupplierDebtTable = ({
   data,
   isLoading,
@@ -23,123 +23,82 @@ const SupplierDebtTable = ({
   onPageChange,
   onDetail
 }: SupplierDebtTableProps) => {
-  const columns: ColumnsType<SupplierDebtSummary> = [
+  const columns: DataColumn<SupplierDebtSummary>[] = [
     {
-      title: 'Mã NCC',
-      dataIndex: 'code',
       key: 'code',
+      title: 'Mã NCC',
       width: 120,
-      render: (code: string) => (
-        <Tag color='green' className='!mr-0 font-medium'>
-          {code}
-        </Tag>
-      )
+      render: (supplier) => <span className='sb-mono text-text-strong font-medium'>{supplier.code}</span>
     },
     {
-      title: 'Nhà cung cấp',
-      dataIndex: 'name',
       key: 'name',
-      render: (name: string) => (
-        <Typography.Text strong className='text-slate-800'>
-          {name}
-        </Typography.Text>
-      )
+      title: 'Nhà cung cấp',
+      render: (supplier) => <div className='sb-table__primary'>{supplier.name}</div>
     },
     {
-      title: 'Nợ đầu kỳ',
-      dataIndex: 'openingBalance',
       key: 'openingBalance',
+      title: 'Nợ đầu kỳ',
       width: 150,
-      align: 'right',
-      render: (amount: number) => formatCurrency(Number(amount))
+      align: 'num',
+      render: (supplier) => <Money value={Number(supplier.openingBalance)} />
     },
     {
-      title: 'Nợ phiếu nhập',
-      dataIndex: 'orderDebt',
       key: 'orderDebt',
+      title: 'Nợ phiếu nhập',
       width: 150,
-      align: 'right',
-      render: (amount: number) => formatCurrency(Number(amount))
+      align: 'num',
+      render: (supplier) => <Money value={Number(supplier.orderDebt)} />
     },
     {
-      title: 'Nợ quá hạn',
-      dataIndex: 'overdueDebt',
       key: 'overdueDebt',
+      title: 'Nợ quá hạn',
       width: 150,
-      align: 'right',
-      render: (amount: number) => (
-        <span className={Number(amount) > 0 ? 'font-semibold text-rose-600' : 'text-slate-400'}>
-          {formatCurrency(Number(amount))}
-        </span>
-      )
+      align: 'num',
+      render: (supplier) =>
+        Number(supplier.overdueDebt) > 0 ? (
+          <Money value={Number(supplier.overdueDebt)} tone='negative' strong />
+        ) : (
+          <Money value={Number(supplier.overdueDebt)} className='text-text-muted' />
+        )
     },
     {
-      title: 'Tổng nợ',
-      dataIndex: 'totalDebt',
       key: 'totalDebt',
+      title: 'Tổng nợ',
       width: 160,
-      align: 'right',
-      render: (amount: number) => (
-        <span className='text-base font-semibold text-rose-600'>{formatCurrency(Number(amount))}</span>
-      )
+      align: 'num',
+      render: (supplier) => <Money value={Number(supplier.totalDebt)} tone='negative' strong />
     },
     {
-      title: 'Thao tác',
       key: 'actions',
-      width: 90,
+      title: 'Thao tác',
+      width: 80,
       align: 'right',
-      render: (_, supplier) => (
-        <Tooltip title='Xem chi tiết công nợ'>
-          <Button
-            type='text'
-            icon={<EyeOutlined />}
-            onClick={() => onDetail(supplier)}
-            aria-label='Xem chi tiết công nợ'
-          />
-        </Tooltip>
+      render: (supplier) => (
+        <IconButton icon='eye' label='Xem chi tiết công nợ' size='sm' onClick={() => onDetail(supplier)} />
       )
     }
   ]
 
   return (
-    <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={8}>
-          <WalletOutlined className='text-rose-500' />
-          <span>Công nợ phải trả</span>
-          <Tag className='!mr-0' color='red'>
-            {total}
-          </Tag>
-        </Flex>
-      }
-    >
-      <Table<SupplierDebtSummary>
+    <>
+      <DataTable<SupplierDebtSummary>
         rowKey='id'
         columns={columns}
-        dataSource={data}
+        rows={data}
         loading={isLoading}
-        scroll={{ x: 1000 }}
-        locale={{
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={<span className='text-slate-500'>Không có nhà cung cấp nào đang còn công nợ</span>}
-            />
-          )
-        }}
-        pagination={{
-          current: page + 1,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 20, 50],
-          showTotal: (count, range) => `${range[0]}–${range[1]} trong ${count} nhà cung cấp`,
-          onChange: onPageChange,
-          className: '!mb-0 !mt-4'
-        }}
+        empty={<StateView compact kind='empty' title='Không có nhà cung cấp nào đang còn công nợ' />}
       />
-    </Card>
+      <div className='border-border-subtle border-t px-[18px] py-3'>
+        <Pagination
+          page={page + 1}
+          pageSize={pageSize}
+          total={total}
+          unit='nhà cung cấp'
+          onChange={(nextPage) => onPageChange(nextPage, pageSize)}
+          onPageSizeChange={(nextSize) => onPageChange(1, nextSize)}
+        />
+      </div>
+    </>
   )
 }
 

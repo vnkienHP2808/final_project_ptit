@@ -1,12 +1,21 @@
-import { useEffect, useState } from 'react'
-import { Alert, Button, DatePicker, Flex, Input, InputNumber, Modal, Select, Spin, Typography } from 'antd'
-import { DollarOutlined, InfoCircleOutlined } from '@ant-design/icons'
+import { useEffect, useRef, useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
+import {
+  Alert,
+  Button,
+  DatePicker,
+  Dialog,
+  Field,
+  MoneyInput,
+  Select,
+  StateView,
+  Textarea,
+  formatMoney
+} from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import supplierService from '@/shared/services/supplier.service'
 import type { SupplierDebtDetail, SupplierPaymentMethod, SupplierRef } from '@/shared/types/supplier.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency } from '@/shared/utils/number.util'
 import { SUPPLIER_PAYMENT_METHOD_META } from '../../supplier.util'
 
 interface SupplierOpeningPaymentModalProps {
@@ -15,6 +24,13 @@ interface SupplierOpeningPaymentModalProps {
   onCancel: () => void
   onSuccess: () => void
 }
+
+const PAYMENT_METHOD_OPTIONS = (Object.keys(SUPPLIER_PAYMENT_METHOD_META) as SupplierPaymentMethod[]).map((value) => ({
+  value,
+  label: SUPPLIER_PAYMENT_METHOD_META[value]
+}))
+
+const INVALID_DATE_MESSAGE = 'Ngày trả không hợp lệ'
 
 const SupplierOpeningPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierOpeningPaymentModalProps) => {
   const { showSuccess, showError } = useNotificationHook()
@@ -31,6 +47,11 @@ const SupplierOpeningPaymentModal = ({ open, supplier, onCancel, onSuccess }: Su
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Ô tiền và ô ngày trả null cho cả ô trống lẫn chữ gõ sai: giữ câu lỗi riêng để chặn gửi thay vì gửi sai
+  const [amountError, setAmountError] = useState<string | null>(null)
+  const [dateError, setDateError] = useState<string | null>(null)
+  const dateFieldRef = useRef<HTMLDivElement>(null)
+
   const openingBalance = Number(detail?.openingBalance ?? 0)
 
   useEffect(() => {
@@ -42,6 +63,8 @@ const SupplierOpeningPaymentModal = ({ open, supplier, onCancel, onSuccess }: Su
     setFormError(null)
     setDetail(null)
     setLoadError(null)
+    setAmountError(null)
+    setDateError(null)
   }, [open, supplier?.id])
 
   useEffect(() => {
@@ -70,10 +93,24 @@ const SupplierOpeningPaymentModal = ({ open, supplier, onCancel, onSuccess }: Su
     }
   }, [open, supplier, reloadKey])
 
+  // Ô ngày đã có chữ mà vẫn ra null nghĩa là gõ sai hoặc chọn ngày sau hôm nay
+  const hasTypedDate = () => Boolean(dateFieldRef.current?.querySelector('input')?.value.trim())
+
+  const handleDateChange = (value: Dayjs | null) => {
+    setPaymentDate(value)
+    setDateError(value === null && hasTypedDate() ? INVALID_DATE_MESSAGE : null)
+  }
+
+  const hasInputError = Boolean(amountError) || Boolean(dateError)
+
   const handleSubmit = async () => {
-    if (!supplier) return
+    if (!supplier || hasInputError) return
     setFormError(null)
 
+    if (paymentDate === null && hasTypedDate()) {
+      setDateError(INVALID_DATE_MESSAGE)
+      return
+    }
     if (!amount || amount <= 0) {
       setFormError('Vui lòng nhập số tiền trả lớn hơn 0')
       return
@@ -83,7 +120,7 @@ const SupplierOpeningPaymentModal = ({ open, supplier, onCancel, onSuccess }: Su
       return
     }
     if (amount > openingBalance) {
-      setFormError(`Số tiền trả vượt quá nợ đầu kỳ còn lại (${formatCurrency(openingBalance)})`)
+      setFormError(`Số tiền trả vượt quá nợ đầu kỳ còn lại (${formatMoney(openingBalance)})`)
       return
     }
 
@@ -96,7 +133,7 @@ const SupplierOpeningPaymentModal = ({ open, supplier, onCancel, onSuccess }: Su
         note: note.trim() || undefined
       })
       const result = response.data.data
-      showSuccess(`${response.data.message} · Còn nợ đầu kỳ ${formatCurrency(Number(result.remainingOpeningBalance))}`)
+      showSuccess(`${response.data.message} · Còn nợ đầu kỳ ${formatMoney(Number(result.remainingOpeningBalance))}`)
       onSuccess()
     } catch (error) {
       showError(getErrorMessage(error))
@@ -106,133 +143,105 @@ const SupplierOpeningPaymentModal = ({ open, supplier, onCancel, onSuccess }: Su
   }
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={560}
-      maskClosable={!isSubmitting}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-purple-50 text-purple-600'>
-            <DollarOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Trả nợ đầu kỳ</div>
-            <div className='text-xs font-normal text-slate-500'>
-              {supplier ? `${supplier.name} · ${supplier.code}` : 'Giảm trực tiếp dư nợ đầu kỳ của nhà cung cấp'}
-            </div>
-          </div>
-        </Flex>
-      }
+      size='md'
+      icon='dollar'
+      title='Trả nợ đầu kỳ'
+      description={supplier ? `${supplier.name} · ${supplier.code}` : 'Giảm trực tiếp dư nợ đầu kỳ của nhà cung cấp'}
+      // Đang gửi thì không cho đóng bằng Esc, nền hay nút X (thay maskClosable của Modal cũ)
+      onClose={isSubmitting ? undefined : onCancel}
       footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
           <Button
-            type='primary'
+            variant='primary'
             loading={isSubmitting}
-            disabled={isLoading || Boolean(loadError) || openingBalance <= 0}
+            disabled={isLoading || Boolean(loadError) || openingBalance <= 0 || hasInputError}
             onClick={handleSubmit}
           >
             Xác nhận trả nợ
           </Button>
-        </Flex>
+        </>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         {isLoading ? (
-          <Flex justify='center' className='py-10'>
-            <Spin />
-          </Flex>
+          <StateView compact kind='loading' />
         ) : loadError ? (
           <Alert
-            type='error'
-            showIcon
-            message='Không tải được công nợ của nhà cung cấp'
-            description={loadError}
-            action={
-              <Button size='small' onClick={() => setReloadKey((key) => key + 1)}>
+            tone='danger'
+            title='Không tải được công nợ của nhà cung cấp'
+            actions={
+              <Button size='sm' icon='reload' onClick={() => setReloadKey((key) => key + 1)}>
                 Thử lại
               </Button>
             }
-          />
+          >
+            {loadError}
+          </Alert>
         ) : (
           <>
-            <Alert
-              type='info'
-              showIcon
-              icon={<InfoCircleOutlined />}
-              message={`Nợ đầu kỳ còn lại: ${formatCurrency(openingBalance)}`}
-              description='Khoản trả này làm giảm trực tiếp dư nợ đầu kỳ, không phân bổ vào phiếu nhập.'
-            />
+            <Alert tone='info' title={`Nợ đầu kỳ còn lại: ${formatMoney(openingBalance)}`}>
+              Khoản trả này làm giảm trực tiếp dư nợ đầu kỳ, không phân bổ vào phiếu nhập.
+            </Alert>
 
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-              <div className='flex flex-col gap-1.5'>
-                <span className='text-sm font-medium text-slate-700'>
-                  Số tiền trả <span className='text-red-500'>*</span>
-                </span>
-                <InputNumber
+              <Field label='Số tiền trả' htmlFor='supplier-opening-amount' required error={amountError}>
+                {/* Không đặt max: vượt nợ đầu kỳ được chặn khi gửi bằng câu lỗi cũ có kèm số nợ */}
+                <MoneyInput
+                  id='supplier-opening-amount'
                   value={amount}
-                  onChange={(value) => setAmount(value)}
-                  min={0}
-                  max={openingBalance}
-                  precision={0}
-                  addonAfter='đ'
-                  className='!w-full'
+                  onChange={setAmount}
+                  onInvalidChange={setAmountError}
                   placeholder='Nhập số tiền'
                 />
-              </div>
+              </Field>
 
-              <div className='flex flex-col gap-1.5'>
-                <span className='text-sm font-medium text-slate-700'>
-                  Hình thức <span className='text-red-500'>*</span>
-                </span>
-                <Select<SupplierPaymentMethod>
+              <Field label='Hình thức' htmlFor='supplier-opening-method' required>
+                <Select
+                  id='supplier-opening-method'
                   value={paymentMethod}
-                  onChange={setPaymentMethod}
-                  options={(Object.keys(SUPPLIER_PAYMENT_METHOD_META) as SupplierPaymentMethod[]).map((value) => ({
-                    value,
-                    label: SUPPLIER_PAYMENT_METHOD_META[value]
-                  }))}
+                  onChange={(event) => setPaymentMethod(event.target.value as SupplierPaymentMethod)}
+                  options={PAYMENT_METHOD_OPTIONS}
+                />
+              </Field>
+            </div>
+
+            <Field label='Ngày trả' htmlFor='supplier-opening-date' error={dateError}>
+              <div ref={dateFieldRef}>
+                <DatePicker
+                  id='supplier-opening-date'
+                  value={paymentDate}
+                  onChange={handleDateChange}
+                  maxDate={dayjs()}
+                  error={Boolean(dateError)}
                 />
               </div>
-            </div>
+            </Field>
 
-            <div className='flex flex-col gap-1.5'>
-              <span className='text-sm font-medium text-slate-700'>Ngày trả</span>
-              <DatePicker
-                value={paymentDate}
-                onChange={(value) => setPaymentDate(value)}
-                format='DD/MM/YYYY'
-                className='!w-full'
-                disabledDate={(current) => Boolean(current && current.isAfter(dayjs().endOf('day')))}
-              />
-            </div>
-
-            <div className='flex flex-col gap-1.5'>
-              <div className='flex items-center justify-between gap-2'>
-                <span className='text-sm font-medium text-slate-700'>Ghi chú</span>
-                <span className='text-xs text-slate-400 tabular-nums'>{note.length}/500</span>
-              </div>
-              <Input.TextArea
+            <Field label='Ghi chú' htmlFor='supplier-opening-note' hint={`${note.length}/500`}>
+              <Textarea
+                id='supplier-opening-note'
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 rows={2}
                 maxLength={500}
                 placeholder='Ghi chú cho phiếu chi (không bắt buộc)'
               />
-            </div>
+            </Field>
 
-            <Typography.Text className='text-xs text-slate-400'>
+            <p className='text-text-muted text-xs'>
               Sau khi trả, hệ thống tự sinh phiếu chi loại OPENING và cập nhật lại công nợ.
-            </Typography.Text>
+            </p>
 
-            {formError && <Alert type='error' showIcon message={formError} />}
+            {formError && <Alert tone='danger' title={formError} />}
           </>
         )}
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

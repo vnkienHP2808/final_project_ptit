@@ -127,3 +127,16 @@ describe('final review fixes', () => {
     await waitFor(() => expect(opener).toHaveFocus())
   })
 })
+
+it('closeOnBackdrop={false} keeps the dialog open on a backdrop click but Escape still closes', async () => {
+  const close = vi.fn()
+  render(
+    <Dialog open title='Chính sách thuế' onClose={close} closeOnBackdrop={false}>
+      <p>Bậc thuế</p>
+    </Dialog>
+  )
+  await userEvent.click(document.querySelector('.sb-overlay')!)
+  expect(close).not.toHaveBeenCalled()
+  await userEvent.keyboard('{Escape}')
+  expect(close).toHaveBeenCalledTimes(1)
+})

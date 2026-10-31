@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Empty, Flex, Modal, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { EyeOutlined, HistoryOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  Badge,
+  DataTable,
+  DateText,
+  Dialog,
+  IconButton,
+  Money,
+  Pagination,
+  StateView,
+  StatusBadge,
+  Tabs,
+  Tag,
+  type DataColumn
+} from '@/shared/design-system'
 import supplierService from '@/shared/services/supplier.service'
 import type { SupplierPayment, SupplierPurchaseOrderSummary, SupplierRef } from '@/shared/types/supplier.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency } from '@/shared/utils/number.util'
 import PurchaseOrderDetailModal from '../../../purchase-orders/components/purchase-order-detail-modal'
 import SupplierPaymentDetailModal from '../supplier-payment-detail-modal'
 import {
-  formatSupplierDate,
   SUPPLIER_PAYMENT_KIND_META,
   SUPPLIER_PAYMENT_METHOD_META,
   SUPPLIER_PAYMENT_STATUS_META,
@@ -22,7 +32,11 @@ interface SupplierHistoryModalProps {
   onCancel: () => void
 }
 
+type HistoryTab = 'purchase-orders' | 'payments'
+
 const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModalProps) => {
+  const [activeTab, setActiveTab] = useState<HistoryTab>('purchase-orders')
+
   const [purchaseOrders, setPurchaseOrders] = useState<SupplierPurchaseOrderSummary[]>([])
   const [poTotal, setPoTotal] = useState(0)
   const [poPage, setPoPage] = useState(0)
@@ -41,6 +55,7 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
 
   useEffect(() => {
     if (!open) return
+    setActiveTab('purchase-orders')
     setPoPage(0)
     setPoPageSize(10)
     setPaymentPage(0)
@@ -103,260 +118,218 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
     }
   }, [open, supplier, paymentPage, paymentPageSize])
 
-  const poColumns: ColumnsType<SupplierPurchaseOrderSummary> = [
+  const poColumns: DataColumn<SupplierPurchaseOrderSummary>[] = [
     {
-      title: 'Mã phiếu',
-      dataIndex: 'code',
       key: 'code',
+      title: 'Mã phiếu',
       width: 170,
-      render: (code: string) => (
-        <Typography.Text strong className='text-slate-800'>
-          {code}
-        </Typography.Text>
+      render: (order) => <span className='sb-mono text-text-strong font-medium'>{order.code}</span>
+    },
+    {
+      key: 'date',
+      title: 'Ngày nhập',
+      width: 120,
+      render: (order) => <DateText value={order.date} />
+    },
+    {
+      key: 'status',
+      title: 'Trạng thái',
+      width: 120,
+      render: (order) => {
+        const meta = SUPPLIER_PO_STATUS_META[order.status]
+        return <Badge tone={meta.tone}>{meta.label}</Badge>
+      }
+    },
+    {
+      key: 'totalAmount',
+      title: 'Tổng tiền',
+      width: 140,
+      align: 'num',
+      render: (order) => <Money value={Number(order.totalAmount)} />
+    },
+    {
+      key: 'paidAmount',
+      title: 'Đã trả',
+      width: 140,
+      align: 'num',
+      render: (order) => <Money value={Number(order.paidAmount)} />
+    },
+    {
+      key: 'paymentStatus',
+      title: 'Thanh toán',
+      width: 140,
+      render: (order) => (
+        <StatusBadge
+          kind='purchase'
+          status={order.paymentStatus}
+          label={SUPPLIER_PAYMENT_STATUS_META[order.paymentStatus].label}
+        />
       )
     },
     {
-      title: 'Ngày nhập',
-      dataIndex: 'date',
-      key: 'date',
-      width: 120,
-      render: (date: string) => formatSupplierDate(date)
-    },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      width: 120,
-      render: (status: SupplierPurchaseOrderSummary['status']) => {
-        const meta = SUPPLIER_PO_STATUS_META[status]
-        return <Tag color={meta.color}>{meta.label}</Tag>
-      }
-    },
-    {
-      title: 'Tổng tiền',
-      dataIndex: 'totalAmount',
-      key: 'totalAmount',
-      width: 140,
-      align: 'right',
-      render: (amount: number) => formatCurrency(Number(amount))
-    },
-    {
-      title: 'Đã trả',
-      dataIndex: 'paidAmount',
-      key: 'paidAmount',
-      width: 140,
-      align: 'right',
-      render: (amount: number) => formatCurrency(Number(amount))
-    },
-    {
-      title: 'Thanh toán',
-      dataIndex: 'paymentStatus',
-      key: 'paymentStatus',
-      width: 130,
-      render: (status: SupplierPurchaseOrderSummary['paymentStatus']) => {
-        const meta = SUPPLIER_PAYMENT_STATUS_META[status]
-        return <Tag color={meta.color}>{meta.label}</Tag>
-      }
-    },
-    {
-      title: 'Thao tác',
       key: 'actions',
-      width: 80,
+      title: 'Thao tác',
+      width: 72,
       align: 'right',
-      render: (_, order) => (
-        <Tooltip title='Xem chi tiết phiếu nhập'>
-          <Button
-            type='text'
-            icon={<EyeOutlined />}
-            onClick={() => setDetailOrder(order)}
-            aria-label='Xem chi tiết phiếu nhập'
-          />
-        </Tooltip>
+      render: (order) => (
+        <IconButton icon='eye' label='Xem chi tiết phiếu nhập' size='sm' onClick={() => setDetailOrder(order)} />
       )
     }
   ]
 
-  const paymentColumns: ColumnsType<SupplierPayment> = [
+  const paymentColumns: DataColumn<SupplierPayment>[] = [
     {
-      title: 'Mã phiếu chi',
-      dataIndex: 'code',
       key: 'code',
+      title: 'Mã phiếu chi',
       width: 160,
-      render: (code: string) => (
-        <Typography.Text strong className='text-slate-800'>
-          {code}
-        </Typography.Text>
+      render: (payment) => <span className='sb-mono text-text-strong font-medium'>{payment.code}</span>
+    },
+    {
+      key: 'paymentDate',
+      title: 'Ngày trả',
+      width: 120,
+      render: (payment) => <DateText value={payment.paymentDate} />
+    },
+    {
+      key: 'amount',
+      title: 'Số tiền',
+      width: 150,
+      align: 'num',
+      render: (payment) => <Money value={Number(payment.amount)} tone='negative' strong />
+    },
+    {
+      key: 'paymentMethod',
+      title: 'Hình thức',
+      width: 130,
+      render: (payment) => (
+        <StatusBadge
+          kind='payment'
+          status={payment.paymentMethod}
+          label={SUPPLIER_PAYMENT_METHOD_META[payment.paymentMethod]}
+        />
       )
     },
     {
-      title: 'Ngày trả',
-      dataIndex: 'paymentDate',
-      key: 'paymentDate',
-      width: 120,
-      render: (date: string) => formatSupplierDate(date)
-    },
-    {
-      title: 'Số tiền',
-      dataIndex: 'amount',
-      key: 'amount',
-      width: 150,
-      align: 'right',
-      render: (amount: number) => <span className='font-medium text-rose-600'>{formatCurrency(Number(amount))}</span>
-    },
-    {
-      title: 'Hình thức',
-      dataIndex: 'paymentMethod',
-      key: 'paymentMethod',
-      width: 130,
-      render: (method: SupplierPayment['paymentMethod']) => SUPPLIER_PAYMENT_METHOD_META[method]
-    },
-    {
-      title: 'Loại',
-      dataIndex: 'kind',
       key: 'kind',
+      title: 'Loại',
       width: 150,
-      render: (kind: SupplierPayment['kind']) => {
-        const meta = SUPPLIER_PAYMENT_KIND_META[kind]
-        return <Tag color={meta.color}>{meta.label}</Tag>
+      render: (payment) => {
+        const meta = SUPPLIER_PAYMENT_KIND_META[payment.kind]
+        return <Tag tone={meta.tone}>{meta.label}</Tag>
       }
     },
     {
-      title: 'Ghi chú',
-      dataIndex: 'note',
       key: 'note',
-      render: (note: string | null) => note || <span className='text-slate-400'>—</span>
+      title: 'Ghi chú',
+      render: (payment) => payment.note || <span className='text-text-muted'>—</span>
     },
     {
-      title: 'Thao tác',
       key: 'actions',
-      width: 80,
+      title: 'Thao tác',
+      width: 72,
       align: 'right',
-      fixed: 'right',
-      render: (_, payment) => (
-        <Tooltip title='Xem chi tiết phiếu chi'>
-          <Button
-            type='text'
-            icon={<EyeOutlined />}
-            onClick={() => setDetailPayment(payment)}
-            aria-label='Xem chi tiết phiếu chi'
-          />
-        </Tooltip>
+      render: (payment) => (
+        <IconButton icon='eye' label='Xem chi tiết phiếu chi' size='sm' onClick={() => setDetailPayment(payment)} />
       )
     }
   ]
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      footer={null}
-      width={1040}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-emerald-50 text-emerald-600'>
-            <HistoryOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Lịch sử nhà cung cấp</div>
-            <div className='text-xs font-normal text-slate-500'>
-              {supplier ? `${supplier.name} · ${supplier.code}` : 'Phiếu nhập và phiếu chi'}
-            </div>
-          </div>
-        </Flex>
-      }
+      size='xl'
+      icon='history'
+      title='Lịch sử nhà cung cấp'
+      description={supplier ? `${supplier.name} · ${supplier.code}` : 'Phiếu nhập và phiếu chi'}
+      onClose={onCancel}
     >
-      <Tabs
-        className='mt-2'
-        items={[
-          {
-            key: 'purchase-orders',
-            label: `Phiếu nhập (${poTotal})`,
-            children: poError ? (
-              <Alert type='error' showIcon message='Không tải được lịch sử phiếu nhập' description={poError} />
-            ) : (
-              <Table<SupplierPurchaseOrderSummary>
+      <div className='flex flex-col gap-4'>
+        <Tabs
+          value={activeTab}
+          onChange={(value) => setActiveTab(value as HistoryTab)}
+          tabs={[
+            { value: 'purchase-orders', label: 'Phiếu nhập', count: poTotal },
+            { value: 'payments', label: 'Phiếu chi', count: paymentTotal }
+          ]}
+        />
+
+        {activeTab === 'purchase-orders' ? (
+          poError ? (
+            <Alert tone='danger' title='Không tải được lịch sử phiếu nhập'>
+              {poError}
+            </Alert>
+          ) : (
+            <div className='rounded-card border-border-subtle overflow-hidden border'>
+              <DataTable<SupplierPurchaseOrderSummary>
                 rowKey='id'
                 columns={poColumns}
-                dataSource={purchaseOrders}
+                rows={purchaseOrders}
                 loading={isPoLoading}
-                scroll={{ x: 900 }}
-                locale={{
-                  emptyText: (
-                    <Empty
-                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      description={<span className='text-slate-500'>Nhà cung cấp chưa có phiếu nhập nào</span>}
-                    />
-                  )
-                }}
-                pagination={{
-                  current: poPage + 1,
-                  pageSize: poPageSize,
-                  total: poTotal,
-                  showSizeChanger: true,
-                  pageSizeOptions: [10, 20, 50],
-                  showTotal: (count, range) => `${range[0]}–${range[1]} trong ${count} phiếu`,
-                  onChange: (nextPage, nextSize) => {
-                    setPoPage(nextSize !== poPageSize ? 0 : nextPage - 1)
+                stickyHeader={false}
+                empty={<StateView compact kind='empty' title='Nhà cung cấp chưa có phiếu nhập nào' />}
+              />
+              <div className='border-border-subtle border-t px-[18px] py-3'>
+                <Pagination
+                  page={poPage + 1}
+                  pageSize={poPageSize}
+                  total={poTotal}
+                  unit='phiếu'
+                  onChange={(nextPage) => setPoPage(nextPage - 1)}
+                  // Đổi số dòng thì quay về trang đầu, như Table cũ
+                  onPageSizeChange={(nextSize) => {
+                    setPoPage(0)
                     setPoPageSize(nextSize)
-                  },
-                  className: '!mb-0 !mt-4'
+                  }}
+                />
+              </div>
+            </div>
+          )
+        ) : paymentError ? (
+          <Alert tone='danger' title='Không tải được lịch sử thanh toán'>
+            {paymentError}
+          </Alert>
+        ) : (
+          <div className='rounded-card border-border-subtle overflow-hidden border'>
+            <DataTable<SupplierPayment>
+              rowKey='id'
+              columns={paymentColumns}
+              rows={payments}
+              loading={isPaymentLoading}
+              stickyHeader={false}
+              empty={<StateView compact kind='empty' title='Nhà cung cấp chưa có phiếu chi nào' />}
+            />
+            <div className='border-border-subtle border-t px-[18px] py-3'>
+              <Pagination
+                page={paymentPage + 1}
+                pageSize={paymentPageSize}
+                total={paymentTotal}
+                unit='phiếu'
+                onChange={(nextPage) => setPaymentPage(nextPage - 1)}
+                onPageSizeChange={(nextSize) => {
+                  setPaymentPage(0)
+                  setPaymentPageSize(nextSize)
                 }}
               />
-            )
-          },
-          {
-            key: 'payments',
-            label: `Phiếu chi (${paymentTotal})`,
-            children: paymentError ? (
-              <Alert type='error' showIcon message='Không tải được lịch sử thanh toán' description={paymentError} />
-            ) : (
-              <Table<SupplierPayment>
-                rowKey='id'
-                columns={paymentColumns}
-                dataSource={payments}
-                loading={isPaymentLoading}
-                scroll={{ x: 850 }}
-                locale={{
-                  emptyText: (
-                    <Empty
-                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      description={<span className='text-slate-500'>Nhà cung cấp chưa có phiếu chi nào</span>}
-                    />
-                  )
-                }}
-                pagination={{
-                  current: paymentPage + 1,
-                  pageSize: paymentPageSize,
-                  total: paymentTotal,
-                  showSizeChanger: true,
-                  pageSizeOptions: [10, 20, 50],
-                  showTotal: (count, range) => `${range[0]}–${range[1]} trong ${count} phiếu`,
-                  onChange: (nextPage, nextSize) => {
-                    setPaymentPage(nextSize !== paymentPageSize ? 0 : nextPage - 1)
-                    setPaymentPageSize(nextSize)
-                  },
-                  className: '!mb-0 !mt-4'
-                }}
-              />
-            )
-          }
-        ]}
-      />
+            </div>
+          </div>
+        )}
 
-      <PurchaseOrderDetailModal
-        open={Boolean(detailOrder)}
-        orderId={detailOrder?.id ?? null}
-        orderCode={detailOrder?.code}
-        onCancel={() => setDetailOrder(null)}
-      />
+        {/* Hộp chi tiết mở chồng lên: Esc chỉ đóng lớp trên cùng là hộp chi tiết */}
+        <PurchaseOrderDetailModal
+          open={Boolean(detailOrder)}
+          orderId={detailOrder?.id ?? null}
+          orderCode={detailOrder?.code}
+          onCancel={() => setDetailOrder(null)}
+        />
 
-      <SupplierPaymentDetailModal
-        open={Boolean(detailPayment)}
-        paymentId={detailPayment?.id ?? null}
-        paymentCode={detailPayment?.code}
-        onCancel={() => setDetailPayment(null)}
-      />
-    </Modal>
+        <SupplierPaymentDetailModal
+          open={Boolean(detailPayment)}
+          paymentId={detailPayment?.id ?? null}
+          paymentCode={detailPayment?.code}
+          onCancel={() => setDetailPayment(null)}
+        />
+      </div>
+    </Dialog>
   )
 }
 

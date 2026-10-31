@@ -31,6 +31,11 @@ export interface ComboboxProps<T> {
   disabled?: boolean
   error?: boolean
   'aria-label'?: string
+  /** Cho phép giữ chữ tự gõ không có trong gợi ý (thay AutoComplete): dùng cùng `text` và `onTextChange` */
+  freeText?: boolean
+  /** Chữ đang có trong ô ở chế độ freeText */
+  text?: string
+  onTextChange?: (text: string) => void
 }
 
 const SEARCH_DEBOUNCE_MS = 250
@@ -47,7 +52,10 @@ export function Combobox<T>({
   emptyText = 'Không có kết quả phù hợp',
   disabled,
   error,
-  'aria-label': ariaLabel
+  'aria-label': ariaLabel,
+  freeText = false,
+  text = '',
+  onTextChange
 }: ComboboxProps<T>) {
   const [open, setOpen] = useState(false)
   // null = không gõ: ô hiển thị nhãn của giá trị đang chọn
@@ -111,6 +119,7 @@ export function Combobox<T>({
 
   const choose = (o: T) => {
     onChange(o)
+    if (freeText) onTextChange?.(getLabel(o))
     setQuery(null)
     setOpen(false)
     setActiveIndex(null)
@@ -132,20 +141,21 @@ export function Combobox<T>({
         <input
           className='sb-input__control'
           {...getReferenceProps({
-            value: query ?? (value ? getLabel(value) : ''),
+            value: query ?? (freeText ? text : value ? getLabel(value) : ''),
             placeholder,
             disabled,
             'aria-label': ariaLabel,
             'aria-invalid': error || undefined,
             'aria-autocomplete': 'list',
             onChange: (e) => {
-              const text = (e.target as HTMLInputElement).value
-              setQuery(text)
+              const typed = (e.target as HTMLInputElement).value
+              setQuery(typed)
+              if (freeText) onTextChange?.(typed)
               if (onSearch) setPending(true)
               setActiveIndex(null)
               setOpen(true)
-              // Xóa trắng ô = bỏ chọn
-              if (text === '' && value !== null) onChange(null)
+              // Xóa trắng ô = bỏ chọn; chế độ freeText: gõ khác nhãn đã chọn cũng là bỏ chọn
+              if ((typed === '' || freeText) && value !== null && typed !== getLabel(value)) onChange(null)
             },
             onFocus: () => setOpen(true),
             onClick: () => setOpen(true),

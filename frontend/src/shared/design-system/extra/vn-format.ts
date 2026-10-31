@@ -4,6 +4,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat'
 dayjs.extend(customParseFormat)
 
 export const VN_DATE_FORMAT = 'DD/MM/YYYY'
+export const VN_MONTH_FORMAT = 'MM/YYYY'
 
 export interface VnNumberOptions {
   /** Số chữ số thập phân tối đa; 0 (mặc định) = chỉ nhận số nguyên */
@@ -42,4 +43,16 @@ export function parseVnDate(text: string): Dayjs | null {
 
 export function formatVnDate(d: Dayjs | null | undefined): string {
   return d && d.isValid() ? d.format(VN_DATE_FORMAT) : ''
+}
+
+/** Chỉ nhận đúng MM/YYYY; trả ngày đầu tháng */
+export function parseVnMonth(text: string): Dayjs | null {
+  const t = text.trim()
+  if (!/^\d{2}\/\d{4}$/.test(t)) return null
+  const d = dayjs(t, VN_MONTH_FORMAT, true)
+  return d.isValid() && d.format(VN_MONTH_FORMAT) === t ? d.startOf('month') : null
+}
+
+export function formatVnMonth(d: Dayjs | null | undefined): string {
+  return d && d.isValid() ? d.format(VN_MONTH_FORMAT) : ''
 }
