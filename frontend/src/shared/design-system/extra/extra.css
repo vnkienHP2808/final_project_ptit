@@ -457,3 +457,45 @@
   gap: 2px;
   padding: 2px 4px 4px;
 }
+
+/* Chọn tháng: lưới 12 tháng */
+.sb-monthgrid {
+  padding: 8px;
+  width: 248px;
+}
+.sb-monthgrid__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.sb-monthgrid__year {
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
+.sb-monthgrid__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.sb-monthgrid__cell {
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-body);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.sb-monthgrid__cell:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.sb-monthgrid__cell[aria-pressed='true'] {
+  background: var(--action-primary);
+  color: var(--text-inverse);
+}
+.sb-monthgrid__cell:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}

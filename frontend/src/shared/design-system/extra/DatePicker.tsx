@@ -22,6 +22,8 @@ export interface DatePickerProps {
   id?: string
   /** Đổi giá trị này để ô hiển thị lại từ `value`, xóa chữ gõ sai (vd. khi bấm "Xóa lọc") */
   resetKey?: unknown
+  /** Rời ô: câu lỗi khi chữ không rỗng mà sai hoặc ngoài khoảng, null khi hợp lệ hoặc rỗng (để trang chặn lưu) */
+  onInvalidChange?: (message: string | null) => void
 }
 
 export function DatePicker({
@@ -34,17 +36,21 @@ export function DatePicker({
   error,
   'aria-label': ariaLabel,
   id,
-  resetKey
+  resetKey,
+  onInvalidChange
 }: DatePickerProps) {
   const [text, setText] = useState(formatVnDate(value))
   const [invalid, setInvalid] = useState(false)
   const [open, setOpen] = useState(false)
+  const onInvalidChangeRef = useRef(onInvalidChange)
+  onInvalidChangeRef.current = onInvalidChange
   const lastEmitted = useRef<Dayjs | null>(value)
 
   useOnResetKey(resetKey, () => {
     lastEmitted.current = value
     setText(formatVnDate(value))
     setInvalid(false)
+    onInvalidChange?.(null)
   })
 
   useEffect(() => {
@@ -54,6 +60,8 @@ export function DatePicker({
       lastEmitted.current = value
       setText(formatVnDate(value))
       setInvalid(false)
+      // Giá trị đặt từ code (reset form, nút hôm nay…): bỏ lỗi đã báo để trang không khóa nút Lưu mãi
+      onInvalidChangeRef.current?.(null)
     }
   }, [value])
 
@@ -66,12 +74,16 @@ export function DatePicker({
     if (!text.trim()) {
       setInvalid(false)
       emit(null)
+      onInvalidChange?.(null)
       return
     }
     const d = parseVnDate(text)
     const ok = d !== null && inRange(d, minDate, maxDate)
     setInvalid(!ok)
     emit(ok ? d : null)
+    onInvalidChange?.(
+      ok ? null : d === null ? 'Ngày không hợp lệ, nhập theo dạng DD/MM/YYYY' : 'Ngày nằm ngoài khoảng cho phép'
+    )
   }
 
   return (
@@ -113,6 +125,7 @@ export function DatePicker({
               setText(formatVnDate(d))
               setInvalid(false)
               emit(d)
+              onInvalidChange?.(null)
               setOpen(false)
             }}
           />

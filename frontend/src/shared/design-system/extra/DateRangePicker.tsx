@@ -21,6 +21,8 @@ export interface DateRangePickerProps {
   error?: boolean
   /** Đổi giá trị này để hai ô hiển thị lại từ `value`, xóa chữ gõ sai (vd. khi bấm "Xóa lọc") */
   resetKey?: unknown
+  /** Rời ô: câu lỗi khi một trong hai ô có chữ mà sai hoặc ngoài khoảng, null khi cả hai hợp lệ hoặc rỗng */
+  onInvalidChange?: (message: string | null) => void
 }
 
 const sameRange = (a: DateRange, b: DateRange) =>
@@ -33,7 +35,8 @@ export function DateRangePicker({
   maxDate,
   disabled,
   error,
-  resetKey
+  resetKey,
+  onInvalidChange
 }: DateRangePickerProps) {
   const [texts, setTexts] = useState<[string, string]>([formatVnDate(value[0]), formatVnDate(value[1])])
   const [invalid, setInvalid] = useState<[boolean, boolean]>([false, false])
@@ -41,12 +44,15 @@ export function DateRangePicker({
   // Ngày đầu vừa bấm trên lịch, chờ ngày cuối. Mỗi lần mở lịch là chọn khoảng mới từ đầu,
   // không nối vào khoảng cũ (addToRange của DayPicker sẽ biến 01/10–31/10 + 05/11 thành 01/10–05/11)
   const [pickStart, setPickStart] = useState<Date | null>(null)
+  const onInvalidChangeRef = useRef(onInvalidChange)
+  onInvalidChangeRef.current = onInvalidChange
   const lastEmitted = useRef<DateRange>(value)
 
   useOnResetKey(resetKey, () => {
     lastEmitted.current = value
     setTexts([formatVnDate(value[0]), formatVnDate(value[1])])
     setInvalid([false, false])
+    onInvalidChange?.(null)
   })
 
   useEffect(() => {
@@ -54,6 +60,8 @@ export function DateRangePicker({
       lastEmitted.current = value
       setTexts([formatVnDate(value[0]), formatVnDate(value[1])])
       setInvalid([false, false])
+      // Giá trị đặt từ code (reset form, nút hôm nay…): bỏ lỗi đã báo để trang không khóa nút Lưu mãi
+      onInvalidChangeRef.current?.(null)
     }
   }, [value])
 
@@ -68,9 +76,17 @@ export function DateRangePicker({
       if (!t.trim()) return { d: null, bad: false }
       const d = parseVnDate(t)
       const ok = d !== null && inRange(d, minDate, maxDate)
-      return { d: ok ? d : null, bad: !ok }
+      return { d: ok ? d : null, bad: !ok, wrongFormat: d === null }
     })
     setInvalid([parsed[0].bad, parsed[1].bad])
+    const firstBad = parsed.find((x) => x.bad)
+    onInvalidChange?.(
+      firstBad
+        ? firstBad.wrongFormat
+          ? 'Ngày không hợp lệ, nhập theo dạng DD/MM/YYYY'
+          : 'Ngày nằm ngoài khoảng cho phép'
+        : null
+    )
     let [a, b] = [parsed[0].d, parsed[1].d]
     if (a && b && a.isAfter(b, 'day')) [a, b] = [b, a]
     // Giữ nguyên chữ người dùng gõ ở ô sai để họ sửa; ô hợp lệ thì chuẩn hóa
@@ -133,6 +149,7 @@ export function DateRangePicker({
               : [dayjs(pickStart), dayjs(day)]
             setPickStart(null)
             setInvalid([false, false])
+            onInvalidChange?.(null)
             emit([a, b])
             setOpen(false)
           }}

@@ -79,3 +79,17 @@ it('inputs inside a DataTable cell fill the cell and never widen the column (rev
   expect(css).toMatch(/\.sb-table td > \.sb-input \{[^}]*width: 100%/)
   expect(css).toMatch(/\.sb-table td \.sb-input__control \{[^}]*width: 0/)
 })
+
+it('a column marked sticky right stays visible while the table scrolls sideways', () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={[...columns, { key: 'actions', title: 'Thao tác', sticky: 'right', render: () => <button>Sửa</button> }]}
+      rowKey='id'
+    />
+  )
+  expect(screen.getByRole('columnheader', { name: 'Thao tác' })).toHaveClass('sb-col-sticky-right')
+  for (const cell of screen.getAllByRole('button', { name: 'Sửa' })) {
+    expect(cell.closest('td')).toHaveClass('sb-col-sticky-right')
+  }
+})

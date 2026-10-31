@@ -1,22 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import dayjs, { type Dayjs } from 'dayjs'
 import {
   Alert,
   Button,
+  DataTable,
   DatePicker,
-  Flex,
-  Input,
-  InputNumber,
-  Modal,
-  Radio,
+  DateText,
+  Dialog,
+  Field,
+  Icon,
+  Money,
+  MoneyInput,
+  SegmentedControl,
   Select,
-  Spin,
-  Table,
+  StateView,
   Tag,
-  Typography
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { DollarOutlined, InfoCircleOutlined } from '@ant-design/icons'
-import dayjs, { type Dayjs } from 'dayjs'
+  Textarea,
+  formatMoney,
+  type DataColumn
+} from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import supplierService from '@/shared/services/supplier.service'
 import type {
@@ -27,8 +29,7 @@ import type {
   SupplierRef
 } from '@/shared/types/supplier.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency } from '@/shared/utils/number.util'
-import { formatSupplierDate, SUPPLIER_PAYMENT_METHOD_META } from '../../supplier.util'
+import { SUPPLIER_PAYMENT_METHOD_META } from '../../supplier.util'
 
 interface SupplierPaymentModalProps {
   open: boolean
@@ -36,6 +37,18 @@ interface SupplierPaymentModalProps {
   onCancel: () => void
   onSuccess: () => void
 }
+
+const PAYMENT_METHOD_OPTIONS = (Object.keys(SUPPLIER_PAYMENT_METHOD_META) as SupplierPaymentMethod[]).map((value) => ({
+  value,
+  label: SUPPLIER_PAYMENT_METHOD_META[value]
+}))
+
+const MODE_OPTIONS: { value: AllocationMode; label: string }[] = [
+  { value: 'FIFO', label: 'FIFO (cũ nhất trước)' },
+  { value: 'MANUAL', label: 'Phân bổ tay' }
+]
+
+const INVALID_DATE_MESSAGE = 'Ngày trả không hợp lệ'
 
 const SupplierPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierPaymentModalProps) => {
   const { showSuccess, showError } = useNotificationHook()
@@ -54,6 +67,12 @@ const SupplierPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierP
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Ô tiền và ô ngày trả null cho cả ô trống lẫn chữ gõ sai: giữ câu lỗi riêng để chặn gửi thay vì gửi sai
+  const [amountError, setAmountError] = useState<string | null>(null)
+  const [allocationErrors, setAllocationErrors] = useState<Record<number, string>>({})
+  const [dateError, setDateError] = useState<string | null>(null)
+  const dateFieldRef = useRef<HTMLDivElement>(null)
+
   const orderItems = detail?.items.filter((item) => Number(item.remainingAmount) > 0) ?? []
   const orderDebt = orderItems.reduce((sum, item) => sum + Number(item.remainingAmount), 0)
 
@@ -68,6 +87,9 @@ const SupplierPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierP
     setFormError(null)
     setDetail(null)
     setLoadError(null)
+    setAmountError(null)
+    setAllocationErrors({})
+    setDateError(null)
   }, [open, supplier?.id])
 
   useEffect(() => {
@@ -107,6 +129,8 @@ const SupplierPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierP
   const handleModeChange = (nextMode: AllocationMode) => {
     setMode(nextMode)
     setFormError(null)
+    // Bảng phân bổ đóng/mở lại thì các ô cũ không còn, bỏ luôn lỗi gõ sai của chúng
+    setAllocationErrors({})
     if (nextMode === 'FIFO') {
       setAllocations({})
       return
@@ -139,12 +163,37 @@ const SupplierPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierP
     setFormError(remaining > 0 ? 'Số tiền trả vượt quá tổng nợ phiếu nhập còn lại' : null)
   }
 
+  const setAllocationError = (itemId: number, message: string | null) => {
+    setAllocationErrors((current) => {
+      if ((current[itemId] ?? null) === message) return current
+      const next = { ...current }
+      if (message === null) delete next[itemId]
+      else next[itemId] = message
+      return next
+    })
+  }
+
+  // Ô ngày đã có chữ mà vẫn ra null nghĩa là gõ sai hoặc chọn ngày sau hôm nay
+  const hasTypedDate = () => Boolean(dateFieldRef.current?.querySelector('input')?.value.trim())
+
+  const handleDateChange = (value: Dayjs | null) => {
+    setPaymentDate(value)
+    setDateError(value === null && hasTypedDate() ? INVALID_DATE_MESSAGE : null)
+  }
+
   const allocationSum = Object.values(allocations).reduce<number>((sum, value) => sum + Number(value ?? 0), 0)
+  const isAllocationMatched = Math.round(allocationSum * 100) === Math.round((amount ?? 0) * 100)
+  const allocationErrorItems = mode === 'MANUAL' ? orderItems.filter((item) => allocationErrors[item.id]) : []
+  const hasInputError = Boolean(amountError) || Boolean(dateError) || allocationErrorItems.length > 0
 
   const handleSubmit = async () => {
-    if (!supplier) return
+    if (!supplier || hasInputError) return
     setFormError(null)
 
+    if (paymentDate === null && hasTypedDate()) {
+      setDateError(INVALID_DATE_MESSAGE)
+      return
+    }
     if (!amount || amount <= 0) {
       setFormError('Vui lòng nhập số tiền trả lớn hơn 0')
       return
@@ -154,7 +203,7 @@ const SupplierPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierP
       return
     }
     if (amount > orderDebt) {
-      setFormError(`Số tiền trả vượt quá nợ phiếu nhập còn lại (${formatCurrency(orderDebt)})`)
+      setFormError(`Số tiền trả vượt quá nợ phiếu nhập còn lại (${formatMoney(orderDebt)})`)
       return
     }
 
@@ -198,44 +247,37 @@ const SupplierPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierP
     }
   }
 
-  const allocationColumns: ColumnsType<SupplierDebtItem> = [
+  const allocationColumns: DataColumn<SupplierDebtItem>[] = [
     {
-      title: 'Phiếu nhập',
-      dataIndex: 'code',
       key: 'code',
+      title: 'Phiếu nhập',
       width: 170,
-      render: (code: string, item) => (
+      render: (item) => (
         <div>
-          <Typography.Text strong className='text-slate-800'>
-            {code}
-          </Typography.Text>
-          <div className='text-xs text-slate-500'>{formatSupplierDate(item.date)}</div>
+          <div className='sb-mono text-text-strong font-medium'>{item.code}</div>
+          <DateText value={item.date} className='text-text-muted text-xs' />
         </div>
       )
     },
     {
-      title: 'Còn nợ',
-      dataIndex: 'remainingAmount',
       key: 'remainingAmount',
+      title: 'Còn nợ',
       width: 140,
-      align: 'right',
-      render: (remaining: number) => (
-        <span className='font-medium text-rose-600'>{formatCurrency(Number(remaining))}</span>
-      )
+      align: 'num',
+      render: (item) => <Money value={Number(item.remainingAmount)} tone='negative' strong />
     },
     {
-      title: 'Phân bổ',
       key: 'allocation',
+      title: 'Phân bổ',
       width: 180,
-      render: (_, item) => (
-        <InputNumber
+      render: (item) => (
+        // Không đặt max: phân bổ quá số còn nợ được chặn khi gửi bằng câu lỗi cũ "Phiếu … vượt quá số tiền còn nợ"
+        <MoneyInput
+          aria-label={`Phân bổ cho ${item.code}`}
+          size='sm'
           value={allocations[item.id] ?? null}
           onChange={(value) => setAllocations((current) => ({ ...current, [item.id]: value }))}
-          min={0}
-          max={Number(item.remainingAmount)}
-          precision={0}
-          addonAfter='đ'
-          className='!w-full'
+          onInvalidChange={(message) => setAllocationError(item.id, message)}
           placeholder='0'
         />
       )
@@ -243,172 +285,147 @@ const SupplierPaymentModal = ({ open, supplier, onCancel, onSuccess }: SupplierP
   ]
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={780}
-      maskClosable={!isSubmitting}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-rose-50 text-rose-500'>
-            <DollarOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Trả tiền nhà cung cấp</div>
-            <div className='text-xs font-normal text-slate-500'>
-              {supplier ? `${supplier.name} · ${supplier.code}` : 'Phân bổ tiền trả vào các phiếu nhập còn nợ'}
-            </div>
-          </div>
-        </Flex>
-      }
+      size='lg'
+      icon='dollar'
+      title='Trả tiền nhà cung cấp'
+      description={supplier ? `${supplier.name} · ${supplier.code}` : 'Phân bổ tiền trả vào các phiếu nhập còn nợ'}
+      // Đang gửi thì không cho đóng bằng Esc, nền hay nút X (thay maskClosable của Modal cũ)
+      onClose={isSubmitting ? undefined : onCancel}
       footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
           <Button
-            type='primary'
+            variant='primary'
             loading={isSubmitting}
-            disabled={isLoading || Boolean(loadError) || orderDebt <= 0}
+            disabled={isLoading || Boolean(loadError) || orderDebt <= 0 || hasInputError}
             onClick={handleSubmit}
           >
             Xác nhận trả tiền
           </Button>
-        </Flex>
+        </>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         {isLoading ? (
-          <Flex justify='center' className='py-10'>
-            <Spin />
-          </Flex>
+          <StateView compact kind='loading' />
         ) : loadError ? (
           <Alert
-            type='error'
-            showIcon
-            message='Không tải được công nợ của nhà cung cấp'
-            description={loadError}
-            action={
-              <Button size='small' onClick={() => setReloadKey((key) => key + 1)}>
+            tone='danger'
+            title='Không tải được công nợ của nhà cung cấp'
+            actions={
+              <Button size='sm' icon='reload' onClick={() => setReloadKey((key) => key + 1)}>
                 Thử lại
               </Button>
             }
-          />
+          >
+            {loadError}
+          </Alert>
         ) : (
           <>
-            <Alert
-              type='info'
-              showIcon
-              icon={<InfoCircleOutlined />}
-              message={`Nợ phiếu nhập còn lại: ${formatCurrency(orderDebt)}`}
-              description='Khoản trả này chỉ phân bổ vào các phiếu nhập. Muốn trả nợ đầu kỳ, dùng chức năng "Trả nợ đầu kỳ".'
-            />
+            <Alert tone='info' title={`Nợ phiếu nhập còn lại: ${formatMoney(orderDebt)}`}>
+              Khoản trả này chỉ phân bổ vào các phiếu nhập. Muốn trả nợ đầu kỳ, dùng chức năng "Trả nợ đầu kỳ".
+            </Alert>
 
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-              <div className='flex flex-col gap-1.5'>
-                <span className='text-sm font-medium text-slate-700'>
-                  Số tiền trả <span className='text-red-500'>*</span>
-                </span>
-                <InputNumber
+              <Field label='Số tiền trả' htmlFor='supplier-payment-amount' required error={amountError}>
+                {/* Không đặt max: vượt nợ phiếu nhập được chặn khi gửi bằng câu lỗi cũ có kèm số nợ */}
+                <MoneyInput
+                  id='supplier-payment-amount'
                   value={amount}
-                  onChange={(value) => setAmount(value)}
-                  min={0}
-                  max={orderDebt}
-                  precision={0}
-                  addonAfter='đ'
-                  className='!w-full'
+                  onChange={setAmount}
+                  onInvalidChange={setAmountError}
                   placeholder='Nhập số tiền'
-                  status={formError && (!amount || amount <= 0) ? 'error' : undefined}
+                  error={Boolean(formError) && (!amount || amount <= 0)}
                 />
-              </div>
+              </Field>
 
-              <div className='flex flex-col gap-1.5'>
-                <span className='text-sm font-medium text-slate-700'>
-                  Hình thức <span className='text-red-500'>*</span>
-                </span>
-                <Select<SupplierPaymentMethod>
+              <Field label='Hình thức' htmlFor='supplier-payment-method' required>
+                <Select
+                  id='supplier-payment-method'
                   value={paymentMethod}
-                  onChange={setPaymentMethod}
-                  options={(Object.keys(SUPPLIER_PAYMENT_METHOD_META) as SupplierPaymentMethod[]).map((value) => ({
-                    value,
-                    label: SUPPLIER_PAYMENT_METHOD_META[value]
-                  }))}
+                  onChange={(event) => setPaymentMethod(event.target.value as SupplierPaymentMethod)}
+                  options={PAYMENT_METHOD_OPTIONS}
                 />
-              </div>
+              </Field>
 
-              <div className='flex flex-col gap-1.5'>
-                <span className='text-sm font-medium text-slate-700'>Ngày trả</span>
-                <DatePicker
-                  value={paymentDate}
-                  onChange={(value) => setPaymentDate(value)}
-                  format='DD/MM/YYYY'
-                  className='!w-full'
-                  disabledDate={(current) => Boolean(current && current.isAfter(dayjs().endOf('day')))}
-                />
-              </div>
+              <Field label='Ngày trả' htmlFor='supplier-payment-date' error={dateError}>
+                <div ref={dateFieldRef}>
+                  <DatePicker
+                    id='supplier-payment-date'
+                    value={paymentDate}
+                    onChange={handleDateChange}
+                    maxDate={dayjs()}
+                    error={Boolean(dateError)}
+                  />
+                </div>
+              </Field>
 
-              <div className='flex flex-col gap-1.5'>
-                <span className='text-sm font-medium text-slate-700'>Cách phân bổ</span>
-                <Radio.Group
+              <Field label='Cách phân bổ'>
+                <SegmentedControl
+                  ariaLabel='Cách phân bổ'
                   value={mode}
-                  onChange={(event) => handleModeChange(event.target.value as AllocationMode)}
-                  optionType='button'
-                  buttonStyle='solid'
-                  options={[
-                    { label: 'FIFO (cũ nhất trước)', value: 'FIFO' },
-                    { label: 'Phân bổ tay', value: 'MANUAL' }
-                  ]}
+                  onChange={(value) => handleModeChange(value as AllocationMode)}
+                  options={MODE_OPTIONS}
                 />
-              </div>
+              </Field>
             </div>
 
-            <div className='flex flex-col gap-1.5'>
-              <div className='flex items-center justify-between gap-2'>
-                <span className='text-sm font-medium text-slate-700'>Ghi chú</span>
-                <span className='text-xs text-slate-400 tabular-nums'>{note.length}/500</span>
-              </div>
-              <Input.TextArea
+            <Field label='Ghi chú' htmlFor='supplier-payment-note' hint={`${note.length}/500`}>
+              <Textarea
+                id='supplier-payment-note'
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 rows={2}
                 maxLength={500}
                 placeholder='Ghi chú cho phiếu chi (không bắt buộc)'
               />
-            </div>
+            </Field>
 
             {mode === 'MANUAL' && (
               <div className='flex flex-col gap-2'>
-                <Flex align='center' justify='space-between' gap={8} wrap>
-                  <Flex align='center' gap={8}>
-                    <Typography.Text strong>Phân bổ theo phiếu nhập</Typography.Text>
-                    <Tag
-                      color={
-                        Math.round(allocationSum * 100) === Math.round((amount ?? 0) * 100) ? 'success' : 'warning'
-                      }
-                    >
-                      Đã phân bổ {formatCurrency(allocationSum)}
+                <div className='flex flex-wrap items-center justify-between gap-2'>
+                  <div className='flex items-center gap-2'>
+                    <span className='text-text-strong font-semibold'>Phân bổ theo phiếu nhập</span>
+                    <Tag tone={isAllocationMatched ? 'success' : 'warning'}>
+                      {`Đã phân bổ ${formatMoney(allocationSum)}`}
                     </Tag>
-                  </Flex>
-                  <Button size='small' onClick={handleFillFifo}>
+                  </div>
+                  <Button size='sm' onClick={handleFillFifo}>
                     Điền theo FIFO
                   </Button>
-                </Flex>
-                <Table<SupplierDebtItem>
-                  rowKey='id'
-                  columns={allocationColumns}
-                  dataSource={orderItems}
-                  pagination={false}
-                  size='small'
-                  scroll={{ x: 560 }}
-                />
+                </div>
+                <div className='rounded-card border-border-subtle overflow-hidden border'>
+                  <DataTable<SupplierDebtItem>
+                    rowKey='id'
+                    columns={allocationColumns}
+                    rows={orderItems}
+                    compact
+                    stickyHeader={false}
+                    empty={<StateView compact kind='empty' title='Không có phiếu nhập nào còn nợ' />}
+                  />
+                  {allocationErrorItems.length > 0 && (
+                    <div className='border-border-subtle flex flex-col gap-1 border-t px-[18px] py-2' role='alert'>
+                      {allocationErrorItems.map((item) => (
+                        <span key={item.id} className='sb-field__error'>
+                          <Icon name='exclamation-circle' size={12} />
+                          {`Phân bổ phiếu ${item.code}: ${allocationErrors[item.id]}`}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
-            {formError && <Alert type='error' showIcon message={formError} />}
+            {formError && <Alert tone='danger' title={formError} />}
           </>
         )}
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

@@ -11,6 +11,8 @@ export interface DataColumn<T = unknown> {
   width?: number | string
   sortable?: boolean
   render?: (row: T) => ReactNode
+  /** Dính mép phải khi bảng cuộn ngang (cột Thao tác của bảng nhiều cột) */
+  sticky?: 'right'
 }
 
 export type SortState = { key: string; dir: 'asc' | 'desc' }
@@ -42,7 +44,7 @@ export interface DataTableProps<T> {
 
 const field = (row: unknown, key: string) => (row as Record<string, unknown>)[key]
 
-const alignCls = (c: { align?: DataColumn['align'] }) =>
+const alignOnly = (c: { align?: DataColumn['align'] }) =>
   c.align === 'right'
     ? 'sb-col-right'
     : c.align === 'center'
@@ -50,6 +52,9 @@ const alignCls = (c: { align?: DataColumn['align'] }) =>
       : c.align === 'num'
         ? 'sb-col-num'
         : undefined
+
+const alignCls = (c: { align?: DataColumn['align']; sticky?: 'right' }) =>
+  [alignOnly(c), c.sticky === 'right' && 'sb-col-sticky-right'].filter(Boolean).join(' ') || undefined
 
 export function DataTable<T>({
   columns = [],
