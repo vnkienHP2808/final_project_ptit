@@ -1,4 +1,4 @@
-import { Alert, Button } from 'antd'
+import { Alert, Button, Card } from '@/shared/design-system'
 import useWarehouseOptions from '@/shared/hook/useWarehouseOptions'
 import StocktakeHeader from './components/stocktake-header'
 import StocktakeToolbar from './components/stocktake-toolbar'
@@ -45,46 +45,53 @@ const StocktakesPage = () => {
       <StocktakeHeader isLoading={stocktakeList.isLoading} onReload={stocktakeList.reload} onCreate={openCreate} />
 
       {warehouseError && (
-        <Alert type='warning' showIcon message='Không tải được danh sách kho' description={warehouseError} />
+        <Alert tone='warning' title='Không tải được danh sách kho'>
+          {warehouseError}
+        </Alert>
       )}
 
-      <StocktakeToolbar
-        filters={stocktakeList.filters}
-        warehouses={warehouses}
-        isWarehouseLoading={isWarehouseLoading}
-        total={stocktakeList.total}
-        onChange={stocktakeList.updateFilters}
-        onReset={stocktakeList.resetFilters}
-      />
-
-      {stocktakeList.loadError ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được danh sách phiếu kiểm kê'
-          description={stocktakeList.loadError}
-          action={
-            <Button size='small' onClick={stocktakeList.reload}>
-              Thử lại
-            </Button>
-          }
-        />
-      ) : (
-        <StocktakeTable
-          data={stocktakeList.stocktakes}
-          isLoading={stocktakeList.isLoading}
-          page={stocktakeList.page}
-          pageSize={stocktakeList.pageSize}
+      {/* Thanh lọc, bảng và phân trang chung một thẻ flush theo quy ước của design system */}
+      <Card flush title='Danh sách phiếu kiểm kê' icon='audit'>
+        <StocktakeToolbar
+          filters={stocktakeList.filters}
+          warehouses={warehouses}
+          isWarehouseLoading={isWarehouseLoading}
           total={stocktakeList.total}
-          onPageChange={stocktakeList.handlePageChange}
-          onCreate={openCreate}
-          onDetail={openDetail}
-          onSubmit={handleSubmit}
-          onApprove={handleApprove}
-          onReject={openReject}
-          onDelete={handleDelete}
+          onChange={stocktakeList.updateFilters}
+          onReset={stocktakeList.resetFilters}
         />
-      )}
+
+        {stocktakeList.loadError ? (
+          <div className='p-[18px]'>
+            <Alert
+              tone='danger'
+              title='Không tải được danh sách phiếu kiểm kê'
+              actions={
+                <Button size='sm' icon='reload' onClick={stocktakeList.reload}>
+                  Thử lại
+                </Button>
+              }
+            >
+              {stocktakeList.loadError}
+            </Alert>
+          </div>
+        ) : (
+          <StocktakeTable
+            data={stocktakeList.stocktakes}
+            isLoading={stocktakeList.isLoading}
+            page={stocktakeList.page}
+            pageSize={stocktakeList.pageSize}
+            total={stocktakeList.total}
+            onPageChange={stocktakeList.handlePageChange}
+            onCreate={openCreate}
+            onDetail={openDetail}
+            onSubmit={handleSubmit}
+            onApprove={handleApprove}
+            onReject={openReject}
+            onDelete={handleDelete}
+          />
+        )}
+      </Card>
 
       <StocktakeCreateModal
         open={isCreateOpen}
