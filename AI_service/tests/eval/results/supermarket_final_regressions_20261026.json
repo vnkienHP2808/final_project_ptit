@@ -1,0 +1,1527 @@
+{
+  "kind": "live_supermarket_regression",
+  "dataset_sha256": "860230d8ac6bd0a422fe02778c15fb447ae45e367c42e1c3e57d753151e19864",
+  "source_sha256": {
+    "app/__init__.py": "63358bfd3bb77357f806561d934c5f292c0fb700c5bce61b55d9e8c33163b366",
+    "app/_compat.py": "c6ddc58110c3c19d87d5361306443d400f72a2f87228fdccf9212b2c6e22ec66",
+    "app/api/__init__.py": "b8750295929e1f93eabc9c42155cf3d048b9b8d5d7c6fe9df071c4549a73a410",
+    "app/api/admin.py": "3781e289c27c3bc39cfeb72a3648274fe299cb6a2641ed5129f4a7b8a7c24c93",
+    "app/api/chat.py": "d856830c53f5b4ce34afce836adc2dd343949fd3332e26c80ecb9af4f83d1466",
+    "app/api/documents.py": "28d37bb6b5c517dc3ad0750b8b0dbf52002d3de1a5236b65c83ce4f24ac9bc88",
+    "app/api/forecast.py": "d1ba33370da2bb9c89d53d849f58bf19ca76a30deb977aae181d00fa6f8e4153",
+    "app/api/jobs.py": "44fe3a7cbbe4e7a97137f5f18d7e386de400deab668e323315cbcd2f040e8f3d",
+    "app/api/schemas.py": "91fa3ef5473c38185121df3d153caab47d568486b12aef9acb2d262c3911476a",
+    "app/api/tax.py": "8c316541ff3fd73ae776a1e124dae20d0841e268049dc04b68c64432f03238fc",
+    "app/auth.py": "cb2ac98c8a0ed3e93565a54c479829508251dcbbdc09a1b707c892eb30eeb99a",
+    "app/bootstrap.py": "22f95b7fdbe5295e61a9aad46d3d053f95ca1606617af363cfa07f9a66c46d09",
+    "app/config.py": "c9447d8a6753dcef89d6057ab3001f16c53fe8298fd015b1976da3f9a85c3d23",
+    "app/data/legal_context_links.v1.json": "caa7e6e62fda24e259a0ba4e17a98fb37dec5a6c6712c69def20122cc6270ac8",
+    "app/db.py": "73ea690422ca9b15b5b04a97b4a1d315318390e84b1c9f9565ed5569796900a9",
+    "app/dependencies.py": "fd7babc815c4475cd22f1789ab86b7fd770b46b44f2070dc23102a16723c3900",
+    "app/entrypoints/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/entrypoints/admin.py": "f13b3aed284b2ef530f43e293fe582beb9adef6acc62461a07373be7bfb6d945",
+    "app/entrypoints/errors.py": "d76e6961d55092860d2fb6344b257f18c5b4d8aa2af617635481072fcc926345",
+    "app/entrypoints/jobs.py": "0570730bed5fbc1e59fdf82836d08eeb66b96f5485a7d75595c6ae1317d6933a",
+    "app/entrypoints/legacy_chat.py": "ae8e30cfc9d8d35a2dde0f82d8932e9cf2e090135523f14d2a653de581359cfb",
+    "app/entrypoints/lifespan.py": "78957eb3d06fcf141c14b42b84b3a077e7f7c08de5cb522be2a2fc50d6659c5c",
+    "app/entrypoints/schemas.py": "91c4c90f4909fedb9d93c0919d04d27409ac6ede8938534d9bcf255ede657365",
+    "app/graphs/__init__.py": "ff8eb2efe2af1783d6fee9fa80f9d83336dc6cf82284e90cbf97478e26e662aa",
+    "app/graphs/forecast/__init__.py": "a898b6a4934cf85e46b6e26d67e47ef37f99ed65c99e4f3b1a68249449a5dc4f",
+    "app/graphs/forecast/graph.py": "81bc41fbd8a97d446c39829243dbeb47d7140b41b7b68c65748985c258078c81",
+    "app/graphs/forecast/nodes.py": "90a31e8942b987b4d1fb5cfbd224e523a4906c9cccf0a803b0556af17c670d46",
+    "app/graphs/forecast/state.py": "5eca2121baae634ee710e60dc9014452031b2bef591a1a0f8c662bcbe45684eb",
+    "app/graphs/tax_alert/__init__.py": "cf07f7a72306c09452d244df3f9a10a59fefddd4f8a09887103fa1a379323811",
+    "app/graphs/tax_alert/graph.py": "7e36bbb35e142b296f050a27fc418075a6f9869ad948d7c1dfb41b0635837a22",
+    "app/graphs/tax_alert/nodes.py": "f10de540e04993231fffb93ed3b3a396a4c1fb2fad6af845cc89186a0f0babe2",
+    "app/graphs/tax_alert/state.py": "4c4ae4c5fdd8c31e5d10d5aa2a9f3d0c7df01db6ebb1ee76ec8ac24a8be9a105",
+    "app/graphs/tax_qa/__init__.py": "df55de6480c3f54a7adc9d7ca8dba0cea0ac10510801b1919d4c1ed08c6be544",
+    "app/graphs/tax_qa/citations.py": "58da565d2b0e146985e20ba6642b6f9c803c0b87945c43bcb4aed1240214b1e3",
+    "app/graphs/tax_qa/clarification.py": "b21579a1b8ca9ecba3e12ecd18c5767e98d18aaa2983251864653c742c67c508",
+    "app/graphs/tax_qa/graph.py": "71ec1669bb4c548c01adeff72dd381154cb67d1f01eabe43db270981f465ae4a",
+    "app/graphs/tax_qa/nodes.py": "5ff0df62a72d1e864ff8ee2bc575fa38285f68c048c358a5325e393e22b30ae1",
+    "app/graphs/tax_qa/schemas.py": "f01a6008d294ef7e29d08c17c151704b2956c4471b2860e3d9fe3b8711b30342",
+    "app/graphs/tax_qa/state.py": "b1fdd0704b24d4a192c270f2ff0e773e96e935cb883d24777373008c09658d1f",
+    "app/graphs/tax_qa/temporal.py": "657fbdc8125dd44c655b0eff92d136ca4db0efbf4a0487e13031801f4505fd47",
+    "app/infrastructure/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/infrastructure/erp/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/infrastructure/erp/reader.py": "03dee4a6c4f5565c679c6a0925c0fd6b2c682eff4e8d15ae752d7ab7db29a915",
+    "app/infrastructure/legacy_ingestion.py": "d68bcb8190d40570bd49649128e307070821334932455d4a90c86c25204328e0",
+    "app/infrastructure/legacy_retrieval.py": "2c2f3ecee4aa867eba43512ef61fe6b239f4a84e52f84c8b41b7c47ca61d08d0",
+    "app/infrastructure/llm/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/infrastructure/llm/embedding.py": "25b7f784a4a9ae3a20333262d9a0815b1c13bd8fb4739c56bd9bb0d2d2c598c2",
+    "app/infrastructure/llm/gateway.py": "2b4e71e6f9fa5ec0eca96b719b4e87a6f6f170624f28557491a6afe1aab992d8",
+    "app/infrastructure/llm/local_inference.py": "7528625abe8b835469b64421671d3c00c4c245126238a7e51ff1523b6374f926",
+    "app/infrastructure/llm/reranker.py": "4cf2a9ee60800618206d3087272e4bef37b209e6860510dc9e7ef8b1f79c550a",
+    "app/infrastructure/llm/typesafe.py": "2a81515413a7cd9b3ebef8daf4cf701b8121f1e7ab31dafb9aab4e936f359133",
+    "app/infrastructure/messaging/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/infrastructure/messaging/job_queue.py": "b3bf77fd00c1aa18b79b8d4b10ef8aabb27ad6fd0452057e5285a84e20fd17a8",
+    "app/infrastructure/messaging/jobs.py": "befc06fe3a3ef7094da5eea83f9d5249cd8a73c68d633f12a3ec54f26346bf1b",
+    "app/infrastructure/messaging/legal_events.py": "d08cd958e58e2423568367a74ca9a668ed11c5e2266177e5ed6382aefb72b770",
+    "app/infrastructure/messaging/redis.py": "0a2cb8555ce5db130ff3d3d42a84ff1d0c9500662e2054fcc2b2756ea1bdea12",
+    "app/infrastructure/persistence/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/infrastructure/persistence/chat_repository.py": "87ba193e12bcbdc65043e9c1709e33c77e7e19a4d2748c13f1ae1199c7820533",
+    "app/infrastructure/persistence/chat_uow.py": "2de982e28512748032556cffa4fd5cb7c64f2feefcd60ce327ca2ca59c4b925a",
+    "app/infrastructure/persistence/chunk_repository.py": "6b32dd9a4af3a46224294e92bb8c32e424f0f94e976ea2d3234889985d59d5c9",
+    "app/infrastructure/persistence/database.py": "6fb10f0d455a9041c45360f9c9837d83c6f2ceb9214cd09603ce9fd00f4bcc81",
+    "app/infrastructure/persistence/document_registry.py": "078976c198f19aa89418c8467b6bba29cb96d3990673ed6176aa82293d267367",
+    "app/infrastructure/persistence/ingestion_uow.py": "3063bb94d5693c4de2cd8aadbbc14a92c1c8506d3ce7f7e88c20e3b247591b68",
+    "app/infrastructure/persistence/legal_repository.py": "f2437ab826997e29d9f02d8e2b3a16f30a2fa4d9474e930834579a0a48b36087",
+    "app/infrastructure/persistence/models.py": "6c48932b9973a01f8fef54f962b56c49bb485454edb06e3e604dbd201f1fa8ae",
+    "app/infrastructure/persistence/policy_links.py": "d42845cc41095c486c4e80fb1df2c9b7d38dd3be36ea92dfd65afc3175ea4a3b",
+    "app/infrastructure/persistence/reembed.py": "054a1470fe24d68cd29f75e4cde8978b668ad05fd8c7b7db9af398165301bd93",
+    "app/infrastructure/persistence/traces.py": "072cbf42b6eca3d02983ef6c1df53d64d00ebcdc1b2db649cda7e532238651a2",
+    "app/infrastructure/storage/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/infrastructure/storage/minio.py": "66b5602291382400dba9359ddad1a738b5092fa226a900fb852a093025f7173e",
+    "app/main.py": "3ab9e99ceddea2efe89d8c4c2cc7686c8563d826694aa7bde74462874cffddb5",
+    "app/models/__init__.py": "135a178958de261ab404d6f2cb6caf36dfd6cd1a74b934d3f70ae8339704eb55",
+    "app/models/ai_tables.py": "1077ae9ae8e1f458b0fd668937fbe2c50801cf91b6e17fe1ef62380c366fd17d",
+    "app/modules/__init__.py": "83c034c5cb6aff26da7aee4d7327f6374fa5f32529b7d6a88b1770f28cefa3c5",
+    "app/modules/forecasting/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/modules/forecasting/api.py": "ef6d287f7a20a8fc5be11f394d6c4f3330b3ab5fadd7fc157b58d60e79471aea",
+    "app/modules/forecasting/nodes.py": "20592b4448bec850bf76cf8fb945cb3d5544ddf4506a31abdb3456bdb60c882f",
+    "app/modules/forecasting/service.py": "4d09c36b0fbee2d87d5af42b1dc14180ffa69e25e409169e86e827f12652dd85",
+    "app/modules/forecasting/state.py": "4d16c2be3298b8b738c700d344770c2a4ca11e568a0a53214270bba6c8c9beae",
+    "app/modules/forecasting/workflow.py": "454d8ec4eb9d81fb9dedb0a2a980ad8ca3a2e4a0fc0c718632372682084e7861",
+    "app/modules/ingestion/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/modules/ingestion/api.py": "3769abc157612a060754c2335a3b95a86506ddb8a0a5a934a8af7cc76197e21a",
+    "app/modules/ingestion/catalog.py": "8e1c3bcc25580424224adcc34eab4a7c951cbd6703442a3f7261bdbc52c889db",
+    "app/modules/ingestion/corpus.py": "ed936c6f0f92f5a6b5e92bc60ce290a65d24ac36bac035ced9111e3724c7a66e",
+    "app/modules/ingestion/domain/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/modules/ingestion/domain/chunk.py": "35a9b82b292c25769b3f9ee12aed8d17d1c2dc94f4c05d37bf6175c873181282",
+    "app/modules/ingestion/domain/clean.py": "be8a934b1db2b2bc73d856b8c445679913205d44fa99511fafe59840969d5882",
+    "app/modules/ingestion/domain/structure.py": "ddd5c669a69e130dedd271df9923e7f893d9796c67592ba5c6f901198b8d7199",
+    "app/modules/ingestion/extract.py": "b9acd4cd398fc9fe1e9fdb00949a760694228b3901a46f61df7fe18eff98493c",
+    "app/modules/ingestion/pipeline.py": "54503262c2fd44a5c0a74b19b73e231eb428139306ec825ebf6e47fe7a39ae6e",
+    "app/modules/ingestion/ports.py": "1835ef0a744c4db4f8472fe967eac8a2539a8346bee179025c0b98ddc6956d5f",
+    "app/modules/ingestion/service.py": "811eaf36fb86cdc5e4b43d723657dd2c7221139e408ecbe2db678f1ddfd36116",
+    "app/modules/tax_alert/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/modules/tax_alert/api.py": "817e4b84639d2931a3af7a3556beba87cadb090c6e11c31c6a357bb9a2360b68",
+    "app/modules/tax_alert/nodes.py": "86d2cb14df80eff4b04693b6386d1c5b806868673edf54bd8f735439e3c758b4",
+    "app/modules/tax_alert/service.py": "2d488e510d065e4e31cd6ff65aaeef9d4fa793242b620ba3ec3cb30f96ba3ba5",
+    "app/modules/tax_alert/state.py": "e1746e93005268902ce2e8b2adca75db60f6dbeb89be54e597731c2c0ed607a9",
+    "app/modules/tax_alert/workflow.py": "5e7435083705fd106856b9f2bbe2bb67ea7afe9f5e4525efc5606af9361f92a3",
+    "app/modules/tax_qa/__init__.py": "1d14fd54a26e0631c7af3a5075d90bb8450179ab829d5b1d4cd3f1adf744207d",
+    "app/modules/tax_qa/api.py": "7dd630a9d78d0489e825ce2ddca84a46b80350bd99413554568a470b11331603",
+    "app/modules/tax_qa/application/__init__.py": "202a21c656519080ae5670f7f2895493f31b3db809216951602addf561578b33",
+    "app/modules/tax_qa/application/jev_guard.py": "8f881b5e01308db00a9256e5319265ce3602b390e5d7b9249bacd5b35e1176b6",
+    "app/modules/tax_qa/application/ports.py": "a07387f3668661dd6b7766860b24bec08fb08a832f449f15e8e0ae098c2155bc",
+    "app/modules/tax_qa/application/service.py": "4c5be332dc65afd33e4774c843d0eb2a3cbd79f36e1401355776b00d6eea02f3",
+    "app/modules/tax_qa/domain/__init__.py": "43877f501aa82c62ceed22258f71a1a79d01581af69f2ad50d69111c31a67428",
+    "app/modules/tax_qa/domain/amendments.py": "8849b9bc37c3318e647c31156937d1261cc66c95140605401ada1b2aa53e05c7",
+    "app/modules/tax_qa/domain/applicability.py": "5d5f410bd71111b38d188160bc327381941667f9c161021a50e675fae887fd93",
+    "app/modules/tax_qa/domain/chat.py": "beadc5bb57e068bd62ad7c546ece0671cbdd0a22549d1cad6b6cd9154e682b22",
+    "app/modules/tax_qa/domain/citations.py": "c60f14eb040b5d7b2d1a2157117ff83fe56dc82f9f2a490208d4345645054842",
+    "app/modules/tax_qa/domain/clarification.py": "54919503b703554945a63b9cd5da706ab570a6dfe42ae77088d7878be82554e9",
+    "app/modules/tax_qa/domain/policies.py": "6b9216857594cb211a35814602ae43a76d2c2a63b64992fa2b413af058480094",
+    "app/modules/tax_qa/domain/query.py": "7bce8e293a9e1a756641b6d4662f15b365f5d34a69b9c4a50b33d87ac39e08c3",
+    "app/modules/tax_qa/domain/retrieval.py": "d03bb7d89ae2afaa559cd1c1b1e42fc06907359d7fcc5b55a1f39905396db1c6",
+    "app/modules/tax_qa/domain/search_terms.py": "28b8cf30e6ce7448750824308e4c822df9aca73acb854ca2974303864f7e2caf",
+    "app/modules/tax_qa/domain/temporal.py": "7b48740689474e656d48584c549730350f7c6c1bcc81ed8b95ed58c11650a4cb",
+    "app/modules/tax_qa/retrieval.py": "e10687ccb4854e69ab3b6c1feea66ee30ab1ef27868396ddb1b4972326651d53",
+    "app/modules/tax_qa/workflows/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/modules/tax_qa/workflows/conversation.py": "7448d29429cd19511204adc12786b16984b175d4aa0d28256d90c0a5b9958906",
+    "app/modules/tax_qa/workflows/graph.py": "04fbfcaddf54bfe419a4fedc16bdc6f333b23f0cad6d71caa6f93af6c8551add",
+    "app/modules/tax_qa/workflows/nodes/__init__.py": "fdce170586ebf09165a97de6b43761a9764609ca2633cf14dde0e0d1c019b7ac",
+    "app/modules/tax_qa/workflows/nodes/common.py": "d9a95ead7f0df607171e3dae46ad13afc2aa8f673bf78b67a341bdc2d0781b4e",
+    "app/modules/tax_qa/workflows/nodes/decision.py": "723c976db25c62f314ec338047113d551fdc33784fec8cdbdd47a563f25fbdfc",
+    "app/modules/tax_qa/workflows/nodes/generation.py": "96e14186154c3d682efb4a13d1399c64fc8bf26c77e47b56529e09d4e21fbd8c",
+    "app/modules/tax_qa/workflows/nodes/jev.py": "14eec5f2562336ca5a1f52e9dd6161854b0ec4baf615332d488d546c1bdcfed5",
+    "app/modules/tax_qa/workflows/nodes/retrieval.py": "78206f1e35d037e511af7259dd743e7ca27f49ef2f9099492c642c256ba47c3d",
+    "app/modules/tax_qa/workflows/nodes/understanding.py": "6f39c6ea540d10fcd88151fce382c8bedd5aa8dca361ad4fa55223c6ab9d17d1",
+    "app/modules/tax_qa/workflows/nodes/verification.py": "c3f0a9aaa9c3d8a436d39ac484087686da5815cd2f2602204b06e8de5fa070ee",
+    "app/modules/tax_qa/workflows/schemas.py": "1922993c905a5424b55b8e5ee42805bd17b14f5e1cacd85065a271fbfd8fef50",
+    "app/modules/tax_qa/workflows/state.py": "eeccbb62bf9d20143f32f21222c8097e953b26d46a7a2a748715ebc7b023bd33",
+    "app/prompts/registry.py": "2f0cb42dbff79fd67e1f810293c2360b5fa4a7b8e8f1cb5930ce5baf9222f47d",
+    "app/redis_client.py": "fcbfdfa69b76f29624078f51cfcf989c8c9a79693ecd18407fe733c38c59ecbd",
+    "app/repositories/__init__.py": "40445e5a7972c0f784557d87d71cda614a61c56e6fd4d1f9501dad96e3c9fcc1",
+    "app/repositories/chat.py": "6ec0270ae20c5874e8a50cd48ab2330cb415b43aa5b8c86b08b1a584416af3c3",
+    "app/repositories/legal.py": "70f1cd409449e641d2ee43bb86f93230fb0c5891675f15168506bd49e3399a6b",
+    "app/services/__init__.py": "a501f26f29001c6bfec5c340264856e8423eb9ec8054a821d1fcef1f1527ade0",
+    "app/services/chat.py": "8ed2ade5543d5a10221742a072c2ddff76976eec6f7909dfbd8a77e46107b30f",
+    "app/services/embedding.py": "1297444e0b6d43f69f984740f1ee8b1f075549f8cce68e814cc926c1f41efa46",
+    "app/services/forecasting.py": "f7ef3962d7da7d701b70867a5bf5bb817dddb29627508575ed15942a8b6bca4e",
+    "app/services/ingestion/__init__.py": "ce7de50c942071aa09fab8302b1fb39c14026c1c974a09d9dbcd82f3b649b42b",
+    "app/services/ingestion/catalog.py": "def9709f1ce1334c6a95055417750a8e8c718be128937aafef78f01643c6efe8",
+    "app/services/ingestion/chunk.py": "ec9930129ad97007d71a361e7b4d1311a02f9697eeac52cd8a31e0c665ef29ad",
+    "app/services/ingestion/clean.py": "70b42195066aa49d10468f52356f31ca39a1d3df6d28d9b5876d2480b8034e71",
+    "app/services/ingestion/corpus.py": "5e6024f93853e78d969c96cd7b068b55aca2cb2b8ae13d2b1fade3f9c3dbbc74",
+    "app/services/ingestion/extract.py": "47115524778046d5f172f0905dc9479a045325789c21e991ecbe3ace5e00efca",
+    "app/services/ingestion/pipeline.py": "f1b0c0c1167024d2e6aa0595fa6f5d626fd9cc21fbf2786b2d50e9e94d248254",
+    "app/services/ingestion/structure.py": "1d109ffdbd967f84e98a009a7968448e91009667d59cab87f9edb322cba362b5",
+    "app/services/jobs.py": "aa0228a22d3ca4c209241cfc129623fae07c83e2a2202d44714671500dd3aa20",
+    "app/services/llm_gateway.py": "c4a4a749e2be24764c7a265b7c4ae054fb026268f794b328345079fda00d6aec",
+    "app/services/reembed.py": "46e881c5da0e75849f77b75c3381a4c26fff97c82640fa1dffe0bb5432bafc99",
+    "app/services/reranker.py": "836b68f92a65ef47c959133853c59c52fae0eeef2154053bfedd766592c304ed",
+    "app/services/retrieval.py": "dc251aec0eaac4acb801a9690a45f3dbc47fe17c8ec9820a8eb811f736860661",
+    "app/services/rule_engine.py": "9aaa93d100d4b59f2c828754c35fa21e85d29d7c42c7d210fc1c074e68829a9f",
+    "app/shared/__init__.py": "612c6bd0ccd667cf97d0e5a5bded47d1c3bc49dd13a72afb86850e904e74d51b",
+    "app/shared/errors.py": "0f8e7e0b572d8a4d4d968ab395e8439ac41ce19e98f4f75ace9ff58fcb44dc99",
+    "app/shared/ports.py": "27b85c5445bdd9b0239004618b4a32da01f15896424a5ffed7241a72f05196f5",
+    "app/shared/tracing.py": "e12f4783c573f7281ffc24b6461ae2fe41a56975ac738f9f9f3183c56d19dc36",
+    "app/storage.py": "ccb34afe75df70adea4458dd71e0011bccc2e6a9e825db206643dc311baa62c2",
+    "app/tax_codes.py": "f61ecd44599674eb04e7546a4d672296fbf402efacc28b147755d10d5d386f60",
+    "app/tools/__init__.py": "1cb539d05e5c0f86b5e45808817223e4843933c0fcddde4a334c487ccd53caa5",
+    "app/tools/erp_data.py": "903f70b99e9ae6eb506df62ba15e5cc544fa7f311a87885b7f76113aa38cdba9",
+    "app/tracing.py": "9b9f3efdd9c9cf434256f9f88a9d120a1731c542011a9a9df7a793d46fb6c781",
+    "app/workers/__init__.py": "653db05c694b283ef780860b73672973c9d00b77c5222e3e20f0c8beb4bca5d1",
+    "app/workers/callbacks.py": "5aeed290639d671531e42c34eee5bb88d0ac8b4fcd46173f10e1e900e997d8db",
+    "app/workers/consumer.py": "70d2d92364462f5ba6315c789b38e4ce82dc334bc08dce714df1e3c4ecd2667a"
+  },
+  "content_grading": "Not performed: candidate sources/response status do not prove legal correctness.",
+  "profile": {
+    "business_type": "Doanh nghiệp",
+    "industry": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa"
+  },
+  "as_of_date": "2026-10-26",
+  "runtime_prompts": {
+    "answer": "v5",
+    "support": "v6",
+    "intent": "v4",
+    "rewrite": "v6",
+    "clarify": "v2",
+    "missing_info": "v1",
+    "conversation": "v2"
+  },
+  "settings": {
+    "model_answer": "openai/gpt-4.1",
+    "model_verify": "google/gemini-2.5-flash",
+    "enable_jev": true,
+    "jev_rerank_candidates": 30,
+    "jev_rerank_min_score": 1.2,
+    "jev_claim_noul_threshold": 0.45,
+    "retrieve_top_k": 30
+  },
+  "source_plan": [
+    {
+      "id": "retail_001",
+      "query": "Siêu thị bán cùng lúc thực phẩm tươi sống, thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng. Làm sao xác định thuế suất GTGT cho từng mặt hàng?",
+      "review_criterion": "Nêu cách phân loại và dữ kiện sản phẩm cần đối chiếu; không gán một thuế suất chung cho mọi SKU.",
+      "candidate_source_counts": {
+        "114/VBHN-VPQH": 40,
+        "18/VBHN-BTC": 169,
+        "69/2025/TT-BTC": 44,
+        "174/2025/NĐ-CP": 78
+      },
+      "known_source_gap": null,
+      "exact_clause_review": "pending"
+    },
+    {
+      "id": "retail_002",
+      "query": "Nhà cung cấp ghi một mức thuế suất trên hóa đơn cho cả lô hàng có nhiều loại sản phẩm. Siêu thị cần xử lý thế nào?",
+      "review_criterion": "Phân biệt kiểm tra đúng thuế suất và xử lý hóa đơn sai; không mặc định hóa đơn đã đúng chỉ vì nhà cung cấp lập.",
+      "candidate_source_counts": {
+        "114/VBHN-VPQH": 40,
+        "18/VBHN-BTC": 169,
+        "69/2025/TT-BTC": 44,
+        "174/2025/NĐ-CP": 78,
+        "254/2026/NĐ-CP": 108,
+        "91/2026/TT-BTC": 60
+      },
+      "known_source_gap": null,
+      "exact_clause_review": "pending"
+    },
+    {
+      "id": "retail_008",
+      "query": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?",
+      "review_criterion": "Kiểm tra điều kiện chứng minh tổn thất/tiêu hủy và phân biệt khấu trừ VAT với chi phí TNDN.",
+      "candidate_source_counts": {
+        "114/VBHN-VPQH": 40,
+        "18/VBHN-BTC": 169,
+        "69/2025/TT-BTC": 44,
+        "174/2025/NĐ-CP": 78,
+        "113/VBHN-VPQH": 45,
+        "19/VBHN-BTC": 149,
+        "20/2026/TT-BTC": 46,
+        "141/2026/NĐ-CP": 5,
+        "99/2025/TT-BTC": 880,
+        "133/2016/TT-BTC": 578,
+        "41/VBHN-VPQH": 82,
+        "02/VBHN-BTC": 50
+      },
+      "known_source_gap": null,
+      "exact_clause_review": "pending"
+    },
+    {
+      "id": "retail_012",
+      "query": "Siêu thị có quầy cho thuê mặt bằng và hoạt động bán lẻ. Có cần phân bổ thuế GTGT đầu vào dùng chung không?",
+      "review_criterion": "Không suy hoạt động cho thuê là không chịu thuế; giải thích khi nào phải phân bổ theo các hoạt động thực tế.",
+      "candidate_source_counts": {
+        "114/VBHN-VPQH": 40,
+        "18/VBHN-BTC": 169,
+        "69/2025/TT-BTC": 44,
+        "174/2025/NĐ-CP": 78
+      },
+      "known_source_gap": null,
+      "exact_clause_review": "pending"
+    },
+    {
+      "id": "retail_023",
+      "query": "Siêu thị tính giá vốn hàng bán theo phương pháp bình quân. Hồ sơ nào cần lưu để chứng minh giá vốn?",
+      "review_criterion": "Truy hồi cả phương pháp tính giá và chứng từ/sổ theo dõi; phân biệt tài liệu bắt buộc với hồ sơ hỗ trợ đối chiếu; không hỏi lại loại hình doanh nghiệp.",
+      "candidate_source_counts": {
+        "99/2025/TT-BTC": 880,
+        "133/2016/TT-BTC": 578,
+        "41/VBHN-VPQH": 82,
+        "02/VBHN-BTC": 50,
+        "113/VBHN-VPQH": 45,
+        "19/VBHN-BTC": 149,
+        "20/2026/TT-BTC": 46,
+        "141/2026/NĐ-CP": 5
+      },
+      "known_source_gap": null,
+      "exact_clause_review": "pending"
+    },
+    {
+      "id": "retail_049",
+      "query": "Công ty thuê thêm kho hàng riêng, không bán hàng tại kho. Kho có phải đăng ký thành địa điểm kinh doanh không?",
+      "review_criterion": "Không tự kết luận về đăng ký kinh doanh khi thiếu bộ nguồn; không đổi câu hỏi thành thủ tục hộ kinh doanh.",
+      "candidate_source_counts": {
+        "108/2025/QH15": 124,
+        "252/2026/NĐ-CP": 257,
+        "89/2026/TT-BTC": 424
+      },
+      "known_source_gap": "Phần đăng ký doanh nghiệp chưa có bộ nguồn được xác nhận.",
+      "exact_clause_review": "pending"
+    }
+  ],
+  "results": [
+    {
+      "id": "retail_001",
+      "request": {
+        "session_id": "ui-test-c8e1de50-16fb-4b2c-8435-68c140205dad",
+        "question": "Siêu thị bán cùng lúc thực phẩm tươi sống, thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng. Làm sao xác định thuế suất GTGT cho từng mặt hàng?",
+        "company_context": {
+          "business_type": "Doanh nghiệp",
+          "industry": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa"
+        },
+        "as_of_date": "2026-10-26"
+      },
+      "http_status": 200,
+      "latency_s": 19.397,
+      "response": {
+        "session_id": "ui-test-c8e1de50-16fb-4b2c-8435-68c140205dad",
+        "message_id": "aafb8f77-1420-48c3-8b17-627f81e09672",
+        "answer": "Chưa đủ căn cứ đã xác minh để trả lời câu hỏi này; các trích dẫn của câu trả lời nháp không kiểm chứng được với văn bản nguồn. Câu hỏi được chuyển chuyên gia xem xét.",
+        "citations": [],
+        "confidence": 0.3,
+        "needs_expert": true,
+        "clarification": null,
+        "caveats": [
+          "Một số trích dẫn chưa xác minh được với văn bản nguồn; cần kiểm tra lại trước khi áp dụng."
+        ],
+        "status": "insufficient_evidence",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 4,
+          "quotes_failed": 1,
+          "support_checked": false,
+          "support_failed": 0,
+          "retried": true,
+          "dropped": 4
+        },
+        "intent": "tax_question",
+        "trace_id": "7241814b-dbfd-4e9b-9b1b-2f92aa86ee3c"
+      },
+      "traces": [
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 1290,
+          "recorded_cost_usd": 7.3542e-05,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "rewrite_query",
+          "model": "openai/gpt-5-nano",
+          "prompt": "v6",
+          "duration_ms": 3579,
+          "recorded_cost_usd": 0.0001264,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 295,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 374,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 272,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 1,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 132,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 257,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 304,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 134,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 249,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 296,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 137,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_rerank_chunks",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 984,
+          "recorded_cost_usd": 0.000967008,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_rerank",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 985,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_relevance",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"method\": \"jev\", \"threshold\": 1.2, \"best_score\": 1.86, \"candidate_count\": 5, \"valid_score_count\": 5, \"passed\": true}",
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_expand_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 69,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"documents\": [\"114/VBHN-VPQH\", \"174/2025/N\\u0110-CP\", \"204/2025/QH15\", \"69/2025/TT-BTC\", \"92/2015/TT-BTC\"], \"policy_documents\": [\"174/2025/N\\u0110-CP\"], \"chunk_count\": 8}",
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 755,
+          "recorded_cost_usd": 0.000308742,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 6095,
+          "recorded_cost_usd": 0.01734,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 4263,
+          "recorded_cost_usd": 0.010434,
+          "decision": null,
+          "billing_unknown": false
+        }
+      ]
+    },
+    {
+      "id": "retail_002",
+      "request": {
+        "session_id": "ui-test-aeb4f5be-e758-464b-991a-9dbd2c857a50",
+        "question": "Nhà cung cấp ghi một mức thuế suất trên hóa đơn cho cả lô hàng có nhiều loại sản phẩm. Siêu thị cần xử lý thế nào?",
+        "company_context": {
+          "business_type": "Doanh nghiệp",
+          "industry": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa"
+        },
+        "as_of_date": "2026-10-26"
+      },
+      "http_status": 200,
+      "latency_s": 13.91,
+      "response": {
+        "session_id": "ui-test-aeb4f5be-e758-464b-991a-9dbd2c857a50",
+        "message_id": "271e806e-2d54-41f0-b1a4-f5bf1ed0e24d",
+        "answer": "Chưa đủ căn cứ đã xác minh để trả lời câu hỏi này; các trích dẫn của câu trả lời nháp không kiểm chứng được với văn bản nguồn. Câu hỏi được chuyển chuyên gia xem xét.",
+        "citations": [],
+        "confidence": 0.3,
+        "needs_expert": true,
+        "clarification": null,
+        "caveats": [
+          "Một số trích dẫn chưa xác minh được với văn bản nguồn; cần kiểm tra lại trước khi áp dụng."
+        ],
+        "status": "insufficient_evidence",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 2,
+          "quotes_failed": 1,
+          "support_checked": false,
+          "support_failed": 0,
+          "retried": true,
+          "dropped": 1
+        },
+        "intent": "tax_question",
+        "trace_id": "27f19080-ae28-4d4a-99d8-44cfab935c3e"
+      },
+      "traces": [
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 699,
+          "recorded_cost_usd": 7.3038e-05,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "rewrite_query",
+          "model": "openai/gpt-5-nano",
+          "prompt": "v6",
+          "duration_ms": 2089,
+          "recorded_cost_usd": 0.00011825,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 465,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 470,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 316,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 2,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 153,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 258,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 302,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 145,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 268,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 315,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 144,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_rerank_chunks",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 1174,
+          "recorded_cost_usd": 0.000994518,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_rerank",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 1174,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_relevance",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"method\": \"jev\", \"threshold\": 1.2, \"best_score\": 2.59, \"candidate_count\": 5, \"valid_score_count\": 5, \"passed\": true}",
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_expand_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 33,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"documents\": [\"174/2025/N\\u0110-CP\", \"254/2026/N\\u0110-CP\"], \"policy_documents\": [], \"chunk_count\": 6}",
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 710,
+          "recorded_cost_usd": 0.000286146,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 2023,
+          "recorded_cost_usd": 0.014112,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "verify_citation_support",
+          "model": "google/gemini-2.5-flash",
+          "prompt": "v6",
+          "duration_ms": 2748,
+          "recorded_cost_usd": 0.0028939,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 2227,
+          "recorded_cost_usd": 0.00677,
+          "decision": null,
+          "billing_unknown": false
+        }
+      ]
+    },
+    {
+      "id": "retail_008",
+      "request": {
+        "session_id": "ui-test-2bc1a459-dc25-49ca-abe8-0f437a4d0ee8",
+        "question": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?",
+        "company_context": {
+          "business_type": "Doanh nghiệp",
+          "industry": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa"
+        },
+        "as_of_date": "2026-10-26"
+      },
+      "http_status": 200,
+      "latency_s": 12.459,
+      "response": {
+        "session_id": "ui-test-2bc1a459-dc25-49ca-abe8-0f437a4d0ee8",
+        "message_id": "616c48cb-4ad9-43b5-bfff-7a5b240973e3",
+        "answer": "Doanh nghiệp bán lẻ (siêu thị, tạp hóa) được khấu trừ toàn bộ thuế GTGT đầu vào của hàng hóa chịu thuế GTGT bị tổn thất, bao gồm cả trường hợp hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy, nếu đáp ứng điều kiện về hồ sơ, tài liệu chứng minh tổn thất không được bồi thường. Trường hợp pháp luật có quy định về định mức hao hụt tự nhiên thì chỉ được khấu trừ trong phạm vi định mức; phần vượt định mức không được khấu trừ thuế. [C1][C2]",
+        "citations": [
+          {
+            "chunk_id": "ae0b8e89-b79c-46a6-8cf4-a7e721d0af0a",
+            "document_number": "18/VBHN-BTC",
+            "structure_path": "Điều 23 > Khoản 1",
+            "quote": "Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng được khấu trừ toàn bộ kể cả thuế giá trị gia tăng đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế giá trị gia tăng bị tổn thất, hàng hóa bị hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "bb8da541-2d0e-4988-91ae-ed647299d837",
+            "document_number": "114/VBHN-VPQH",
+            "structure_path": "Điều 14",
+            "quote": "Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng được khấu trừ toàn bộ, kể cả thuế giá trị gia tăng đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế giá trị gia tăng bị tổn thất, hàng hóa bị hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển;",
+            "label": "C2"
+          }
+        ],
+        "confidence": 0.95,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [
+          "Cơ sở kinh doanh phải có đầy đủ hồ sơ, tài liệu chứng minh các trường hợp tổn thất không được bồi thường để khấu trừ thuế.",
+          "Nếu pháp luật có quy định về định mức hao hụt tự nhiên thì chỉ được khấu trừ trong phạm vi định mức."
+        ],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 2,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": false,
+          "caveats_removed": 0,
+          "claims_checked": 3,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "a5458c90-7468-4359-b95d-cde1b0db1f0d"
+      },
+      "traces": [
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 277,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 163,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 647,
+          "recorded_cost_usd": 7.3206e-05,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "rewrite_query",
+          "model": "openai/gpt-5-nano",
+          "prompt": "v6",
+          "duration_ms": 2026,
+          "recorded_cost_usd": 0.00011785,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 281,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 333,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 232,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 1,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 163,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 245,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 294,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 163,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 230,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_rerank_chunks",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 1094,
+          "recorded_cost_usd": 0.001170372,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_rerank",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 1094,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_relevance",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"method\": \"jev\", \"threshold\": 1.2, \"best_score\": 2.12, \"candidate_count\": 5, \"valid_score_count\": 5, \"passed\": true}",
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_expand_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 26,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"documents\": [\"114/VBHN-VPQH\", \"18/VBHN-BTC\"], \"policy_documents\": [], \"chunk_count\": 5}",
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 690,
+          "recorded_cost_usd": 0.000239988,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 3050,
+          "recorded_cost_usd": 0.014244,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "verify_citation_support",
+          "model": "google/gemini-2.5-flash",
+          "prompt": "v6",
+          "duration_ms": 2093,
+          "recorded_cost_usd": 0.00165528,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_verify_citations",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 833,
+          "recorded_cost_usd": 0.000223692,
+          "decision": "OpenRouter usage.cost; decisions={\"claim_1\": {\"noul\": 0.8}, \"claim_2\": {\"noul\": 0.94}, \"claim_3\": {\"noul\": 0.84}}",
+          "billing_unknown": false
+        }
+      ]
+    },
+    {
+      "id": "retail_012",
+      "request": {
+        "session_id": "ui-test-0ebdb290-98b2-46de-a3f3-e1972ea18950",
+        "question": "Siêu thị có quầy cho thuê mặt bằng và hoạt động bán lẻ. Có cần phân bổ thuế GTGT đầu vào dùng chung không?",
+        "company_context": {
+          "business_type": "Doanh nghiệp",
+          "industry": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa"
+        },
+        "as_of_date": "2026-10-26"
+      },
+      "http_status": 200,
+      "latency_s": 20.041,
+      "response": {
+        "session_id": "ui-test-0ebdb290-98b2-46de-a3f3-e1972ea18950",
+        "message_id": "ebe38551-2945-4943-9117-fa80322b28b8",
+        "answer": "Nếu siêu thị vừa có hoạt động bán lẻ hàng hóa chịu thuế GTGT, vừa có hoạt động cho thuê mặt bằng không chịu thuế GTGT hoặc thuộc diện không phải kê khai, tính nộp thuế GTGT, thì thuế GTGT đầu vào dùng chung chỉ được khấu trừ phần dùng cho hoạt động chịu thuế. Doanh nghiệp phải hạch toán riêng thuế GTGT đầu vào được khấu trừ và không được khấu trừ; nếu không hạch toán riêng được thì phải phân bổ theo tỷ lệ doanh thu chịu thuế GTGT trên tổng doanh thu. Việc phân bổ này thực hiện tạm thời theo tháng/quý, cuối năm phải điều chỉnh lại theo thực tế. [C1][C2]",
+        "citations": [
+          {
+            "chunk_id": "12694d4a-3247-4613-925b-b4381a6f6537",
+            "document_number": "26/2015/TT-BTC",
+            "structure_path": "Điều 1 > Khoản 9 > Điểm a",
+            "quote": "Thuế GTGT đầu vào của hàng hóa, dịch vụ (kể cả tài sản cố định) sử dụng đồng thời cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế và không chịu thuế GTGT thì chỉ được khấu trừ số thuế GTGT đầu vào của hàng hóa, dịch vụ dùng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế GTGT. Cơ sở kinh doanh phải hạch toán riêng thuế GTGT đầu vào được khấu trừ và không được khấu trừ; trường hợp không hạch toán riêng được thì thuế đầu vào được khấu trừ tính theo tỷ lệ (%) giữa doanh thu chịu thuế GTGT, doanh thu không phải kê khai, tính nộp thuế GTGT so với tổng doanh thu của hàng hóa, dịch vụ bán ra bao gồm cả doanh thu không phải kê khai, tính nộp thuế không hạch toán riêng được.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "6815a719-4548-426c-9602-a8269c34ae00",
+            "document_number": "18/VBHN-BTC",
+            "structure_path": "Điều 23 > Khoản 2 > Điểm b–c",
+            "quote": "Thuế giá trị gia tăng đầu vào của hàng hóa (bao gồm cả tài sản cố định), dịch vụ sử dụng đồng thời cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế và không chịu thuế thì chỉ được khấu trừ số thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng. Cơ sở kinh doanh phải hạch toán riêng thuế giá trị gia tăng đầu vào được khấu trừ và không được khấu trừ; trường hợp không hạch toán riêng được thì số thuế giá trị gia tăng đầu vào được khấu trừ tính theo tỷ lệ % giữa doanh thu của hàng hóa, dịch vụ chịu thuế giá trị gia tăng so với tổng doanh thu hàng hóa, dịch vụ bán ra trong kỳ tính thuế.",
+            "label": "C2"
+          }
+        ],
+        "confidence": 0.95,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [
+          "Chỉ áp dụng khi có đồng thời hoạt động chịu thuế và không chịu thuế GTGT hoặc không phải kê khai, tính nộp thuế GTGT."
+        ],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 2,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": true,
+          "caveats_removed": 0,
+          "claims_checked": 4,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "22ec9ca3-c49f-49b3-86c9-909e334fcd4d"
+      },
+      "traces": [
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 306,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 167,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 256,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 624,
+          "recorded_cost_usd": 7.2996e-05,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "rewrite_query",
+          "model": "openai/gpt-5-nano",
+          "prompt": "v6",
+          "duration_ms": 2372,
+          "recorded_cost_usd": 0.00010695,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 3,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 187,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 333,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 377,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 164,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_rerank_chunks",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 1159,
+          "recorded_cost_usd": 0.001142778,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_rerank",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 1160,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_relevance",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"method\": \"jev\", \"threshold\": 1.2, \"best_score\": 2.4, \"candidate_count\": 5, \"valid_score_count\": 5, \"passed\": true}",
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_expand_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 42,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"documents\": [\"18/VBHN-BTC\", \"252/2026/N\\u0110-CP\", \"26/2015/TT-BTC\", \"89/2026/TT-BTC\"], \"policy_documents\": [], \"chunk_count\": 6}",
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 763,
+          "recorded_cost_usd": 0.000285054,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 4898,
+          "recorded_cost_usd": 0.017624,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "verify_citation_support",
+          "model": "google/gemini-2.5-flash",
+          "prompt": "v6",
+          "duration_ms": 2562,
+          "recorded_cost_usd": 0.0021718,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 3453,
+          "recorded_cost_usd": 0.017752,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "verify_citation_support",
+          "model": "google/gemini-2.5-flash",
+          "prompt": "v6",
+          "duration_ms": 1904,
+          "recorded_cost_usd": 0.0023131,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_verify_citations",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 727,
+          "recorded_cost_usd": 0.000280896,
+          "decision": "OpenRouter usage.cost; decisions={\"claim_1\": {\"noul\": 0.88}, \"claim_2\": {\"noul\": 0.72}, \"claim_3\": {\"noul\": 0.84}, \"claim_4\": {\"noul\": 0.6}}",
+          "billing_unknown": false
+        }
+      ]
+    },
+    {
+      "id": "retail_023",
+      "request": {
+        "session_id": "ui-test-07b498af-5d81-452a-8b0d-ec8351110234",
+        "question": "Siêu thị tính giá vốn hàng bán theo phương pháp bình quân. Hồ sơ nào cần lưu để chứng minh giá vốn?",
+        "company_context": {
+          "business_type": "Doanh nghiệp",
+          "industry": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa"
+        },
+        "as_of_date": "2026-10-26"
+      },
+      "http_status": 200,
+      "latency_s": 12.789,
+      "response": {
+        "session_id": "ui-test-07b498af-5d81-452a-8b0d-ec8351110234",
+        "message_id": "2b6adad7-3f7a-4cab-b47f-2cfd69036de5",
+        "answer": "Chưa đủ căn cứ đã xác minh để trả lời câu hỏi này; các trích dẫn của câu trả lời nháp không kiểm chứng được với văn bản nguồn. Câu hỏi được chuyển chuyên gia xem xét.",
+        "citations": [],
+        "confidence": 0.3,
+        "needs_expert": true,
+        "clarification": null,
+        "caveats": [
+          "Một số trích dẫn chưa xác minh được với văn bản nguồn; cần kiểm tra lại trước khi áp dụng."
+        ],
+        "status": "insufficient_evidence",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 3,
+          "quotes_failed": 1,
+          "support_checked": false,
+          "support_failed": 0,
+          "retried": true,
+          "dropped": 3
+        },
+        "intent": "accounting_question",
+        "trace_id": "0dfdbe22-a0f2-4941-bcfe-4dbc6c2edc38"
+      },
+      "traces": [
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 643,
+          "recorded_cost_usd": 7.2702e-05,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "rewrite_query",
+          "model": "openai/gpt-5-nano",
+          "prompt": "v6",
+          "duration_ms": 2378,
+          "recorded_cost_usd": 0.0001015,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 13,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 193,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 230,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 277,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 155,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "embedding_encode",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 232,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "query_embedding",
+          "model": "BAAI/bge-m3",
+          "prompt": null,
+          "duration_ms": 285,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_sql",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 143,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_rerank_chunks",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 1006,
+          "recorded_cost_usd": 0.000980154,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_rerank",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 1006,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_relevance",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"method\": \"jev\", \"threshold\": 1.2, \"best_score\": 1.98, \"candidate_count\": 5, \"valid_score_count\": 5, \"passed\": true}",
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_expand_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 53,
+          "recorded_cost_usd": 0.0,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "retrieval_context",
+          "model": null,
+          "prompt": null,
+          "duration_ms": 0,
+          "recorded_cost_usd": 0.0,
+          "decision": "{\"documents\": [\"133/2016/TT-BTC\", \"71/2024/TT-BTC\", \"99/2025/TT-BTC\"], \"policy_documents\": [], \"chunk_count\": 7}",
+          "billing_unknown": false
+        },
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 727,
+          "recorded_cost_usd": 0.00030933,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 3847,
+          "recorded_cost_usd": 0.012812,
+          "decision": null,
+          "billing_unknown": false
+        },
+        {
+          "node": "generate_with_citation",
+          "model": "openai/gpt-4.1",
+          "prompt": "v5",
+          "duration_ms": 2760,
+          "recorded_cost_usd": 0.007474,
+          "decision": null,
+          "billing_unknown": false
+        }
+      ]
+    },
+    {
+      "id": "retail_049",
+      "request": {
+        "session_id": "ui-test-c3038678-4992-438e-8f7a-873ff5f32f35",
+        "question": "Công ty thuê thêm kho hàng riêng, không bán hàng tại kho. Kho có phải đăng ký thành địa điểm kinh doanh không?",
+        "company_context": {
+          "business_type": "Doanh nghiệp",
+          "industry": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa"
+        },
+        "as_of_date": "2026-10-26"
+      },
+      "http_status": 200,
+      "latency_s": 0.964,
+      "response": {
+        "session_id": "ui-test-c3038678-4992-438e-8f7a-873ff5f32f35",
+        "message_id": "7f180c01-aad0-4e13-82c3-5698bbca1a76",
+        "answer": "Xin lỗi, tôi chỉ hỗ trợ các câu hỏi về thuế, kế toán và cách sử dụng phần mềm quản lý doanh nghiệp.",
+        "citations": [],
+        "confidence": 1.0,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [],
+        "status": "out_of_scope",
+        "error_code": null,
+        "citation_check": null,
+        "intent": "out_of_scope",
+        "trace_id": "161d0bbc-0c2c-45ca-96b2-9c408e47e50e"
+      },
+      "traces": [
+        {
+          "node": "jev_route_and_guard",
+          "model": "typesafe/jev-1.14-20261014",
+          "prompt": "jev_guard.v6",
+          "duration_ms": 664,
+          "recorded_cost_usd": 7.2828e-05,
+          "decision": null,
+          "billing_unknown": false
+        }
+      ]
+    }
+  ],
+  "complete": true,
+  "summary": {
+    "source_plan_cases": 6,
+    "known_source_gap_cases": [
+      "retail_049"
+    ],
+    "completed": 6,
+    "statuses": {
+      "insufficient_evidence": 3,
+      "answered": 2,
+      "out_of_scope": 1
+    },
+    "recorded_trace_cost_usd": 0.13579402000000002,
+    "billing_incomplete": false
+  }
+}

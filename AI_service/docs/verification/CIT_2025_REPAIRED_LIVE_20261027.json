@@ -1,0 +1,315 @@
+{
+  "created_at_utc": "2026-10-26T17:56:44.971594+00:00",
+  "status": "completed",
+  "paid_mode": true,
+  "cases_sha256": "06df580a91103cdb1ce606778284d2ccac4e988b3a96844298a38a98603318db",
+  "cases": [
+    {
+      "id": "cit25_rate_30bn",
+      "request": {
+        "session_id": "spotcheck-cit25_rate_30bn-21a45cb2-b497-4370-b5d2-1ff5dcc881e6",
+        "question": "Theo Luật Thuế TNDN số 67/2025/QH15, doanh nghiệp có doanh thu 30 tỷ đồng/năm thì áp dụng thuế suất thuế TNDN là bao nhiêu?",
+        "company_context": {},
+        "as_of_date": "2026-10-27"
+      },
+      "question_sha256": "6c6974397082a44e3abe52409868e143875a86aa923bfcdb65883ce68b23aa68",
+      "expected_points": [
+        "17%",
+        "trên 03 tỷ đồng đến không quá 50 tỷ đồng",
+        "Khoản 3 Điều 10"
+      ]
+    },
+    {
+      "id": "cit25_sci_fund_cap",
+      "request": {
+        "session_id": "spotcheck-cit25_sci_fund_cap-cb4f9497-915f-4d17-8e31-d7b338f6fcda",
+        "question": "Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?",
+        "company_context": {},
+        "as_of_date": "2026-10-27"
+      },
+      "question_sha256": "a05aaea78491edfffcf6b73c94a23340ede0c9ec71b72530c746ae07e8bf8755",
+      "expected_points": [
+        "20%",
+        "thu nhập tính thuế hàng năm",
+        "Khoản 1 Điều 17"
+      ]
+    },
+    {
+      "id": "cit25_rd_expense",
+      "request": {
+        "session_id": "spotcheck-cit25_rd_expense-feaa49c4-3fb1-4c0d-9913-0842117bed6c",
+        "question": "Theo Điều 9 Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15, khoản chi cho hoạt động nghiên cứu và phát triển (R&D) có được ưu đãi gì khi tính chi phí được trừ không?",
+        "company_context": {},
+        "as_of_date": "2026-10-27"
+      },
+      "question_sha256": "71c41d58fd8e39ee14c5585d31c6eb6c1ab87648ea3120c4efae778529a4daa8",
+      "expected_points": [
+        "chi phí bổ sung được trừ theo tỷ lệ phần trăm",
+        "chi phí thực tế phát sinh",
+        "Điểm a Khoản 1 Điều 9"
+      ]
+    },
+    {
+      "id": "cit25_effective_period",
+      "request": {
+        "session_id": "spotcheck-cit25_effective_period-7d8f01e4-35b4-497b-b24f-021376bababd",
+        "question": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?",
+        "company_context": {},
+        "as_of_date": "2026-10-27"
+      },
+      "question_sha256": "51c0d69fab721dcd0e331d82f24076b5cf77e2c67424930b1c1ce1b4f51dfe1e",
+      "expected_points": [
+        "01/10/2025",
+        "kỳ tính thuế năm 2025",
+        "14/2008/QH12",
+        "32/2013",
+        "71/2014",
+        "61/2020",
+        "12/2022",
+        "15/2023",
+        "Điều 19"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "cit25_rate_30bn",
+      "session_id": "spotcheck-cit25_rate_30bn-21a45cb2-b497-4370-b5d2-1ff5dcc881e6",
+      "http_status": 200,
+      "response": {
+        "session_id": "spotcheck-cit25_rate_30bn-21a45cb2-b497-4370-b5d2-1ff5dcc881e6",
+        "message_id": "173ecef6-6bb6-484c-8b20-8d054abc2ff3",
+        "answer": "Theo Luật Thuế Thu nhập doanh nghiệp số 67/2025/QH15 (văn bản hợp nhất), doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng áp dụng thuế suất thuế TNDN là 17%, trừ trường hợp thuộc đối tượng được ưu đãi về thuế suất hoặc các trường hợp đặc biệt khác quy định tại Điều 10 và Điều 13 của Luật này. Doanh thu dùng để xác định mức thuế suất là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề. [C1]",
+        "citations": [
+          {
+            "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 10",
+            "quote": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 10",
+            "quote": "Doanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng được áp dụng thuế suất 15% và 17% quy định tại khoản 2, khoản 3 Điều này là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề.",
+            "label": "C1"
+          }
+        ],
+        "confidence": 0.95,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [
+          "Nếu doanh nghiệp thuộc đối tượng ưu đãi thuế suất hoặc các trường hợp đặc biệt khác tại Điều 10 hoặc Điều 13 thì có thể áp dụng mức thuế suất khác."
+        ],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 2,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": true,
+          "caveats_removed": 0,
+          "claims_checked": 2,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "af051bdb-dbdf-4403-a788-7d43bc01e3f0"
+      },
+      "elapsed_seconds": 16.081
+    },
+    {
+      "id": "cit25_sci_fund_cap",
+      "session_id": "spotcheck-cit25_sci_fund_cap-cb4f9497-915f-4d17-8e31-d7b338f6fcda",
+      "http_status": 200,
+      "response": {
+        "session_id": "spotcheck-cit25_sci_fund_cap-cb4f9497-915f-4d17-8e31-d7b338f6fcda",
+        "message_id": "222fe022-e12a-4aba-a247-39f794e8f181",
+        "answer": "Theo Luật Thuế thu nhập doanh nghiệp năm 2025, doanh nghiệp được trích tối đa 20% thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ. Tuy nhiên, nếu doanh nghiệp đã lựa chọn trích lập Quỹ phát triển khoa học, công nghệ và đổi mới sáng tạo, chuyển đổi số theo quy định tại Nghị quyết số 198/2025/QH15 thì không trích lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp nữa. Do đó, mức tối đa 20% chỉ áp dụng nếu doanh nghiệp không thuộc trường hợp đã lựa chọn trích lập quỹ theo Nghị quyết số 198/2025/QH15 và các văn bản hướng dẫn liên quan. [C1][C4]",
+        "citations": [
+          {
+            "chunk_id": "181ab7a3-c500-43c6-9e26-e4bcbeecb4d5",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 17",
+            "quote": "Doanh nghiệp, tổ chức, đơn vị sự nghiệp được thành lập theo quy định của pháp luật Việt Nam được trích tối đa 20% thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "15cce7c3-c6b0-4edd-aaa3-7e229b5ff701",
+            "document_number": "19/VBHN-BTC",
+            "structure_path": "Điều 22",
+            "quote": "Trường hợp doanh nghiệp đã lựa chọn trích lập Quỹ phát triển khoa học, công nghệ và đổi mới sáng tạo, chuyển đổi số theo quy định tại Nghị quyết số 198/2025/QH15 ngày 17 tháng 5 năm 2025 của Quốc hội về một số cơ chế, chính sách đặc biệt phát triển kinh tế tư nhân thì không trích lập Quỹ phát triển khoa học và công nghệ theo quy định tại Luật Thuế thu nhập doanh nghiệp.",
+            "label": "C4"
+          }
+        ],
+        "confidence": 1.0,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [
+          "Nếu doanh nghiệp đã lựa chọn trích lập Quỹ phát triển khoa học, công nghệ và đổi mới sáng tạo, chuyển đổi số theo Nghị quyết số 198/2025/QH15 thì không áp dụng mức trích lập này theo Luật Thuế thu nhập doanh nghiệp."
+        ],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 2,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": true,
+          "caveats_removed": 0,
+          "claims_checked": 3,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "2533ac96-6c7e-4d54-bbdc-c8bdbbc7462c"
+      },
+      "elapsed_seconds": 12.872
+    },
+    {
+      "id": "cit25_rd_expense",
+      "session_id": "spotcheck-cit25_rd_expense-feaa49c4-3fb1-4c0d-9913-0842117bed6c",
+      "http_status": 200,
+      "response": {
+        "session_id": "spotcheck-cit25_rd_expense-feaa49c4-3fb1-4c0d-9913-0842117bed6c",
+        "message_id": "d24e6d37-b42a-48be-8efc-ac33506ebbe3",
+        "answer": "Theo Điều 9 Luật Thuế thu nhập doanh nghiệp (văn bản hợp nhất), khoản chi cho hoạt động nghiên cứu và phát triển (R&D) được tính vào chi phí được trừ khi xác định thu nhập chịu thuế nếu đáp ứng đủ điều kiện về liên quan đến hoạt động sản xuất, kinh doanh và có đủ hóa đơn, chứng từ thanh toán không dùng tiền mặt theo quy định của pháp luật, trừ các trường hợp đặc thù theo quy định của Chính phủ [C3]. Ngoài ra, khoản chi phí bổ sung cho hoạt động R&D còn được trừ theo tỷ lệ phần trăm tính trên chi phí thực tế phát sinh trong kỳ tính thuế liên quan đến hoạt động này, mức cụ thể do Chính phủ quy định chi tiết [C3]. Đối chiếu với các nghị định hướng dẫn có hiệu lực tại thời điểm áp dụng, doanh nghiệp được tính vào chi phí được trừ đối với khoản chi cho hoạt động nghiên cứu và phát triển bằng 200% chi phí thực tế của hoạt động này khi tính thuế thu nhập doanh nghiệp, theo quy định của Chính phủ [C1][C2][C4].",
+        "citations": [
+          {
+            "chunk_id": "fe7b8eea-7445-4028-92d4-4a03ae26102e",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 9",
+            "quote": "a) Khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh của doanh nghiệp, bao gồm cả khoản chi phí bổ sung được trừ theo tỷ lệ phần trăm tính trên chi phí thực tế phát sinh trong kỳ tính thuế liên quan đến hoạt động nghiên cứu và phát triển của doanh nghiệp;",
+            "label": "C3"
+          },
+          {
+            "chunk_id": "fe7b8eea-7445-4028-92d4-4a03ae26102e",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 9",
+            "quote": "c) Các khoản chi có đủ hoá đơn, chứng từ thanh toán không dùng tiền mặt theo quy định của pháp luật, trừ các trường hợp đặc thù theo quy định của Chính phủ.",
+            "label": "C3"
+          },
+          {
+            "chunk_id": "fe7b8eea-7445-4028-92d4-4a03ae26102e",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 9",
+            "quote": "Chính phủ quy định chi tiết Điều này, bao gồm cả mức chi bổ sung, điều kiện, thời gian và phạm vi áp dụng đối với khoản chi cho hoạt động nghiên cứu và phát triển của doanh nghiệp quy định tại điểm a khoản 1 Điều này.",
+            "label": "C3"
+          },
+          {
+            "chunk_id": "d0ebacac-2b86-4e2d-b6dd-93587985e2de",
+            "document_number": "19/VBHN-BTC",
+            "structure_path": "Điều 9 > Khoản 1 > Điểm a",
+            "quote": "a1) Khoản chi phí phát sinh trong kỳ tính thuế liên quan đến hoạt động nghiên cứu và phát triển của doanh nghiệp được tính vào chi phí được trừ tối đa không quá 200% tính trên chi phí thực tế cho hoạt động này (không bao gồm các khoản chi quy định tại khoản 3 Điều 10 của Nghị định này) phát sinh trong kỳ tính thuế tại doanh nghiệp;",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "fb3d9f59-7369-42b3-90a9-ec503ea7ee14",
+            "document_number": "20/2026/NĐ-CP",
+            "structure_path": "Điều 9",
+            "quote": "b) Khoản chi cho hoạt động nghiên cứu và phát triển của doanh nghiệp được thực hiện theo quy định của Luật Khoa học, công nghệ và đổi mới sáng tạo và các văn bản hướng dẫn đối với hoạt động nghiên cứu khoa học và phát triển công nghệ và được tính bằng 200% chi phí thực tế của hoạt động này tại doanh nghiệp.",
+            "label": "C2"
+          },
+          {
+            "chunk_id": "b66da8e7-609d-4ef3-86ef-f0d85b0bb0ef",
+            "document_number": "198/2025/QH15",
+            "structure_path": "Điều 12",
+            "quote": "200% chi phí thực tế của hoạt động này khi tính thuế thu nhập doanh nghiệp theo quy định của Chính phủ.",
+            "label": "C4"
+          }
+        ],
+        "confidence": 0.95,
+        "needs_expert": true,
+        "clarification": null,
+        "caveats": [
+          "Doanh nghiệp phải đáp ứng đầy đủ điều kiện về hóa đơn, chứng từ thanh toán không dùng tiền mặt và các điều kiện khác theo quy định của pháp luật để được tính chi phí được trừ.",
+          "Mức chi bổ sung 200% chỉ áp dụng theo hướng dẫn tại các nghị định và nghị quyết liên quan, cần đối chiếu điều kiện cụ thể tại thời điểm phát sinh chi phí."
+        ],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 6,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": true,
+          "caveats_removed": 0,
+          "claims_checked": 3,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "a272753c-224b-4f77-b6a1-685a8b2d07f9"
+      },
+      "elapsed_seconds": 24.018
+    },
+    {
+      "id": "cit25_effective_period",
+      "session_id": "spotcheck-cit25_effective_period-7d8f01e4-35b4-497b-b24f-021376bababd",
+      "http_status": 200,
+      "response": {
+        "session_id": "spotcheck-cit25_effective_period-7d8f01e4-35b4-497b-b24f-021376bababd",
+        "message_id": "9327c472-c265-4225-bf3a-ab09ab5f4371",
+        "answer": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực thi hành từ ngày 01 tháng 10 năm 2025 và áp dụng từ kỳ tính thuế thu nhập doanh nghiệp năm 2025. Luật này thay thế Luật Thuế thu nhập doanh nghiệp số 14/2008/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 32/2013/QH13, Luật số 71/2014/QH13, Luật số 61/2020/QH14, Luật số 12/2022/QH15 và Luật số 15/2023/QH15 kể từ ngày Luật này có hiệu lực thi hành. [C1]",
+        "citations": [
+          {
+            "chunk_id": "e28534ac-8a14-46bc-8900-bfdc6d1a5bed",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 19",
+            "quote": "Luật này có hiệu lực thi hành từ ngày 01 tháng 10 năm 2025 và áp dụng từ kỳ tính thuế thu nhập doanh nghiệp năm 2025.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "e28534ac-8a14-46bc-8900-bfdc6d1a5bed",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 19",
+            "quote": "Luật Thuế thu nhập doanh nghiệp số 14/2008/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 32/2013/QH13, Luật số 71/2014/QH13, Luật số 61/2020/QH14, Luật số 12/2022/QH15 và Luật số 15/2023/QH15 hết hiệu lực kể từ ngày Luật này có hiệu lực thi hành.",
+            "label": "C1"
+          }
+        ],
+        "confidence": 1.0,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 2,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": false,
+          "caveats_removed": 0,
+          "claims_checked": 2,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "fd8471ef-5186-4ee9-88f6-c0ac35f5dd77"
+      },
+      "elapsed_seconds": 9.525
+    }
+  ]
+}

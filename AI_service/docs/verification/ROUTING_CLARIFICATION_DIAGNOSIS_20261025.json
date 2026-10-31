@@ -1,0 +1,44 @@
+{
+  "kind": "read_only_routing_and_clarification_diagnosis",
+  "trace_id": "218a8acb-523e-4b50-9693-b0cd4f44242a",
+  "session_id": "ui-test-88b70f9e-d318-4382-9b58-5c58791c1cb7",
+  "answer": "Cần thêm thông tin để trả lời chính xác câu hỏi này.",
+  "clarification": "Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?",
+  "intent": "tax_question",
+  "traces": [
+    {
+      "node_name": "jev_route_and_guard",
+      "model_name": "typesafe/jev-1.14-20261014",
+      "duration_ms": 1436,
+      "output_excerpt": "OpenRouter usage.cost"
+    },
+    {
+      "node_name": "rewrite_query",
+      "model_name": "openai/gpt-5-nano",
+      "duration_ms": 2106,
+      "output_excerpt": "{\"query\":\"Doanh nghiệp có hoạt động kinh doanh quán ăn vặt mở thêm chi nhánh tại quận khác cần báo cáo gì cho cơ quan thuế và thủ tục, thời hạn, mức phí liên quan đến việc đăng ký, kê khai thuế và các nghĩa vụ phát sinh khi mở chi nhánh mới (loại thuế TAX_ADMIN).\",\"keywords\":[\"đăng ký thuế\",\"khai thuế\",\"khấu trừ\",\"hóa đơn\",\"mã số thuế\"]}"
+    },
+    {
+      "node_name": "jev_rerank_chunks",
+      "model_name": "typesafe/jev-1.14-20261014",
+      "duration_ms": 1189,
+      "output_excerpt": "OpenRouter usage.cost"
+    },
+    {
+      "node_name": "jev_route_and_guard",
+      "model_name": "typesafe/jev-1.14-20261014",
+      "duration_ms": 1554,
+      "output_excerpt": "OpenRouter usage.cost"
+    }
+  ],
+  "findings": [
+    "Conversation routes directly to generation and bypasses retrieval in current graph.",
+    "Tax question reached JEV rerank and post-retrieval guard, then clarification; no answer-generation call.",
+    "Rewriter adds corporate identity and fees not established in original question.",
+    "Saved gqa_003 replay assumes household status; replay note already flags missing facts.",
+    "Golden gqa_003 reference assumes household but query does not state identity; do not silently alter frozen dataset.",
+    "Embedding cache already implemented; model startup warmup still not implemented."
+  ],
+  "paid_provider_requests_during_diagnosis": 0,
+  "runtime_or_corpus_changes": false
+}

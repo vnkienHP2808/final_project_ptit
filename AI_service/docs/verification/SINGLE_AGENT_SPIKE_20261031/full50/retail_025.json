@@ -1,0 +1,458 @@
+{
+  "id": "025",
+  "query": "Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?",
+  "check": "Không suy mọi thiếu hụt được trừ; phân biệt nguyên nhân, bồi thường và hồ sơ chứng minh.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 27.1,
+  "usd": 0.007736,
+  "llm_calls": 3,
+  "context": [
+    "C1 19/VBHN-BTC | Điều 9 > Khoản 2 > Điểm i (phần 2/2)",
+    "C2 19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm b",
+    "C3 19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm c (phần 1/2)",
+    "C4 19/VBHN-BTC | Điều 9 > Khoản 2 > Điểm e, g, h",
+    "C5 19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm a",
+    "C6 20/2026/TT-BTC | Điều 3 > Khoản 13 > Điểm a",
+    "C7 18/VBHN-BTC | Điều 23"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Thuế TNDN: hàng tồn kho mất do trộm cắp, thiếu hụt qua kiểm kê có được tính chi phí được trừ; hồ sơ chứng minh tổn thất",
+          "tax_type": "CIT"
+        },
+        {
+          "query": "Thuế GTGT: xử lý hàng hóa bị mất do trộm cắp hoặc thiếu hụt khi kiểm kê, thuế GTGT đầu vào",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C7 18/VBHN-BTC | Điều 23"
+      ],
+      "log": [
+        {
+          "seed": "ae0b8e89-b79c-46a6-8cf4-a7e721d0af0a",
+          "added": [
+            "9aa20520-4568-49e7-9115-03eb5ace575b"
+          ]
+        },
+        {
+          "seed": "6c18d510-0981-4010-91df-7420fbc8b911",
+          "skipped": "budget"
+        },
+        {
+          "seed": "690a78af-9336-4388-b596-8428d71979d0",
+          "skipped": "budget"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Thuế TNDN: quy định chi phí được trừ và hồ sơ đối với hàng tồn kho mất do trộm cắp, thiếu hụt qua kiểm kê",
+          "tax_type": "CIT"
+        }
+      ],
+      "added": [],
+      "log": [
+        {
+          "seed": "6c18d510-0981-4010-91df-7420fbc8b911",
+          "skipped": "budget"
+        },
+        {
+          "seed": "871203e6-d7f7-4bf6-9293-0b1e1bfefb58",
+          "skipped": "budget"
+        },
+        {
+          "seed": "3a109937-8a08-445e-9463-a7329b60ef50",
+          "skipped": "budget"
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu hàng thiếu hụt được xác định là tổn thất do thiên tai, dịch bệnh hoặc trường hợp bất khả kháng khác và không được bồi thường, phần giá trị tổn thất không được bồi thường thuộc khoản chi được trừ, với điều kiện đáp ứng các điều kiện về chứng từ thanh toán áp dụng cho khoản chi thực tế phát sinh khác.",
+          "source": {
+            "label": "C4",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu hàng mất do trộm cắp hoặc chênh lệch kiểm kê không thuộc trường hợp tổn thất do thiên tai, dịch bệnh hoặc bất khả kháng khác, các câu nguồn hiện có chưa quy định riêng khoản thiếu hụt này có được trừ hay không.",
+          "source": null
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thuế TNDN: hàng tồn kho mất do trộm cắp, thiếu hụt qua kiểm kê có được tính chi phí được trừ; hồ sơ chứng minh tổn thất",
+          "tax_type": "CIT"
+        },
+        {
+          "query": "Thuế GTGT: xử lý hàng hóa bị mất do trộm cắp hoặc thiếu hụt khi kiểm kê, thuế GTGT đầu vào",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Chưa thể kết luận mọi khoản hàng hóa bị mất do trộm cắp hoặc chênh lệch kiểm kê đều được tính vào chi phí được trừ; nguồn hiện có chỉ quy định cụ thể trường hợp tổn thất do thiên tai, dịch bệnh hoặc bất khả kháng khác không được bồi thường.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 4
+            },
+            {
+              "label": "C4",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu khoản thiếu hụt được xác định thuộc trường hợp bất khả kháng khác, phần giá trị tổn thất được xác định bằng tổng giá trị tổn thất trừ phần doanh nghiệp bảo hiểm hoặc tổ chức, cá nhân khác phải bồi thường; trường hợp khoản bồi thường phát sinh ở kỳ khác mà chưa được trừ khỏi tổn thất thì khoản bồi thường được tính vào thu nhập khác ở kỳ nhận bồi thường.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 5
+            },
+            {
+              "label": "C4",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Để được trừ, khoản chi thực tế phát sinh phải liên quan đến hoạt động sản xuất, kinh doanh; khoản chi phải có đủ hóa đơn, chứng từ và, đối với khoản thanh toán thuộc diện phải thanh toán không dùng tiền mặt, phải có chứng từ thanh toán không dùng tiền mặt.",
+          "evidence": [
+            {
+              "label": "C5",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C3",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nguồn hiện có chưa nêu cụ thể trộm cắp hay chênh lệch kiểm kê có được xem là trường hợp bất khả kháng, cũng chưa quy định hồ sơ riêng để chứng minh các khoản thiếu hụt này.",
+          "evidence": []
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Quy định cụ thể việc hàng mất do trộm cắp hoặc chênh lệch kiểm kê có được tính vào chi phí được trừ và hồ sơ chứng minh cần có.",
+        "Quy định thuế GTGT đối với hàng hóa bị mất hoặc thiếu hụt qua kiểm kê."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu phần thiếu hụt được xác định là tổn thất do thiên tai, dịch bệnh hoặc trường hợp bất khả kháng khác và không được bồi thường, giá trị tổn thất không được bồi thường thuộc khoản chi được trừ; khoản chi phải đáp ứng điều kiện về hóa đơn, chứng từ và chứng từ thanh toán không dùng tiền mặt nếu thuộc trường hợp phải có chứng từ này.",
+          "source": {
+            "label": "C4",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu hàng mất do trộm cắp hoặc chênh lệch kiểm kê không thuộc trường hợp tổn thất do thiên tai, dịch bệnh hoặc bất khả kháng khác, các nguồn hiện có chưa xác định riêng khoản thiếu hụt đó có được tính vào chi phí được trừ khi tính thuế TNDN hay không.",
+          "source": null
+        },
+        {
+          "case": "Nếu hàng hóa dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế GTGT bị tổn thất và không được bồi thường, thuế GTGT đầu vào được khấu trừ toàn bộ khi doanh nghiệp có đầy đủ hồ sơ, tài liệu chứng minh tổn thất không được bồi thường.",
+          "source": {
+            "label": "C7",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu thiếu hụt là hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển và pháp luật có quy định định mức hao hụt, thuế GTGT đầu vào được khấu trừ đối với lượng hao hụt thực tế không vượt định mức; phần vượt định mức không được khấu trừ.",
+          "source": {
+            "label": "C7",
+            "quote_index": 4
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thuế TNDN: quy định chi phí được trừ và hồ sơ đối với hàng tồn kho mất do trộm cắp, thiếu hụt qua kiểm kê",
+          "tax_type": "CIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Chưa thể kết luận chung rằng hàng mất do trộm cắp hoặc chênh lệch kiểm kê được tính vào chi phí được trừ: nguồn hiện có chỉ quy định rõ phần tổn thất không được bồi thường thuộc khoản chi được trừ khi đó là tổn thất do thiên tai, dịch bệnh hoặc trường hợp bất khả kháng khác; quy định về trường hợp bất khả kháng khác dẫn chiếu sang pháp luật quản lý thuế.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 4
+            },
+            {
+              "label": "C4",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng mất do trộm cắp hoặc chênh lệch kiểm kê được xác định thuộc trường hợp bất khả kháng khác và không được bồi thường, phần giá trị tổn thất không được bồi thường có thể được tính vào chi phí được trừ, với điều kiện đáp ứng các điều kiện về chứng từ áp dụng cho khoản chi thực tế phát sinh khác.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C3",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa dùng cho hoạt động kinh doanh chịu thuế GTGT bị tổn thất và không được bồi thường, thuế GTGT đầu vào được khấu trừ toàn bộ khi có hồ sơ, tài liệu chứng minh tổn thất không được bồi thường.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu thiếu hụt là hao hụt tự nhiên trong quá trình vận chuyển và có định mức hao hụt theo quy định, thuế GTGT đầu vào được khấu trừ trong phạm vi lượng hao hụt thực tế không vượt định mức; phần vượt định mức không được khấu trừ.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Chưa có nguồn xác định cụ thể liệu hàng mất do trộm cắp hoặc chênh lệch kiểm kê thông thường (không thuộc trường hợp bất khả kháng) có được tính vào chi phí được trừ thuế TNDN hay không, và hồ sơ riêng cần có cho trường hợp này."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu khoản thiếu hụt được xác định là tổn thất do thiên tai, dịch bệnh hoặc trường hợp bất khả kháng khác và không được bồi thường, giá trị tổn thất không được bồi thường thuộc khoản chi được trừ, với điều kiện đáp ứng yêu cầu về hóa đơn, chứng từ và chứng từ thanh toán không dùng tiền mặt nếu thuộc trường hợp phải có chứng từ này.",
+          "source": {
+            "label": "C4",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu hàng mất do trộm cắp hoặc chênh lệch kiểm kê không thuộc nhóm tổn thất nêu trên, nguồn hiện có không xác định riêng khoản thiếu hụt có được tính vào chi phí được trừ khi tính thuế TNDN hay không.",
+          "source": null
+        },
+        {
+          "case": "Nếu hàng hóa dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế GTGT bị tổn thất và không được bồi thường, thuế GTGT đầu vào được khấu trừ toàn bộ khi doanh nghiệp có đầy đủ hồ sơ, tài liệu chứng minh tổn thất không được bồi thường.",
+          "source": {
+            "label": "C7",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu thiếu hụt là hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển và pháp luật có quy định định mức hao hụt, thuế GTGT đầu vào được khấu trừ đối với lượng hao hụt thực tế không vượt định mức; phần vượt định mức không được khấu trừ.",
+          "source": {
+            "label": "C7",
+            "quote_index": 4
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Không thể kết luận rằng mọi khoản hàng mất do trộm cắp hoặc chênh lệch kiểm kê đều được tính vào chi phí được trừ. Nguồn nêu rõ trường hợp được trừ là phần giá trị tổn thất do thiên tai, dịch bệnh hoặc trường hợp bất khả kháng khác không được bồi thường; nguồn hiện có không xác định riêng việc trộm cắp hoặc chênh lệch kiểm kê có thuộc diện được trừ hay không.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu khoản thiếu hụt thuộc trường hợp tổn thất được nêu tại điểm g và không được bồi thường, giá trị được xét tính vào chi phí được trừ là phần tổn thất không được bồi thường; phần này được xác định bằng tổng giá trị tổn thất trừ phần bảo hiểm hoặc tổ chức, cá nhân khác phải bồi thường.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 4
+            },
+            {
+              "label": "C4",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Khoản chi được trừ phải đáp ứng điều kiện về hóa đơn, chứng từ và, đối với trường hợp mua hàng hóa, dịch vụ cùng các khoản thanh toán khác từng lần có giá trị từ 05 triệu đồng trở lên, điều kiện về chứng từ thanh toán không dùng tiền mặt.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C3",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa bị tổn thất không được bồi thường và được sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế GTGT, thuế GTGT đầu vào được khấu trừ toàn bộ khi có đầy đủ hồ sơ, tài liệu chứng minh tổn thất không được bồi thường.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 2
+            },
+            {
+              "label": "C7",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu thiếu hụt là hao hụt tự nhiên trong quá trình vận chuyển và pháp luật có quy định định mức, thuế GTGT đầu vào tương ứng với hao hụt thực tế không vượt định mức được khấu trừ; phần vượt định mức không được khấu trừ.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 4
+            },
+            {
+              "label": "C7",
+              "quote_index": 5
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn hiện có không xác định liệu hàng hóa mất do trộm cắp hoặc chênh lệch kiểm kê, nếu không thuộc trường hợp tổn thất do thiên tai, dịch bệnh hoặc bất khả kháng khác, có được tính vào chi phí được trừ thuế TNDN hay không; cũng không nêu hồ sơ riêng cần có cho các trường hợp này."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Không thể kết luận rằng mọi khoản hàng mất do trộm cắp hoặc chênh lệch kiểm kê đều được tính vào chi phí được trừ. Nguồn nêu rõ trường hợp được trừ là phần giá trị tổn thất do thiên tai, dịch bệnh hoặc trường hợp bất khả kháng khác không được bồi thường; nguồn hiện có không xác định riêng việc trộm cắp hoặc chênh lệch kiểm kê có thuộc diện được trừ hay không.",
+      "refs": [
+        [
+          "C4",
+          4
+        ]
+      ],
+      "quotes": [
+        "g) Phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác không được bồi thường."
+      ]
+    },
+    {
+      "text": "Nếu khoản thiếu hụt thuộc trường hợp tổn thất được nêu tại điểm g và không được bồi thường, giá trị được xét tính vào chi phí được trừ là phần tổn thất không được bồi thường; phần này được xác định bằng tổng giá trị tổn thất trừ phần bảo hiểm hoặc tổ chức, cá nhân khác phải bồi thường.",
+      "refs": [
+        [
+          "C4",
+          4
+        ],
+        [
+          "C4",
+          5
+        ]
+      ],
+      "quotes": [
+        "g) Phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác không được bồi thường.",
+        "g1) Phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác không được bồi thường được xác định bằng tổng giá trị tổn thất trừ đi phần giá trị doanh nghiệp bảo hiểm hoặc tổ chức, cá nhân khác phải bồi thường theo quy định của pháp luật;"
+      ]
+    },
+    {
+      "text": "Khoản chi được trừ phải đáp ứng điều kiện về hóa đơn, chứng từ và, đối với trường hợp mua hàng hóa, dịch vụ cùng các khoản thanh toán khác từng lần có giá trị từ 05 triệu đồng trở lên, điều kiện về chứng từ thanh toán không dùng tiền mặt.",
+      "refs": [
+        [
+          "C2",
+          2
+        ],
+        [
+          "C3",
+          2
+        ]
+      ],
+      "quotes": [
+        "Trừ các khoản chi không được trừ quy định tại Điều 10 của Nghị định này, doanh nghiệp được trừ các khoản chi khi xác định thu nhập chịu thuế nếu đáp ứng đủ điều kiện tại các điểm a, b và c sau đây: b) Khoản chi có đủ hoá đơn, chứng từ theo quy định của pháp luật.",
+        "Trừ các khoản chi không được trừ quy định tại Điều 10 của Nghị định này, doanh nghiệp được trừ các khoản chi khi xác định thu nhập chịu thuế nếu đáp ứng đủ điều kiện tại các điểm a, b và c sau đây: c) Khoản chi có chứng từ thanh toán không dùng tiền mặt đối với trường hợp mua hàng hoá, dịch vụ và các khoản thanh toán khác từng lần có giá trị từ 05 triệu đồng trở lên."
+      ]
+    },
+    {
+      "text": "Nếu hàng hóa bị tổn thất không được bồi thường và được sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế GTGT, thuế GTGT đầu vào được khấu trừ toàn bộ khi có đầy đủ hồ sơ, tài liệu chứng minh tổn thất không được bồi thường.",
+      "refs": [
+        [
+          "C7",
+          2
+        ],
+        [
+          "C7",
+          3
+        ]
+      ],
+      "quotes": [
+        "Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng được khấu trừ toàn bộ kể cả thuế giá trị gia tăng đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế giá trị gia tăng bị tổn thất, hàng hóa bị hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển.",
+        "Cơ sở kinh doanh phải có đầy đủ hồ sơ, tài liệu chứng minh các trường hợp tổn thất không được bồi thường để khấu trừ thuế."
+      ]
+    },
+    {
+      "text": "Nếu thiếu hụt là hao hụt tự nhiên trong quá trình vận chuyển và pháp luật có quy định định mức, thuế GTGT đầu vào tương ứng với hao hụt thực tế không vượt định mức được khấu trừ; phần vượt định mức không được khấu trừ.",
+      "refs": [
+        [
+          "C7",
+          4
+        ],
+        [
+          "C7",
+          5
+        ]
+      ],
+      "quotes": [
+        "Trường hợp pháp luật có quy định về định mức hao hụt tự nhiên thì cơ sở kinh doanh được khấu trừ số thuế giá trị gia tăng đầu vào của số lượng hàng hóa thực tế hao hụt tự nhiên không vượt quá định mức hao hụt theo quy định.",
+        "Số thuế giá trị gia tăng đầu vào của số lượng hàng hóa vượt định mức hao hụt không được khấu trừ thuế."
+      ]
+    }
+  ],
+  "answer": "Không thể kết luận rằng mọi khoản hàng mất do trộm cắp hoặc chênh lệch kiểm kê đều được tính vào chi phí được trừ. Nguồn nêu rõ trường hợp được trừ là phần giá trị tổn thất do thiên tai, dịch bệnh hoặc trường hợp bất khả kháng khác không được bồi thường; nguồn hiện có không xác định riêng việc trộm cắp hoặc chênh lệch kiểm kê có thuộc diện được trừ hay không. [C4]\n\nNếu khoản thiếu hụt thuộc trường hợp tổn thất được nêu tại điểm g và không được bồi thường, giá trị được xét tính vào chi phí được trừ là phần tổn thất không được bồi thường; phần này được xác định bằng tổng giá trị tổn thất trừ phần bảo hiểm hoặc tổ chức, cá nhân khác phải bồi thường. [C4]\n\nKhoản chi được trừ phải đáp ứng điều kiện về hóa đơn, chứng từ và, đối với trường hợp mua hàng hóa, dịch vụ cùng các khoản thanh toán khác từng lần có giá trị từ 05 triệu đồng trở lên, điều kiện về chứng từ thanh toán không dùng tiền mặt. [C2][C3]\n\nNếu hàng hóa bị tổn thất không được bồi thường và được sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế GTGT, thuế GTGT đầu vào được khấu trừ toàn bộ khi có đầy đủ hồ sơ, tài liệu chứng minh tổn thất không được bồi thường. [C7]\n\nNếu thiếu hụt là hao hụt tự nhiên trong quá trình vận chuyển và pháp luật có quy định định mức, thuế GTGT đầu vào tương ứng với hao hụt thực tế không vượt định mức được khấu trừ; phần vượt định mức không được khấu trừ. [C7]\n\nNguồn trong kho chưa có: Nguồn hiện có không xác định liệu hàng hóa mất do trộm cắp hoặc chênh lệch kiểm kê, nếu không thuộc trường hợp tổn thất do thiên tai, dịch bệnh hoặc bất khả kháng khác, có được tính vào chi phí được trừ thuế TNDN hay không; cũng không nêu hồ sơ riêng cần có cho các trường hợp này.\n\nNguồn: [C4] 19/VBHN-BTC Điều 9 > Khoản 2 > Điểm e, g, h; [C2] 19/VBHN-BTC Điều 9 > Khoản 1 > Điểm b; [C3] 19/VBHN-BTC Điều 9 > Khoản 1 > Điểm c (phần 1/2); [C7] 18/VBHN-BTC Điều 23"
+}

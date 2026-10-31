@@ -1,0 +1,16 @@
+{
+  "name": "product_chat_single_tea_v1",
+  "description": "One real selected-product request, not a legal accuracy benchmark. ERP VAT is unverified.",
+  "company_context": {
+    "business_type": "doanh nghiệp",
+    "industry": "siêu thị bán lẻ"
+  },
+  "turns": [
+    {
+      "id": "tea_domestic_vat",
+      "question": "Mặt hàng này bán trong nước thì áp dụng thuế suất GTGT bao nhiêu? Cần thêm thông tin gì để xác định đúng?",
+      "product_ids": [2],
+      "as_of_date": "2026-10-27"
+    }
+  ]
+}

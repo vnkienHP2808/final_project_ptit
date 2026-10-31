@@ -1,0 +1,252 @@
+{
+  "kind": "stage3_baseline_measured_ragas_partial",
+  "baseline_sha256": "e6585d09ecc5a7b3a3b7b090675996404e79029dc4349988122508dab2ccc8f8",
+  "judge_attempts_sha256": "7e31142004123d214c7c4f761a37407a3b5474e293057cea4448cf088cc7544f",
+  "baseline_source_archive_sha256": "ed535f81739957cb86bd481ba05c69de4cf30b4bf6bf655d33765fe5eba8ad78",
+  "baseline_questions": 25,
+  "statuses": {
+    "error": 1,
+    "answered": 13,
+    "needs_clarification": 1,
+    "insufficient_evidence": 5,
+    "out_of_scope": 5
+  },
+  "baseline_cost_usd": 0.35499126,
+  "judge_cost_usd": 0.36636500000000005,
+  "combined_trace_cost_usd": 0.7213562600000001,
+  "latency_mean_graph_s": 14.336732,
+  "model_call_fallbacks": 1,
+  "retrieval_scores_legacy_gold": {
+    "recall_document_at5": {
+      "mean": 0.6944444444444444,
+      "ci95": [
+        0.5277777777777778,
+        0.8611111111111112
+      ],
+      "n": 18
+    },
+    "recall_article_at5": {
+      "mean": 0.6388888888888888,
+      "ci95": [
+        0.4444444444444444,
+        0.8055555555555556
+      ],
+      "n": 18
+    },
+    "recall_exact_chunk_at5": {
+      "mean": 0.5833333333333334,
+      "ci95": [
+        0.3611111111111111,
+        0.7777777777777778
+      ],
+      "n": 18
+    },
+    "mrr_exact_chunk_at5": {
+      "mean": 0.5509259259259259,
+      "ci95": [
+        0.3287037037037037,
+        0.7592592592592592
+      ],
+      "n": 18
+    },
+    "multi_hop_all_documents_at5": {
+      "mean": 0.5,
+      "ci95": [
+        0.0,
+        1.0
+      ],
+      "n": 4
+    }
+  },
+  "temporal_metadata_audit": [
+    {
+      "id": "gqa_029",
+      "ranked_count": 5,
+      "metadata_all_valid": true
+    },
+    {
+      "id": "gqa_030",
+      "ranked_count": 5,
+      "metadata_all_valid": true
+    },
+    {
+      "id": "gqa_033",
+      "ranked_count": 5,
+      "metadata_all_valid": true
+    },
+    {
+      "id": "gqa_034",
+      "ranked_count": 5,
+      "metadata_all_valid": true
+    }
+  ],
+  "per_question_retrieval": [
+    {
+      "id": "gqa_001",
+      "recall_document_at5": 0.0,
+      "recall_article_at5": 0.0,
+      "recall_exact_chunk_at5": 0.0,
+      "mrr_exact_chunk_at5": 0.0
+    },
+    {
+      "id": "gqa_003",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 0.3333333333333333
+    },
+    {
+      "id": "gqa_005",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_007",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_008",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 0.0,
+      "recall_exact_chunk_at5": 0.0,
+      "mrr_exact_chunk_at5": 0.0
+    },
+    {
+      "id": "gqa_009",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_010",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 0.25
+    },
+    {
+      "id": "gqa_016",
+      "recall_document_at5": 0.0,
+      "recall_article_at5": 0.0,
+      "recall_exact_chunk_at5": 0.0,
+      "mrr_exact_chunk_at5": 0.0
+    },
+    {
+      "id": "gqa_019",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_020",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_022",
+      "recall_document_at5": 0.5,
+      "recall_article_at5": 0.5,
+      "recall_exact_chunk_at5": 0.5,
+      "mrr_exact_chunk_at5": 0.3333333333333333
+    },
+    {
+      "id": "gqa_023",
+      "recall_document_at5": 0.5,
+      "recall_article_at5": 0.5,
+      "recall_exact_chunk_at5": 0.0,
+      "mrr_exact_chunk_at5": 0.0
+    },
+    {
+      "id": "gqa_025",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_026",
+      "recall_document_at5": 1.0,
+      "recall_article_at5": 1.0,
+      "recall_exact_chunk_at5": 1.0,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_029",
+      "recall_document_at5": 0.5,
+      "recall_article_at5": 0.5,
+      "recall_exact_chunk_at5": 0.5,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_030",
+      "recall_document_at5": 0.0,
+      "recall_article_at5": 0.0,
+      "recall_exact_chunk_at5": 0.0,
+      "mrr_exact_chunk_at5": 0.0
+    },
+    {
+      "id": "gqa_033",
+      "recall_document_at5": 0.5,
+      "recall_article_at5": 0.5,
+      "recall_exact_chunk_at5": 0.5,
+      "mrr_exact_chunk_at5": 1.0
+    },
+    {
+      "id": "gqa_034",
+      "recall_document_at5": 0.5,
+      "recall_article_at5": 0.5,
+      "recall_exact_chunk_at5": 0.0,
+      "mrr_exact_chunk_at5": 0.0
+    }
+  ],
+  "ragas_judged": 6,
+  "ragas_eligible": 13,
+  "ragas_provider_failures": 7,
+  "ragas_failure_ids": [
+    "gqa_022",
+    "gqa_023",
+    "gqa_026",
+    "gqa_029",
+    "gqa_033",
+    "gqa_045",
+    "gqa_049"
+  ],
+  "ragas_partial_scores": {
+    "faithfulness": {
+      "mean": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "n": 6
+    },
+    "answer_relevancy": {
+      "mean": 0.7958843508189233,
+      "ci95": [
+        0.7563616689991877,
+        0.8312919649664416
+      ],
+      "n": 6
+    }
+  },
+  "quality_evaluation_complete": false,
+  "stage3_status": "answer baseline captured; 7 RAGAS judgements pending credit/provider recovery",
+  "stage4_status": "JEV implementation prepared under disabled flag; no live JEV or ablation without key",
+  "limitations": [
+    "Dev has already been consumed; no fresh-holdout/generalization claim.",
+    "Graph latency includes local cold-start and excludes HTTP/session persistence.",
+    "RAGAS-style implementation, not the ragas package; 6/13 coverage is a selected partial subset.",
+    "Legacy gold includes incomplete/outdated legal labels; retrieval hits are not legal accuracy.",
+    "Metadata validity audit does not independently validate applicable law.",
+    "No code/prompt tuning or answer rerun after this baseline."
+  ]
+}

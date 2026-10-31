@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "repairs": [
+    {
+      "source_sha256": "c21b55c03427e86c7a00be2a509bff27c78256bdade192e8c31d0ac272e9b3f5",
+      "source_name": "113_VBHN-VPQH.docx",
+      "reviewed_pdf_sha256": "33b692864ead2f30b7cc7deaed755d894ae6165e1dad85c54b4ef96546d54a98",
+      "reviewed_page": 8,
+      "source_url": "https://chinhphu.vn/?classid=0&docid=218265&pageid=27160",
+      "reason": "Restore grouping brackets visible in the official PDF but omitted by DOCX table extraction.",
+      "old": "Thu nhập tính thuế | = | Thu nhập chịu thuế | - | Thu nhập được miễn thuế | + | Các khoản lỗ được kết chuyển theo quy định",
+      "new": "Thu nhập tính thuế | = | Thu nhập chịu thuế | - | (Thu nhập được miễn thuế | + | Các khoản lỗ được kết chuyển theo quy định)"
+    }
+  ]
+}

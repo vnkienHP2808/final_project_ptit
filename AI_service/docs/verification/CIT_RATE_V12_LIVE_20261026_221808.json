@@ -1,0 +1,399 @@
+{
+  "kind": "single_live_chat",
+  "status": "completed",
+  "created_at": "2026-10-26T15:18:08.196000+00:00",
+  "request": {
+    "session_id": "ui-test-2541782b-1b43-461a-bf0b-815259c6bc0e",
+    "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+    "company_context": {},
+    "as_of_date": "2026-10-26"
+  },
+  "profile": {
+    "answer": "v12",
+    "support": "v10",
+    "intent": "v4",
+    "rewrite": "v9",
+    "clarify": "v2",
+    "missing_info": "v1",
+    "conversation": "v2"
+  },
+  "question_sha256": "a7e574272f6ceca244c2cf56947b22a4d96f1759cfbd6793c3f5e5356deec6c9",
+  "reference": "CIT_RATE_V11_LIVE_20261026_REPAIRED.json",
+  "reference_sha256": "47b86dfad8f61d5b11276bae934205e6253776c02688bbac7a02fc7569c78561",
+  "comparison_kind": "end_to_end_not_frozen_context",
+  "model_answer": "openai/gpt-4.1",
+  "enable_jev": true,
+  "requests_sent": 1,
+  "source_sha256": {
+    "app/modules/tax_qa/domain/request_profiles.py": "ef5f3e52481993c2b7b612889b29b94d39a835cfb35a04a666a4a938128e1c1e",
+    "app/modules/tax_qa/workflows/nodes/generation.py": "0eabbdf727eac25deba17bda76ac6bd6aa8471bb2023d488391a5ae782521287",
+    "app/modules/tax_qa/workflows/nodes/understanding.py": "063c1e8aaac7292848c9849bf814e1fffc0d92b0e6a8576d18a9be3e42347607",
+    "app/modules/tax_qa/workflows/nodes/verification.py": "2adb8fb6e6352d5912f2e8beaaab39461f5bed8eb6db7d36319d7b4c06fab25b",
+    "app/prompts/answer_with_citation.v12.md": "c91d9a88f104af364f574016bb331735b32b3619e3e5959b0b19f4a62d8dae35",
+    "app/prompts/query_rewrite.v9.md": "566cb15af36fe4830e6aeef9174d2e7e5313c179bdd81bf841030e278d05968a",
+    "app/prompts/citation_support.v10.md": "150aa0cca48f7036bb400708b2926981cd8bf0e213973c3a690dc41b4cf4214d"
+  },
+  "readiness": {
+    "status": "ready",
+    "scope": "embedding",
+    "local_model_warmed": true,
+    "warmup_ms": 12463
+  },
+  "duration_s": 23.583,
+  "http_status": 200,
+  "response": {
+    "session_id": "ui-test-2541782b-1b43-461a-bf0b-815259c6bc0e",
+    "message_id": "c1e030da-884a-4c3e-8e3a-b3ae502c888a",
+    "answer": "Chưa đủ căn cứ đã xác minh để trả lời câu hỏi này; các trích dẫn của câu trả lời nháp không kiểm chứng được với văn bản nguồn. Câu hỏi được chuyển chuyên gia xem xét.",
+    "citations": [],
+    "confidence": 0.3,
+    "needs_expert": true,
+    "clarification": null,
+    "caveats": [],
+    "status": "insufficient_evidence",
+    "error_code": null,
+    "citation_check": {
+      "quotes_checked": 3,
+      "quotes_failed": 0,
+      "support_checked": false,
+      "support_failed": 0,
+      "retried": true,
+      "support_error": true
+    },
+    "intent": "tax_question",
+    "trace_id": "28b19e5f-50b1-4bcd-8f59-c91c25313818"
+  },
+  "trace_id": "28b19e5f-50b1-4bcd-8f59-c91c25313818",
+  "traces": [
+    {
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 179,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 224,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "retrieval_sql",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 147,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "jev_rerank_chunks",
+      "model": "typesafe/jev-1.14-20261014",
+      "prompt": "jev_guard.v7",
+      "duration_ms": 1369,
+      "cost_usd": 0.001002078,
+      "input_tokens": 23859,
+      "output_tokens": 474,
+      "used_fallback": false,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"chunk_0\": {\"score\": 0.86, \"confidence\": 0.77}, \"chunk_1\": {\"score\": 1.08, \"confidence\": 0.82}, \"chunk_2\": {\"score\": 1.04, \"confidence\": 0.89}, \"chunk_3\": {\"score\": 0.81, \"confidence\": 0.72}, \"chunk_4\": {\"score\": 0.85, \"confidence\": 0.8}, \"chunk_5\": {\"score\": 2.96, \"confidence\": 0.97}, \"chunk_6\": {\"score\": 0.51, \"confidence\": 0.49}, \"chunk_7\": {\"score\": 0.72, \"confidence\": 0.68}, \"chunk_8\": {\"score\": 0.11, \"confidence\": 0.91}, \"chunk_9\": {\"score\": 2.97, \"confide…"
+    },
+    {
+      "node": "jev_route_and_guard",
+      "model": "typesafe/jev-1.14-20261014",
+      "prompt": "jev_guard.v7",
+      "duration_ms": 1452,
+      "cost_usd": 8.379e-05,
+      "input_tokens": 1995,
+      "output_tokens": 378,
+      "used_fallback": false,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.97}, \"intent\": {\"confidence\": 1.0, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 1.0, \"choice\": \"CIT\"}, \"needs\": {\"noul\": 0.38}, \"field\": {\"confidence\": 0.52, \"choice\": \"industry\"}, \"evidence\": {\"confidence\": 1.0, \"choice\": \"none\"}}"
+    },
+    {
+      "node": "rewrite_query",
+      "model": "openai/gpt-5-nano",
+      "prompt": "v9",
+      "duration_ms": 3492,
+      "cost_usd": 0.0001502,
+      "input_tokens": 1596,
+      "output_tokens": 176,
+      "used_fallback": false,
+      "output_excerpt": "{\"query\":\"CIT: Doanh nghiệp có tổng doanh thu năm trước 2,5 tỷ đồng áp dụng mức thuế suất thuế TNDN theo Luật Thuế thu nhập doanh nghiệp 2025 là bao nhiêu phần trăm?\",\"keywords\":[\"CIT\",\"thuế TNDN\",\"thu nhập doanh nghiệp\",\"thuế suất\",\"2,5 tỷ\",\"doanh thu năm trước\",\"Luật Thuế thu nhập doanh nghiệp 2025\"],\"search_queries\":[\"CIT thuế suất TNDN 2025 theo doanh thu năm trước 2,5 tỷ\",\"thuế suất TNDN theo mức doanh thu và Luật TNDN 2025\"],\"request_types\":[\"calculation\",\"general\"]}"
+    },
+    {
+      "node": "request_profile_selection",
+      "model": null,
+      "prompt": "request_profiles.v1",
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"request_types\": [\"calculation\"], \"selected_by\": \"rewrite\", \"rewrite_version\": \"v9\"}"
+    },
+    {
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 246,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 300,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "retrieval_sql",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 444,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 3,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "retrieval_sql",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 144,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 193,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "prompt": null,
+      "duration_ms": 239,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "retrieval_sql",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 135,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "retrieval_rerank",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 1369,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "retrieval_relevance",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"method\": \"jev\", \"threshold\": 1.2, \"best_score\": 2.97, \"candidate_count\": 5, \"valid_score_count\": 5, \"passed\": true}"
+    },
+    {
+      "node": "retrieval_expand_context",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 25,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "completed"
+    },
+    {
+      "node": "retrieval_context",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"documents\": [\"113/VBHN-VPQH\", \"19/VBHN-BTC\"], \"policy_documents\": [], \"chunk_count\": 4}"
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"label\": \"C1\", \"chunk_id\": \"40ce7b4e-7c08-4dca-97f8-9ccdc8e43546\", \"document_number\": \"113/VBHN-VPQH\", \"structure_path\": \"Điều 10\", \"role\": \"retrieved\", \"sha256\": \"563172547d09cccfb7c35804e55df70a8509312cd12bf58b5f2de9a21081f113\"}"
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"label\": \"C2\", \"chunk_id\": \"fd96d662-7531-4a41-ab8f-80641ed6f65d\", \"document_number\": \"19/VBHN-BTC\", \"structure_path\": \"Điều 11\", \"role\": \"retrieved\", \"sha256\": \"c7a69b68c767e7064e3c74ed36deb8f7f53e3f8bfa3183f9055b6949df2c52cd\"}"
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"label\": \"C3\", \"chunk_id\": \"a9bea93c-490d-46da-8a31-9dde7a974dec\", \"document_number\": \"19/VBHN-BTC\", \"structure_path\": \"Điều 12\", \"role\": \"retrieved\", \"sha256\": \"ae78bd96fa43cea8ba7ec40ac5dbb5711257fcfe212ae352e878dcb7b463de67\"}"
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "model": null,
+      "prompt": null,
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"label\": \"C4\", \"chunk_id\": \"8c334292-2771-4842-a637-5cc59499d95b\", \"document_number\": \"113/VBHN-VPQH\", \"structure_path\": \"Điều 6\", \"role\": \"explanation\", \"sha256\": \"866f1fb42163d28eb3635cb6c3819e471aef29aec7e74e8d81dc29ad8e35f434\"}"
+    },
+    {
+      "node": "jev_route_and_guard",
+      "model": "typesafe/jev-1.14-20261014",
+      "prompt": "jev_guard.v7",
+      "duration_ms": 834,
+      "cost_usd": 0.000277494,
+      "input_tokens": 6607,
+      "output_tokens": 411,
+      "used_fallback": false,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.96}, \"intent\": {\"confidence\": 1.0, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 1.0, \"choice\": \"CIT\"}, \"needs\": {\"noul\": 0.4}, \"field\": {\"confidence\": 0.5, \"choice\": \"none\"}, \"evidence\": {\"confidence\": 0.52, \"choice\": \"C2\"}}"
+    },
+    {
+      "node": "answer_profile",
+      "model": null,
+      "prompt": "request_profiles.v1",
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"configured_answer\": \"v12\", \"actual_answer\": \"v12\", \"request_types\": [\"calculation\"], \"schema\": \"AnswerResult\", \"attempt\": 0, \"question_sha256\": \"a7e574272f6ceca244c2cf56947b22a4d96f1759cfbd6793c3f5e5356deec6c9\"}"
+    },
+    {
+      "node": "generate_with_citation",
+      "model": "openai/gpt-4.1",
+      "prompt": "v12",
+      "duration_ms": 2527,
+      "cost_usd": 0.015288,
+      "input_tokens": 6800,
+      "output_tokens": 211,
+      "used_fallback": false,
+      "output_excerpt": "{\n  \"answer\": \"Theo Luật Thuế thu nhập doanh nghiệp 2025 và Nghị định hướng dẫn, doanh nghiệp có tổng doanh thu năm trước không quá 3 tỷ đồng sẽ áp dụng mức thuế suất thuế thu nhập doanh nghiệp là 15%. Điều này được quy định rõ tại khoản 2 Điều 10 của Luật và khoản 2 Điều 11 của Nghị định hướng dẫn. Tổng doanh thu năm trước là căn cứ xác định mức thuế suất cho năm hiện tại.\",\n  \"citations\": [\n    {\n      \"label\": \"C1\",\n      \"quote_index\": 6,\n      \"quote\": \"\"\n    },\n    {\n      \"label\": \"C2\",\n …"
+    },
+    {
+      "node": "verify_citation_support",
+      "model": "google/gemini-2.5-flash",
+      "prompt": "v10",
+      "duration_ms": 1703,
+      "cost_usd": 0.0026959,
+      "input_tokens": 7953,
+      "output_tokens": 124,
+      "used_fallback": false,
+      "output_excerpt": "{\"checked_claims\": [1, 2, 3], \"unsupported_claims\": [], \"unsupported\": [], \"unsupported_caveats\": [], \"omitted_exceptions\": [\"Thuế suất 15% và 17% quy định tại Điều này không áp dụng đối với doanh nghiệp được thành lập theo quy định của pháp luật Việt Nam là công ty con hoặc công ty có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không phải là doanh nghiệp đáp ứng điều kiện áp dụng thuế suất quy định tại khoản 2 và khoản 3 Điều này.\"]}"
+    },
+    {
+      "node": "answer_profile",
+      "model": null,
+      "prompt": "request_profiles.v1",
+      "duration_ms": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "used_fallback": false,
+      "output_excerpt": "{\"configured_answer\": \"v12\", \"actual_answer\": \"v12\", \"request_types\": [\"calculation\"], \"schema\": \"AnswerResult\", \"attempt\": 1, \"question_sha256\": \"a7e574272f6ceca244c2cf56947b22a4d96f1759cfbd6793c3f5e5356deec6c9\"}"
+    },
+    {
+      "node": "generate_with_citation",
+      "model": "openai/gpt-4.1",
+      "prompt": "v12",
+      "duration_ms": 2419,
+      "cost_usd": 0.006456,
+      "input_tokens": 7248,
+      "output_tokens": 243,
+      "used_fallback": false,
+      "output_excerpt": "{\"answer\":\"Theo Luật Thuế thu nhập doanh nghiệp 2025 và Nghị định hướng dẫn, doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng sẽ áp dụng mức thuế suất thuế thu nhập doanh nghiệp là 15%, với điều kiện doanh nghiệp không phải là công ty con hoặc công ty có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không đáp ứng điều kiện doanh thu để hưởng mức thuế suất này. Nếu doanh nghiệp thuộc trường hợp là công ty con hoặc có quan hệ liên kết như trên, sẽ không được áp dụng thuế suất 15%.…"
+    }
+  ],
+  "recorded_cost_usd": 0.025953462,
+  "billing_note": "Sum of persisted trace costs; cost_known is not persisted, so completeness is not inferred.",
+  "actual_answer_versions": [
+    "v12",
+    "v12"
+  ],
+  "actual_support_versions": [
+    "v10"
+  ],
+  "profile_confirmed": true,
+  "context_matches_reference": false
+}

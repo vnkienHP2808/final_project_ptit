@@ -1,0 +1,78 @@
+{
+  "created_at_utc": "2026-10-27T02:30:58.628335+00:00",
+  "status": "completed",
+  "paid_mode": true,
+  "cases_sha256": "06df580a91103cdb1ce606778284d2ccac4e988b3a96844298a38a98603318db",
+  "cases": [
+    {
+      "id": "cit25_rd_expense",
+      "request": {
+        "session_id": "spotcheck-cit25_rd_expense-131ad472-85fb-4827-b5df-4ae5b17da498",
+        "question": "Theo Điều 9 Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15, khoản chi cho hoạt động nghiên cứu và phát triển (R&D) có được ưu đãi gì khi tính chi phí được trừ không?",
+        "company_context": {},
+        "as_of_date": "2026-10-27"
+      },
+      "question_sha256": "71c41d58fd8e39ee14c5585d31c6eb6c1ab87648ea3120c4efae778529a4daa8",
+      "expected_points": [
+        "chi phí bổ sung được trừ theo tỷ lệ phần trăm",
+        "chi phí thực tế phát sinh",
+        "Điểm a Khoản 1 Điều 9"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "cit25_rd_expense",
+      "session_id": "spotcheck-cit25_rd_expense-131ad472-85fb-4827-b5df-4ae5b17da498",
+      "http_status": 200,
+      "response": {
+        "session_id": "spotcheck-cit25_rd_expense-131ad472-85fb-4827-b5df-4ae5b17da498",
+        "message_id": "64ff79df-5bb5-4499-b8df-e5b49ee72f90",
+        "answer": "Theo Điều 9 Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15, khoản chi cho hoạt động nghiên cứu và phát triển (R&D) được tính vào chi phí được trừ khi xác định thu nhập chịu thuế nếu đáp ứng các điều kiện chung về khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh của doanh nghiệp. [C1]\n\nNgoài ra, khoản chi phí bổ sung cho hoạt động nghiên cứu và phát triển của doanh nghiệp có thể được trừ theo tỷ lệ phần trăm tính trên chi phí thực tế phát sinh trong kỳ tính thuế, nhưng mức chi bổ sung, điều kiện, thời gian và phạm vi áp dụng sẽ do Chính phủ quy định chi tiết. [C1]",
+        "citations": [
+          {
+            "chunk_id": "fe7b8eea-7445-4028-92d4-4a03ae26102e",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 9",
+            "quote": "a) Khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh của doanh nghiệp, bao gồm cả khoản chi phí bổ sung được trừ theo tỷ lệ phần trăm tính trên chi phí thực tế phát sinh trong kỳ tính thuế liên quan đến hoạt động nghiên cứu và phát triển của doanh nghiệp;",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "fe7b8eea-7445-4028-92d4-4a03ae26102e",
+            "document_number": "113/VBHN-VPQH",
+            "structure_path": "Điều 9",
+            "quote": "Chính phủ quy định chi tiết Điều này, bao gồm cả mức chi bổ sung, điều kiện, thời gian và phạm vi áp dụng đối với khoản chi cho hoạt động nghiên cứu và phát triển của doanh nghiệp quy định tại điểm a khoản 1 Điều này.",
+            "label": "C1"
+          }
+        ],
+        "confidence": 0.95,
+        "needs_expert": true,
+        "clarification": null,
+        "caveats": [
+          "Luật chỉ quy định nguyên tắc về ưu đãi chi phí R&D, còn mức chi bổ sung cụ thể, điều kiện và phạm vi áp dụng phải chờ quy định chi tiết của Chính phủ. [C1]"
+        ],
+        "status": "answered",
+        "error_code": null,
+        "citation_check": {
+          "quotes_checked": 2,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": false,
+          "caveats_removed": 0,
+          "claims_checked": 2,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0,
+          "jev_checked": true,
+          "jev_claims_failed": 0,
+          "jev_claim_threshold": 0.45
+        },
+        "intent": "tax_question",
+        "trace_id": "c22f3266-93c3-4819-9f37-dba90d6dcdbc"
+      },
+      "elapsed_seconds": 12.75
+    }
+  ]
+}

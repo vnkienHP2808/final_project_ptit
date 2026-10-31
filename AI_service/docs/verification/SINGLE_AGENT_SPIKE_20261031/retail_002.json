@@ -1,0 +1,367 @@
+{
+  "id": "002",
+  "query": "Nhà cung cấp ghi một mức thuế suất trên hóa đơn cho cả lô hàng có nhiều loại sản phẩm. Siêu thị cần xử lý thế nào?",
+  "check": "Phân biệt kiểm tra đúng thuế suất và xử lý hóa đơn sai; không mặc định hóa đơn đã đúng chỉ vì nhà cung cấp lập.",
+  "latency_s": 22.4,
+  "usd": 0.004347,
+  "llm_calls": 2,
+  "context": [
+    "C1 254/2026/NĐ-CP | Phụ lục (phần 9/16)",
+    "C2 114/VBHN-VPQH | Điều 9 > Khoản 3–6",
+    "C3 5763/CT-CS | Toàn văn (phần 2/3)",
+    "C4 91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm b (phần 1/2)",
+    "C5 254/2026/NĐ-CP | Phụ lục (phần 1/16)",
+    "C6 114/VBHN-VPQH | Điều 9 > Khoản 1 > Điểm a–c",
+    "C7 174/2025/NĐ-CP | Điều 1 > Khoản 1–2",
+    "C8 174/2025/NĐ-CP | Điều 1 > Khoản 3",
+    "C9 174/2025/NĐ-CP | Điều 1 > Khoản 4–6",
+    "C10 254/2026/NĐ-CP | Phụ lục (phần 5/16)",
+    "C11 6015/CT-CS | Toàn văn (phần 2/2)"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Tra cứu thuế suất GTGT hiện hành và điều kiện giảm thuế theo từng nhóm hàng hóa bán lẻ",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C10 254/2026/NĐ-CP | Phụ lục (phần 5/16)",
+        "C11 6015/CT-CS | Toàn văn (phần 2/2)"
+      ],
+      "log": [
+        {
+          "seed": "cf5b199e-1521-4848-8ad5-33c3b791bfa1",
+          "added": [
+            "cf5b199e-1521-4848-8ad5-33c3b791bfa1"
+          ]
+        },
+        {
+          "seed": "1aca993e-e11b-4594-8b51-8357cdaa7493",
+          "added": [
+            "1aca993e-e11b-4594-8b51-8357cdaa7493"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu lô hàng có các sản phẩm thuộc nhiều mức thuế GTGT khác nhau, hóa đơn phải thể hiện thuế suất tương ứng với từng loại hàng hóa; tổng tiền thuế GTGT cũng được thể hiện theo từng mức thuế suất.",
+          "source": {
+            "label": "C1",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu siêu thị kinh doanh nhiều loại hàng hóa có mức thuế suất khác nhau, siêu thị phải kê khai thuế GTGT theo từng mức thuế suất của từng loại hàng hóa.",
+          "source": {
+            "label": "C2",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu không xác định được thuế GTGT theo từng mức thuế suất, cơ sở kinh doanh phải tính và nộp thuế theo mức thuế suất cao nhất của hàng hóa, dịch vụ mình kinh doanh.",
+          "source": {
+            "label": "C2",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu mức thuế suất ghi trên hóa đơn của nhà cung cấp sai, người bán có thể lập hóa đơn điện tử điều chỉnh hoặc hóa đơn điện tử mới thay thế. Trường hợp người mua là tổ chức kinh tế, trước khi điều chỉnh hoặc thay thế, người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "source": {
+            "label": "C4",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu hàng hóa thuộc diện được giảm thuế GTGT và nhà cung cấp tính thuế theo phương pháp khấu trừ, hóa đơn phải ghi mức thuế suất 8%; nếu bán các hàng hóa có mức thuế suất khác nhau thì phải ghi rõ thuế suất của từng hàng hóa. Siêu thị căn cứ hóa đơn sau khi xử lý để kê khai khấu trừ thuế GTGT đầu vào theo số thuế ghi trên hóa đơn.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Tra cứu thuế suất GTGT hiện hành và điều kiện giảm thuế theo từng nhóm hàng hóa bán lẻ",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Một mức thuế suất áp cho cả lô hàng nhiều loại sản phẩm không phù hợp nếu các sản phẩm thuộc các mức thuế suất khác nhau: thuế suất trên hóa đơn phải tương ứng với từng loại hàng hóa.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu hóa đơn của nhà cung cấp ghi một mức thuế suất chung trong khi hàng hóa thuộc nhiều mức thuế suất và mức ghi đó sai, siêu thị nên yêu cầu nhà cung cấp xử lý hóa đơn bằng cách điều chỉnh hoặc thay thế hóa đơn điện tử; với siêu thị là tổ chức kinh tế, hai bên phải lập văn bản thỏa thuận ghi rõ nội dung sai trước khi xử lý.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa thuộc diện được giảm thuế và nhà cung cấp tính thuế theo phương pháp khấu trừ, hóa đơn phải ghi 8% đối với hàng hóa được giảm; nếu lô hàng có hàng hóa áp dụng các mức thuế suất khác nhau thì phải ghi rõ thuế suất từng hàng hóa. Siêu thị kê khai khấu trừ thuế đầu vào theo số thuế ghi trên hóa đơn sau xử lý.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            },
+            {
+              "label": "C9",
+              "quote_index": 2
+            },
+            {
+              "label": "C8",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu không xác định được mức thuế suất theo từng loại hàng hóa, cơ sở kinh doanh phải tính và nộp thuế theo mức thuế suất cao nhất trong các hàng hóa mình kinh doanh; siêu thị cũng phải kê khai theo từng mức thuế suất khi xác định được từng loại hàng hóa.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn chưa cho biết mức thuế suất cụ thể áp dụng cho từng sản phẩm trong lô hàng; cần đối chiếu danh mục hàng hóa và điều kiện giảm thuế để xác định mức đúng."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu lô hàng gồm hàng hóa thuộc các mức thuế GTGT khác nhau, hóa đơn phải thể hiện thuế suất tương ứng với từng loại hàng hóa và tổng tiền thuế GTGT theo từng mức thuế suất; một mức chung cho cả lô không đáp ứng yêu cầu này.",
+          "source": {
+            "label": "C1",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu nhà cung cấp ghi sai thuế suất trên hóa đơn, người bán có thể lập hóa đơn điện tử điều chỉnh hoặc hóa đơn điện tử mới thay thế. Trước khi điều chỉnh hoặc thay thế, người bán và người mua là tổ chức kinh tế phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "source": {
+            "label": "C4",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Nếu siêu thị kinh doanh hàng hóa có các mức thuế GTGT khác nhau, siêu thị phải kê khai thuế GTGT theo từng mức thuế suất; nếu không xác định theo từng mức thì phải tính và nộp thuế theo mức thuế suất cao nhất trong các hàng hóa, dịch vụ mình kinh doanh.",
+          "source": {
+            "label": "C2",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu hàng hóa thuộc diện giảm thuế GTGT và nhà cung cấp tính thuế theo phương pháp khấu trừ, hóa đơn phải ghi thuế suất 8%; nếu có các mức thuế suất khác nhau thì phải ghi rõ thuế suất của từng hàng hóa. Người mua kê khai khấu trừ thuế GTGT đầu vào theo số thuế đã giảm ghi trên hóa đơn.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hóa đơn đã được lập và kê khai theo mức thuế suất chưa được giảm trong khi hàng hóa thuộc diện giảm thuế, người bán và người mua xử lý hóa đơn theo pháp luật về hóa đơn, chứng từ; căn cứ hóa đơn sau xử lý, người mua điều chỉnh thuế đầu vào (nếu có).",
+          "source": {
+            "label": "C9",
+            "quote_index": 4
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu lô hàng có nhiều loại hàng hóa chịu các mức thuế GTGT khác nhau, nhà cung cấp phải thể hiện thuế suất tương ứng cho từng loại hàng hóa trên hóa đơn và thể hiện tổng tiền thuế theo từng mức thuế suất; siêu thị nên yêu cầu nhà cung cấp xử lý hóa đơn nếu hóa đơn chỉ ghi một mức chung không phản ánh đúng từng loại hàng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C4",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu thuế suất ghi trên hóa đơn sai, người bán có thể lập hóa đơn điều chỉnh hoặc hóa đơn mới thay thế; vì siêu thị là doanh nghiệp, trước khi điều chỉnh hoặc thay thế hai bên phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 6
+            },
+            {
+              "label": "C4",
+              "quote_index": 16
+            }
+          ]
+        },
+        {
+          "text": "Nếu siêu thị kinh doanh hàng hóa thuộc nhiều mức thuế suất GTGT, siêu thị phải kê khai theo từng mức thuế suất; nếu không xác định được theo từng mức thì phải tính và nộp thuế theo mức cao nhất trong các hàng hóa, dịch vụ mình kinh doanh.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa thuộc diện được giảm thuế GTGT và nhà cung cấp tính thuế theo phương pháp khấu trừ, hóa đơn phải ghi 8% đối với hàng hóa được giảm; nếu hóa đơn có hàng hóa thuộc các mức thuế suất khác nhau thì phải ghi thuế suất của từng hàng hóa. Siêu thị kê khai khấu trừ thuế đầu vào theo số thuế đã giảm ghi trên hóa đơn.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            },
+            {
+              "label": "C9",
+              "quote_index": 2
+            },
+            {
+              "label": "C8",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu hóa đơn đã kê khai theo thuế suất chưa được giảm dù hàng hóa thuộc diện giảm thuế, hai bên xử lý hóa đơn theo quy định về hóa đơn, chứng từ; sau khi có hóa đơn đã xử lý, siêu thị điều chỉnh thuế GTGT đầu vào nếu có.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 4
+            },
+            {
+              "label": "C9",
+              "quote_index": 5
+            }
+          ]
+        }
+      ],
+      "clarification": "Lô hàng có những loại hàng hóa nào, và nhà cung cấp tính thuế GTGT theo phương pháp khấu trừ hay phương pháp tỷ lệ phần trăm trên doanh thu?",
+      "missing": []
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu lô hàng có nhiều loại hàng hóa chịu các mức thuế GTGT khác nhau, nhà cung cấp phải thể hiện thuế suất tương ứng cho từng loại hàng hóa trên hóa đơn và thể hiện tổng tiền thuế theo từng mức thuế suất; siêu thị nên yêu cầu nhà cung cấp xử lý hóa đơn nếu hóa đơn chỉ ghi một mức chung không phản ánh đúng từng loại hàng.",
+      "refs": [
+        [
+          "C1",
+          3
+        ],
+        [
+          "C1",
+          4
+        ],
+        [
+          "C4",
+          5
+        ]
+      ],
+      "quotes": [
+        "b) Thuế suất thuế giá trị gia tăng: Thuế suất thuế giá trị gia tăng thể hiện trên hóa đơn là thuế suất thuế giá trị gia tăng tương ứng với từng loại hàng hóa, dịch vụ theo quy định của pháp luật về thuế giá trị gia tăng;",
+        "c) Thành tiền chưa có thuế giá trị gia tăng, tổng số tiền thuế giá trị gia tăng theo từng loại thuế suất, tổng cộng tiền thuế giá trị gia tăng, tổng tiền thanh toán đã có thuế giá trị gia tăng được thể hiện bằng đồng Việt Nam theo chữ số Ả-rập, trừ trường hợp bán hàng thu ngoại tệ không phải chuyển đổi ra đồng Việt Nam thì thể hiện theo nguyên tệ;",
+        "thuế suất;"
+      ]
+    },
+    {
+      "text": "Nếu thuế suất ghi trên hóa đơn sai, người bán có thể lập hóa đơn điều chỉnh hoặc hóa đơn mới thay thế; vì siêu thị là doanh nghiệp, trước khi điều chỉnh hoặc thay thế hai bên phải lập văn bản thỏa thuận ghi rõ nội dung sai.",
+      "refs": [
+        [
+          "C4",
+          6
+        ],
+        [
+          "C4",
+          16
+        ]
+      ],
+      "quotes": [
+        "tiền thuế hoặc các nội dung bắt buộc khác (trừ trường hợp quy định tại điểm a khoản này) thì người bán có thể lựa chọn điều chỉnh hoặc thay thế hóa đơn điện tử như sau: b.1) Người bán lập hóa đơn điện tử điều chỉnh hóa đơn đã lập sai: Hóa đơn điện tử điều chỉnh hóa đơn điện tử đã lập sai phải có dòng chữ “Điều chỉnh cho hóa đơn Mẫu số… ký hiệu… số...",
+        "Trước khi điều chỉnh, thay thế hóa đơn điện tử đã lập sai theo quy định tại điểm b khoản 1 Điều này: Trường hợp người mua là tổ chức kinh tế, tổ chức khác, hộ kinh doanh, cá nhân kinh doanh thì người bán và người mua phải lập văn bản thỏa thuận ghi rõ nội dung sai;"
+      ]
+    },
+    {
+      "text": "Nếu siêu thị kinh doanh hàng hóa thuộc nhiều mức thuế suất GTGT, siêu thị phải kê khai theo từng mức thuế suất; nếu không xác định được theo từng mức thì phải tính và nộp thuế theo mức cao nhất trong các hàng hóa, dịch vụ mình kinh doanh.",
+      "refs": [
+        [
+          "C2",
+          3
+        ],
+        [
+          "C2",
+          4
+        ]
+      ],
+      "quotes": [
+        "4. Cơ sở kinh doanh nhiều loại hàng hóa, dịch vụ có mức thuế suất thuế giá trị gia tăng khác nhau (bao gồm cả đối tượng không chịu thuế giá trị gia tăng) phải khai thuế giá trị gia tăng theo từng mức thuế suất quy định đối với từng loại hàng hóa, dịch vụ;",
+        "nếu cơ sở kinh doanh không xác định theo từng mức thuế suất thì phải tính và nộp thuế theo mức thuế suất cao nhất của hàng hóa, dịch vụ mà cơ sở sản xuất, kinh doanh."
+      ]
+    },
+    {
+      "text": "Nếu hàng hóa thuộc diện được giảm thuế GTGT và nhà cung cấp tính thuế theo phương pháp khấu trừ, hóa đơn phải ghi 8% đối với hàng hóa được giảm; nếu hóa đơn có hàng hóa thuộc các mức thuế suất khác nhau thì phải ghi thuế suất của từng hàng hóa. Siêu thị kê khai khấu trừ thuế đầu vào theo số thuế đã giảm ghi trên hóa đơn.",
+      "refs": [
+        [
+          "C8",
+          2
+        ],
+        [
+          "C9",
+          2
+        ],
+        [
+          "C8",
+          5
+        ]
+      ],
+      "quotes": [
+        "Trình tự, thủ tục thực hiện: a) Đối với cơ sở kinh doanh quy định tại điểm a khoản 2 Điều này, khi lập hóa đơn giá trị gia tăng cung cấp hàng hóa, dịch vụ thuộc đối tượng giảm thuế giá trị gia tăng, tại dòng thuế suất thuế giá trị gia tăng ghi “8%”;",
+        "Trường hợp cơ sở kinh doanh theo quy định tại điểm a khoản 2 Điều này khi bán hàng hóa, cung cấp dịch vụ áp dụng các mức thuế suất khác nhau thì trên hóa đơn giá trị gia tăng phải ghi rõ thuế suất của từng hàng hóa, dịch vụ theo quy định tại khoản 3 Điều này.",
+        "Căn cứ hóa đơn giá trị gia tăng, cơ sở kinh doanh bán hàng hóa, dịch vụ kê khai thuế giá trị gia tăng đầu ra, cơ sở kinh doanh mua hàng hóa, dịch vụ kê khai khấu trừ thuế giá trị gia tăng đầu vào theo số thuế đã giảm ghi trên hóa đơn giá trị gia tăng."
+      ]
+    },
+    {
+      "text": "Nếu hóa đơn đã kê khai theo thuế suất chưa được giảm dù hàng hóa thuộc diện giảm thuế, hai bên xử lý hóa đơn theo quy định về hóa đơn, chứng từ; sau khi có hóa đơn đã xử lý, siêu thị điều chỉnh thuế GTGT đầu vào nếu có.",
+      "refs": [
+        [
+          "C9",
+          4
+        ],
+        [
+          "C9",
+          5
+        ]
+      ],
+      "quotes": [
+        "5. Trường hợp cơ sở kinh doanh đã lập hóa đơn và đã kê khai theo mức thuế suất hoặc mức tỷ lệ % để tính thuế giá trị gia tăng chưa được giảm theo quy định tại Nghị định này thì người bán và người mua xử lý hóa đơn đã lập theo quy định pháp luật về hóa đơn, chứng từ.",
+        "Căn cứ vào hóa đơn sau khi xử lý, người bán kê khai điều chỉnh thuế đầu ra, người mua kê khai điều chỉnh thuế đầu vào (nếu có)."
+      ]
+    }
+  ],
+  "answer": "Nếu lô hàng có nhiều loại hàng hóa chịu các mức thuế GTGT khác nhau, nhà cung cấp phải thể hiện thuế suất tương ứng cho từng loại hàng hóa trên hóa đơn và thể hiện tổng tiền thuế theo từng mức thuế suất; siêu thị nên yêu cầu nhà cung cấp xử lý hóa đơn nếu hóa đơn chỉ ghi một mức chung không phản ánh đúng từng loại hàng. [C1][C4]\n\nNếu thuế suất ghi trên hóa đơn sai, người bán có thể lập hóa đơn điều chỉnh hoặc hóa đơn mới thay thế; vì siêu thị là doanh nghiệp, trước khi điều chỉnh hoặc thay thế hai bên phải lập văn bản thỏa thuận ghi rõ nội dung sai. [C4]\n\nNếu siêu thị kinh doanh hàng hóa thuộc nhiều mức thuế suất GTGT, siêu thị phải kê khai theo từng mức thuế suất; nếu không xác định được theo từng mức thì phải tính và nộp thuế theo mức cao nhất trong các hàng hóa, dịch vụ mình kinh doanh. [C2]\n\nNếu hàng hóa thuộc diện được giảm thuế GTGT và nhà cung cấp tính thuế theo phương pháp khấu trừ, hóa đơn phải ghi 8% đối với hàng hóa được giảm; nếu hóa đơn có hàng hóa thuộc các mức thuế suất khác nhau thì phải ghi thuế suất của từng hàng hóa. Siêu thị kê khai khấu trừ thuế đầu vào theo số thuế đã giảm ghi trên hóa đơn. [C8][C9]\n\nNếu hóa đơn đã kê khai theo thuế suất chưa được giảm dù hàng hóa thuộc diện giảm thuế, hai bên xử lý hóa đơn theo quy định về hóa đơn, chứng từ; sau khi có hóa đơn đã xử lý, siêu thị điều chỉnh thuế GTGT đầu vào nếu có. [C9]\n\nHỏi thêm: Lô hàng có những loại hàng hóa nào, và nhà cung cấp tính thuế GTGT theo phương pháp khấu trừ hay phương pháp tỷ lệ phần trăm trên doanh thu?\n\nNguồn: [C1] 254/2026/NĐ-CP Phụ lục (phần 9/16); [C4] 91/2026/TT-BTC Điều 10 > Khoản 1 > Điểm b (phần 1/2); [C2] 114/VBHN-VPQH Điều 9 > Khoản 3–6; [C8] 174/2025/NĐ-CP Điều 1 > Khoản 3; [C9] 174/2025/NĐ-CP Điều 1 > Khoản 4–6"
+}

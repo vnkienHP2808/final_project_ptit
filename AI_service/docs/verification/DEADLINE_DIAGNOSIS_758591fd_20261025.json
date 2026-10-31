@@ -1,0 +1,47 @@
+{
+  "kind": "read_only_deadline_diagnosis_not_a_fix_or_quality_evaluation",
+  "recorded_at_utc": "2026-10-25T14:21:08.182444+00:00",
+  "trace_id": "758591fd-082d-4e64-8433-068291289d51",
+  "session_id": "ui-test-88b70f9e-d318-4382-9b58-5c58791c1cb7",
+  "deadline_seconds": 55,
+  "trace": [
+    {
+      "node_name": "jev_route_and_guard",
+      "duration_ms": 1212,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "input_tokens": 1531,
+      "output_tokens": 343,
+      "estimated_cost": 6.4302e-05,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost"
+    },
+    {
+      "node_name": "rewrite_query",
+      "duration_ms": 4058,
+      "model_name": "openai/gpt-5-nano",
+      "input_tokens": 577,
+      "output_tokens": 160,
+      "estimated_cost": 9.285e-05,
+      "input_excerpt": "Loại thuế đã xác định: TAX_ADMIN\nNgữ cảnh doanh nghiệp: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nCâu hỏi mới nhất: Chào bạn, tôi đang kinh doanh một quán ăn vặt, giờ muốn mở thêm một chi nhánh nữa ở quận khác. Tôi có cần phải báo cáo gì cho cơ quan thuế không, hay cứ mở bán thôi? Nếu có thì làm thủ tục gì ạ?",
+      "output_excerpt": "{\"query\":\"Công dân hoặc hộ kinh doanh đang hoạt động kinh doanh quán ăn vặt, muốn mở chi nhánh mới tại quận khác, có phải báo cáo với cơ quan thuế về đăng ký địa điểm kinh doanh và thông báo hoạt động, hay chỉ tự động bán hàng và không cần báo cáo? Nếu cần, làm thủ tục gì để khai báo và đăng ký hoạt động tại chi nhánh mới (địa điểm kinh doanh mới) theo quy định thuế hiện hành?\",\"keywords\":[\"đăng ký địa điểm kinh doanh\",\"khai báo thuế\",\"địa điểm kinh doanh\",\"hộ kinh doanh\",\"thuế giá trị gia tăng\"…"
+    }
+  ],
+  "completed_provider_seconds": 5.27,
+  "remaining_budget_after_completed_provider_calls_seconds": 49.730000000000004,
+  "remaining_budget_note": "Derived budget, not an independently measured embedding/SQL duration",
+  "confirmed": "Timeout before retrieval/reranking completed; no JEV rerank event (adapter records cancellations too), and therefore no grounded answer generation reached",
+  "suspected_primary_cause": "Cold/lazy bge-m3 load and encoding on CPU following backend restart; server log shows first weights load",
+  "limitations": [
+    "No per-phase embedding/model-load/SQL timers for this request; cannot assign all remaining time to one substep",
+    "Post-incident SELECT1 273ms and no active non-idle DB queries do not rule out a past slow vector query",
+    "Rewriter remained nano and added a household/citizen framing; this is separate from the timeout diagnosis"
+  ],
+  "changes_or_new_paid_requests": 0,
+  "runtime_or_deadline_changes": false,
+  "further_work": [
+    "Measure local model initialization, embedding, SQL and rerank separately, including cancellation",
+    "Warm the local embedding service before declaring tax-RAG ready",
+    "Use a timeout message that does not assert the language provider failed"
+  ],
+  "reported_generation_model": "openai/gpt-4.1"
+}

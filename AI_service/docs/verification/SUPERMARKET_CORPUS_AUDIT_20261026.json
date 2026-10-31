@@ -1,0 +1,4536 @@
+{
+  "kind": "read_only_inventory_and_keyword_presence_not_answer_coverage",
+  "on_date_for_db_filters": "2026-10-26",
+  "paid_model_calls": 0,
+  "catalog_as_of": "2026-10-15",
+  "catalog_sha256": "822b54a7d045a72683cae62d764cb82134ea42e87108c126c9e31c8424c07fc1",
+  "catalog_ingest_groups": {
+    "van_ban": 20,
+    "nhom_A1_cong_van_gtgt": 90,
+    "nhom_A2_cong_van_hoa_don": 82,
+    "nhom_B_sac_thue_khac": 23,
+    "nhom_C_ke_toan": 13,
+    "nhom_D_con_hieu_luc_tach_ra": 7,
+    "nhom_D_het_hieu_luc": 39
+  },
+  "limitations": [
+    "Keyword matches do not prove a complete answer or that a rule applies to a company supermarket.",
+    "Some matches concern households/cooperatives or other transaction contexts; review source scope.",
+    "This inventory does not validate every source against all amendments published by the review date.",
+    "An empty AI tax_rules table does not mean legal RAG cannot answer tax questions; ERP/SKU data is not audited."
+  ],
+  "document_count": 274,
+  "chunk_count": 13623,
+  "source_types": {
+    "legal": 274
+  },
+  "document_types": {
+    "nghi_quyet": 4,
+    "cong_van": 172,
+    "van_ban_hop_nhat": 15,
+    "thong_tu": 32,
+    "nghi_dinh": 45,
+    "luat": 6
+  },
+  "levels": [
+    {
+      "level": "bieu_mau",
+      "embedding_model": null,
+      "count": 2113
+    },
+    {
+      "level": "dieu",
+      "embedding_model": null,
+      "count": 2839
+    },
+    {
+      "level": "khoan",
+      "embedding_model": "BAAI/bge-m3",
+      "count": 8671
+    }
+  ],
+  "ai_tax_rules_count": 0,
+  "documents": [
+    {
+      "number": "01/VBHN-BTC",
+      "title": "Văn bản hợp nhất Thông tư hướng dẫn thi hành Luật Thuế giá trị gia tăng và Nghị định 209/2013/NĐ-CP (hợp nhất TT 219/2013/TT-BTC và các thông tư sửa đổi)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2014-01-01",
+      "effective_to": "2025-07-01",
+      "status": "active"
+    },
+    {
+      "number": "01/VBHN-VPQH",
+      "title": "Luật Thuế giá trị gia tăng (văn bản hợp nhất 2016: Luật 13/2008/QH12 và các luật sửa đổi 31/2013/QH13, 71/2014/QH13, 106/2016/QH13)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2009-01-01",
+      "effective_to": "2025-07-01",
+      "status": "active"
+    },
+    {
+      "number": "01/VBHN-VPQH",
+      "title": "Luật Thuế thu nhập doanh nghiệp (văn bản hợp nhất 2023: Luật 14/2008/QH12 và các luật sửa đổi 32/2013/QH13, 71/2014/QH13, Luật Đầu tư 2020, Luật Dầu khí 2022, Luật Khám bệnh, chữa bệnh 2023)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "CIT"
+      ],
+      "effective_from": "2009-01-01",
+      "effective_to": "2025-10-01",
+      "status": "active"
+    },
+    {
+      "number": "02/2026/NĐ-CP",
+      "title": "Nghị định quy định xử phạt vi phạm hành chính trong lĩnh vực phí và lệ phí",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "FEE",
+        "PENALTY"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "02/VBHN-BTC",
+      "title": "Văn bản hợp nhất Nghị định quy định chi tiết một số điều của Luật Kế toán (hợp nhất NĐ 174/2016/NĐ-CP và NĐ 151/2018/NĐ-CP)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": null,
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "04/2014/NĐ-CP",
+      "title": "Sửa đổi, bổ sung một số điều của Nghị định số 51/2010/NĐ-CP về hóa đơn bán hàng hóa, cung ứng dịch vụ",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2014-03-01",
+      "effective_to": "2022-07-01",
+      "status": "active"
+    },
+    {
+      "number": "04/2017/QH14",
+      "title": "Luật Hỗ trợ doanh nghiệp nhỏ và vừa",
+      "type": "luat",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": "2018-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "10/2022/NĐ-CP",
+      "title": "Nghị định quy định về lệ phí trước bạ",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "FEE"
+      ],
+      "effective_from": "2022-03-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "100/2016/NĐ-CP",
+      "title": "Quy định chi tiết và hướng dẫn thi hành một số điều của Luật sửa đổi, bổ sung một số điều của Luật thuế GTGT, Luật thuế TTĐB và Luật Quản lý thuế",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "SCT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2016-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "100/2021/TT-BTC",
+      "title": "Sửa đổi, bổ sung một số điều của Thông tư 40/2021/TT-BTC hướng dẫn thuế GTGT, thuế TNCN và quản lý thuế đối với hộ kinh doanh, cá nhân kinh doanh",
+      "type": "thong_tu",
+      "tax_types": [
+        "HKD",
+        "PIT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2022-01-01",
+      "effective_to": "2026-03-05",
+      "status": "active"
+    },
+    {
+      "number": "101/2026/TT-BTC",
+      "title": "Thông tư quy định về tổ chức bồi dưỡng và cấp Chứng chỉ bồi dưỡng kế toán trưởng",
+      "type": "thong_tu",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "102/2021/NĐ-CP",
+      "title": "Nghị định sửa đổi, bổ sung một số điều của các Nghị định về xử phạt vi phạm hành chính trong lĩnh vực thuế, hóa đơn; hải quan; kinh doanh bảo hiểm, kinh doanh xổ số; quản lý, sử dụng tài sản công; thực hành tiết kiệm, chống lãng phí; dự trữ quốc gia; kho bạc nhà nước; kế toán, kiểm toán độc lập",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "ACCOUNTING",
+        "INVOICE",
+        "PENALTY"
+      ],
+      "effective_from": "2022-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "103/VBHN-VPQH",
+      "title": "Luật Thuế thu nhập cá nhân (văn bản hợp nhất 2025: Luật 04/2007/QH12 và các luật sửa đổi 26/2012/QH13, 71/2014/QH13 và các luật 2024-2025)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "PIT"
+      ],
+      "effective_from": "2009-01-01",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "1052/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-02-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "106/2016/QH13",
+      "title": "Luật sửa đổi, bổ sung một số điều của Luật thuế giá trị gia tăng, Luật thuế tiêu thụ đặc biệt và Luật quản lý thuế",
+      "type": "luat",
+      "tax_types": [
+        "SCT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2016-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1061/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-02-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1068/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-02-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "108/2025/QH15",
+      "title": "Luật Quản lý thuế",
+      "type": "luat",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "109/2025/UBTVQH15",
+      "title": "Nghị quyết về mức thuế bảo vệ môi trường đối với xăng, dầu, mỡ nhờn",
+      "type": "nghi_quyet",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "109/2026/TT-BTC",
+      "title": "Thông tư quy định quản lý hoạt động kinh doanh dịch vụ làm thủ tục về thuế",
+      "type": "thong_tu",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-07-24",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "111/VBHN-VPQH",
+      "title": "Luật Thuế tiêu thụ đặc biệt (văn bản hợp nhất)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "SCT"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "112/VBHN-VPQH",
+      "title": "Luật Thuế thu nhập cá nhân (văn bản hợp nhất)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "PIT"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "113/VBHN-VPQH",
+      "title": "Luật Thuế thu nhập doanh nghiệp (văn bản hợp nhất)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "CIT"
+      ],
+      "effective_from": "2025-10-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "114/VBHN-VPQH",
+      "title": "Văn bản hợp nhất Luật Thuế giá trị gia tăng",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1147/CT-CS",
+      "title": "Về việc sử dụng hóa đơn, biên lai điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-02-24",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "117/2025/NĐ-CP",
+      "title": "Quy định quản lý thuế đối với hoạt động kinh doanh trên nền tảng thương mại điện tử, nền tảng số của hộ, cá nhân kinh doanh",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "HKD",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2025-07-01",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "119/2014/TT-BTC",
+      "title": "Sửa đổi, bổ sung một số điều của các thông tư về thuế để cải cách, đơn giản thủ tục hành chính về thuế (sửa đổi TT 156/2013, 111/2013, 219/2013, 08/2013, 85/2011, 39/2014, 78/2014)",
+      "type": "thong_tu",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2014-09-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "119/2018/NĐ-CP",
+      "title": "Quy định về hóa đơn điện tử khi bán hàng hóa, cung cấp dịch vụ",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2018-11-01",
+      "effective_to": "2022-07-01",
+      "status": "active"
+    },
+    {
+      "number": "12/2015/NĐ-CP",
+      "title": "Quy định chi tiết thi hành Luật sửa đổi, bổ sung một số điều của các Luật về thuế và sửa đổi, bổ sung một số điều của các Nghị định về thuế",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2015-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "12/2023/NĐ-CP",
+      "title": "Gia hạn thời hạn nộp thuế giá trị gia tăng, thuế thu nhập doanh nghiệp, thuế thu nhập cá nhân và tiền thuê đất trong năm 2023",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "CIT",
+        "PIT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2023-04-14",
+      "effective_to": "2024-01-01",
+      "status": "active"
+    },
+    {
+      "number": "123/2020/NĐ-CP",
+      "title": "Nghị định quy định về hóa đơn, chứng từ",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2022-07-01",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "125/2020/NĐ-CP",
+      "title": "Nghị định quy định xử phạt vi phạm hành chính về thuế, hóa đơn",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE",
+        "PENALTY"
+      ],
+      "effective_from": "2020-12-05",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1258/CT-CS",
+      "title": "Về thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-03-03",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "126/2020/NĐ-CP",
+      "title": "Quy định chi tiết một số điều của Luật Quản lý thuế",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2020-12-05",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "13/2023/TT-BTC",
+      "title": "Thông tư sửa đổi, bổ sung một số điều của Thông tư hướng dẫn Nghị định 209/2013/NĐ-CP (Luật Thuế GTGT) và sửa đổi Thông tư 80/2021/TT-BTC",
+      "type": "thong_tu",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2023-04-14",
+      "effective_to": "2025-07-01",
+      "status": "active"
+    },
+    {
+      "number": "130/2016/TT-BTC",
+      "title": "Hướng dẫn Nghị định 100/2016/NĐ-CP và sửa đổi một số điều tại các thông tư về thuế",
+      "type": "thong_tu",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2016-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "132/2026/NĐ-CP",
+      "title": "Nghị định sửa đổi, bổ sung một số điều của Nghị định số 41/2018/NĐ-CP ngày 12 tháng 3 năm 2018 của Chính phủ quy định xử phạt vi phạm hành chính trong lĩnh vực kế toán, kiểm toán độc lập",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "ACCOUNTING",
+        "PENALTY"
+      ],
+      "effective_from": "2026-05-21",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "133/2016/TT-BTC",
+      "title": "Thông tư hướng dẫn Chế độ kế toán doanh nghiệp nhỏ và vừa",
+      "type": "thong_tu",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": "2017-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "136/2026/TT-BTC",
+      "title": "Thông tư sửa đổi, bổ sung khoản 2 Điều 3 của Thông tư số 158/2025/TT-BTC ngày 31 tháng 12 năm 2025 của Bộ trưởng Bộ Tài chính quy định chi tiết một số điều của Nghị định số 360/2025/NĐ-CP ngày 31 tháng 12 năm 2025 của Chính phủ quy định chi tiết thi hành một số điều của Luật Thuế tiêu thụ đặc biệt",
+      "type": "thong_tu",
+      "tax_types": [
+        "SCT"
+      ],
+      "effective_from": "2026-09-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "141/2026/NĐ-CP",
+      "title": "Nghị định sửa đổi, bổ sung một số điều của Nghị định số 68/2026/NĐ-CP quy định về chính sách thuế đối với hộ kinh doanh, cá nhân kinh doanh và Nghị định số 320/2025/NĐ-CP quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "CIT",
+        "HKD"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "146/2017/NĐ-CP",
+      "title": "Sửa đổi, bổ sung một số điều của Nghị định 100/2016/NĐ-CP và Nghị định 12/2015/NĐ-CP",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2018-02-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "15/2022/NĐ-CP",
+      "title": "Quy định chính sách miễn, giảm thuế theo Nghị quyết 43/2022/QH15 của Quốc hội",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2022-02-01",
+      "effective_to": "2023-01-01",
+      "status": "active"
+    },
+    {
+      "number": "1504/CT-CS",
+      "title": "Về thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-03-16",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "151/2014/TT-BTC",
+      "title": "Hướng dẫn thi hành Nghị định 91/2014/NĐ-CP về sửa đổi, bổ sung một số điều tại các nghị định quy định về thuế",
+      "type": "thong_tu",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2014-11-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "152/2025/TT-BTC",
+      "title": "Thông tư hướng dẫn kế toán cho các hộ kinh doanh, cá nhân kinh doanh",
+      "type": "thong_tu",
+      "tax_types": [
+        "ACCOUNTING",
+        "HKD"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1543/CT-CS",
+      "title": "Về chính sách thuế và hóa đơn đối với cho thuê lại lao động",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-03-17",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1547/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-03-17",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1558/CT-CS",
+      "title": "Về thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-03-18",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "156/2013/TT-BTC",
+      "title": "Hướng dẫn thi hành một số điều của Luật Quản lý thuế; Luật sửa đổi, bổ sung một số điều của Luật Quản lý thuế và Nghị định 83/2013/NĐ-CP",
+      "type": "thong_tu",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2013-12-20",
+      "effective_to": "2022-01-01",
+      "status": "active"
+    },
+    {
+      "number": "158/2025/TT-BTC",
+      "title": "Thông tư quy định chi tiết một số điều của Nghị định số 360/2025/NĐ-CP ngày 31 tháng 12 năm 2025 của Chính phủ quy định chi tiết thi hành một số điều của Luật Thuế tiêu thụ đặc biệt",
+      "type": "thong_tu",
+      "tax_types": [
+        "SCT"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "16175/HAN-QLDN5",
+      "title": "Về việc hướng dẫn ghi mã số thuế và mã số đơn vị có quan hệ ngân sách trên hóa đơn theo Nghị định 70/2025/NĐ-CP ngày 20/03/2025",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2025-09-15",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "1629/CT-CĐS",
+      "title": "Về việc phối hợp cùng cơ quan thuế triển khai hóa đơn điện tử khởi tạo từ máy tính tiền đối với hộ kinh doanh",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "INVOICE"
+      ],
+      "effective_from": "2025-06-06",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "165/2018/NĐ-CP",
+      "title": "Nghị định về giao dịch điện tử trong hoạt động tài chính",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": "2019-02-10",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "165/CT-CS",
+      "title": "Về chính sách giảm thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-01-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1658/CT-CS",
+      "title": "Về chính sách thué GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-03-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1706/CT-CS",
+      "title": "Về thuế giá trị gia tăng (GTGT) và hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2026-03-24",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1712/CT-CS",
+      "title": "Về việc trả lời đơn phản ánh kiến nghị về chính sách hóa đơn với hoạt động chuyển đổi ngoại tệ",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-03-25",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "174/2025/NĐ-CP",
+      "title": "Nghị định quy định chính sách giảm thuế giá trị gia tăng theo Nghị quyết số 204/2025/QH15 ngày 17 tháng 6 năm 2025 của Quốc hội",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-07-01",
+      "effective_to": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "number": "175/2025/NĐ-CP",
+      "title": "Nghị định sửa đổi, bổ sung một số điều của Nghị định số 10/2022/NĐ-CP ngày 15 tháng 01 năm 2022 của Chính phủ quy định về lệ phí trước bạ",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "FEE"
+      ],
+      "effective_from": "2025-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "18/2026/TT-BTC",
+      "title": "Thông tư quy định về hồ sơ, thủ tục quản lý thuế đối với hộ kinh doanh, cá nhân kinh doanh",
+      "type": "thong_tu",
+      "tax_types": [
+        "HKD",
+        "PIT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2026-03-05",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "18/VBHN-BTC",
+      "title": "Văn bản hợp nhất Nghị định quy định chi tiết thi hành một số điều của Luật Thuế giá trị gia tăng",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "180/2024/NĐ-CP",
+      "title": "Quy định chính sách giảm thuế giá trị gia tăng theo Nghị quyết 174/2024/QH15",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": "2025-07-01",
+      "status": "active"
+    },
+    {
+      "number": "1802/CTH-QLDN3",
+      "title": "Về việc hóa đơn chiết khấu thương mại",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2025-09-03",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1820/DAN-QLDN2",
+      "title": "Về lập hóa đơn và giao nhận vào cuối tháng",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-10-10",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "1889/HYE-QLDN2",
+      "title": "Về việc lập hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-02-25",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "19/VBHN-BTC",
+      "title": "Nghị định quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp (văn bản hợp nhất)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "CIT"
+      ],
+      "effective_from": "2025-12-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "193/2015/TT-BTC",
+      "title": "Sửa đổi, bổ sung Thông tư 219/2013/TT-BTC hướng dẫn thi hành Luật Thuế GTGT và Nghị định 209/2013/NĐ-CP",
+      "type": "thong_tu",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2016-01-10",
+      "effective_to": "2025-07-01",
+      "status": "active"
+    },
+    {
+      "number": "1957/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-02",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1974/CTH-QLDN1",
+      "title": "Về hóa đơn cước vận chuyển",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-09-10",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "198/2025/QH15",
+      "title": "Nghị quyết về một số cơ chế, chính sách đặc biệt phát triển kinh tế tư nhân",
+      "type": "nghi_quyet",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2025-05-17",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "1992/CT-CS",
+      "title": "Về việc sử dụng chứng từ khấu trừ thuế thu nhập cá nhân",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "PIT"
+      ],
+      "effective_from": "2025-06-24",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "20/2026/NĐ-CP",
+      "title": "Nghị định quy định chi tiết và hướng dẫn thi hành một số điều của Nghị quyết số 198/2025/QH15 ngày 17 tháng 5 năm 2025 của Quốc hội về một số cơ chế, chính sách đặc biệt phát triển kinh tế tư nhân",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2026-01-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "20/2026/TT-BTC",
+      "title": "Thông tư quy định chi tiết một số điều của Luật Thuế thu nhập doanh nghiệp và Nghị định số 320/2025/NĐ-CP ngày 15 tháng 12 năm 2025 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp",
+      "type": "thong_tu",
+      "tax_types": [
+        "CIT"
+      ],
+      "effective_from": "2026-03-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "202/2026/NĐ-CP",
+      "title": "Nghị định sửa đổi, bổ sung một số điều của Nghị định số 10/2022/NĐ-CP ngày 15 tháng 01 năm 2022 của Chính phủ quy định về lệ phí trước bạ",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "FEE"
+      ],
+      "effective_from": "2027-03-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "204/2025/QH15",
+      "title": "Nghị quyết về giảm thuế giá trị gia tăng",
+      "type": "nghi_quyet",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-07-01",
+      "effective_to": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "number": "21/2012/QH13",
+      "title": "Sửa đổi, bổ sung một số điều của Luật Quản lý thuế",
+      "type": "luat",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2013-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2113/CT-CS",
+      "title": "Về chứng từ điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "PIT"
+      ],
+      "effective_from": "2025-06-28",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "218/2013/NĐ-CP",
+      "title": "Quy định chi tiết và hướng dẫn thi hành Luật thuế thu nhập doanh nghiệp",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "CIT"
+      ],
+      "effective_from": "2014-02-15",
+      "effective_to": "2025-12-15",
+      "status": "active"
+    },
+    {
+      "number": "2193/CT-CS",
+      "title": "Về chính sách thuế GTGT và hóa đon",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2194/CT-CS",
+      "title": "Về chính sách thuế GTGT và hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2026-04-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2195/CT-CS",
+      "title": "Về hóa đơn, chứng từ",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-04-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2211/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2218/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-04-09",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "224/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-01-14",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "2268/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-10",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2269/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-10",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "22776/CCTKV01-QLDN4",
+      "title": "Về việc quy định về hóa đơn theo Nghị định 70/2025/NĐ-CP",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-06-17",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "2300/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-13",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2344/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-04-14",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2366/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "INVOICE"
+      ],
+      "effective_from": "2025-07-09",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "2395/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2398/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2399/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2400/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2401/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "245/2026/NĐ-CP",
+      "title": "Nghị định gia hạn thời hạn nộp thuế giá trị gia tăng, thuế thu nhập doanh nghiệp, thuế thu nhập cá nhân và tiền thuê đất trong năm 2026",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "CIT",
+        "PIT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2026-06-27",
+      "effective_to": "2026-12-31",
+      "status": "active"
+    },
+    {
+      "number": "246/CT-CS",
+      "title": "Về hóa đơn và quản lý thuế",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-01-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2470/CT-CS",
+      "title": "Về việc sử dụng hóa đơn điện tử của hộ kinh doanh",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "INVOICE"
+      ],
+      "effective_from": "2026-04-17",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "2474/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-07-15",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "252/2026/NĐ-CP",
+      "title": "Nghị định quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2524/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-20",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2528/QNG-QLDN1",
+      "title": "Về việc hướng dẫn thời điểm lập hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-04-10",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "253/2026/NĐ-CP",
+      "title": "Nghị định quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "PIT"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2539/CT-CS",
+      "title": "Về chính sách thuế và hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-04-20",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "254/2026/NĐ-CP",
+      "title": "Nghị định quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế số 108/2025/QH15 về hóa đơn điện tử, chứng từ điện tử",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "255/2026/NĐ-CP",
+      "title": "Nghị định quy định về quản lý thuế đối với các giao dịch liên kết của những doanh nghiệp có quan hệ liên kết",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2584/CT-QLTT",
+      "title": "Về việc xử lý các trường hợp lập sai hóa đơn giá trị gia tăng kiêm tờ khai hoàn thuế của Cục Hải quan",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2026-04-22",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "26/2015/TT-BTC",
+      "title": "Hướng dẫn thi hành NĐ 12/2015/NĐ-CP và Luật sửa đổi các luật về thuế; sửa đổi một số điều của TT 39/2014/TT-BTC",
+      "type": "thong_tu",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2015-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "26356/HAN-QLDN3",
+      "title": "Về việc xuất hóa đơn giá trị gia tăng đối với khoản tiền thưởng doanh số",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2025-10-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2689/CT-CS",
+      "title": "Về chính sách giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-24",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2717/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2728/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-04-29",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2834/DON-QLDN1",
+      "title": "Về việc hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-02-12",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "2845/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-06",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "291/2026/NĐ-CP",
+      "title": "Nghị định sửa đổi, bổ sung một số điều của Nghị định số 125/2020/NĐ-CP ngày 19 tháng 10 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính về thuế, hóa đơn được sửa đổi, bổ sung bởi Nghị định số 102/2021/NĐ-CP ngày 16 tháng 11 năm 2021 của Chính phủ và Nghị định số 310/2025/NĐ-CP ngày 02 tháng 12 năm 2025 của Chính phủ",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE",
+        "PENALTY"
+      ],
+      "effective_from": "2026-07-21",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2927/CT-CS",
+      "title": "Về thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-11",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2965/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2966/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "INVOICE"
+      ],
+      "effective_from": "2026-05-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "2979/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3012/CT-CS",
+      "title": "Về việc cấp hóa đơn theo từng lần phát sinh",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-08-07",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3037/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-08-08",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "3047/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-14",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "3078/CT-NVT",
+      "title": "Về việc xác thực sinh trắc học người đại diện theo pháp luật đăng ký/thay đổi thông tin đăng ký sử dụng hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-05-15",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "3082/CT-PC",
+      "title": "Vướng mắc về xử phạt vi phạm hành chính về hoá đơn có quy mô lớn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "PENALTY"
+      ],
+      "effective_from": "2025-08-12",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3087/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "31/VBHN-BTC",
+      "title": "Văn bản hợp nhất Nghị định hướng dẫn Luật Thuế GTGT (hợp nhất NĐ 209/2013/NĐ-CP với các NĐ 12/2015, 100/2016, 146/2017, 49/2022)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2014-01-01",
+      "effective_to": "2025-07-01",
+      "status": "active"
+    },
+    {
+      "number": "310/2025/NĐ-CP",
+      "title": "Nghị định sửa đổi, bổ sung một số điều của Nghị định số 125/2020/NĐ-CP ngày 19 tháng 10 năm 2020 của Chính phủ quy định xử phạt vi phạm hành chính về thuế, hóa đơn",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE",
+        "PENALTY"
+      ],
+      "effective_from": "2026-01-16",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3125/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-08-13",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "314/TCS6-QLDN",
+      "title": "Về việc hướng dẫn thực hiện quy định về thuế, hóa đơn đối với tổ chức kinh doanh Vàng bạc",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-05-29",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "32/2011/TT-BTC",
+      "title": "Hướng dẫn về khởi tạo, phát hành và sử dụng hóa đơn điện tử bán hàng hóa, cung ứng dịch vụ",
+      "type": "thong_tu",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2011-05-01",
+      "effective_to": "2022-07-01",
+      "status": "active"
+    },
+    {
+      "number": "32/2025/TT-BTC",
+      "title": "Hướng dẫn thực hiện một số điều của Luật Quản lý thuế, Nghị định 123/2020/NĐ-CP (hóa đơn, chứng từ) và Nghị định 70/2025/NĐ-CP",
+      "type": "thong_tu",
+      "tax_types": [
+        "INVOICE",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2025-06-01",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "3251/CT-CS",
+      "title": "Về thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-21",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3268/CT-CS",
+      "title": "Về việc lập hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-05-21",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3292/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-21",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "33/TMĐT-QLT3",
+      "title": "Thương mại điện tử về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-03-06",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "330/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-01-20",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "3336/CT-CS",
+      "title": "Về thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-25",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "339/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-01-20",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3405/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "INVOICE"
+      ],
+      "effective_from": "2026-05-26",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3406/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-26",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3418/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-27",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3468/CT-CS",
+      "title": "Về điều kiện hoàn thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3475/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3477/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3496/CTH-QLDN3",
+      "title": "Về việc thời điểm xuất hóa đơn giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2025-10-21",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3514/CT-CS",
+      "title": "Về hóa đơn, chứng từ",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-05-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3546/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng đối với gỗ sơ chế thông thường",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-05-29",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "360/2025/NĐ-CP",
+      "title": "Nghị định quy định chi tiết thi hành một số điều của Luật Thuế tiêu thụ đặc biệt",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "SCT"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "362/2025/NĐ-CP",
+      "title": "Nghị định quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Phí và lệ phí",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "FEE"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "373/2025/NĐ-CP",
+      "title": "Sửa đổi, bổ sung một số điều của Nghị định 126/2020/NĐ-CP quy định chi tiết một số điều của Luật Quản lý thuế",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-02-14",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "38/2019/QH14",
+      "title": "Luật Quản lý thuế",
+      "type": "luat",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2020-07-01",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "39/2014/TT-BTC",
+      "title": "Hướng dẫn thi hành Nghị định 51/2010/NĐ-CP và Nghị định 04/2014/NĐ-CP về hóa đơn bán hàng hóa, cung ứng dịch vụ",
+      "type": "thong_tu",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2014-06-01",
+      "effective_to": "2022-07-01",
+      "status": "active"
+    },
+    {
+      "number": "3924/CT-NVT",
+      "title": "Về việc sử dụng hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-09-19",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "3953/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-09-19",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "3955/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-09-19",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "40/2021/TT-BTC",
+      "title": "Hướng dẫn thuế GTGT, thuế TNCN và quản lý thuế đối với hộ kinh doanh, cá nhân kinh doanh",
+      "type": "thong_tu",
+      "tax_types": [
+        "HKD",
+        "PIT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2021-08-01",
+      "effective_to": "2026-03-05",
+      "status": "active"
+    },
+    {
+      "number": "4013/DON-QLDN1",
+      "title": "Về việc hóa đơn điều chỉnh",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-03-23",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "4051/CT-NVT",
+      "title": "Về hóa đơn điện tử bán tài sản công",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-09-25",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "41/2022/NĐ-CP",
+      "title": "Sửa đổi, bổ sung một số điều của NĐ 123/2020/NĐ-CP (hóa đơn, chứng từ) và NĐ 15/2022/NĐ-CP (miễn, giảm thuế theo NQ 43/2022/QH15)",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2022-06-20",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "41/VBHN-VPQH",
+      "title": "Văn bản hợp nhất Luật Kế toán (hợp nhất Luật Kế toán 88/2015/QH13 với Luật Quản lý thuế 38/2019/QH14, Luật 56/2024/QH15, Luật Quản lý thuế 108/2025/QH15)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "ACCOUNTING",
+        "TAX_ADMIN"
+      ],
+      "effective_from": null,
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4169/CT-CS",
+      "title": "Về việc phản ánh kiến nghị của độc giả về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-10-02",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "4180/CT-CS",
+      "title": "Về thuế giá trị gia tăng và hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2026-06-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4195/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-06-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4196/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-06-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "42/VBHN-VPQH",
+      "title": "Văn bản hợp nhất Luật Giao dịch điện tử (hợp nhất Luật Giao dịch điện tử 20/2023/QH15 với Luật Dữ liệu 60/2024/QH15)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": null,
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4253/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-06-24",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "43/2022/QH15",
+      "title": "Nghị quyết về chính sách tài khóa, tiền tệ hỗ trợ Chương trình phục hồi và phát triển kinh tế - xã hội",
+      "type": "nghi_quyet",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2022-01-11",
+      "effective_to": "2024-01-01",
+      "status": "active"
+    },
+    {
+      "number": "430/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-01-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4399/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-06-30",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "44/2023/NĐ-CP",
+      "title": "Quy định chính sách giảm thuế giá trị gia tăng theo Nghị quyết 101/2023/QH15",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2023-07-01",
+      "effective_to": "2024-01-01",
+      "status": "active"
+    },
+    {
+      "number": "4401/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "INVOICE"
+      ],
+      "effective_from": "2026-06-30",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4413/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-06-30",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4425/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4430/KHH-QLDN1",
+      "title": "Về việc lập hóa đơn điện tử đối với dịch vụ kinh doanh khách sạn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-08-17",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4446/BTC-CT",
+      "title": "Về việc thông báo về mã hóa đơn, biên lai do cơ quan thuế phát hành",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-04-09",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "4448/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-10-15",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "4457/CT-CS",
+      "title": "Về việc hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-10-16",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "4565/CT-CS",
+      "title": "Về hướng dẫn khoản thu hộ, chi hộ phí visa và cách lập hóa đơn chứng từ",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2026-07-06",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4609/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-07",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4623/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-07",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4675/CT-CS",
+      "title": "Về thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4678/CT-CS",
+      "title": "Về sử dụng hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-07-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4762/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-10-29",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4782/CT-CS",
+      "title": "Về việc hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-07-13",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4814/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-07-14",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "4831/CT-CS",
+      "title": "Về việc giới thiệu nội dung mới tại Nghị định 254/2026/NĐ-CP và Thông tư 91/2026/TT-BTC quy định về hóa đơn điện tử, chứng từ điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-07-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "49/2022/NĐ-CP",
+      "title": "Sửa đổi, bổ sung một số điều của Nghị định 209/2013/NĐ-CP (Luật Thuế GTGT)",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2022-09-12",
+      "effective_to": "2025-07-01",
+      "status": "active"
+    },
+    {
+      "number": "4962/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-07-20",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "50/2026/TT-BTC",
+      "title": "Thông tư sửa đổi, bổ sung một số điều của Thông tư số 18/2026/TT-BTC ngày 05 tháng 3 năm 2026 của Bộ trưởng Bộ Tài chính quy định về hồ sơ, thủ tục quản lý thuế đối với hộ kinh doanh, cá nhân kinh doanh",
+      "type": "thong_tu",
+      "tax_types": [
+        "HKD",
+        "PIT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2026-05-13",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5076/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-11-11",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "5090/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-22",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5130/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-07-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5131/CT-CS",
+      "title": "Về hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "INVOICE"
+      ],
+      "effective_from": "2026-07-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5134/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2026-07-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5149/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5150/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5151/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5269/CT-CS",
+      "title": "Về thuế giá trị gia tăng và hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2026-07-27",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5280/CT-NVT",
+      "title": "Về thuế GTGT trường hợp giải thể",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-27",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5288/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5318/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5321/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-28",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5338/DON-QLDN1",
+      "title": "Về việc chính sách hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-04-13",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "5357/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-29",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5359/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-07-29",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5438/CT-CS",
+      "title": "Về hóa đơn, chứng từ",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-07-31",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5495/CT-CS",
+      "title": "Về vướng mắc chính sách thuế và hóa đơn của Trường phổ thông Dân lập Hermann Gmeiner",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-08-03",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5522/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-03",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5524/CT-CS",
+      "title": "Về việc sử dụng hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-08-03",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5525/CT-CS",
+      "title": "Về thuế giá trị gia tặng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-03",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5556/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-04",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5557/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-04",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5608/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-05",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5649/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-12-01",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "5697/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "VAT"
+      ],
+      "effective_from": "2026-08-07",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5744/CT-CS",
+      "title": "Về thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-10",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5763/CT-CS",
+      "title": "Về việc hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-12-04",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5783/CT-CS",
+      "title": "Về thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-11",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "58/2026/TT-BTC",
+      "title": "Thông tư hướng dẫn chế độ kế toán cho doanh nghiệp siêu nhỏ",
+      "type": "thong_tu",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "5866/CT-CS",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-14",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6015/CT-CS",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-12-16",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6022/CT-CS",
+      "title": "Về việc chính sách thuế, hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-12-16",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6083/CT-QLNT",
+      "title": "Về thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-08-20",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6115/CT-CS",
+      "title": "Về chính sách thué GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-12-19",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6193/CT-CS",
+      "title": "Về chinh sách thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-12-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6217/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-12-23",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6325/CT-QLNT",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-08-26",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "64/2024/NĐ-CP",
+      "title": "Gia hạn thời hạn nộp thuế giá trị gia tăng, thuế thu nhập doanh nghiệp, thuế thu nhập cá nhân và tiền thuê đất trong năm 2024",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "CIT",
+        "PIT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2024-06-17",
+      "effective_to": "2025-01-01",
+      "status": "active"
+    },
+    {
+      "number": "6461/CT-NVT",
+      "title": "Về việc hướng dẫn cấp hóa đơn điện tử có mã của cơ quan thuế theo từng lần phát sinh",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-12-31",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "6643/CT-QLNT",
+      "title": "Về chính sách thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-09-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6656/CT-QLNT",
+      "title": "Về chính sách thuế và hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-09-09",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6661/CT-QLNT",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "VAT"
+      ],
+      "effective_from": "2026-09-09",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6687/CT-QLNT",
+      "title": "Về kê khai thuế GTGT",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-09-09",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "68/2026/NĐ-CP",
+      "title": "Nghị định quy định về chính sách thuế và quản lý thuế đối với hộ kinh doanh, cá nhân kinh doanh",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "HKD",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-03-05",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6810/CT-QLNT",
+      "title": "Về việc hướng dẫn về tỷ giá trên hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-09-14",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6845/CT-QLNT",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-09-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6872/CT-QLNT",
+      "title": "Về việc thời điểm lập hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-09-16",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "69/2025/TT-BTC",
+      "title": "Thông tư quy định chi tiết một số điều của Luật Thuế giá trị gia tăng và hướng dẫn thực hiện Nghị định số 181/2025/NĐ-CP ngày 01 tháng 7 năm 2025 của Chính phủ quy định chi tiết thi hành một số điều của Luật Thuế giá trị gia tăng",
+      "type": "thong_tu",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2025-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "692/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-01-27",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6980/CT-QLNT",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-09-21",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "6984/CT-QLNT",
+      "title": "Về chính sách thuế giá trị gia tăng (GTGT)",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-09-21",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "70/2025/NĐ-CP",
+      "title": "Nghị định sửa đổi, bổ sung một số điều của Nghị định số 123/2020/NĐ-CP ngày 19 tháng 10 năm 2020 của Chính phủ quy định về hóa đơn, chứng từ",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2025-06-01",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "7018/CT-QLNT",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-09-22",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "7019/CT-QLNT",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-09-22",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "7020/CT-QLNT",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-09-22",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "7021/CT-QLNT",
+      "title": "Về thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-09-22",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "71/2014/QH13",
+      "title": "Sửa đổi, bổ sung một số điều của các luật về thuế",
+      "type": "luat",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2015-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "71/2024/TT-BTC",
+      "title": "Thông tư hướng dẫn Chế độ kế toán Hợp tác xã, liên hiệp hợp tác xã",
+      "type": "thong_tu",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": "2024-10-07",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "72/2024/NĐ-CP",
+      "title": "Quy định chính sách giảm thuế giá trị gia tăng theo Nghị quyết 142/2024/QH15",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2024-07-01",
+      "effective_to": "2025-01-01",
+      "status": "active"
+    },
+    {
+      "number": "7336/CT-QLNT",
+      "title": "Về việc trả lời kiến nghị của độc giả liên quan đến hệ thống quản lý Hóa đơn điện tử",
+      "type": "cong_van",
+      "tax_types": [
+        "HKD",
+        "INVOICE"
+      ],
+      "effective_from": "2026-10-02",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "7391/CT-QLNT",
+      "title": "Về thời điểm lập hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-10-06",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "740/QNG-QLDN1",
+      "title": "Về việc sử dụng chứng từ khấu trừ thuế thu nhập cá nhân",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "PIT"
+      ],
+      "effective_from": "2026-01-19",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "7478/CT-QLNT",
+      "title": "Về việc nội dung của hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-10-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "7479/CT-QLNT",
+      "title": "Về việc chính sách thuế và hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-10-08",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "78/2021/TT-BTC",
+      "title": "Hướng dẫn thực hiện một số điều của Luật Quản lý thuế, Nghị định 123/2020/NĐ-CP về hóa đơn, chứng từ",
+      "type": "thong_tu",
+      "tax_types": [
+        "INVOICE",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2022-07-01",
+      "effective_to": "2025-06-01",
+      "status": "active"
+    },
+    {
+      "number": "80/2021/NĐ-CP",
+      "title": "Nghị định quy định chi tiết và hướng dẫn thi hành một số điều của Luật Hỗ trợ doanh nghiệp nhỏ và vừa",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": "2021-10-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "80/2021/TT-BTC",
+      "title": "Hướng dẫn thi hành một số điều của Luật Quản lý thuế và Nghị định 126/2020/NĐ-CP",
+      "type": "thong_tu",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2022-01-01",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "807/CT-CS",
+      "title": "Về hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-02-02",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "82/2025/NĐ-CP",
+      "title": "Gia hạn thời hạn nộp thuế giá trị gia tăng, thuế thu nhập doanh nghiệp, thuế thu nhập cá nhân và tiền thuê đất trong năm 2025",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "CIT",
+        "PIT",
+        "TAX_ADMIN",
+        "VAT"
+      ],
+      "effective_from": "2025-04-02",
+      "effective_to": "2026-01-01",
+      "status": "active"
+    },
+    {
+      "number": "83/2013/NĐ-CP",
+      "title": "Quy định chi tiết thi hành một số điều của Luật quản lý thuế và Luật sửa đổi, bổ sung một số điều của Luật quản lý thuế",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2013-09-15",
+      "effective_to": "2020-12-05",
+      "status": "active"
+    },
+    {
+      "number": "845/CT-CS",
+      "title": "Về chính sách thuế giá trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2026-02-04",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "864/DAN-QLDN2",
+      "title": "Về lập hóa đơn gia trị gia tăng",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2025-08-29",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "87/2026/TT-BTC",
+      "title": "Thông tư quy định chi tiết một số điều của Luật Thuế thu nhập cá nhân và Nghị định số 253/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập cá nhân",
+      "type": "thong_tu",
+      "tax_types": [
+        "PIT"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "8823/TNG-QLDN1",
+      "title": "Về việc rà soát, kê khai việc sử dụng hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-09-22",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "89/2026/TT-BTC",
+      "title": "Thông tư quy định chi tiết một số điều của Luật Quản lý thuế và Nghị định số 252/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế",
+      "type": "thong_tu",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "91/2014/NĐ-CP",
+      "title": "Sửa đổi, bổ sung một số điều tại các nghị định quy định về thuế",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2014-11-15",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "91/2026/TT-BTC",
+      "title": "Thông tư quy định một số điều của Luật Quản lý thuế và Nghị định số 254/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế số 108/2025/QH15 về hóa đơn điện tử, chứng từ điện tử",
+      "type": "thong_tu",
+      "tax_types": [
+        "INVOICE",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "92/2015/TT-BTC",
+      "title": "Hướng dẫn thuế GTGT và thuế TNCN đối với cá nhân cư trú có hoạt động kinh doanh; hướng dẫn sửa đổi thuế TNCN theo Luật 71/2014 và NĐ 12/2015",
+      "type": "thong_tu",
+      "tax_types": [
+        "PIT",
+        "VAT"
+      ],
+      "effective_from": "2015-07-30",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "92/VBHN-VPQH",
+      "title": "Luật Phí và lệ phí (văn bản hợp nhất)",
+      "type": "van_ban_hop_nhat",
+      "tax_types": [
+        "FEE"
+      ],
+      "effective_from": "2017-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "9269/DON-QLDN2",
+      "title": "Về việc hướng dẫn lập hóa đơn",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE"
+      ],
+      "effective_from": "2026-05-25",
+      "effective_to": "2026-07-01",
+      "status": "active"
+    },
+    {
+      "number": "94/2023/NĐ-CP",
+      "title": "Quy định chính sách giảm thuế giá trị gia tăng theo Nghị quyết 110/2023/QH15",
+      "type": "nghi_dinh",
+      "tax_types": [
+        "VAT"
+      ],
+      "effective_from": "2024-01-01",
+      "effective_to": "2024-07-01",
+      "status": "active"
+    },
+    {
+      "number": "94/2025/TT-BTC",
+      "title": "Thông tư hướng dẫn một số điều của Luật Quản lý thuế và NĐ 126/2020; sửa đổi, bổ sung một số điều của TT 80/2021/TT-BTC",
+      "type": "thong_tu",
+      "tax_types": [
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2025-10-14",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "99/2025/TT-BTC",
+      "title": "Thông tư hướng dẫn Chế độ kế toán doanh nghiệp",
+      "type": "thong_tu",
+      "tax_types": [
+        "ACCOUNTING"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "status": "active"
+    },
+    {
+      "number": "993/HYE-QLDN2",
+      "title": "Về việc hóa đơn sử dụng đối với dịch vụ gia công của doanh nghiệp chế xuất cho doanh nghiệp nội địa",
+      "type": "cong_van",
+      "tax_types": [
+        "INVOICE",
+        "VAT"
+      ],
+      "effective_from": "2026-01-23",
+      "effective_to": null,
+      "status": "active"
+    }
+  ],
+  "eligible_clause_chunks": 5294,
+  "topic_probes": {
+    "product_vat": {
+      "terms": [
+        "cây trồng",
+        "chăn nuôi",
+        "tươi sống",
+        "thực phẩm",
+        "nước uống"
+      ],
+      "eligible_keyword_hit_chunks": 76,
+      "sources": [
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 10
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 7
+        },
+        {
+          "document": "18/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 6
+        },
+        {
+          "document": "2269/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 5
+        },
+        {
+          "document": "26/2015/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 4
+        },
+        {
+          "document": "19/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 4
+        },
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 4
+        },
+        {
+          "document": "253/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 3
+        },
+        {
+          "document": "12/2015/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 3
+        },
+        {
+          "document": "113/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 3
+        },
+        {
+          "document": "71/2014/QH13",
+          "type": "luat",
+          "hit_chunks": 3
+        },
+        {
+          "document": "92/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 3
+        },
+        {
+          "document": "114/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 3
+        },
+        {
+          "document": "252/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 2
+        },
+        {
+          "document": "119/2014/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "69/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "245/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "1052/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "106/2016/QH13",
+          "type": "luat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "112/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "174/2025/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2300/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "102/2021/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "255/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "360/2025/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5697/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "6643/CT-QLNT",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "80/2021/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "promotion_discount_returns": {
+      "terms": [
+        "khuyến mại",
+        "chiết khấu thương mại",
+        "hàng bán bị trả lại"
+      ],
+      "eligible_keyword_hit_chunks": 139,
+      "sources": [
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 41
+        },
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 35
+        },
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 23
+        },
+        {
+          "document": "18/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 7
+        },
+        {
+          "document": "254/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 4
+        },
+        {
+          "document": "253/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 4
+        },
+        {
+          "document": "310/2025/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 4
+        },
+        {
+          "document": "26/2015/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "19/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 2
+        },
+        {
+          "document": "1802/CTH-QLDN3",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "91/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "111/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "255/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "112/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "119/2014/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "3514/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "4565/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5763/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "68/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "69/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "114/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "125/2020/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "3405/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2193/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "252/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "vouchers": {
+      "terms": [
+        "phiếu mua hàng",
+        "voucher",
+        "phiếu quà tặng"
+      ],
+      "eligible_keyword_hit_chunks": 2,
+      "sources": [
+        {
+          "document": "18/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "pos_invoices": {
+      "terms": [
+        "máy tính tiền"
+      ],
+      "eligible_keyword_hit_chunks": 39,
+      "sources": [
+        {
+          "document": "254/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 8
+        },
+        {
+          "document": "91/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 8
+        },
+        {
+          "document": "108/2025/QH15",
+          "type": "luat",
+          "hit_chunks": 3
+        },
+        {
+          "document": "68/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 3
+        },
+        {
+          "document": "3955/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "26/2015/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "5131/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "12/2015/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2966/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "314/TCS6-QLDN",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "3405/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "4401/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "6022/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "119/2014/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "141/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "125/2020/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2193/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "252/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "invoice_correction": {
+      "terms": [
+        "hóa đơn điều chỉnh",
+        "hóa đơn thay thế"
+      ],
+      "eligible_keyword_hit_chunks": 13,
+      "sources": [
+        {
+          "document": "91/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 7
+        },
+        {
+          "document": "5763/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "1802/CTH-QLDN3",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "26/2015/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "3514/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "6687/CT-QLNT",
+          "type": "cong_van",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "online_collection": {
+      "terms": [
+        "thu hộ",
+        "thương mại điện tử"
+      ],
+      "eligible_keyword_hit_chunks": 172,
+      "sources": [
+        {
+          "document": "252/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 30
+        },
+        {
+          "document": "89/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 22
+        },
+        {
+          "document": "254/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 21
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 11
+        },
+        {
+          "document": "68/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 9
+        },
+        {
+          "document": "18/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 9
+        },
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 9
+        },
+        {
+          "document": "108/2025/QH15",
+          "type": "luat",
+          "hit_chunks": 8
+        },
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 5
+        },
+        {
+          "document": "19/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 4
+        },
+        {
+          "document": "253/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 3
+        },
+        {
+          "document": "114/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 3
+        },
+        {
+          "document": "91/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 3
+        },
+        {
+          "document": "80/2021/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 3
+        },
+        {
+          "document": "255/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 3
+        },
+        {
+          "document": "33/TMĐT-QLT3",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "113/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 2
+        },
+        {
+          "document": "20/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "42/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 2
+        },
+        {
+          "document": "4565/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "4831/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "69/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "4762/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "92/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "4962/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5090/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5783/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "6022/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "6325/CT-QLNT",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2965/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "112/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2193/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "1974/CTH-QLDN1",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "02/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "3496/CTH-QLDN3",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "1706/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "1658/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "inventory_methods": {
+      "terms": [
+        "bình quân gia quyền",
+        "thẻ kho",
+        "sổ chi tiết hàng hóa"
+      ],
+      "eligible_keyword_hit_chunks": 46,
+      "sources": [
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 24
+        },
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 12
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 10
+        }
+      ]
+    },
+    "cost_support_docs": {
+      "terms": [
+        "phiếu nhập kho",
+        "phiếu xuất kho",
+        "bảng tính giá"
+      ],
+      "eligible_keyword_hit_chunks": 53,
+      "sources": [
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 14
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 14
+        },
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 10
+        },
+        {
+          "document": "254/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 7
+        },
+        {
+          "document": "58/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 4
+        },
+        {
+          "document": "02/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "8823/TNG-QLDN1",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "89/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "246/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "expiry_destruction": {
+      "terms": [
+        "hết hạn sử dụng",
+        "hàng tồn kho hư hỏng"
+      ],
+      "eligible_keyword_hit_chunks": 4,
+      "sources": [
+        {
+          "document": "125/2020/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "19/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "20/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "provisions": {
+      "terms": [
+        "dự phòng giảm giá hàng tồn kho"
+      ],
+      "eligible_keyword_hit_chunks": 44,
+      "sources": [
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 17
+        },
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 13
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 13
+        },
+        {
+          "document": "19/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "payroll": {
+      "terms": [
+        "tiền ăn giữa ca",
+        "đồng phục",
+        "thử việc",
+        "tiền lương",
+        "tiền công"
+      ],
+      "eligible_keyword_hit_chunks": 217,
+      "sources": [
+        {
+          "document": "253/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 49
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 30
+        },
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 24
+        },
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 23
+        },
+        {
+          "document": "89/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 17
+        },
+        {
+          "document": "92/2015/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 13
+        },
+        {
+          "document": "112/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 10
+        },
+        {
+          "document": "252/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 8
+        },
+        {
+          "document": "18/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 8
+        },
+        {
+          "document": "19/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 7
+        },
+        {
+          "document": "68/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 3
+        },
+        {
+          "document": "58/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 3
+        },
+        {
+          "document": "114/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 2
+        },
+        {
+          "document": "2269/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "151/2014/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "108/2025/QH15",
+          "type": "luat",
+          "hit_chunks": 2
+        },
+        {
+          "document": "310/2025/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "362/2025/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "3924/CT-NVT",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "71/2014/QH13",
+          "type": "luat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "87/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "119/2014/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "113/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "1706/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "198/2025/QH15",
+          "type": "nghi_quyet",
+          "hit_chunks": 1
+        },
+        {
+          "document": "20/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "21/2012/QH13",
+          "type": "luat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "152/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "26/2015/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "3012/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "foreign_services": {
+      "terms": [
+        "nhà thầu nước ngoài",
+        "quảng cáo trực tuyến",
+        "phần mềm nước ngoài"
+      ],
+      "eligible_keyword_hit_chunks": 47,
+      "sources": [
+        {
+          "document": "89/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 12
+        },
+        {
+          "document": "20/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 11
+        },
+        {
+          "document": "69/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 9
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 5
+        },
+        {
+          "document": "252/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 2
+        },
+        {
+          "document": "125/2020/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 2
+        },
+        {
+          "document": "02/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 2
+        },
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "18/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "92/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "branch_warehouse": {
+      "terms": [
+        "địa điểm kinh doanh",
+        "kho hàng",
+        "chi nhánh"
+      ],
+      "eligible_keyword_hit_chunks": 200,
+      "sources": [
+        {
+          "document": "252/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 34
+        },
+        {
+          "document": "89/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 31
+        },
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 15
+        },
+        {
+          "document": "108/2025/QH15",
+          "type": "luat",
+          "hit_chunks": 12
+        },
+        {
+          "document": "71/2024/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 10
+        },
+        {
+          "document": "41/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 8
+        },
+        {
+          "document": "18/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 8
+        },
+        {
+          "document": "254/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 8
+        },
+        {
+          "document": "68/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 7
+        },
+        {
+          "document": "26/2015/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 5
+        },
+        {
+          "document": "152/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 5
+        },
+        {
+          "document": "19/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 5
+        },
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 5
+        },
+        {
+          "document": "02/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 4
+        },
+        {
+          "document": "92/2015/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 4
+        },
+        {
+          "document": "125/2020/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 3
+        },
+        {
+          "document": "20/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 3
+        },
+        {
+          "document": "119/2014/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 3
+        },
+        {
+          "document": "92/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 2
+        },
+        {
+          "document": "91/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "130/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "253/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 2
+        },
+        {
+          "document": "18/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "864/DAN-QLDN2",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "111/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "113/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "12/2015/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "141/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "165/2018/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "245/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "246/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2524/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "255/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "310/2025/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "314/TCS6-QLDN",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "360/2025/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "3955/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "50/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5090/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5149/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5151/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5318/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "69/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        }
+      ]
+    },
+    "customs": {
+      "terms": [
+        "thuế nhập khẩu",
+        "thủ tục hải quan"
+      ],
+      "eligible_keyword_hit_chunks": 102,
+      "sources": [
+        {
+          "document": "99/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 22
+        },
+        {
+          "document": "252/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 11
+        },
+        {
+          "document": "108/2025/QH15",
+          "type": "luat",
+          "hit_chunks": 10
+        },
+        {
+          "document": "18/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 9
+        },
+        {
+          "document": "133/2016/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 6
+        },
+        {
+          "document": "21/2012/QH13",
+          "type": "luat",
+          "hit_chunks": 6
+        },
+        {
+          "document": "360/2025/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 5
+        },
+        {
+          "document": "58/2026/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 4
+        },
+        {
+          "document": "111/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 3
+        },
+        {
+          "document": "10/2022/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 2
+        },
+        {
+          "document": "114/VBHN-VPQH",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 2
+        },
+        {
+          "document": "152/2025/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 2
+        },
+        {
+          "document": "6083/CT-QLNT",
+          "type": "cong_van",
+          "hit_chunks": 2
+        },
+        {
+          "document": "1547/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2211/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2268/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "12/2015/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "255/2026/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "2728/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "119/2014/TT-BTC",
+          "type": "thong_tu",
+          "hit_chunks": 1
+        },
+        {
+          "document": "4413/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "4425/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "4678/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5288/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5321/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "5524/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "106/2016/QH13",
+          "type": "luat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "102/2021/NĐ-CP",
+          "type": "nghi_dinh",
+          "hit_chunks": 1
+        },
+        {
+          "document": "6115/CT-CS",
+          "type": "cong_van",
+          "hit_chunks": 1
+        },
+        {
+          "document": "71/2014/QH13",
+          "type": "luat",
+          "hit_chunks": 1
+        },
+        {
+          "document": "19/VBHN-BTC",
+          "type": "van_ban_hop_nhat",
+          "hit_chunks": 1
+        }
+      ]
+    }
+  }
+}

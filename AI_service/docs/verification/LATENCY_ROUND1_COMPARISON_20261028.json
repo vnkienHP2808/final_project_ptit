@@ -1,0 +1,501 @@
+{
+  "kind": "one_controlled_before_after_comparison",
+  "same_question_context_date_and_model_config": true,
+  "before": {
+    "status": "answered",
+    "latency_s": 31.895,
+    "server_timing": "chat;dur=31890.414",
+    "cost_usd": 0.048107568,
+    "needs_expert": true,
+    "schema_repair_count": 1,
+    "keyword_normalizations": [],
+    "retrieval_wall_ms": 4744,
+    "embedding_encodes": 3,
+    "generation_input_tokens": 11589,
+    "verify_input_tokens": 12059,
+    "quotes_failed": 0,
+    "claims_failed": 0,
+    "request_checks": [
+      {
+        "request_quote": "công nghệ. Theo quy định áp dụng ngày 28/10/2026, ước tính công ty phải nộp bao nhiêu tiền thuế TNDN cho năm 2026?",
+        "status": "answered",
+        "claim_ids": [
+          2
+        ],
+        "label": "",
+        "quote": "",
+        "unit_id": "U1"
+      },
+      {
+        "request_quote": "Nêu thuế suất",
+        "status": "answered",
+        "claim_ids": [
+          1
+        ],
+        "label": "",
+        "quote": "",
+        "unit_id": "U2"
+      },
+      {
+        "request_quote": "cách tính.",
+        "status": "answered",
+        "claim_ids": [
+          3
+        ],
+        "label": "",
+        "quote": "",
+        "unit_id": "U3"
+      }
+    ],
+    "case_checks": [
+      {
+        "unit_id": "U1",
+        "status": "resolved",
+        "rule_evidence": [
+          {
+            "label": "C3",
+            "quote": "Phương pháp tính thuế 1."
+          },
+          {
+            "label": "C4",
+            "quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng."
+          }
+        ],
+        "conditions": [
+          {
+            "label": "C4",
+            "quote": "Doanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng được áp dụng thuế suất 15% và 17% quy định tại khoản 2, khoản 3 Điều này là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề.",
+            "field": "revenue",
+            "state": "known",
+            "facts": [
+              {
+                "source_id": "user:d86824fd-b2db-4212-bc8b-672b6c3cccd6",
+                "quote": "Tổng doanh thu năm 2025 là 2,5 tỷ đồng"
+              }
+            ],
+            "reason": "Doanh thu năm trước liền kề (2025) là 2,5 tỷ đồng, không quá 3 tỷ đồng, nên áp dụng thuế suất 15%."
+          },
+          {
+            "label": "C3",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại khoản 2 Điều này.",
+            "field": "tax_method",
+            "state": "known",
+            "facts": [
+              {
+                "source_id": "user:d86824fd-b2db-4212-bc8b-672b6c3cccd6",
+                "quote": "thu nhập tính thuế TNDN năm 2026 đã xác định là 500 triệu đồng"
+              }
+            ],
+            "reason": "Công ty đã xác định được thu nhập tính thuế, nên áp dụng phương pháp tính thuế theo thu nhập tính thuế nhân với thuế suất."
+          }
+        ],
+        "reason": "Dựa trên doanh thu năm 2025 là 2,5 tỷ đồng, công ty áp dụng thuế suất 15%. Với thu nhập tính thuế 500 triệu đồng, số thuế phải nộp là 75 triệu đồng."
+      },
+      {
+        "unit_id": "U2",
+        "status": "resolved",
+        "rule_evidence": [
+          {
+            "label": "C4",
+            "quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng."
+          }
+        ],
+        "conditions": [
+          {
+            "label": "C4",
+            "quote": "Doanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng được áp dụng thuế suất 15% và 17% quy định tại khoản 2, khoản 3 Điều này là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề.",
+            "field": "revenue",
+            "state": "known",
+            "facts": [
+              {
+                "source_id": "user:d86824fd-b2db-4212-bc8b-672b6c3cccd6",
+                "quote": "Tổng doanh thu năm 2025 là 2,5 tỷ đồng"
+              }
+            ],
+            "reason": "Doanh thu năm trước liền kề (2025) là 2,5 tỷ đồng, không quá 3 tỷ đồng, nên áp dụng thuế suất 15%."
+          }
+        ],
+        "reason": "Doanh thu năm 2025 là 2,5 tỷ đồng, không quá 3 tỷ đồng, nên thuế suất áp dụng là 15%."
+      },
+      {
+        "unit_id": "U3",
+        "status": "resolved",
+        "rule_evidence": [
+          {
+            "label": "C3",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại khoản 2 Điều này."
+          }
+        ],
+        "conditions": [
+          {
+            "label": "C3",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại khoản 2 Điều này.",
+            "field": "tax_method",
+            "state": "known",
+            "facts": [
+              {
+                "source_id": "user:d86824fd-b2db-4212-bc8b-672b6c3cccd6",
+                "quote": "thu nhập tính thuế TNDN năm 2026 đã xác định là 500 triệu đồng"
+              }
+            ],
+            "reason": "Công ty đã xác định được thu nhập tính thuế, nên áp dụng phương pháp tính thuế theo thu nhập tính thuế nhân với thuế suất."
+          }
+        ],
+        "reason": "Công thức tính thuế TNDN là thu nhập tính thuế nhân với thuế suất."
+      }
+    ],
+    "answer": "Công ty kinh doanh siêu thị với tổng doanh thu năm 2025 là 2,5 tỷ đồng, không thuộc diện ưu đãi, sẽ áp dụng thuế suất thuế thu nhập doanh nghiệp 15% cho năm 2026. [C4]\n\nSố tiền thuế thu nhập doanh nghiệp phải nộp cho năm 2026 được tính bằng thu nhập tính thuế nhân với thuế suất 15%, tương ứng 500 triệu đồng x 15% = 75 triệu đồng. [C3][C4]\n\nCông thức tính số thuế thu nhập doanh nghiệp phải nộp là: Số thuế TNDN phải nộp = Thu nhập tính thuế x Thuế suất. [C3]",
+    "model_phases": [
+      {
+        "node": "jev_route_and_guard",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1444,
+        "used_fallback": false
+      },
+      {
+        "node": "rewrite_query",
+        "model": "google/gemini-2.5-flash",
+        "duration_ms": 10853,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 984,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 973,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 920,
+        "used_fallback": false
+      },
+      {
+        "node": "generate_with_citation",
+        "model": "openai/gpt-4.1",
+        "duration_ms": 7351,
+        "used_fallback": false
+      },
+      {
+        "node": "verify_citation_support",
+        "model": "google/gemini-2.5-flash",
+        "duration_ms": 6209,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_verify_citations",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 966,
+        "used_fallback": false
+      }
+    ]
+  },
+  "after": {
+    "status": "answered",
+    "latency_s": 25.984,
+    "server_timing": "chat;dur=25638.889",
+    "cost_usd": 0.042035056,
+    "needs_expert": true,
+    "schema_repair_count": 0,
+    "keyword_normalizations": [
+      {
+        "scope": "global",
+        "original_count": 6,
+        "kept_count": 5,
+        "overflow_count": 1,
+        "appended_to_query": 0,
+        "all_terms_preserved": true
+      }
+    ],
+    "retrieval_wall_ms": 2520,
+    "embedding_encodes": 3,
+    "generation_input_tokens": 10249,
+    "verify_input_tokens": 10810,
+    "quotes_failed": 0,
+    "claims_failed": 0,
+    "request_checks": [
+      {
+        "request_quote": "công nghệ. Theo quy định áp dụng ngày 28/10/2026, ước tính công ty phải nộp bao nhiêu tiền thuế TNDN cho năm 2026?",
+        "status": "answered",
+        "claim_ids": [
+          3
+        ],
+        "label": "",
+        "quote": "",
+        "unit_id": "U1"
+      },
+      {
+        "request_quote": "Nêu thuế suất",
+        "status": "answered",
+        "claim_ids": [
+          1
+        ],
+        "label": "",
+        "quote": "",
+        "unit_id": "U2"
+      },
+      {
+        "request_quote": "cách tính.",
+        "status": "answered",
+        "claim_ids": [
+          2,
+          4
+        ],
+        "label": "",
+        "quote": "",
+        "unit_id": "U3"
+      }
+    ],
+    "case_checks": [
+      {
+        "unit_id": "U1",
+        "status": "resolved",
+        "rule_evidence": [
+          {
+            "label": "C2",
+            "quote": "Điều 11. Thuế suất"
+          },
+          {
+            "label": "C1",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại các khoản 3, 4 và 5 Điều này."
+          }
+        ],
+        "conditions": [
+          {
+            "label": "C2",
+            "quote": "Điều 11. Thuế suất",
+            "field": "revenue",
+            "state": "known",
+            "facts": [
+              {
+                "source_id": "user:8c5f736e-fd8e-4d0f-a700-094f3f7fe480",
+                "quote": "Tổng doanh thu năm 2025 là 2,5 tỷ đồng"
+              }
+            ],
+            "reason": "Doanh thu năm 2025 là 2,5 tỷ đồng, không quá 3 tỷ đồng, nên áp dụng thuế suất 15%."
+          },
+          {
+            "label": "C1",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại các khoản 3, 4 và 5 Điều này.",
+            "field": "tax_method",
+            "state": "known",
+            "facts": [
+              {
+                "source_id": "user:8c5f736e-fd8e-4d0f-a700-094f3f7fe480",
+                "quote": "thu nhập tính thuế TNDN năm 2026 đã xác định là 500 triệu đồng"
+              }
+            ],
+            "reason": "Công ty đã xác định được thu nhập tính thuế, nên áp dụng phương pháp tính thuế theo thu nhập tính thuế nhân với thuế suất."
+          }
+        ],
+        "reason": "Số thuế TNDN phải nộp được tính bằng thu nhập tính thuế nhân với thuế suất. Với thu nhập tính thuế 500 triệu đồng và thuế suất 15% (do doanh thu năm 2025 là 2,5 tỷ đồng, không quá 3 tỷ đồng), số thuế phải nộp là 75 triệu đồng."
+      },
+      {
+        "unit_id": "U2",
+        "status": "resolved",
+        "rule_evidence": [
+          {
+            "label": "C2",
+            "quote": "Điều 11. Thuế suất"
+          }
+        ],
+        "conditions": [
+          {
+            "label": "C2",
+            "quote": "Điều 11. Thuế suất",
+            "field": "revenue",
+            "state": "known",
+            "facts": [
+              {
+                "source_id": "user:8c5f736e-fd8e-4d0f-a700-094f3f7fe480",
+                "quote": "Tổng doanh thu năm 2025 là 2,5 tỷ đồng"
+              }
+            ],
+            "reason": "Doanh thu năm 2025 là 2,5 tỷ đồng, không quá 3 tỷ đồng, nên áp dụng thuế suất 15%."
+          }
+        ],
+        "reason": "Thuế suất 15% áp dụng cho doanh nghiệp có tổng doanh thu năm không quá 3 tỷ đồng, và công ty có doanh thu năm 2025 là 2,5 tỷ đồng."
+      },
+      {
+        "unit_id": "U3",
+        "status": "resolved",
+        "rule_evidence": [
+          {
+            "label": "C1",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại các khoản 3, 4 và 5 Điều này."
+          }
+        ],
+        "conditions": [
+          {
+            "label": "C1",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại các khoản 3, 4 và 5 Điều này.",
+            "field": "tax_method",
+            "state": "known",
+            "facts": [
+              {
+                "source_id": "user:8c5f736e-fd8e-4d0f-a700-094f3f7fe480",
+                "quote": "thu nhập tính thuế TNDN năm 2026 đã xác định là 500 triệu đồng"
+              }
+            ],
+            "reason": "Công ty đã xác định được thu nhập tính thuế, nên áp dụng phương pháp tính thuế theo thu nhập tính thuế nhân với thuế suất."
+          }
+        ],
+        "reason": "Cách tính thuế TNDN là lấy thu nhập tính thuế nhân với thuế suất."
+      }
+    ],
+    "answer": "Thuế suất thuế thu nhập doanh nghiệp áp dụng cho công ty kinh doanh siêu thị có tổng doanh thu năm 2025 là 2,5 tỷ đồng là 15%. [C2]\n\nSố thuế thu nhập doanh nghiệp phải nộp cho năm 2026 được tính bằng thu nhập tính thuế nhân với thuế suất. [C1]\n\nVới thu nhập tính thuế năm 2026 là 500 triệu đồng và thuế suất 15%, số thuế thu nhập doanh nghiệp phải nộp là 75 triệu đồng. [C2][C1]\n\nCông thức tính thuế thu nhập doanh nghiệp trong trường hợp này là: Số thuế TNDN phải nộp = Thu nhập tính thuế x Thuế suất. [C1]",
+    "model_phases": [
+      {
+        "node": "jev_route_and_guard",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1805,
+        "used_fallback": false
+      },
+      {
+        "node": "rewrite_query",
+        "model": "google/gemini-2.5-flash",
+        "duration_ms": 7664,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1093,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1020,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1193,
+        "used_fallback": false
+      },
+      {
+        "node": "generate_with_citation",
+        "model": "openai/gpt-4.1",
+        "duration_ms": 4974,
+        "used_fallback": false
+      },
+      {
+        "node": "verify_citation_support",
+        "model": "google/gemini-2.5-flash",
+        "duration_ms": 7095,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_verify_citations",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1018,
+        "used_fallback": false
+      }
+    ]
+  },
+  "observed_seconds_saved": 5.911,
+  "observed_latency_reduction_percent": 18.5,
+  "first_attempt": {
+    "status": "error",
+    "latency_s": 55.643,
+    "server_timing": "chat;dur=55341.666",
+    "cost_usd": 0.076885214,
+    "needs_expert": false,
+    "schema_repair_count": 2,
+    "keyword_normalizations": [
+      {
+        "scope": "global",
+        "original_count": 6,
+        "kept_count": 5,
+        "overflow_count": 1,
+        "appended_to_query": 0,
+        "all_terms_preserved": true
+      },
+      {
+        "scope": "unit_1",
+        "original_count": 6,
+        "kept_count": 4,
+        "overflow_count": 2,
+        "appended_to_query": 1,
+        "all_terms_preserved": true
+      },
+      {
+        "scope": "unit_2",
+        "original_count": 5,
+        "kept_count": 4,
+        "overflow_count": 1,
+        "appended_to_query": 1,
+        "all_terms_preserved": true
+      }
+    ],
+    "retrieval_wall_ms": 2564,
+    "embedding_encodes": 3,
+    "generation_input_tokens": 21522,
+    "verify_input_tokens": 23744,
+    "quotes_failed": null,
+    "claims_failed": null,
+    "request_checks": null,
+    "case_checks": null,
+    "answer": "Hiện không thể hoàn tất yêu cầu vì thời gian xử lý đã vượt giới hạn. Anh/chị vui lòng thử lại sau.",
+    "model_phases": [
+      {
+        "node": "jev_route_and_guard",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1691,
+        "used_fallback": false
+      },
+      {
+        "node": "rewrite_query",
+        "model": "google/gemini-2.5-flash",
+        "duration_ms": 15432,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1245,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1076,
+        "used_fallback": false
+      },
+      {
+        "node": "jev_rerank_chunks",
+        "model": "typesafe/jev-1.14-20261014",
+        "duration_ms": 1113,
+        "used_fallback": false
+      },
+      {
+        "node": "generate_with_citation",
+        "model": "openai/gpt-4.1",
+        "duration_ms": 6951,
+        "used_fallback": false
+      },
+      {
+        "node": "verify_citation_support",
+        "model": "google/gemini-2.5-flash",
+        "duration_ms": 15507,
+        "used_fallback": false
+      },
+      {
+        "node": "generate_with_citation",
+        "model": "openai/gpt-4.1",
+        "duration_ms": 6627,
+        "used_fallback": false
+      }
+    ]
+  },
+  "total_round_cost_usd": 0.11892027,
+  "limits": "Single sample each, not p50/p95 or a guarantee; cache/provider variance may affect timings."
+}

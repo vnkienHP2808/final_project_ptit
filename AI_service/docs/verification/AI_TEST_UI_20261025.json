@@ -1,0 +1,87 @@
+{
+  "kind": "test_ui_integration_not_model_quality",
+  "date": "2026-10-25",
+  "paid_model_calls": 0,
+  "historical_files_unchanged": 148,
+  "core_source_matches_pre_ui_protocol": true,
+  "python_dependencies_unchanged": true,
+  "corpus_unchanged": {
+    "sha256": "517fe1edfa37a90168a1bf2eef498ac326b9f2ea30cb0c4088418e3f4cc34bb0",
+    "tables": {
+      "documents": "2bc4ba0a1bd808c53ce2bce75ac1c993a6280371ab72084b3678ce8e22e74069",
+      "chunks": "36ea09fbe71b2f649bbada318ec6142fe93fa3108252bc40d30fd04aa104b698",
+      "relations": "db39591add4bb85ab55e7b7bb28f23c8b9bf290e465b291cde0a549e0ac0a88f"
+    },
+    "counts": {
+      "documents": 274,
+      "chunks": 13623,
+      "relations": 27
+    }
+  },
+  "historical_replay_cases": 5,
+  "checks": [
+    {
+      "command": "npm run build",
+      "result": "passed"
+    },
+    {
+      "command": "npm test",
+      "passed": 9,
+      "failed": 0,
+      "seconds": 53.9
+    },
+    {
+      "command": "playwright test --grep mobile",
+      "passed": 1,
+      "failed": 0,
+      "seconds": 23.4,
+      "scope": "additional mobile sessions/Escape assertions"
+    },
+    {
+      "command": "pytest tests/unit/test_ui_gateway.py tests/integration/test_ui_gateway_chat.py -q",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 24.42
+    },
+    {
+      "command": "ruff check app tests scripts devtools",
+      "result": "passed"
+    },
+    {
+      "command": "node scripts/smoke_preview.mjs",
+      "result": "passed",
+      "live_enabled": false,
+      "url": "http://127.0.0.1:8010/"
+    }
+  ],
+  "screenshots": {
+    "docs/screenshots/ai-test-ui-desktop.png": "c2d18b361fea69d363aac1d213f19f69a6e50b1a43fed5307c43766dd4b3b564",
+    "docs/screenshots/ai-test-ui-mobile.png": "be22e48e7a46f91196c381902abc8b6b27b821604156cdd415b32a508415080b",
+    "docs/screenshots/ai-test-ui-source-desktop.png": "2062dcc48fcd7a3278f379e16280056d2ba87ee4e6388900396ab0b0cb44ccf7",
+    "docs/screenshots/ai-test-ui-source-mobile.png": "a5f61878d0f0305bf9aa87f0653776d622f27b8809398ad04614aee222c9b9a7"
+  },
+  "limitations": [
+    "No live model requests; no new answer-quality or JEV benchmark.",
+    "Mock data is in memory; browser stores session references only.",
+    "Gateway is a local development adapter, not a production authentication service."
+  ],
+  "implementation_sha256": {
+    "test_ui/src/App.tsx": "9a29e52f5cbd3e7f15ecb3a07bd44a3c7807a6b87fe98f8d5009db3831e16a20",
+    "test_ui/src/main.tsx": "806173917b12038a05079d5d10bee3b6679a7222e4c95bfc41ff737f0979b0a6",
+    "test_ui/src/styles.css": "4837ac4d88c3b2a9679fbf52b96c6da437b87e69363d0ac6047a558f12f65daa",
+    "test_ui/src/api/client.ts": "8a75113eae4329b8302b873939d8558ac96372f3a46b2761c28158ac32630109",
+    "test_ui/src/components/Icon.tsx": "ea2ca3ee93188fa3fc6df4c2b811017a4518d752d35e89e3a8ca1592e3200d21",
+    "test_ui/src/components/Modal.tsx": "75d14f0990a1fef937814fbc83c1029af2b8cae7c35d5ce05e8baec8fdc0c678",
+    "test_ui/src/mocks/replays.json": "77ceaf5a56f59bc2952504c785453d1ede3f4d15f8276f99806c93ca39c0dc4f",
+    "test_ui/src/mocks/scenarios.ts": "e453a7280a0c2b9a985e136d1da42a2dd8cfd91d17654569f648b795b47ed768",
+    "test_ui/src/features/chat/Message.tsx": "de88cc08db56be17e1acd6f198c72407c87a4b410c77af468167548d18ebecc0",
+    "test_ui/src/features/chat/SourceDrawer.tsx": "8cc6ff3a8328f9f7ad54178fac6fe369233e89cfce1ab28a430d46d3cb1810ef",
+    "devtools/export_ui_replays.py": "ccc7fd547f2c3647145b2ea381251c538d0ccfdd256215e12c01cc64d9fbfeff",
+    "devtools/ui_gateway.py": "28e1fe643f021b3e35b52059a143a8166016bd3e5302e54a5e763267743e7dfc",
+    "devtools/__init__.py": "2c46102074f41d44500b837bb13a05b3b03ea0388615af6096c5277a2f3bc3f2",
+    "test_ui/package.json": "a70174b73bafb04d26c239bdf2ead94a8afb1b2ebb715fcd4a3cf013385e081f",
+    "test_ui/package-lock.json": "82b366e9aa5c06d4346d0daad44ccc908f82465664aff45a625170dc407344ed",
+    "scripts/start_test_ui.ps1": "ccf77cc99d1b3c8a6440217ce0bed399455e5eed5db9761b96681a18a71a062a"
+  }
+}

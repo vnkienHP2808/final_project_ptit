@@ -1,0 +1,662 @@
+"""Agent answer (spec 2026-10-31-agent-answer): one model researches and answers; a checker only gives feedback."""
+
+import asyncio
+import json
+import time
+from datetime import date
+
+import pytest
+from pydantic import ValidationError
+
+from app.config import Settings
+from app.graphs.tax_qa.schemas import IntentResult
+from app.modules.tax_qa.domain.citations import quote_in_source, source_quote_blocks_v2
+from app.modules.tax_qa.domain.clarification import QUESTIONS
+from app.modules.tax_qa.domain.task_context import task_for_turn
+from app.modules.tax_qa.workflows.agent_answer import (
+    FIELD_GUIDE,
+    AgentTurn,
+    CheckResult,
+    checked_options,
+    has_time,
+    numbered,
+    passage_entry,
+    quote_blocks,
+    quoted_chunks,
+    render_answer,
+    verify_statements,
+)
+from app.modules.tax_qa.workflows.graph import run_tax_qa
+from app.modules.tax_qa.workflows.nodes import make_nodes
+from app.modules.tax_qa.workflows.nodes.agent import (
+    FLAGGED_KEPT_CAVEAT,
+    FLAGGED_UNREVISED_CAVEAT,
+    build_response_fields,
+)
+from app.modules.tax_qa.workflows.nodes.common import (
+    INSUFFICIENT_CONFIDENCE_CAP,
+    NO_BASIS_ANSWER,
+    SUPPORT_UNCHECKED_CAVEAT,
+)
+from app.prompts.registry import load_prompt, render_prompt
+from app.shared.errors import JevUnavailableError, LLMError, RetrievalError
+from app.shared.tracing import TraceContext
+from tests.conftest import FakeLLMGateway
+from tests.unit.test_tax_qa_graph import FakeRetrieval, base_gateway, request, retrieved
+from tests.unit.test_tax_qa_graph import deps as graph_deps
+
+SPIKE_OPENING = ("Bạn là trợ lý thuế/kế toán cho doanh nghiệp Việt Nam. Bạn tự nghiên cứu rồi trả lời, CHỈ dựa trên "
+                 "NGUỒN.")
+
+
+def turn(**fields):
+    """An AgentTurn wire dict; every field is present, as strict JSON requires."""
+    return {"cases": [], "searches": [], "statements": [], "clarification": None, "clarification_field": None,
+            "clarification_options": [], "missing": [], **fields}
+
+
+def test_flag_defaults_off_with_spike_limits():
+    settings = Settings(_env_file=None)
+    assert settings.tax_qa_agent_answer_enabled is False
+    assert settings.tax_qa_agent_extra_context_tokens == 3000
+    assert (settings.tax_qa_agent_call_seconds, settings.tax_qa_agent_search_seconds,
+            settings.tax_qa_agent_check_seconds) == (10.0, 5.0, 6.0)
+
+
+def test_agent_turn_accepts_a_question_with_options_and_rejects_unknown_fields():
+    parsed = AgentTurn.model_validate(turn(
+        clarification="Khoản giảm là loại nào?", clarification_field="transaction_type",
+        clarification_options=[{"choice": "Chiết khấu thương mại", "evidence": {"label": "C1", "quote_index": 2}}]))
+    assert parsed.clarification_options[0].evidence.label == "C1"
+    with pytest.raises(ValidationError):
+        AgentTurn.model_validate(turn(extra=1))
+    with pytest.raises(ValidationError):
+        AgentTurn.model_validate(turn(clarification_field="not_a_field"))
+
+
+def test_check_result_is_one_verdict_per_statement():
+    parsed = CheckResult.model_validate({"verdicts": [{"statement": 1, "supported": False, "problem": "sai"}]})
+    assert parsed.verdicts[0].supported is False
+
+
+def test_answer_prompt_keeps_the_spike_text_and_lists_every_field_from_the_table():
+    system, user = render_prompt("agent_answer", "v1", fields=FIELD_GUIDE, on_date="2026-10-26", company="{}",
+                                 question="Q?", rounds_left="2", previous="", context="[C1] ...")
+    assert system.startswith(SPIKE_OPENING)
+    assert "5. missing: phần của câu hỏi mà NGUỒN vẫn không có sau khi đã tìm; không có thì []." in system
+    for name in QUESTIONS:
+        assert f"- {name}: " in system
+    assert user.startswith("Ngày áp dụng: 2026-10-26\nHồ sơ doanh nghiệp: {}\nCâu hỏi: Q?\nSố lượt tìm còn lại: 2")
+    assert user.endswith("NGUỒN:\n[C1] ...")
+
+
+def test_revise_prompt_has_the_same_system_as_the_answer_prompt():
+    assert load_prompt("agent_revise", "v1")[0] == load_prompt("agent_answer", "v1")[0]
+
+
+def test_check_prompt_is_the_spike_checker():
+    system, _ = load_prompt("agent_check", "v1")
+    assert system.startswith("Bạn kiểm độc lập từng statement của một câu trả lời thuế/kế toán")
+    assert system.endswith("Trả đúng một verdict cho mỗi statement.")
+
+
+CONTENT = ("Điều 5. Khấu trừ thuế\nThuế GTGT đầu vào được khấu trừ khi có hóa đơn hợp pháp.\n"
+           "Xe dưới 9 chỗ chỉ được khấu trừ phần giá đến 1,6 tỷ đồng.")
+OTHER = "Điều 6. Hoàn thuế\nCơ sở kinh doanh được hoàn thuế khi số thuế đầu vào chưa khấu trừ hết."
+
+
+def chunk(label="C1", content=CONTENT, chunk_id="k1", path="Điều 5"):
+    return {"label": label, "chunk_id": chunk_id, "document_number": "99/2099/TT-TEST", "document_title": "Mẫu",
+            "structure_path": path, "content": content, "token_count": 40}
+
+
+def qi(content, needle):
+    """1-based index of the source sentence holding `needle`, as the model would cite it."""
+    return next(i for i, q in enumerate(source_quote_blocks_v2(content), 1) if needle in q)
+
+
+def st(text, *refs):
+    return {"text": text, "evidence": [{"label": lab, "quote_index": i} for lab, i in refs]}
+
+
+CHUNKS = quoted_chunks([chunk(), chunk("C2", OTHER, "k2", "Điều 6")])
+INVOICE_Q = qi(CONTENT, "hóa đơn hợp pháp")
+CAR_Q = qi(CONTENT, "1,6 tỷ")
+
+
+def test_numbered_writes_each_sentence_with_its_index():
+    assert numbered(CHUNKS)[0]["content"].splitlines()[INVOICE_Q - 1].startswith(f"[Q{INVOICE_Q}] ")
+
+
+def test_a_statement_keeps_its_verbatim_quote_and_bad_refs_are_dropped():
+    kept, dropped = verify_statements(AgentTurn.model_validate(turn(statements=[
+        st("Được khấu trừ khi có hóa đơn hợp pháp.", ("C1", INVOICE_Q)),
+        st("Sai nhãn.", ("C9", 1)),
+        st("Sai số câu.", ("C1", 99)),
+        st("Một ref đúng, một ref sai.", ("C1", INVOICE_Q), ("C9", 1)),
+    ])), CHUNKS, "Q?")
+    assert [k["text"] for k in kept] == ["Được khấu trừ khi có hóa đơn hợp pháp."]
+    assert kept[0]["refs"] == [["C1", INVOICE_Q]]
+    assert kept[0]["quotes"] == [source_quote_blocks_v2(CONTENT)[INVOICE_Q - 1]]
+    assert [d["reason"] for d in dropped] == ["citation_not_in_sources"] * 3
+
+
+def test_an_amount_must_be_in_the_question_or_the_cited_quote():
+    statements = [st("Chỉ khấu trừ phần giá đến 1,6 tỷ đồng.", ("C1", CAR_Q)),
+                  st("Xe giá 2 tỷ đồng vượt ngưỡng.", ("C1", CAR_Q))]
+    kept, dropped = verify_statements(AgentTurn.model_validate(turn(statements=statements)), CHUNKS, "Q?")
+    assert [k["text"] for k in kept] == ["Chỉ khấu trừ phần giá đến 1,6 tỷ đồng."]
+    assert dropped == [{"text": "Xe giá 2 tỷ đồng vượt ngưỡng.", "reason": "amount_not_in_quotes"}]
+    kept, _ = verify_statements(AgentTurn.model_validate(turn(statements=statements)), CHUNKS,
+                                "Mua xe giá 2 tỷ đồng thì sao?")
+    assert len(kept) == 2
+
+
+def test_options_keep_only_valid_sources_and_need_at_least_two():
+    def options(*refs):
+        return AgentTurn.model_validate(turn(clarification="Loại nào?", clarification_field="purpose",
+                                             clarification_options=[{"choice": f"O{n}", "evidence": {
+                                                 "label": lab, "quote_index": i}} for n, (lab, i) in enumerate(refs)]))
+    good = checked_options(options(("C1", INVOICE_Q), ("C2", 1), ("C9", 1)), CHUNKS)
+    assert [(o["choice"], o["label"]) for o in good] == [("O0", "C1"), ("O1", "C2")]
+    assert good[0]["quote"] == source_quote_blocks_v2(CONTENT)[INVOICE_Q - 1]
+    assert checked_options(options(("C1", INVOICE_Q), ("C9", 1)), CHUNKS) == []
+    many = checked_options(options(*[("C1", INVOICE_Q)] * 6), CHUNKS)
+    assert len(many) == 4
+
+
+def test_render_lists_statements_with_labels_and_the_missing_line_only():
+    kept = [{"text": "A.", "refs": [["C1", 1], ["C1", 2], ["C2", 1]], "quotes": ["x", "y", "z"]}]
+    assert render_answer(kept, ["phần B"]) == "A. [C1][C2]\n\nNguồn trong kho chưa có: phần B"
+    assert render_answer(kept, []) == "A. [C1][C2]"
+
+
+def test_time_budget_reads_the_graph_start():
+    assert has_time({}, 55, 999) is True  # no start recorded: nothing to measure against
+    assert has_time({"graph_started_at": time.perf_counter()}, 55, 30) is True
+    assert has_time({"graph_started_at": time.perf_counter() - 40}, 55, 30) is False
+
+
+FOUND = "Điều 9. Hồ sơ\nHồ sơ tiêu hủy gồm biên bản kiểm kê và quyết định tiêu hủy."
+
+
+class SearchRetrieval:
+    """Fake retrieval for the agent's searches: one new passage, or a failure."""
+
+    def __init__(self, fail=False):
+        self.fail, self.queries = fail, []
+
+    async def hybrid_search(self, query, keywords, **kwargs):
+        self.queries.append(query)
+        if self.fail:
+            raise RetrievalError("down")
+        return [retrieved("k1", .9, content=CONTENT), retrieved("k9", .9, path="Điều 9", content=FOUND)]
+
+    async def rerank(self, query, candidates, top_k=None):
+        return candidates[:top_k]
+
+    async def expand_context(self, chunks, max_tokens=None, on_date=None):
+        return chunks
+
+
+def agent_deps(gateway, retrieval=None, **settings):
+    d = graph_deps(gateway, retrieval or SearchRetrieval())
+    d.settings = d.settings.model_copy(update={"tax_qa_agent_answer_enabled": True, "enable_jev": False,
+                                               "relevance_threshold": 0.0, **settings})
+    return d
+
+
+def agent_state(**extra):
+    return {"question": "Hàng hết hạn tiêu hủy cần hồ sơ gì?", "on_date": date(2026, 10, 26),
+            "company_context": {"business_type": "Công ty TNHH"}, "context_chunks": [chunk()],
+            "source_type": "legal", "graph_started_at": time.perf_counter(), **extra}
+
+
+SEARCH = {"query": "hồ sơ tiêu hủy hàng hóa", "tax_type": "CIT"}
+ANSWER = turn(statements=[st("Được khấu trừ khi có hóa đơn hợp pháp.", ("C1", INVOICE_Q))])
+
+
+async def research(gateway, retrieval=None, state=None, **settings):
+    nodes = make_nodes(agent_deps(gateway, retrieval, **settings), None)
+    return await nodes["agent_research"](state or agent_state())
+
+
+async def test_one_turn_without_searches_answers_from_the_numbered_context():
+    gateway = FakeLLMGateway({"answer": [ANSWER]})
+    out = await research(gateway)
+    assert len(gateway.calls) == 1 and gateway.calls[0]["schema"] == "AgentTurn"
+    user = gateway.calls[0]["user"]
+    assert "Số lượt tìm còn lại: 2" in user and f"[Q{INVOICE_Q}] " in user and "Thuế GTGT đầu vào được khấu trừ" in user
+    assert out["agent_turn"]["statements"][0]["text"] == "Được khấu trừ khi có hóa đơn hợp pháp."
+    assert [c["label"] for c in out["agent_chunks"]] == ["C1"] and out["agent_searches"] == []
+
+
+async def test_a_search_appends_the_new_passage_and_asks_again_with_the_draft():
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH]), ANSWER]})
+    retrieval = SearchRetrieval()
+    out = await research(gateway, retrieval)
+    assert retrieval.queries and retrieval.queries[0].startswith("hồ sơ tiêu hủy hàng hóa")
+    assert [(c["label"], c["chunk_id"]) for c in out["agent_chunks"]] == [("C1", "k1"), ("C2", "k9")]
+    assert out["agent_chunks"][0]["content"] == CONTENT  # the old passage is untouched
+    second = gateway.calls[1]["user"]
+    assert "Số lượt tìm còn lại: 1" in second and "BẢN NHÁP LƯỢT TRƯỚC CỦA BẠN" in second and "[C2]" in second
+    assert out["agent_searches"][0]["added"] and len(out["agent_turns"]) == 2
+
+
+async def test_after_the_last_search_round_the_model_must_answer():
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH]), turn(searches=[SEARCH]), ANSWER]})
+    out = await research(gateway)
+    assert len(gateway.calls) == 3
+    assert "Số lượt tìm còn lại: 0 (không còn lượt tìm: searches phải là [])" in gateway.calls[2]["user"]
+    assert out["agent_turn"] == ANSWER
+
+
+async def test_a_late_turn_skips_the_search_and_keeps_the_current_turn():
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
+    out = await research(gateway, state=agent_state(graph_started_at=time.perf_counter() - 40))  # 15 s < 5 + 15
+    assert len(gateway.calls) == 1
+    assert out["agent_searches"] == [{"round": 1, "skipped": "time_budget"}]
+    assert out["agent_turn"]["statements"] == ANSWER["statements"]
+
+
+class DiskFailRetrieval(SearchRetrieval):
+    async def expand_context(self, chunks, max_tokens=None, on_date=None):
+        raise OSError("disk")
+
+
+async def test_an_oserror_during_a_search_drops_the_round():
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
+    out = await research(gateway, DiskFailRetrieval())
+    assert "response" not in out and out["agent_searches"] == [{"round": 1, "failed": "retrieval"}]
+
+
+async def test_a_failed_search_keeps_the_current_turn():
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
+    out = await research(gateway, SearchRetrieval(fail=True))
+    assert "response" not in out and out["agent_searches"] == [{"round": 1, "failed": "retrieval"}]
+    assert out["agent_turn"]["statements"] == ANSWER["statements"]
+
+
+def failing(_user):
+    raise LLMError("provider down")
+
+
+async def test_a_failed_first_turn_is_an_error_answer():
+    out = await research(FakeLLMGateway({"answer": failing}))
+    assert out["response"]["status"] == "error" and out["response"]["error_code"] == "answer_unavailable"
+
+
+async def test_a_failed_turn_after_a_search_keeps_the_previous_turn():
+    calls = iter([turn(searches=[SEARCH], statements=ANSWER["statements"])])
+
+    def first_then_fail(_user):
+        try:
+            return next(calls)
+        except StopIteration:
+            raise LLMError("provider down") from None
+
+    out = await research(FakeLLMGateway({"answer": first_then_fail}))
+    assert "response" not in out and out["agent_turn"]["statements"] == ANSWER["statements"]
+
+
+GOOD = st("Được khấu trừ khi có hóa đơn hợp pháp.", ("C1", INVOICE_Q))
+WIDE = st("Mọi khoản chi đều được khấu trừ khi có hóa đơn hợp pháp.", ("C1", INVOICE_Q))
+
+
+def checked_state(statements, **extra):
+    return agent_state(agent_chunks=CHUNKS, agent_turn=turn(statements=statements),
+                       agent_turns=[turn(statements=statements)], **extra)
+
+
+def verdicts(*supported, problem="mở rộng quá câu nguồn"):
+    return {"verdicts": [{"statement": n, "supported": ok, "problem": "" if ok else problem}
+                         for n, ok in enumerate(supported, 1)]}
+
+
+async def run(node, gateway, state, **settings):
+    return await make_nodes(agent_deps(gateway, **settings), None)[node](state)
+
+
+async def test_check_keeps_code_checked_statements_and_records_flags_without_deleting():
+    gateway = FakeLLMGateway({"verify": verdicts(True, False)})
+    out = await run("agent_check", gateway, checked_state([GOOD, WIDE, st("Sai nhãn.", ("C9", 1))]))
+    assert [k["text"] for k in out["agent_kept"]] == [GOOD["text"], WIDE["text"]]
+    assert out["agent_dropped"][0]["reason"] == "citation_not_in_sources"
+    assert out["agent_review"]["flagged"] == [{"statement": 2, "text": WIDE["text"],
+                                               "problem": "mở rộng quá câu nguồn"}]
+    checker_input = gateway.calls[0]["user"]
+    assert "Statement 2: Mọi khoản chi" in checker_input
+    assert "- Điều 5. Khấu trừ thuế Thuế GTGT đầu vào được khấu trừ" in checker_input
+
+
+async def test_check_ignores_a_verdict_for_a_statement_that_does_not_exist():
+    out = await run("agent_check", FakeLLMGateway({"verify": verdicts(True, False, False)}), checked_state([GOOD]))
+    assert out["agent_review"]["flagged"] == []
+
+
+async def test_check_without_statements_does_not_call_the_checker():
+    gateway = FakeLLMGateway({})
+    out = await run("agent_check", gateway, checked_state([st("Sai nhãn.", ("C9", 1))]))
+    assert out["agent_kept"] == [] and out["agent_review"] is None and gateway.calls == []
+
+
+async def test_a_failed_or_late_checker_keeps_the_statements():
+    out = await run("agent_check", FakeLLMGateway({"verify": failing}), checked_state([GOOD]))
+    assert out["agent_review"] == {"failed": True, "flagged": []} and len(out["agent_kept"]) == 1
+    late = checked_state([GOOD], graph_started_at=time.perf_counter() - 50)  # 5 s < 8 s
+    out = await run("agent_check", FakeLLMGateway({}), late)
+    assert out["agent_review"] == {"skipped": "time_budget", "flagged": []}
+
+
+async def test_revise_sends_the_notes_once_and_checks_the_new_answer_again():
+    review = {"verdicts": [], "flagged": [{"statement": 1, "text": WIDE["text"], "problem": "mở rộng"}],
+              "revised": False}
+    revised = turn(statements=[GOOD, st("Sai nhãn.", ("C9", 1))])
+    gateway = FakeLLMGateway({"answer": [revised]})
+    out = await run("agent_revise", gateway, checked_state([WIDE], agent_review=review))
+    user = gateway.calls[0]["user"]
+    assert "GÓP Ý CỦA NGƯỜI KIỂM TRA ĐỘC LẬP (có thể đúng hoặc sai):" in user
+    assert f"- Statement 1 «{WIDE['text']}»: mở rộng" in user and "Số lượt tìm còn lại: 0" in user
+    assert [k["text"] for k in out["agent_kept"]] == [GOOD["text"]]
+    assert out["agent_dropped"][0]["reason"] == "citation_not_in_sources"
+    assert out["agent_review"]["revised"] is True and len(out["agent_turns"]) == 2
+
+
+async def test_revise_failure_or_lateness_keeps_the_checked_answer():
+    review = {"verdicts": [], "flagged": [{"statement": 1, "text": WIDE["text"], "problem": "x"}], "revised": False}
+    out = await run("agent_revise", FakeLLMGateway({"answer": failing}), checked_state([WIDE], agent_review=review))
+    assert out == {"agent_review": {**review, "revise_failed": True}}
+    late = checked_state([WIDE], agent_review=review, graph_started_at=time.perf_counter() - 45)  # 10 s < 15 s
+    out = await run("agent_revise", FakeLLMGateway({}), late)
+    assert out == {"agent_review": {**review, "revise_skipped": "time_budget"}}
+
+
+QUESTION = {"clarification": "Giao dịch thuộc loại nào?", "clarification_field": "transaction_type",
+            "clarification_options": [{"choice": "Hóa đơn", "evidence": {"label": "C1", "quote_index": INVOICE_Q}},
+                                      {"choice": "Hoàn thuế", "evidence": {"label": "C2", "quote_index": 1}}]}
+
+
+def fields(statements=(), review=None, **wire):
+    current = AgentTurn.model_validate(turn(statements=list(statements), **wire))
+    kept, dropped = verify_statements(current, CHUNKS, "Q?")
+    return build_response_fields(current, kept, dropped, review, CHUNKS, [])
+
+
+def test_an_answer_with_a_question_is_answered_and_carries_the_choices():
+    out = fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, missing=["phần hoàn thuế"], **QUESTION)
+    assert out["status"] == "answered"
+    assert out["answer"] == f"{GOOD['text']} [C1]\n\nNguồn trong kho chưa có: phần hoàn thuế"
+    assert out["clarification"] == "Giao dịch thuộc loại nào?" and out["clarification_field"] == "transaction_type"
+    assert out["clarification_options"] == [{"choice": "Hóa đơn", "rate": None, "label": "C1"},
+                                            {"choice": "Hoàn thuế", "rate": None, "label": "C2"}]
+    assert {c["chunk_id"] for c in out["citations"]} == {"k1", "k2"}
+    assert out["needs_expert"] is True and out["confidence"] == INSUFFICIENT_CONFIDENCE_CAP  # missing ⇒ expert
+
+
+def test_a_clean_answer_has_full_confidence_and_no_caveat():
+    out = fields([GOOD], {"verdicts": [], "flagged": [], "revised": False})
+    assert (out["status"], out["confidence"], out["needs_expert"], out["caveats"]) == ("answered", 0.8, False, [])
+    assert "clarification" not in out
+
+
+def test_a_question_without_a_field_still_waits_for_a_reply():
+    out = fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, clarification="Loại nào?")
+    assert out["clarification_field"] == "details" and out["clarification_options"] is None
+
+
+def test_no_statement_with_a_question_is_needs_clarification():
+    out = fields([], None, **QUESTION)
+    assert (out["status"], out["answer"]) == ("needs_clarification", "Giao dịch thuộc loại nào?")
+
+
+def test_no_statement_and_no_question_is_insufficient_evidence():
+    out = fields([], None, missing=["hồ sơ"])
+    assert out["status"] == "insufficient_evidence"
+    assert out["answer"] == NO_BASIS_ANSWER + "\n\nNguồn trong kho chưa có: hồ sơ"
+
+
+@pytest.mark.parametrize(("review", "caveat"), [
+    ({"failed": True, "flagged": []}, SUPPORT_UNCHECKED_CAVEAT),
+    ({"skipped": "time_budget", "flagged": []}, SUPPORT_UNCHECKED_CAVEAT),
+    ({"flagged": [{"statement": 1, "text": GOOD["text"], "problem": "x"}], "revised": True}, FLAGGED_KEPT_CAVEAT),
+    ({"flagged": [{"statement": 1, "text": GOOD["text"], "problem": "x"}], "revised": False,
+      "revise_skipped": "time_budget"}, FLAGGED_UNREVISED_CAVEAT),
+])
+def test_an_unchecked_or_still_flagged_answer_says_so(review, caveat):
+    out = fields([GOOD], review)
+    assert out["caveats"] == [caveat] and out["needs_expert"] is True
+
+
+def test_a_flag_the_model_fixed_leaves_no_caveat():
+    review = {"flagged": [{"statement": 1, "text": WIDE["text"], "problem": "x"}], "revised": True}
+    assert fields([GOOD], review)["caveats"] == []
+
+
+def test_the_answered_question_is_owed_to_the_next_turn():
+    out = fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, **QUESTION)
+    frame = task_for_turn("t1", [], {}, out)
+    assert frame["pending_field"] == "transaction_type"
+    assert frame["pending_options"] == ["Hóa đơn", "Hoàn thuế"] and frame["pending_request_turn_ids"] == ["t1"]
+
+
+def agent_turn_for(user):
+    """Cite the passage sentence the fake retrieval returns, whatever its index."""
+    content = retrieved("chunk-a", .8).content
+    return turn(statements=[st("Hàng xuất khẩu áp dụng thuế suất 0%.", ("C1", qi(content, "Thuế suất 0%")))])
+
+
+async def test_graph_with_the_flag_on_answers_through_the_agent_nodes():
+    gateway = base_gateway(answer=agent_turn_for, verify=verdicts(True))
+    d = agent_deps(gateway, FakeRetrieval([retrieved("chunk-a", .8)]))
+    result = await run_tax_qa(request(), d)
+    assert result["status"] == "answered" and result["answer"].endswith("[C1]")
+    assert result["citations"][0]["chunk_id"] == "chunk-a"
+    assert [c["schema"] for c in gateway.calls if c["task"] in {"answer", "verify"}] == ["AgentTurn", "CheckResult"]
+
+
+async def test_graph_with_the_flag_on_and_no_passage_asks_without_calling_the_agent():
+    gateway = base_gateway(answer=agent_turn_for, verify=verdicts(True))
+    result = await run_tax_qa(request(), agent_deps(gateway, FakeRetrieval([])))
+    assert result["status"] != "answered"
+    assert not [c for c in gateway.calls if c["schema"] == "AgentTurn"]
+
+
+async def test_graph_with_the_flag_off_never_calls_the_agent():
+    gateway = base_gateway()
+    d = graph_deps(gateway, FakeRetrieval([retrieved("chunk-a", .8)]))
+    result = await run_tax_qa(request(), d)
+    assert result["status"] == "answered"
+    assert not [c for c in gateway.calls if c["schema"] in {"AgentTurn", "CheckResult"}]
+
+
+# ---- fix wave (final review) ----
+
+HISTORY = [{"role": "user", "content": "Mua xe 2 tỷ đồng thì khấu trừ thế nào?"},
+           {"role": "assistant", "content": "Xe dùng để làm gì?", "clarification_field": "purpose"}]
+
+
+async def test_a_reply_to_a_clarification_keeps_the_owed_request_in_every_prompt():
+    state = agent_state(question="Xe chở nhân viên", history=HISTORY)
+    owed = "Mua xe 2 tỷ đồng thì khấu trừ thế nào?\nBổ sung của người dùng: Xe chở nhân viên"
+    gateway = FakeLLMGateway({"answer": [ANSWER]})
+    await research(gateway, state=state)
+    assert f"Câu hỏi: {owed}" in gateway.calls[0]["user"]
+    amount = st("Xe giá 2 tỷ đồng vượt ngưỡng.", ("C1", CAR_Q))
+    gateway = FakeLLMGateway({"verify": verdicts(True, False)})
+    out = await run("agent_check", gateway, checked_state([GOOD, amount], question="Xe chở nhân viên",
+                                                          history=HISTORY))
+    assert len(out["agent_kept"]) == 2  # the 2 tỷ comes from the earlier turn
+    assert owed in gateway.calls[0]["user"]
+    review = {"verdicts": [], "flagged": [{"statement": 1, "text": GOOD["text"], "problem": "x"}], "revised": False}
+    gateway = FakeLLMGateway({"answer": [turn(statements=[amount])]})
+    revised = await run("agent_revise", gateway, checked_state([GOOD], question="Xe chở nhân viên", history=HISTORY,
+                                                               agent_review=review))
+    assert owed in gateway.calls[0]["user"] and len(revised["agent_kept"]) == 1
+
+
+async def test_the_search_lanes_carry_the_owed_request():
+    state = agent_state(question="Xe chở nhân viên", history=HISTORY)
+    retrieval = SearchRetrieval()
+    await research(FakeLLMGateway({"answer": [turn(searches=[SEARCH]), ANSWER]}), retrieval, state)
+    assert "Mua xe 2 tỷ đồng" in retrieval.queries[0] and "Xe chở nhân viên" in retrieval.queries[0]
+
+
+class SlowGateway(FakeLLMGateway):
+    """Calls from the `slow_from`-th (0-based) on take a full second."""
+
+    def __init__(self, responses, slow_from=0):
+        super().__init__(responses)
+        self.slow_from = slow_from
+
+    async def structured_completion(self, task, system, user, schema, *args, **kwargs):
+        if len(self.calls) >= self.slow_from:
+            await asyncio.sleep(1)
+        return await super().structured_completion(task, system, user, schema, *args, **kwargs)
+
+
+# remaining 2.5 s minus the 2 s margin leaves 0.5 s for each bounded step; thresholds 0 so only the bound acts
+TIGHT = {"chat_deadline_seconds": 2.5, "tax_qa_agent_call_seconds": 0, "tax_qa_agent_check_seconds": 0,
+         "tax_qa_agent_search_seconds": 0}
+
+
+def test_the_margin_defaults_to_two_seconds():
+    assert Settings(_env_file=None).tax_qa_agent_margin_seconds == 2.0
+
+
+async def test_a_later_model_turn_that_overruns_keeps_the_previous_turn():
+    gateway = SlowGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"]), ANSWER]}, 1)
+    started = time.perf_counter()
+    out = await research(gateway, **TIGHT)
+    assert time.perf_counter() - started < 1
+    assert "response" not in out and out["agent_turn"]["statements"] == ANSWER["statements"]
+    assert len(out["agent_turns"]) == 1
+
+
+async def test_a_search_that_overruns_is_dropped():
+    class SlowRetrieval(SearchRetrieval):
+        async def hybrid_search(self, query, keywords, **kwargs):
+            await asyncio.sleep(1)
+            return await super().hybrid_search(query, keywords, **kwargs)
+
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
+    out = await research(gateway, SlowRetrieval(), **TIGHT)
+    assert out["agent_searches"] == [{"round": 1, "failed": "timeout"}]
+    assert len(gateway.calls) == 1 and out["agent_turn"]["statements"] == ANSWER["statements"]
+
+
+async def test_a_checker_that_overruns_counts_as_failed():
+    started = time.perf_counter()
+    out = await run("agent_check", SlowGateway({"verify": verdicts(True)}), checked_state([GOOD]), **TIGHT)
+    assert time.perf_counter() - started < 1
+    assert out["agent_review"] == {"failed": True, "flagged": []} and len(out["agent_kept"]) == 1
+
+
+async def test_a_revision_that_overruns_keeps_the_checked_answer():
+    review = {"verdicts": [], "flagged": [{"statement": 1, "text": WIDE["text"], "problem": "x"}], "revised": False}
+    out = await run("agent_revise", SlowGateway({"answer": [turn(statements=[GOOD])]}),
+                    checked_state([WIDE], agent_review=review), **TIGHT)
+    assert out == {"agent_review": {**review, "revise_failed": True}}
+
+
+async def test_a_jev_failure_during_a_search_drops_the_round():
+    class JevDown(SearchRetrieval):
+        async def hybrid_search(self, query, keywords, **kwargs):
+            raise JevUnavailableError("jev down")
+
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
+    out = await research(gateway, JevDown())
+    assert out["agent_searches"] == [{"round": 1, "failed": "jev"}]
+    assert out["agent_turn"]["statements"] == ANSWER["statements"]
+
+
+async def test_trace_events_have_a_duration_and_a_search_round_records_its_seconds():
+    class SlowRetrieval(SearchRetrieval):
+        async def hybrid_search(self, query, keywords, **kwargs):
+            await asyncio.sleep(0.05)
+            return await super().hybrid_search(query, keywords, **kwargs)
+
+    trace = TraceContext(flow="tax_qa", session_id="s")
+    d = agent_deps(FakeLLMGateway({"answer": [turn(searches=[SEARCH]), ANSWER]}), SlowRetrieval())
+    out = await make_nodes(d, trace)["agent_research"](agent_state())
+    event = next(e for e in trace.events if e.node_name == "agent_research" and e.output_excerpt)
+    assert event.duration_ms >= 50
+    assert out["agent_searches"][0]["seconds"] >= 0.0 and set(out["agent_searches"][0]) >= {"round", "added", "seconds"}
+
+
+class EmptyExpand(FakeRetrieval):
+    async def expand_context(self, chunks, max_tokens=None, on_date=None):
+        return []
+
+
+async def test_graph_asks_instead_of_calling_the_agent_when_the_context_is_empty():
+    gateway = base_gateway(answer=agent_turn_for, verify=verdicts(True))
+    d = agent_deps(gateway, EmptyExpand([retrieved("chunk-a", .8)]))
+    result = await run_tax_qa(request(), d)
+    assert result["status"] != "answered"
+    assert not [c for c in gateway.calls if c["schema"] == "AgentTurn"]
+
+
+async def test_graph_keeps_user_guide_questions_on_the_old_path_with_the_flag_on():
+    gateway = base_gateway(intent=IntentResult(intent="system_action", tax_type=None, confidence=0.9))
+    retrieval = FakeRetrieval([retrieved("guide-1", 0.7, "Toàn văn",
+                                         content="Hướng dẫn: Vào Thuế > Bảng kê > Xuất Excel để tải bảng kê.")])
+    await run_tax_qa(request("Làm sao xuất bảng kê bán ra?"), agent_deps(gateway, retrieval))
+    assert retrieval.search_calls[0]["source_type"] == "user_guide"
+    assert not [c for c in gateway.calls if c["schema"] in {"AgentTurn", "CheckResult"}]
+
+
+# --- quote blocks: a list whose last item carries the clause shared by every item (DIAGNOSIS 31/10, group 1)
+SHARED_TAIL = ("Điều 7. Hồ sơ khoản chi\n13. Hồ sơ của một số khoản chi được quy định như sau:\n"
+               "a) Đối với trường hợp mua sản phẩm nông nghiệp của người sản xuất trực tiếp bán ra; "
+               "mua phế liệu của người trực tiếp thu nhặt; mua hàng hóa của cá nhân có doanh thu dưới ngưỡng chịu "
+               "thuế, hồ sơ gồm: chứng từ chi trả tiền cho người bán; bảng kê thu mua do người đại diện ký.")
+PLAIN_LIST = ("Điều 8. Đối tượng áp dụng\nThông tư này áp dụng đối với các đối tượng sau đây: cơ sở kinh doanh "
+              "nộp thuế theo phương pháp khấu trừ; cơ sở kinh doanh nộp thuế theo phương pháp trực tiếp; "
+              "tổ chức, cá nhân có liên quan đến việc quản lý thuế.")
+
+
+def test_a_list_sharing_its_last_clause_is_one_quote():
+    split = source_quote_blocks_v2(SHARED_TAIL)
+    assert any(q.startswith("mua phế liệu") for q in split)  # the plain splitter cuts the list apart
+    quotes = quote_blocks(SHARED_TAIL)
+    holder = next(q for q in quotes if "người sản xuất trực tiếp bán ra" in q)
+    # the producers' item and the documents it needs are now read together
+    assert "mua phế liệu" in holder and "hồ sơ gồm: chứng từ chi trả tiền cho người bán" in holder
+    assert all(quote_in_source(q, SHARED_TAIL) for q in quotes)
+
+
+def test_a_list_without_a_shared_clause_keeps_its_items():
+    assert quote_blocks(PLAIN_LIST) == source_quote_blocks_v2(PLAIN_LIST)
+
+
+def test_context_and_searched_passages_use_the_joined_quotes():
+    assert quoted_chunks([chunk(content=SHARED_TAIL)])[0]["quotes"] == quote_blocks(SHARED_TAIL)
+    found = retrieved("k7", .9, content=SHARED_TAIL)
+    assert passage_entry("C2", found)["quotes"] == quote_blocks(SHARED_TAIL)
+
+
+async def test_the_research_trace_keeps_every_model_turn_in_full():
+    trace = TraceContext(flow="test")
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH]), ANSWER]})
+    await make_nodes(agent_deps(gateway), trace)["agent_research"](agent_state())
+    summary = next(e for e in trace.events if e.node_name == "agent_research" and e.output_excerpt
+                   and e.output_excerpt.startswith('{"turns"'))
+    assert json.loads(summary.output_excerpt)["turn_outputs"] == [turn(searches=[SEARCH]), ANSWER]
+
+
+
+
+def test_agent_prompts_carry_no_wording_of_the_eval_rubric():
+    """No 4-word run of an eval `check` may appear in an agent prompt: the dev set must stay unseen (review 01/11
+    caught a rubric phrase in the aspects item)."""
+    from pathlib import Path
+
+    from app.modules.tax_qa.domain.citations import normalize
+    rubric = json.loads(Path("tests/eval/supermarket_qa.v1.json").read_text(encoding="utf-8"))["questions"]
+    for name in ("agent_answer", "agent_revise", "agent_check"):
+        system, user = load_prompt(name, "v1")
+        prompt = normalize(system + "\n" + user)
+        for item in rubric:
+            words = normalize(item["check"]).replace(";", " ").replace(",", " ").split()
+            for i in range(len(words) - 3):
+                assert " ".join(words[i:i + 4]) not in prompt, (name, item["id"], " ".join(words[i:i + 4]))

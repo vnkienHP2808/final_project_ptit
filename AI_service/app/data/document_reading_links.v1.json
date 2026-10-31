@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "description": "Reviewed reading copies for unchanged articles only; not blanket aliases or amendment relations.",
+  "links": [
+    {
+      "original": "67/2025/QH15",
+      "reading_copy": "113/VBHN-VPQH",
+      "available_from": "2026-05-20",
+      "reviewed_until": "2026-10-28",
+      "reviewed_on": "2026-10-27",
+      "source_urls": [
+        "https://chinhphu.vn/?docid=214607&pageid=27160",
+        "https://chinhphu.vn/?classid=0&docid=218265&pageid=27160"
+      ],
+      "unchanged_articles": {
+        "Điều 9": "00b7d39ad316f66e59032768ad974a5162b20ace7deca5bd2a9d9f75f92e7674",
+        "Điều 10": "bfe0752d4f6ac9c94d482b8815eb8ebd1f753b997dad45c304821fb3ed68d10f",
+        "Điều 17": "6cc34ffc1adb137920613f54da401aff697cf209e91a149a20a197847db18f2d",
+        "Điều 19": "acb00556d3f19db778b441d367b58d76c2a91192ecfe2807930c8904361a1333"
+      },
+      "note": "Only articles verified identical after NFC and whitespace normalization. Keep actual document identity and include applicable legal companions. Opening recital date is not used as effective-date evidence."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "purpose": "Fresh development phrasing, fixed before the v12 live measurement. Not an independent final holdout or legal answer key.",
+  "questions": [
+    {"id":"rc_growth","question":"Số thuế đã nộp từ 80 triệu lên 92 triệu; mức tăng tương đối tính thế nào?","tax_type":"CIT","expected_types":["calculation"]},
+    {"id":"rc_rate","question":"Đơn vị có doanh thu kỳ trước 1,8 tỷ thì tỷ lệ thuế TNDN áp dụng là mức nào?","tax_type":"CIT","expected_types":["rate"]},
+    {"id":"rc_permission","question":"Bên tôi thuê tài sản giá 300 triệu một năm, khoản thuê này có được tính chi phí hợp lệ không?","tax_type":"CIT","expected_types":["eligibility"]},
+    {"id":"rc_permission_documents","question":"Khoản thuê kho có được tính vào chi phí được trừ không, và những chứng từ nào cần giữ?","tax_type":"CIT","expected_types":["eligibility","procedure"]},
+    {"id":"rc_documents_context","question":"Bên em đang phân bổ chi phí trả trước hằng tháng, cần lưu những chứng từ nào?","tax_type":"ACCOUNTING","expected_types":["procedure"]},
+    {"id":"rc_formula_only","question":"Muốn tính số thuế GTGT còn phải nộp thì dùng công thức gì?","tax_type":"VAT","expected_types":["calculation"]},
+    {"id":"rc_amount_given_rate","question":"Giá bán chưa thuế là 7 triệu, mức thuế đã xác định 8%, tính giúp số tiền thuế trên hóa đơn?","tax_type":"VAT","expected_types":["calculation"]},
+    {"id":"rc_deadline","question":"Báo cáo tình hình sử dụng hóa đơn phải gửi cho cơ quan nào, vào thời hạn nào?","tax_type":"INVOICE","expected_types":["procedure"]},
+    {"id":"rc_followup_amount","question":"Là công ty.","tax_type":"CIT","history":[{"role":"user","content":"Doanh thu năm nay 6 tỷ, làm sao ước lượng số tiền thuế thu nhập phải nộp?"},{"role":"assistant","content":"Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?"}],"expected_types":["calculation"]},
+    {"id":"rc_followup_rate","question":"Bên tôi là hộ kinh doanh!","tax_type":"HKD","history":[{"role":"user","content":"Bán hàng trực tuyến thì áp dụng tỷ lệ thuế nào?"},{"role":"assistant","content":"Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?"}],"expected_types":["rate"]},
+    {"id":"rc_switch","question":"Đổi sang câu khác nhé, có được hạch toán khoản này vào chi phí không?","tax_type":"CIT","history":[{"role":"user","content":"Thuế suất áp dụng là mức nào?"},{"role":"assistant","content":"Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?"}],"expected_types":["eligibility"]},
+    {"id":"rc_explanation","question":"Phân biệt giúp em doanh thu kế toán và dòng tiền nhận được?","tax_type":"ACCOUNTING","expected_types":["general"]}
+  ]
+}

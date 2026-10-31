@@ -1,0 +1,873 @@
+{
+  "id": "050",
+  "query": "Siêu thị thay đổi địa chỉ cửa hàng hoặc đóng một chi nhánh. Cần cập nhật thông tin và xử lý nghĩa vụ thuế thế nào?",
+  "check": "Phân biệt hai tình huống và chỉ ra dữ kiện cần chọn nhánh; không dùng một thủ tục cho cả chuyển địa chỉ và đóng chi nhánh.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": false,
+        "problem": "Câu nguồn nêu thời hạn 03 ngày làm việc, không phải 02 ngày làm việc, cho việc chuyển tình trạng địa điểm kinh doanh sang đã chấm dứt."
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 7,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 8,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Nếu đóng địa điểm kinh doanh, gửi hồ sơ đăng ký chấm dứt trong 10 ngày kể từ ngày quyết định chấm dứt tới Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm. Hồ sơ gồm thông báo chấm dứt hoạt động. Cơ quan này chuyển tình trạng địa điểm sang đã chấm dứt trong 2 ngày làm việc và thông tin được truyền sang hệ thống ứng dụng đăng ký thuế để cập nhật."
+    ],
+    "revised": true
+  },
+  "live_rewrite": false,
+  "latency_s": 56.9,
+  "usd": 0.0087,
+  "llm_calls": 3,
+  "context": [
+    "C1 168/2025/NĐ-CP | Điều 56",
+    "C2 168/2025/NĐ-CP | Điều 66 > Khoản 4–6",
+    "C3 168/2025/NĐ-CP | Điều 40",
+    "C4 168/2025/NĐ-CP | Điều 57",
+    "C5 108/2025/QH15 | Điều 17 > Khoản 4–5",
+    "C6 168/2025/NĐ-CP | Điều 66 > Khoản 1–2",
+    "C7 296/2026/NĐ-CP | Điều 19 > Khoản 1–9",
+    "C8 252/2026/NĐ-CP | Điều 7 > Khoản 1 > Điểm d, đ",
+    "C9 252/2026/NĐ-CP | Điều 7 > Khoản 1 > Điểm a",
+    "C10 108/2025/QH15 | Điều 17 > Khoản 1 > Điểm d, đ, e",
+    "C11 108/2025/QH15 | Điều 17 > Khoản 1 > Điểm a–c"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Thủ tục thuế chuyển địa điểm khi chi nhánh hoặc địa điểm kinh doanh đổi địa chỉ, gồm hồ sơ, thời hạn và nghĩa vụ phải hoàn thành",
+          "tax_type": "TAX_ADMIN"
+        },
+        {
+          "query": "Nghĩa vụ thuế khi chấm dứt hoạt động chi nhánh hoặc địa điểm kinh doanh; kê khai, nộp thuế và hóa đơn",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "added": [
+        "C8 252/2026/NĐ-CP | Điều 7 > Khoản 1 > Điểm d, đ",
+        "C9 252/2026/NĐ-CP | Điều 7 > Khoản 1 > Điểm a",
+        "C10 108/2025/QH15 | Điều 17 > Khoản 1 > Điểm d, đ, e",
+        "C11 108/2025/QH15 | Điều 17 > Khoản 1 > Điểm a–c"
+      ],
+      "log": [
+        {
+          "seed": "bb8e24a9-394b-48f1-8b4c-2999d984a0bc",
+          "skipped": "budget"
+        },
+        {
+          "seed": "7aee4afe-3715-4f8f-ae3d-ee80f7dcc32e",
+          "added": [
+            "7aee4afe-3715-4f8f-ae3d-ee80f7dcc32e",
+            "9f6aff3a-d5b8-4a00-b026-2f446ce04533"
+          ]
+        },
+        {
+          "seed": "a5d4408c-d6f4-4c70-823a-053ea50206e4",
+          "added": [
+            "a5d4408c-d6f4-4c70-823a-053ea50206e4",
+            "2e3133ba-0429-4445-b6e5-469307b271cf"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu địa chỉ thay đổi là địa điểm kinh doanh và thay đổi không phải do điều chỉnh địa giới hành chính: doanh nghiệp đăng ký thay đổi với Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh trong 10 ngày kể từ ngày có thay đổi; nếu chuyển địa điểm, nộp hồ sơ tại cơ quan nơi dự định chuyển đến. Hồ sơ gồm giấy đề nghị đăng ký thay đổi. Cơ quan đăng ký kinh doanh xem xét hồ sơ trong 2 ngày làm việc theo quy định sửa đổi có hiệu lực từ 23/07/2026.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu thay đổi địa chỉ chi nhánh làm thay đổi cơ quan thuế quản lý: trước khi đăng ký thay đổi địa chỉ, doanh nghiệp phải làm thủ tục chuyển địa điểm với cơ quan thuế. NGUỒN chưa nêu cụ thể thủ tục thuế áp dụng cho trường hợp này.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu địa chỉ thay đổi do thay đổi địa giới hành chính: doanh nghiệp không bắt buộc đăng ký thay đổi địa chỉ; có thể gửi thông báo đề nghị cập nhật để được cấp giấy chứng nhận cập nhật khi có nhu cầu hoặc khi đăng ký/thông báo thay đổi nội dung khác. Không phải trả lệ phí đăng ký doanh nghiệp và phí công bố đối với việc cập nhật địa chỉ do thay đổi địa giới hành chính.",
+          "source": {
+            "label": "C4",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu đóng địa điểm kinh doanh: trong 10 ngày kể từ ngày quyết định chấm dứt, doanh nghiệp gửi hồ sơ đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm. Hồ sơ gồm thông báo chấm dứt hoạt động. Cơ quan này chuyển tình trạng địa điểm sang đã chấm dứt trong 2 ngày làm việc và thông tin được truyền sang hệ thống ứng dụng đăng ký thuế để cập nhật. NGUỒN không nêu nghĩa vụ thuế cụ thể khi đóng địa điểm kinh doanh.",
+          "source": {
+            "label": "C6",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu đóng chi nhánh: trước khi đăng ký chấm dứt, doanh nghiệp và chi nhánh phải làm thủ tục với cơ quan thuế để hoàn thành nghĩa vụ thuế. Trong 10 ngày kể từ ngày quyết định chấm dứt, gửi hồ sơ đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh; hồ sơ gồm thông báo chấm dứt và quyết định/nghị quyết của cơ quan có thẩm quyền theo loại hình doanh nghiệp. Nếu chi nhánh có địa điểm kinh doanh trực thuộc, phải chấm dứt các địa điểm đó trước.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu thay đổi địa chỉ chi nhánh dẫn đến thay đổi cơ quan thuế quản lý, người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế; ngoại lệ được nêu là thay đổi do điều chỉnh địa giới hành chính.",
+          "source": {
+            "label": "C5",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thủ tục thuế chuyển địa điểm khi chi nhánh hoặc địa điểm kinh doanh đổi địa chỉ, gồm hồ sơ, thời hạn và nghĩa vụ phải hoàn thành",
+          "tax_type": "TAX_ADMIN"
+        },
+        {
+          "query": "Nghĩa vụ thuế khi chấm dứt hoạt động chi nhánh hoặc địa điểm kinh doanh; kê khai, nộp thuế và hóa đơn",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu siêu thị đóng một địa điểm kinh doanh (cửa hàng đăng ký là địa điểm kinh doanh), phải nộp hồ sơ đăng ký chấm dứt trong 10 ngày kể từ ngày quyết định chấm dứt; hồ sơ gồm thông báo chấm dứt hoạt động. Thông tin chấm dứt được truyền sang hệ thống đăng ký thuế để cập nhật, nhưng NGUỒN chưa quy định cụ thể các nghĩa vụ thuế phải quyết toán hay hoàn thành khi đóng địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu đóng chi nhánh, trước khi đăng ký chấm dứt phải làm thủ tục với cơ quan thuế để hoàn thành nghĩa vụ nộp thuế. Hồ sơ đăng ký chấm dứt phải nộp trong 10 ngày kể từ ngày quyết định chấm dứt, gồm thông báo và quyết định/nghị quyết có thẩm quyền tương ứng với loại hình doanh nghiệp.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C6",
+              "quote_index": 4
+            },
+            {
+              "label": "C6",
+              "quote_index": 5
+            },
+            {
+              "label": "C6",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu chi nhánh có các địa điểm kinh doanh trực thuộc, phải hoàn tất thủ tục chấm dứt các địa điểm đó trước khi chấm dứt hoạt động chi nhánh.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu siêu thị đổi địa chỉ địa điểm kinh doanh hoặc chi nhánh, thông thường phải đăng ký thay đổi trong 10 ngày kể từ ngày thay đổi; hồ sơ thay đổi gồm giấy đề nghị đăng ký thay đổi. Trường hợp chuyển địa chỉ, nộp hồ sơ tại cơ quan đăng ký kinh doanh cấp tỉnh nơi dự định chuyển đến.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Cơ quan đăng ký kinh doanh xem xét hồ sơ thay đổi trong 2 ngày làm việc theo quy định sửa đổi có hiệu lực từ 23/07/2026.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu chi nhánh đổi địa chỉ làm thay đổi cơ quan thuế quản lý, phải làm thủ tục chuyển địa điểm với cơ quan thuế trước khi đăng ký đổi địa chỉ; người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế, trừ trường hợp thay đổi do điều chỉnh địa giới hành chính.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C5",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu địa chỉ thay đổi do điều chỉnh địa giới hành chính, doanh nghiệp không bắt buộc làm thủ tục đăng ký thay đổi địa chỉ; có thể đề nghị cập nhật thông tin địa chỉ và không phải trả lệ phí đăng ký doanh nghiệp, phí công bố nội dung đăng ký doanh nghiệp cho việc cập nhật này.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 7
+            },
+            {
+              "label": "C4",
+              "quote_index": 8
+            },
+            {
+              "label": "C4",
+              "quote_index": 10
+            }
+          ]
+        }
+      ],
+      "clarification": "Cửa hàng mà siêu thị định chuyển địa chỉ hoặc đóng là địa điểm kinh doanh hay chi nhánh; và việc đổi địa chỉ có làm thay đổi cơ quan thuế quản lý hoặc do thay đổi địa giới hành chính không?",
+      "missing": [
+        "Chi tiết thủ tục chuyển địa điểm với cơ quan thuế, hồ sơ và thời hạn áp dụng khi chi nhánh đổi địa chỉ làm thay đổi cơ quan thuế quản lý.",
+        "Các nghĩa vụ thuế cụ thể khi chấm dứt địa điểm kinh doanh; quy trình kê khai, quyết toán và xử lý hóa đơn khi đóng chi nhánh hoặc địa điểm kinh doanh."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu địa chỉ cửa hàng là địa chỉ của địa điểm kinh doanh, thay đổi nội dung đăng ký hoạt động phải được đăng ký với Cơ quan đăng ký kinh doanh cấp tỉnh trong 10 ngày kể từ ngày thay đổi; nếu chuyển địa điểm thì nộp hồ sơ tại cơ quan nơi dự định chuyển đến. Hồ sơ gồm giấy đề nghị đăng ký thay đổi. Cơ quan đăng ký kinh doanh xem xét hồ sơ trong 2 ngày làm việc theo quy định có hiệu lực từ 23/07/2026.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu địa chỉ chi nhánh thay đổi và việc đó làm thay đổi cơ quan thuế quản lý, doanh nghiệp phải làm thủ tục với cơ quan thuế về chuyển địa điểm trước khi đăng ký thay đổi địa chỉ chi nhánh. Quy định thuế chi tiết về thủ tục chuyển địa điểm không có trong nguồn.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu thay đổi địa chỉ chi nhánh làm thay đổi cơ quan thuế quản lý, người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế; ngoại lệ được nêu là thay đổi do điều chỉnh địa giới hành chính.",
+          "source": {
+            "label": "C5",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu địa chỉ thay đổi do điều chỉnh địa giới hành chính, doanh nghiệp không bắt buộc đăng ký thay đổi địa chỉ; có thể thông báo đề nghị cập nhật để được cấp giấy chứng nhận đã cập nhật khi có nhu cầu hoặc khi đăng ký/thông báo thay đổi nội dung khác. Không phải trả lệ phí đăng ký doanh nghiệp và phí công bố đối với việc cập nhật địa chỉ vì thay đổi địa giới hành chính.",
+          "source": {
+            "label": "C4",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu đóng địa điểm kinh doanh, doanh nghiệp gửi hồ sơ đăng ký chấm dứt trong 10 ngày kể từ ngày quyết định chấm dứt tới Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm. Hồ sơ gồm thông báo chấm dứt hoạt động. Cơ quan này xem xét hồ sơ và chuyển tình trạng pháp lý sang đã chấm dứt trong 2 ngày làm việc; thông tin chấm dứt được truyền sang hệ thống ứng dụng đăng ký thuế để cập nhật. Nguồn không quy định cụ thể nghĩa vụ thuế phải xử lý khi chỉ đóng địa điểm kinh doanh.",
+          "source": {
+            "label": "C6",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu đóng chi nhánh, trước khi đăng ký chấm dứt, doanh nghiệp và chi nhánh phải làm thủ tục với cơ quan thuế để hoàn thành nghĩa vụ nộp thuế. Trong 10 ngày kể từ ngày quyết định chấm dứt, gửi hồ sơ đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh; hồ sơ gồm thông báo chấm dứt và nghị quyết hoặc quyết định chấm dứt của cơ quan có thẩm quyền tương ứng với loại hình doanh nghiệp. Nếu chi nhánh có địa điểm kinh doanh trực thuộc thì phải chấm dứt các địa điểm đó trước.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu chấm dứt hiệu lực mã số thuế của người nộp thuế, người nộp thuế phải hoàn thành hồ sơ khai thuế, nộp thuế và xử lý tiền thuế nộp thừa, thuế GTGT chưa khấu trừ (nếu có), bao gồm nghĩa vụ thuế của đơn vị phụ thuộc và địa điểm kinh doanh. Quy định này nói về chấm dứt hiệu lực mã số thuế, không khẳng định mọi trường hợp đóng riêng một cửa hàng hoặc chi nhánh đều thuộc trường hợp đó.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu đơn vị phụ thuộc chấm dứt hoạt động mà còn nợ thuế, người nộp thuế chịu trách nhiệm hoàn thành nghĩa vụ thuế của đơn vị phụ thuộc.",
+          "source": {
+            "label": "C10",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu thông tin đăng ký thuế của doanh nghiệp, đơn vị phụ thuộc hoặc địa điểm kinh doanh thay đổi, người nộp thuế phải cung cấp thông tin đầy đủ, chính xác, kịp thời; nếu thông tin được chuyển liên thông chưa đầy đủ thì phải bổ sung theo thông báo của cơ quan thuế.",
+          "source": {
+            "label": "C9",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu cửa hàng là địa điểm kinh doanh và thay đổi địa chỉ thông thường, doanh nghiệp đăng ký thay đổi với Cơ quan đăng ký kinh doanh cấp tỉnh trong 10 ngày kể từ ngày thay đổi; nếu chuyển địa điểm, nộp tại cơ quan nơi dự định chuyển đến. Hồ sơ gồm giấy đề nghị đăng ký thay đổi. Cơ quan đăng ký kinh doanh xem xét trong 2 ngày làm việc theo quy định áp dụng từ 23/07/2026.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu thay đổi địa chỉ chi nhánh làm thay đổi cơ quan thuế quản lý, phải làm thủ tục thuế về chuyển địa điểm trước khi đăng ký thay đổi địa chỉ chi nhánh; người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế, trừ trường hợp thay đổi do điều chỉnh địa giới hành chính.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C5",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu địa chỉ thay đổi do điều chỉnh địa giới hành chính, doanh nghiệp không bắt buộc đăng ký thay đổi địa chỉ. Doanh nghiệp có thể đề nghị cập nhật để được cấp giấy chứng nhận đã cập nhật khi có nhu cầu hoặc khi đăng ký/thông báo thay đổi nội dung khác; không phải trả lệ phí đăng ký doanh nghiệp và phí công bố cho việc cập nhật địa chỉ này.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 7
+            },
+            {
+              "label": "C4",
+              "quote_index": 8
+            },
+            {
+              "label": "C4",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nếu đóng địa điểm kinh doanh, gửi hồ sơ đăng ký chấm dứt trong 10 ngày kể từ ngày quyết định chấm dứt tới Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm. Hồ sơ gồm thông báo chấm dứt hoạt động. Cơ quan này chuyển tình trạng địa điểm sang đã chấm dứt trong 2 ngày làm việc và thông tin được truyền sang hệ thống ứng dụng đăng ký thuế để cập nhật.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C6",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu đóng chi nhánh, trước khi đăng ký chấm dứt, doanh nghiệp và chi nhánh phải làm thủ tục với cơ quan thuế để hoàn thành nghĩa vụ nộp thuế. Hồ sơ đăng ký chấm dứt phải gửi trong 10 ngày kể từ ngày quyết định, gồm thông báo chấm dứt và nghị quyết hoặc quyết định của cơ quan có thẩm quyền theo loại hình doanh nghiệp. Địa điểm kinh doanh trực thuộc phải chấm dứt trước khi chấm dứt chi nhánh.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C6",
+              "quote_index": 4
+            },
+            {
+              "label": "C6",
+              "quote_index": 5
+            },
+            {
+              "label": "C6",
+              "quote_index": 6
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu chấm dứt hiệu lực mã số thuế, người nộp thuế phải hoàn thành hồ sơ khai thuế, nộp thuế và xử lý tiền thuế nộp thừa, thuế GTGT chưa khấu trừ (nếu có), kể cả nghĩa vụ thuế của đơn vị phụ thuộc và địa điểm kinh doanh. Không thể từ nguồn kết luận rằng đóng riêng một cửa hàng hoặc chi nhánh luôn đồng nghĩa với chấm dứt hiệu lực mã số thuế.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu đơn vị phụ thuộc chấm dứt hoạt động mà còn nợ thuế, người nộp thuế chịu trách nhiệm hoàn thành nghĩa vụ thuế của đơn vị phụ thuộc.",
+          "evidence": [
+            {
+              "label": "C10",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Khi thông tin đăng ký thuế của doanh nghiệp, đơn vị phụ thuộc hoặc địa điểm kinh doanh thay đổi, người nộp thuế phải cung cấp thông tin đầy đủ, chính xác, kịp thời; nếu thông tin được chuyển liên thông chưa đầy đủ thì phải bổ sung theo thông báo của cơ quan thuế.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 2
+            },
+            {
+              "label": "C9",
+              "quote_index": 6
+            }
+          ]
+        }
+      ],
+      "clarification": "Cửa hàng cần đổi địa chỉ là địa điểm kinh doanh hay chi nhánh, và việc đổi địa chỉ có làm thay đổi cơ quan thuế quản lý hoặc do điều chỉnh địa giới hành chính không?",
+      "missing": [
+        "Nguồn không nêu thủ tục thuế chi tiết, biểu mẫu và thời hạn xử lý nghĩa vụ thuế khi chuyển địa điểm làm thay đổi cơ quan thuế quản lý.",
+        "Nguồn không nêu nghĩa vụ kê khai, nộp thuế, hóa đơn cụ thể khi chỉ đóng địa điểm kinh doanh hoặc chi nhánh, ngoài yêu cầu hoàn thành nghĩa vụ thuế trước khi đăng ký chấm dứt chi nhánh và các quy định về chấm dứt hiệu lực mã số thuế."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu thay đổi địa chỉ chi nhánh, văn phòng đại diện hoặc địa điểm kinh doanh, doanh nghiệp đăng ký thay đổi với Cơ quan đăng ký kinh doanh cấp tỉnh trong 10 ngày kể từ ngày có thay đổi; hồ sơ gửi đến cơ quan nơi dự định chuyển đến và gồm giấy đề nghị đăng ký thay đổi. Theo quy định có hiệu lực từ 23/07/2026, cơ quan xem xét hồ sơ trong 2 ngày làm việc.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu thay đổi địa chỉ chi nhánh làm thay đổi cơ quan thuế quản lý, doanh nghiệp phải thực hiện thủ tục với cơ quan thuế về chuyển địa điểm trước khi đăng ký đổi địa chỉ chi nhánh; người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế khi thay đổi địa chỉ trụ sở dẫn đến thay đổi cơ quan thuế quản lý, trừ trường hợp do điều chỉnh địa giới hành chính.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu địa chỉ thay đổi do điều chỉnh địa giới hành chính, doanh nghiệp không bắt buộc đăng ký thay đổi địa chỉ; có thể gửi thông báo đề nghị cập nhật để được xem xét cấp giấy chứng nhận đã cập nhật khi có nhu cầu hoặc khi đăng ký/thông báo thay đổi nội dung khác. Không phải trả lệ phí đăng ký doanh nghiệp và phí công bố cho việc cập nhật địa chỉ này.",
+          "source": {
+            "label": "C4",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu đóng địa điểm kinh doanh, hồ sơ đăng ký chấm dứt được gửi trong 10 ngày kể từ ngày quyết định chấm dứt đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm; hồ sơ gồm thông báo chấm dứt hoạt động. Cơ quan này chuyển tình trạng pháp lý sang đã chấm dứt trong 2 ngày làm việc kể từ khi nhận hồ sơ, và thông tin chấm dứt được truyền sang hệ thống ứng dụng đăng ký thuế để cập nhật.",
+          "source": {
+            "label": "C7",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu đóng chi nhánh, trước khi đăng ký chấm dứt, doanh nghiệp và chi nhánh phải làm thủ tục với cơ quan thuế để hoàn thành nghĩa vụ nộp thuế. Hồ sơ đăng ký chấm dứt phải gửi trong 10 ngày kể từ ngày quyết định, gồm thông báo chấm dứt và nghị quyết hoặc quyết định của cơ quan có thẩm quyền theo loại hình doanh nghiệp. Địa điểm kinh doanh trực thuộc phải chấm dứt trước khi chấm dứt chi nhánh.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu chấm dứt hiệu lực mã số thuế, người nộp thuế phải hoàn thành hồ sơ khai thuế, nộp thuế và xử lý tiền thuế nộp thừa, thuế GTGT chưa khấu trừ (nếu có), bao gồm nghĩa vụ thuế của đơn vị phụ thuộc và địa điểm kinh doanh. Nguồn không nói rằng mọi trường hợp đóng riêng một cửa hàng hoặc chi nhánh đều đồng nghĩa với chấm dứt hiệu lực mã số thuế.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu đơn vị phụ thuộc chấm dứt hoạt động mà còn nợ thuế, người nộp thuế chịu trách nhiệm hoàn thành nghĩa vụ thuế của đơn vị phụ thuộc.",
+          "source": {
+            "label": "C10",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Khi thông tin đăng ký thuế của doanh nghiệp, đơn vị phụ thuộc hoặc địa điểm kinh doanh thay đổi, người nộp thuế phải cung cấp thông tin đầy đủ, chính xác, kịp thời; nếu thông tin chuyển liên thông chưa đầy đủ thì phải bổ sung theo thông báo của cơ quan thuế.",
+          "source": {
+            "label": "C9",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu cửa hàng là địa điểm kinh doanh và thay đổi địa chỉ thông thường, doanh nghiệp đăng ký thay đổi với Cơ quan đăng ký kinh doanh cấp tỉnh trong 10 ngày kể từ ngày thay đổi; nếu chuyển địa điểm, nộp hồ sơ tại cơ quan nơi dự định chuyển đến. Hồ sơ gồm giấy đề nghị đăng ký thay đổi. Theo quy định áp dụng từ 23/07/2026, cơ quan xem xét hồ sơ trong 2 ngày làm việc.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu thay đổi địa chỉ chi nhánh làm thay đổi cơ quan thuế quản lý, doanh nghiệp phải làm thủ tục với cơ quan thuế về chuyển địa điểm trước khi đăng ký thay đổi địa chỉ chi nhánh; người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế, trừ trường hợp thay đổi do điều chỉnh địa giới hành chính.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C5",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu địa chỉ thay đổi do điều chỉnh địa giới hành chính, doanh nghiệp không bắt buộc đăng ký thay đổi địa chỉ. Doanh nghiệp có thể đề nghị cập nhật để được cấp giấy chứng nhận đã cập nhật khi có nhu cầu hoặc khi đăng ký/thông báo thay đổi nội dung khác; không phải trả lệ phí đăng ký doanh nghiệp và phí công bố cho việc cập nhật địa chỉ này.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 7
+            },
+            {
+              "label": "C4",
+              "quote_index": 8
+            },
+            {
+              "label": "C4",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nếu đóng địa điểm kinh doanh, gửi hồ sơ đăng ký chấm dứt trong 10 ngày kể từ ngày quyết định chấm dứt tới Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm. Hồ sơ gồm thông báo chấm dứt hoạt động. Theo quy định có hiệu lực từ 23/07/2026, cơ quan chuyển tình trạng địa điểm sang đã chấm dứt trong 2 ngày làm việc kể từ ngày nhận hồ sơ; thông tin chấm dứt được truyền sang hệ thống ứng dụng đăng ký thuế để cập nhật.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C6",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu đóng chi nhánh, trước khi đăng ký chấm dứt, doanh nghiệp và chi nhánh phải làm thủ tục với cơ quan thuế để hoàn thành nghĩa vụ nộp thuế. Hồ sơ đăng ký chấm dứt phải gửi trong 10 ngày kể từ ngày quyết định, gồm thông báo chấm dứt và nghị quyết hoặc quyết định của cơ quan có thẩm quyền theo loại hình doanh nghiệp. Địa điểm kinh doanh trực thuộc phải chấm dứt trước khi chấm dứt chi nhánh.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C6",
+              "quote_index": 4
+            },
+            {
+              "label": "C6",
+              "quote_index": 5
+            },
+            {
+              "label": "C6",
+              "quote_index": 6
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu chấm dứt hiệu lực mã số thuế, người nộp thuế phải hoàn thành hồ sơ khai thuế, nộp thuế và xử lý tiền thuế nộp thừa, thuế GTGT chưa khấu trừ (nếu có), kể cả nghĩa vụ thuế của đơn vị phụ thuộc và địa điểm kinh doanh. Không thể kết luận từ nguồn rằng đóng riêng một cửa hàng hoặc chi nhánh luôn đồng nghĩa với chấm dứt hiệu lực mã số thuế.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu đơn vị phụ thuộc chấm dứt hoạt động mà còn nợ thuế, người nộp thuế chịu trách nhiệm hoàn thành nghĩa vụ thuế của đơn vị phụ thuộc.",
+          "evidence": [
+            {
+              "label": "C10",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Khi thông tin đăng ký thuế của doanh nghiệp, đơn vị phụ thuộc hoặc địa điểm kinh doanh thay đổi, người nộp thuế phải cung cấp thông tin đầy đủ, chính xác, kịp thời; nếu thông tin chuyển liên thông chưa đầy đủ thì phải bổ sung theo thông báo của cơ quan thuế.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 2
+            },
+            {
+              "label": "C9",
+              "quote_index": 6
+            }
+          ]
+        }
+      ],
+      "clarification": "Cửa hàng cần đổi địa chỉ là địa điểm kinh doanh hay chi nhánh, và việc đổi địa chỉ có làm thay đổi cơ quan thuế quản lý hoặc do điều chỉnh địa giới hành chính không?",
+      "missing": [
+        "Nguồn không nêu thủ tục thuế chi tiết, biểu mẫu và thời hạn xử lý nghĩa vụ thuế khi chuyển địa điểm làm thay đổi cơ quan thuế quản lý.",
+        "Nguồn không nêu nghĩa vụ kê khai, nộp thuế hoặc hóa đơn cụ thể khi chỉ đóng địa điểm kinh doanh hoặc chi nhánh, ngoài yêu cầu hoàn thành nghĩa vụ thuế trước khi đăng ký chấm dứt chi nhánh và quy định về chấm dứt hiệu lực mã số thuế."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu cửa hàng là địa điểm kinh doanh và thay đổi địa chỉ thông thường, doanh nghiệp đăng ký thay đổi với Cơ quan đăng ký kinh doanh cấp tỉnh trong 10 ngày kể từ ngày thay đổi; nếu chuyển địa điểm, nộp hồ sơ tại cơ quan nơi dự định chuyển đến. Hồ sơ gồm giấy đề nghị đăng ký thay đổi. Theo quy định áp dụng từ 23/07/2026, cơ quan xem xét hồ sơ trong 2 ngày làm việc.",
+      "refs": [
+        [
+          "C1",
+          2
+        ],
+        [
+          "C1",
+          3
+        ],
+        [
+          "C1",
+          5
+        ],
+        [
+          "C7",
+          4
+        ]
+      ],
+      "quotes": [
+        "Trường hợp thay đổi các nội dung đăng ký hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh, doanh nghiệp thực hiện thủ tục đăng ký thay đổi với Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh, văn phòng đại diện, địa điểm kinh doanh trong thời hạn 10 ngày kể từ ngày có thay đổi.",
+        "2. Trường hợp thay đổi địa chỉ chi nhánh, văn phòng đại diện, địa điểm kinh doanh, doanh nghiệp gửi hồ sơ đăng ký thay đổi đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi chi nhánh, văn phòng đại diện, địa điểm kinh doanh dự định chuyển đến.",
+        "4. Hồ sơ đăng ký thay đổi bao gồm giấy đề nghị đăng ký thay đổi nội dung đăng ký hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh.",
+        "3. Thay thế cụm từ “03 ngày làm việc” bằng cụm từ “02 ngày làm việc” tại khoản 6 Điều 31, khoản 5 Điều 56, khoản 4 Điều 66, các khoản 1, 2, 3 và 4 Điều 77, khoản 5 Điều 95, các khoản 1, 2, 3 và 4 Điều 115."
+      ]
+    },
+    {
+      "text": "Nếu thay đổi địa chỉ chi nhánh làm thay đổi cơ quan thuế quản lý, doanh nghiệp phải làm thủ tục với cơ quan thuế về chuyển địa điểm trước khi đăng ký thay đổi địa chỉ chi nhánh; người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế, trừ trường hợp thay đổi do điều chỉnh địa giới hành chính.",
+      "refs": [
+        [
+          "C1",
+          4
+        ],
+        [
+          "C5",
+          2
+        ]
+      ],
+      "quotes": [
+        "3. Trường hợp doanh nghiệp thay đổi địa chỉ chi nhánh, văn phòng đại diện dẫn đến thay đổi Cơ quan thuế quản lý người nộp thuế, doanh nghiệp phải thực hiện các thủ tục với Cơ quan thuế liên quan đến việc chuyển địa điểm theo quy định của pháp luật về thuế trước khi đăng ký thay đổi địa chỉ chi nhánh, văn phòng đại diện với Cơ quan đăng ký kinh doanh cấp tỉnh.",
+        "Người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế trong trường hợp thay đổi địa chỉ trụ sở dẫn đến thay đổi cơ quan thuế quản lý, trừ trường hợp do thay đổi địa giới hành chính theo quy định của pháp luật."
+      ]
+    },
+    {
+      "text": "Nếu địa chỉ thay đổi do điều chỉnh địa giới hành chính, doanh nghiệp không bắt buộc đăng ký thay đổi địa chỉ. Doanh nghiệp có thể đề nghị cập nhật để được cấp giấy chứng nhận đã cập nhật khi có nhu cầu hoặc khi đăng ký/thông báo thay đổi nội dung khác; không phải trả lệ phí đăng ký doanh nghiệp và phí công bố cho việc cập nhật địa chỉ này.",
+      "refs": [
+        [
+          "C4",
+          7
+        ],
+        [
+          "C4",
+          8
+        ],
+        [
+          "C4",
+          10
+        ]
+      ],
+      "quotes": [
+        "2. Trường hợp thay đổi địa giới hành chính làm thay đổi địa chỉ trụ sở chính, địa chỉ chi nhánh, văn phòng đại diện, địa điểm kinh doanh của doanh nghiệp thì doanh nghiệp không bắt buộc phải thực hiện thủ tục đăng ký thay đổi địa chỉ với Cơ quan đăng ký kinh doanh cấp tỉnh.",
+        "Doanh nghiệp gửi thông báo đề nghị bổ sung, cập nhật thông tin đến Cơ quan đăng ký kinh doanh cấp tỉnh để được xem xét cấp Giấy chứng nhận đăng ký doanh nghiệp, Giấy chứng nhận đăng ký hoạt động chi nhánh, văn phòng đại diện, Giấy chứng nhận đăng ký địa điểm kinh doanh đã được cập nhật thông tin về địa chỉ khi có nhu cầu hoặc khi đăng ký thay đổi, thông báo thay đổi nội dung đăng ký doanh nghiệp.",
+        "b) Địa chỉ trụ sở chính của doanh nghiệp và địa chỉ chi nhánh, văn phòng đại diện, địa điểm kinh doanh do thay đổi về địa giới hành chính;"
+      ]
+    },
+    {
+      "text": "Nếu đóng địa điểm kinh doanh, gửi hồ sơ đăng ký chấm dứt trong 10 ngày kể từ ngày quyết định chấm dứt tới Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm. Hồ sơ gồm thông báo chấm dứt hoạt động. Theo quy định có hiệu lực từ 23/07/2026, cơ quan chuyển tình trạng địa điểm sang đã chấm dứt trong 2 ngày làm việc kể từ ngày nhận hồ sơ; thông tin chấm dứt được truyền sang hệ thống ứng dụng đăng ký thuế để cập nhật.",
+      "refs": [
+        [
+          "C6",
+          3
+        ],
+        [
+          "C6",
+          4
+        ],
+        [
+          "C2",
+          3
+        ],
+        [
+          "C7",
+          4
+        ]
+      ],
+      "quotes": [
+        "2. Trong thời hạn 10 ngày kể từ ngày quyết định chấm dứt hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh, doanh nghiệp gửi hồ sơ đăng ký chấm dứt hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh, văn phòng đại diện, địa điểm kinh doanh.",
+        "Hồ sơ đăng ký chấm dứt hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh bao gồm các giấy tờ sau đây: a) Thông báo về việc chấm dứt hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh;",
+        "Thông tin về việc chấm dứt hoạt động địa điểm kinh doanh được Hệ thống thông tin quốc gia về đăng ký doanh nghiệp truyền sang Hệ thống ứng dụng đăng ký thuế để cập nhật.",
+        "3. Thay thế cụm từ “03 ngày làm việc” bằng cụm từ “02 ngày làm việc” tại khoản 6 Điều 31, khoản 5 Điều 56, khoản 4 Điều 66, các khoản 1, 2, 3 và 4 Điều 77, khoản 5 Điều 95, các khoản 1, 2, 3 và 4 Điều 115."
+      ]
+    },
+    {
+      "text": "Nếu đóng chi nhánh, trước khi đăng ký chấm dứt, doanh nghiệp và chi nhánh phải làm thủ tục với cơ quan thuế để hoàn thành nghĩa vụ nộp thuế. Hồ sơ đăng ký chấm dứt phải gửi trong 10 ngày kể từ ngày quyết định, gồm thông báo chấm dứt và nghị quyết hoặc quyết định của cơ quan có thẩm quyền theo loại hình doanh nghiệp. Địa điểm kinh doanh trực thuộc phải chấm dứt trước khi chấm dứt chi nhánh.",
+      "refs": [
+        [
+          "C6",
+          2
+        ],
+        [
+          "C6",
+          3
+        ],
+        [
+          "C6",
+          4
+        ],
+        [
+          "C6",
+          5
+        ],
+        [
+          "C6",
+          6
+        ],
+        [
+          "C2",
+          4
+        ]
+      ],
+      "quotes": [
+        "Trước khi đăng ký chấm dứt hoạt động chi nhánh, văn phòng đại diện thì doanh nghiệp, chi nhánh, văn phòng đại diện phải thực hiện thủ tục với Cơ quan thuế để hoàn thành nghĩa vụ nộp thuế theo quy định của pháp luật về thuế.",
+        "2. Trong thời hạn 10 ngày kể từ ngày quyết định chấm dứt hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh, doanh nghiệp gửi hồ sơ đăng ký chấm dứt hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt chi nhánh, văn phòng đại diện, địa điểm kinh doanh.",
+        "Hồ sơ đăng ký chấm dứt hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh bao gồm các giấy tờ sau đây: a) Thông báo về việc chấm dứt hoạt động chi nhánh, văn phòng đại diện, địa điểm kinh doanh;",
+        "b) Bản sao hoặc bản chính nghị quyết hoặc quyết định về việc chấm dứt hoạt động chi nhánh, văn phòng đại diện của chủ sở hữu đối với công ty trách nhiệm hữu hạn một thành viên;",
+        "của Hội đồng thành viên đối với công ty trách nhiệm hữu hạn hai thành viên trở lên, công ty hợp danh;",
+        "5. Trước khi chấm dứt hoạt động chi nhánh, doanh nghiệp phải thực hiện thủ tục chấm dứt hoạt động của tất cả địa điểm kinh doanh trực thuộc chi nhánh tại Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh."
+      ]
+    },
+    {
+      "text": "Nếu chấm dứt hiệu lực mã số thuế, người nộp thuế phải hoàn thành hồ sơ khai thuế, nộp thuế và xử lý tiền thuế nộp thừa, thuế GTGT chưa khấu trừ (nếu có), kể cả nghĩa vụ thuế của đơn vị phụ thuộc và địa điểm kinh doanh. Không thể kết luận từ nguồn rằng đóng riêng một cửa hàng hoặc chi nhánh luôn đồng nghĩa với chấm dứt hiệu lực mã số thuế.",
+      "refs": [
+        [
+          "C8",
+          2
+        ]
+      ],
+      "quotes": [
+        "Đối với người nộp thuế: Người nộp thuế có trách nhiệm thực hiện đầy đủ các quy định về đăng ký thuế, thay đổi thông tin đăng ký thuế, tạm ngừng hoạt động, kinh doanh, chấm dứt hiệu lực mã số thuế tại Điều 6 Nghị định này và các quy định sau: d) Người nộp thuế khi chấm dứt hiệu lực mã số thuế có trách nhiệm: d.1) Hoàn thành nghĩa vụ nộp hồ sơ khai thuế, nộp thuế và xử lý số tiền thuế nộp thừa, số thuế giá trị gia tăng chưa được khấu trừ (nếu có) theo quy định với cơ quan quản lý thuế, bao gồm cả các nghĩa vụ thuế của đơn vị phụ thuộc, địa điểm kinh doanh, nghĩa vụ thuế theo mã số thuế nộp thay (nếu có);"
+      ]
+    },
+    {
+      "text": "Nếu đơn vị phụ thuộc chấm dứt hoạt động mà còn nợ thuế, người nộp thuế chịu trách nhiệm hoàn thành nghĩa vụ thuế của đơn vị phụ thuộc.",
+      "refs": [
+        [
+          "C10",
+          3
+        ]
+      ],
+      "quotes": [
+        "đ) Người nộp thuế có đơn vị phụ thuộc chấm dứt hoạt động, không hoạt động tại địa chỉ đã đăng ký mà chưa hoàn thành nghĩa vụ nộp thuế thì chịu trách nhiệm hoàn thành nghĩa vụ nộp thuế của đơn vị phụ thuộc;"
+      ]
+    },
+    {
+      "text": "Khi thông tin đăng ký thuế của doanh nghiệp, đơn vị phụ thuộc hoặc địa điểm kinh doanh thay đổi, người nộp thuế phải cung cấp thông tin đầy đủ, chính xác, kịp thời; nếu thông tin chuyển liên thông chưa đầy đủ thì phải bổ sung theo thông báo của cơ quan thuế.",
+      "refs": [
+        [
+          "C9",
+          2
+        ],
+        [
+          "C9",
+          6
+        ]
+      ],
+      "quotes": [
+        "Đối với người nộp thuế: Người nộp thuế có trách nhiệm thực hiện đầy đủ các quy định về đăng ký thuế, thay đổi thông tin đăng ký thuế, tạm ngừng hoạt động, kinh doanh, chấm dứt hiệu lực mã số thuế tại Điều 6 Nghị định này và các quy định sau: a) Người nộp thuế phải cung cấp đầy đủ, chính xác, kịp thời thông tin đăng ký thuế của người nộp thuế, đơn vị phụ thuộc, địa điểm kinh doanh khi đăng ký lần đầu và khi có thay đổi;",
+        "Trường hợp thông tin do cơ quan đăng ký kinh doanh hoặc cơ quan nhà nước có thẩm quyền chuyển sang cơ quan thuế theo cơ chế liên thông chưa đầy đủ theo quy định tại điểm này, người nộp thuế có trách nhiệm bổ sung thông tin đăng ký thuế theo thông báo của cơ quan thuế."
+      ]
+    }
+  ],
+  "answer": "Nếu cửa hàng là địa điểm kinh doanh và thay đổi địa chỉ thông thường, doanh nghiệp đăng ký thay đổi với Cơ quan đăng ký kinh doanh cấp tỉnh trong 10 ngày kể từ ngày thay đổi; nếu chuyển địa điểm, nộp hồ sơ tại cơ quan nơi dự định chuyển đến. Hồ sơ gồm giấy đề nghị đăng ký thay đổi. Theo quy định áp dụng từ 23/07/2026, cơ quan xem xét hồ sơ trong 2 ngày làm việc. [C1][C7]\n\nNếu thay đổi địa chỉ chi nhánh làm thay đổi cơ quan thuế quản lý, doanh nghiệp phải làm thủ tục với cơ quan thuế về chuyển địa điểm trước khi đăng ký thay đổi địa chỉ chi nhánh; người nộp thuế có trách nhiệm hoàn thành nghĩa vụ nộp thuế, trừ trường hợp thay đổi do điều chỉnh địa giới hành chính. [C1][C5]\n\nNếu địa chỉ thay đổi do điều chỉnh địa giới hành chính, doanh nghiệp không bắt buộc đăng ký thay đổi địa chỉ. Doanh nghiệp có thể đề nghị cập nhật để được cấp giấy chứng nhận đã cập nhật khi có nhu cầu hoặc khi đăng ký/thông báo thay đổi nội dung khác; không phải trả lệ phí đăng ký doanh nghiệp và phí công bố cho việc cập nhật địa chỉ này. [C4]\n\nNếu đóng địa điểm kinh doanh, gửi hồ sơ đăng ký chấm dứt trong 10 ngày kể từ ngày quyết định chấm dứt tới Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm. Hồ sơ gồm thông báo chấm dứt hoạt động. Theo quy định có hiệu lực từ 23/07/2026, cơ quan chuyển tình trạng địa điểm sang đã chấm dứt trong 2 ngày làm việc kể từ ngày nhận hồ sơ; thông tin chấm dứt được truyền sang hệ thống ứng dụng đăng ký thuế để cập nhật. [C6][C2][C7]\n\nNếu đóng chi nhánh, trước khi đăng ký chấm dứt, doanh nghiệp và chi nhánh phải làm thủ tục với cơ quan thuế để hoàn thành nghĩa vụ nộp thuế. Hồ sơ đăng ký chấm dứt phải gửi trong 10 ngày kể từ ngày quyết định, gồm thông báo chấm dứt và nghị quyết hoặc quyết định của cơ quan có thẩm quyền theo loại hình doanh nghiệp. Địa điểm kinh doanh trực thuộc phải chấm dứt trước khi chấm dứt chi nhánh. [C6][C2]\n\nNếu chấm dứt hiệu lực mã số thuế, người nộp thuế phải hoàn thành hồ sơ khai thuế, nộp thuế và xử lý tiền thuế nộp thừa, thuế GTGT chưa khấu trừ (nếu có), kể cả nghĩa vụ thuế của đơn vị phụ thuộc và địa điểm kinh doanh. Không thể kết luận từ nguồn rằng đóng riêng một cửa hàng hoặc chi nhánh luôn đồng nghĩa với chấm dứt hiệu lực mã số thuế. [C8]\n\nNếu đơn vị phụ thuộc chấm dứt hoạt động mà còn nợ thuế, người nộp thuế chịu trách nhiệm hoàn thành nghĩa vụ thuế của đơn vị phụ thuộc. [C10]\n\nKhi thông tin đăng ký thuế của doanh nghiệp, đơn vị phụ thuộc hoặc địa điểm kinh doanh thay đổi, người nộp thuế phải cung cấp thông tin đầy đủ, chính xác, kịp thời; nếu thông tin chuyển liên thông chưa đầy đủ thì phải bổ sung theo thông báo của cơ quan thuế. [C9]\n\nNguồn trong kho chưa có: Nguồn không nêu thủ tục thuế chi tiết, biểu mẫu và thời hạn xử lý nghĩa vụ thuế khi chuyển địa điểm làm thay đổi cơ quan thuế quản lý.; Nguồn không nêu nghĩa vụ kê khai, nộp thuế hoặc hóa đơn cụ thể khi chỉ đóng địa điểm kinh doanh hoặc chi nhánh, ngoài yêu cầu hoàn thành nghĩa vụ thuế trước khi đăng ký chấm dứt chi nhánh và quy định về chấm dứt hiệu lực mã số thuế.\n\nHỏi thêm: Cửa hàng cần đổi địa chỉ là địa điểm kinh doanh hay chi nhánh, và việc đổi địa chỉ có làm thay đổi cơ quan thuế quản lý hoặc do điều chỉnh địa giới hành chính không?\n\nNguồn: [C1] 168/2025/NĐ-CP Điều 56; [C7] 296/2026/NĐ-CP Điều 19 > Khoản 1–9; [C5] 108/2025/QH15 Điều 17 > Khoản 4–5; [C4] 168/2025/NĐ-CP Điều 57; [C6] 168/2025/NĐ-CP Điều 66 > Khoản 1–2; [C2] 168/2025/NĐ-CP Điều 66 > Khoản 4–6; [C8] 252/2026/NĐ-CP Điều 7 > Khoản 1 > Điểm d, đ; [C10] 108/2025/QH15 Điều 17 > Khoản 1 > Điểm d, đ, e; [C9] 252/2026/NĐ-CP Điều 7 > Khoản 1 > Điểm a"
+}

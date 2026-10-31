@@ -1,0 +1,178 @@
+{
+  "id": "021",
+  "query": "Khách yêu cầu xuất hóa đơn công ty sau khi đã thanh toán tại quầy. Siêu thị cần thu thập thông tin gì?",
+  "check": "Trả lời thông tin người mua và xử lý chứng từ đã lập có căn cứ, không mặc định được bỏ qua thời điểm lập.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 9.1,
+  "usd": 0.002357,
+  "llm_calls": 1,
+  "context": [
+    "C1 254/2026/NĐ-CP | Điều 10",
+    "C2 254/2026/NĐ-CP | Phụ lục (phần 5/16)",
+    "C3 254/2026/NĐ-CP | Phụ lục (phần 2/16)",
+    "C4 254/2026/NĐ-CP | Điều 9 > Khoản 1–3",
+    "C5 254/2026/NĐ-CP | Điều 4",
+    "C6 254/2026/NĐ-CP | Phụ lục (phần 1/16)"
+  ],
+  "searches": [],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu siêu thị lập hóa đơn điện tử thông thường, hóa đơn phải có tên, địa chỉ và mã số thuế hoặc mã số đơn vị có quan hệ với ngân sách hoặc số định danh cá nhân của người mua.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu siêu thị lập hóa đơn điện tử từ máy tính tiền có kết nối dữ liệu với cơ quan thuế, khi người mua yêu cầu, hóa đơn ghi tên, địa chỉ và mã số thuế, số định danh cá nhân hoặc số điện thoại của người mua theo quy định.",
+          "source": {
+            "label": "C1",
+            "quote_index": 16
+          }
+        },
+        {
+          "case": "Hóa đơn không có thông tin người mua hoặc hóa đơn xuất cho người tiêu dùng không có giá trị để tổ chức, cơ quan, hộ kinh doanh, cá nhân kinh doanh sử dụng hạch toán chi phí hoặc quyết toán thuế theo pháp luật thuế.",
+          "source": {
+            "label": "C2",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Siêu thị phải lập hóa đơn khi bán hàng hóa; thời điểm lập hóa đơn là lúc chuyển giao quyền sở hữu hoặc quyền sử dụng hàng hóa, không phụ thuộc đã thu tiền hay chưa.",
+          "source": {
+            "label": "C4",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Người bán chịu trách nhiệm trước pháp luật về tính chính xác của hóa đơn đã lập.",
+          "source": {
+            "label": "C5",
+            "quote_index": 6
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Để xuất hóa đơn cho công ty, thu thập tên, địa chỉ và mã số thuế của bên mua; nếu lập hóa đơn điện tử thông thường, nội dung người mua cũng có thể là mã số đơn vị có quan hệ với ngân sách hoặc số định danh cá nhân theo quy định.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu hóa đơn được khởi tạo từ máy tính tiền có kết nối dữ liệu với cơ quan thuế, khi khách yêu cầu, thông tin người mua ghi trên hóa đơn là tên, địa chỉ và mã số thuế, số định danh cá nhân hoặc số điện thoại theo quy định.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 16
+            }
+          ]
+        },
+        {
+          "text": "Thông tin người mua cần được thể hiện nếu khách muốn dùng hóa đơn để hạch toán chi phí hoặc quyết toán thuế: hóa đơn không có thông tin người mua hoặc hóa đơn xuất cho người tiêu dùng không có giá trị cho các mục đích đó.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 1
+            }
+          ]
+        },
+        {
+          "text": "Việc khách thanh toán tại quầy không làm thay đổi thời điểm lập hóa đơn bán hàng hóa: thời điểm đó là khi chuyển giao quyền sở hữu hoặc quyền sử dụng hàng hóa, không phụ thuộc đã thu tiền hay chưa.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": []
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Để xuất hóa đơn cho công ty, thu thập tên, địa chỉ và mã số thuế của bên mua; nếu lập hóa đơn điện tử thông thường, nội dung người mua cũng có thể là mã số đơn vị có quan hệ với ngân sách hoặc số định danh cá nhân theo quy định.",
+      "refs": [
+        [
+          "C1",
+          5
+        ]
+      ],
+      "quotes": [
+        "d) Tên, địa chỉ, mã số thuế hoặc mã số đơn vị có quan hệ với ngân sách hoặc số định danh cá nhân của người mua;"
+      ]
+    },
+    {
+      "text": "Nếu hóa đơn được khởi tạo từ máy tính tiền có kết nối dữ liệu với cơ quan thuế, khi khách yêu cầu, thông tin người mua ghi trên hóa đơn là tên, địa chỉ và mã số thuế, số định danh cá nhân hoặc số điện thoại theo quy định.",
+      "refs": [
+        [
+          "C1",
+          16
+        ]
+      ],
+      "quotes": [
+        "b) Tên, địa chỉ, mã số thuế/số định danh cá nhân/số điện thoại của người mua theo quy định (nếu người mua yêu cầu);"
+      ]
+    },
+    {
+      "text": "Thông tin người mua cần được thể hiện nếu khách muốn dùng hóa đơn để hạch toán chi phí hoặc quyết toán thuế: hóa đơn không có thông tin người mua hoặc hóa đơn xuất cho người tiêu dùng không có giá trị cho các mục đích đó.",
+      "refs": [
+        [
+          "C2",
+          1
+        ]
+      ],
+      "quotes": [
+        "Phụ lục. NỘI DUNG CỦA HÓA ĐƠN Hóa đơn không có thông tin người mua hoặc hóa đơn xuất cho người tiêu dùng thì không có giá trị để tổ chức kinh tế, cơ quan, tổ chức khác, hộ kinh doanh, cá nhân kinh doanh sử dụng vào mục đích hạch toán chi phí hoặc quyết toán thuế theo quy định pháp luật về thuế."
+      ]
+    },
+    {
+      "text": "Việc khách thanh toán tại quầy không làm thay đổi thời điểm lập hóa đơn bán hàng hóa: thời điểm đó là khi chuyển giao quyền sở hữu hoặc quyền sử dụng hàng hóa, không phụ thuộc đã thu tiền hay chưa.",
+      "refs": [
+        [
+          "C4",
+          2
+        ]
+      ],
+      "quotes": [
+        "Thời điểm lập hóa đơn đối với bán hàng hóa (bao gồm cả bán, chuyển nhượng tài sản công và bán hàng dự trữ quốc gia) là thời điểm chuyển giao quyền sở hữu hoặc quyền sử dụng hàng hóa cho người mua, không phân biệt đã thu được tiền hay chưa thu được tiền."
+      ]
+    }
+  ],
+  "answer": "Để xuất hóa đơn cho công ty, thu thập tên, địa chỉ và mã số thuế của bên mua; nếu lập hóa đơn điện tử thông thường, nội dung người mua cũng có thể là mã số đơn vị có quan hệ với ngân sách hoặc số định danh cá nhân theo quy định. [C1]\n\nNếu hóa đơn được khởi tạo từ máy tính tiền có kết nối dữ liệu với cơ quan thuế, khi khách yêu cầu, thông tin người mua ghi trên hóa đơn là tên, địa chỉ và mã số thuế, số định danh cá nhân hoặc số điện thoại theo quy định. [C1]\n\nThông tin người mua cần được thể hiện nếu khách muốn dùng hóa đơn để hạch toán chi phí hoặc quyết toán thuế: hóa đơn không có thông tin người mua hoặc hóa đơn xuất cho người tiêu dùng không có giá trị cho các mục đích đó. [C2]\n\nViệc khách thanh toán tại quầy không làm thay đổi thời điểm lập hóa đơn bán hàng hóa: thời điểm đó là khi chuyển giao quyền sở hữu hoặc quyền sử dụng hàng hóa, không phụ thuộc đã thu tiền hay chưa. [C4]\n\nNguồn: [C1] 254/2026/NĐ-CP Điều 10; [C2] 254/2026/NĐ-CP Phụ lục (phần 5/16); [C4] 254/2026/NĐ-CP Điều 9 > Khoản 1–3"
+}

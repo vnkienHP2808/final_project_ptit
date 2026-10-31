@@ -1,0 +1,289 @@
+{
+  "id": "011",
+  "query": "Doanh nghiệp mua xe 7 chỗ giá 2 tỷ đồng để phục vụ quản lý siêu thị. Thuế GTGT đầu vào được khấu trừ đến mức nào?",
+  "check": "Giữ mục đích quản lý đã xác nhận; xác định hạn mức/điều kiện đúng nguồn và hỏi giá chưa thuế nếu thực sự cần tính số tiền.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": false,
+        "problem": "Câu nguồn không nêu điều kiện phải sử dụng cho hoạt động kinh doanh chịu thuế GTGT, cũng không nêu quy tắc phân bổ khấu trừ theo tỷ lệ khi dùng đồng thời cho hoạt động chịu thuế và không chịu thuế."
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Để được khấu trừ, doanh nghiệp phải kê khai thuế GTGT theo phương pháp khấu trừ; khoản mua xe phải có hóa đơn GTGT và chứng từ thanh toán không dùng tiền mặt, đồng thời xe phải được sử dụng cho hoạt động kinh doanh chịu thuế GTGT. Nếu xe dùng đồng thời cho hoạt động chịu thuế và không chịu thuế thì chỉ phần thuế đầu vào tương ứng với hoạt động chịu thuế được khấu trừ."
+    ],
+    "revised": true
+  },
+  "latency_s": 19.9,
+  "usd": 0.003658,
+  "llm_calls": 2,
+  "context": [
+    "C1 18/VBHN-BTC | Điều 24",
+    "C2 114/VBHN-VPQH | Điều 14 > Khoản 1 > Điểm e, g",
+    "C3 114/VBHN-VPQH | Điều 14 > Khoản 1 > Điểm a–b",
+    "C4 114/VBHN-VPQH | Điều 14 > Khoản 2–4",
+    "C5 18/VBHN-BTC | Điều 23 > Khoản 2 > Điểm a",
+    "C6 18/VBHN-BTC | Điều 23 > Khoản 1"
+  ],
+  "searches": [],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu xe 7 chỗ là tài sản cố định thông thường, giá chưa có thuế GTGT vượt 1,6 tỷ đồng, thì thuế GTGT đầu vào chỉ được khấu trừ tương ứng với phần giá trị đến 1,6 tỷ đồng; phần thuế tương ứng với giá trị vượt mức này không được khấu trừ.",
+          "source": {
+            "label": "C1",
+            "quote_index": 15
+          }
+        },
+        {
+          "case": "Nếu xe thuộc một trong các trường hợp ngoại lệ được nêu trong quy định — dùng vào kinh doanh vận chuyển hàng hóa, hành khách, kinh doanh du lịch, khách sạn; hoặc dùng làm mẫu và lái thử cho kinh doanh ô tô — thì giới hạn khấu trừ nêu cho ô tô chở người từ 9 chỗ trở xuống không áp dụng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 14
+          }
+        },
+        {
+          "case": "Nếu khoản thuế GTGT đầu vào của xe không được khấu trừ, doanh nghiệp có thể tính khoản đó vào chi phí tính thuế TNDN hoặc nguyên giá tài sản cố định, trừ trường hợp hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp kê khai thuế GTGT theo phương pháp khấu trừ, xe được sử dụng cho hoạt động kinh doanh chịu thuế GTGT, và đáp ứng điều kiện về hóa đơn cùng chứng từ thanh toán không dùng tiền mặt, thì áp dụng mức khấu trừ theo giới hạn dành cho ô tô nêu trên. Nếu không đáp ứng điều kiện khấu trừ thì không được khấu trừ.",
+          "source": {
+            "label": "C4",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Với xe 7 chỗ giá 2 tỷ đồng phục vụ quản lý siêu thị, nếu đây là ô tô chở người thông thường và 2 tỷ đồng là giá chưa có thuế GTGT, thuế GTGT đầu vào chỉ được khấu trừ tương ứng với 1,6 tỷ đồng giá trị xe; không được khấu trừ phần thuế tương ứng với 0,4 tỷ đồng vượt mức. Nguồn không cung cấp thuế suất hoặc số thuế GTGT trên hóa đơn nên chưa thể xác định số tiền khấu trừ cụ thể.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 15
+            }
+          ]
+        },
+        {
+          "text": "Nếu xe thuộc trường hợp dùng vào kinh doanh vận chuyển hàng hóa, hành khách, kinh doanh du lịch, khách sạn, hoặc dùng làm mẫu và lái thử cho kinh doanh ô tô, thì giới hạn nêu trên không áp dụng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 14
+            }
+          ]
+        },
+        {
+          "text": "Để được khấu trừ, doanh nghiệp phải kê khai thuế GTGT theo phương pháp khấu trừ; khoản mua xe phải có hóa đơn GTGT và chứng từ thanh toán không dùng tiền mặt, đồng thời xe phải được sử dụng cho hoạt động kinh doanh chịu thuế GTGT. Nếu xe dùng đồng thời cho hoạt động chịu thuế và không chịu thuế thì chỉ phần thuế đầu vào tương ứng với hoạt động chịu thuế được khấu trừ.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 2
+            },
+            {
+              "label": "C3",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Phần thuế GTGT không được khấu trừ có thể được tính vào chi phí tính thuế TNDN hoặc nguyên giá tài sản cố định, trừ trường hợp không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": "Giá 2 tỷ đồng bạn nêu là giá chưa có thuế GTGT hay giá đã gồm thuế GTGT?",
+      "missing": []
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu xe 7 chỗ là ô tô chở người từ 9 chỗ trở xuống thuộc diện thông thường, giá chưa có thuế GTGT vượt 1,6 tỷ đồng, thì thuế GTGT đầu vào được khấu trừ tương ứng với phần trị giá đến 1,6 tỷ đồng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 15
+          }
+        },
+        {
+          "case": "Nếu xe dùng vào kinh doanh vận chuyển hàng hóa, vận chuyển hành khách, kinh doanh du lịch, khách sạn, hoặc dùng làm mẫu và lái thử cho kinh doanh ô tô, thì không áp dụng giới hạn khấu trừ dành cho ô tô chở người từ 9 chỗ trở xuống.",
+          "source": {
+            "label": "C1",
+            "quote_index": 14
+          }
+        },
+        {
+          "case": "Nếu số thuế GTGT đầu vào không được khấu trừ, cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ được tính số thuế đó vào chi phí tính thuế TNDN hoặc nguyên giá tài sản cố định, trừ thuế GTGT của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu xe 7 chỗ là ô tô chở người thông thường và giá 2 tỷ đồng là giá chưa có thuế GTGT, thuế GTGT đầu vào được khấu trừ tương ứng với phần trị giá đến 1,6 tỷ đồng; phần thuế tương ứng với phần trị giá vượt mức này không được khấu trừ. Chưa thể xác định số tiền thuế được khấu trừ cụ thể từ thông tin hiện có.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 15
+            }
+          ]
+        },
+        {
+          "text": "Nếu xe thuộc trường hợp dùng vào kinh doanh vận chuyển hàng hóa, vận chuyển hành khách, kinh doanh du lịch, khách sạn, hoặc dùng làm mẫu và lái thử cho kinh doanh ô tô, thì giới hạn khấu trừ nêu trên không áp dụng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 14
+            }
+          ]
+        },
+        {
+          "text": "Để được khấu trừ thuế GTGT đầu vào, cơ sở kinh doanh phải nộp thuế GTGT theo phương pháp khấu trừ, có hóa đơn GTGT mua hàng hóa, dịch vụ và chứng từ thanh toán không dùng tiền mặt, trừ trường hợp đặc thù theo quy định của Chính phủ.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu xe sử dụng đồng thời cho hoạt động chịu thuế GTGT và không chịu thuế GTGT, chỉ phần thuế đầu vào tương ứng với hàng hóa, dịch vụ sử dụng cho hoạt động chịu thuế được khấu trừ; nếu không hạch toán riêng được thì tính theo tỷ lệ doanh thu chịu thuế trên tổng doanh thu bán ra.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 3
+            },
+            {
+              "label": "C3",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu thuế GTGT đầu vào không được khấu trừ, cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ có thể tính khoản đó vào chi phí tính thuế TNDN hoặc nguyên giá tài sản cố định, trừ trường hợp không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": "Giá 2 tỷ đồng bạn nêu là giá chưa có thuế GTGT hay đã gồm thuế GTGT?",
+      "missing": []
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu xe 7 chỗ là ô tô chở người thông thường và giá 2 tỷ đồng là giá chưa có thuế GTGT, thuế GTGT đầu vào được khấu trừ tương ứng với phần trị giá đến 1,6 tỷ đồng; phần thuế tương ứng với phần trị giá vượt mức này không được khấu trừ. Chưa thể xác định số tiền thuế được khấu trừ cụ thể từ thông tin hiện có.",
+      "refs": [
+        [
+          "C1",
+          15
+        ]
+      ],
+      "quotes": [
+        "ô tô dùng để làm mẫu và lái thử cho kinh doanh ô tô) có trị giá vượt trên 1,6 tỷ đồng (giá chưa có thuế giá trị gia tăng) thì số thuế giá trị gia tăng đầu vào được khấu trừ tương ứng với phần trị giá đến 1,6 tỷ đồng."
+      ]
+    },
+    {
+      "text": "Nếu xe thuộc trường hợp dùng vào kinh doanh vận chuyển hàng hóa, vận chuyển hành khách, kinh doanh du lịch, khách sạn, hoặc dùng làm mẫu và lái thử cho kinh doanh ô tô, thì giới hạn khấu trừ nêu trên không áp dụng.",
+      "refs": [
+        [
+          "C1",
+          14
+        ]
+      ],
+      "quotes": [
+        "4. Đối với tài sản cố định là ô tô chở người từ 09 chỗ ngồi trở xuống (trừ ô tô sử dụng vào kinh doanh vận chuyển hàng hóa, hành khách, kinh doanh du lịch, khách sạn;"
+      ]
+    },
+    {
+      "text": "Để được khấu trừ thuế GTGT đầu vào, cơ sở kinh doanh phải nộp thuế GTGT theo phương pháp khấu trừ, có hóa đơn GTGT mua hàng hóa, dịch vụ và chứng từ thanh toán không dùng tiền mặt, trừ trường hợp đặc thù theo quy định của Chính phủ.",
+      "refs": [
+        [
+          "C2",
+          2
+        ],
+        [
+          "C4",
+          2
+        ],
+        [
+          "C4",
+          4
+        ]
+      ],
+      "quotes": [
+        "Cơ sở kinh doanh nộp thuế giá trị gia tăng theo phương pháp khấu trừ thuế được khấu trừ thuế giá trị gia tăng đầu vào như sau: e) Đối với số thuế giá trị gia tăng đầu vào không được khấu trừ, cơ sở kinh doanh được tính vào chi phí để tính thuế thu nhập doanh nghiệp hoặc tính vào nguyên giá của tài sản cố định theo quy định của pháp luật về thuế thu nhập doanh nghiệp, trừ số thuế giá trị gia tăng của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ;",
+        "Điều kiện khấu trừ thuế giá trị gia tăng đầu vào được quy định như sau: a) Có hóa đơn giá trị gia tăng mua hàng hóa, dịch vụ hoặc chứng từ nộp thuế giá trị gia tăng ở khâu nhập khẩu hoặc chứng từ nộp thuế giá trị gia tăng thay cho phía nước ngoài quy định tại khoản 3 và khoản 4 Điều 4 của Luật này.",
+        "b) Có chứng từ thanh toán không dùng tiền mặt đối với hàng hóa, dịch vụ mua vào, trừ một số trường hợp đặc thù theo quy định của Chính phủ;"
+      ]
+    },
+    {
+      "text": "Nếu xe sử dụng đồng thời cho hoạt động chịu thuế GTGT và không chịu thuế GTGT, chỉ phần thuế đầu vào tương ứng với hàng hóa, dịch vụ sử dụng cho hoạt động chịu thuế được khấu trừ; nếu không hạch toán riêng được thì tính theo tỷ lệ doanh thu chịu thuế trên tổng doanh thu bán ra.",
+      "refs": [
+        [
+          "C3",
+          3
+        ],
+        [
+          "C3",
+          5
+        ]
+      ],
+      "quotes": [
+        "b) Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng đồng thời cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế và không chịu thuế thì chỉ được khấu trừ số thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng.",
+        "trường hợp không hạch toán riêng được thì số thuế giá trị gia tăng đầu vào được khấu trừ tính theo tỷ lệ % giữa doanh thu của hàng hóa, dịch vụ chịu thuế giá trị gia tăng so với tổng doanh thu hàng hóa, dịch vụ bán ra;"
+      ]
+    },
+    {
+      "text": "Nếu thuế GTGT đầu vào không được khấu trừ, cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ có thể tính khoản đó vào chi phí tính thuế TNDN hoặc nguyên giá tài sản cố định, trừ trường hợp không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+      "refs": [
+        [
+          "C2",
+          2
+        ]
+      ],
+      "quotes": [
+        "Cơ sở kinh doanh nộp thuế giá trị gia tăng theo phương pháp khấu trừ thuế được khấu trừ thuế giá trị gia tăng đầu vào như sau: e) Đối với số thuế giá trị gia tăng đầu vào không được khấu trừ, cơ sở kinh doanh được tính vào chi phí để tính thuế thu nhập doanh nghiệp hoặc tính vào nguyên giá của tài sản cố định theo quy định của pháp luật về thuế thu nhập doanh nghiệp, trừ số thuế giá trị gia tăng của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ;"
+      ]
+    }
+  ],
+  "answer": "Nếu xe 7 chỗ là ô tô chở người thông thường và giá 2 tỷ đồng là giá chưa có thuế GTGT, thuế GTGT đầu vào được khấu trừ tương ứng với phần trị giá đến 1,6 tỷ đồng; phần thuế tương ứng với phần trị giá vượt mức này không được khấu trừ. Chưa thể xác định số tiền thuế được khấu trừ cụ thể từ thông tin hiện có. [C1]\n\nNếu xe thuộc trường hợp dùng vào kinh doanh vận chuyển hàng hóa, vận chuyển hành khách, kinh doanh du lịch, khách sạn, hoặc dùng làm mẫu và lái thử cho kinh doanh ô tô, thì giới hạn khấu trừ nêu trên không áp dụng. [C1]\n\nĐể được khấu trừ thuế GTGT đầu vào, cơ sở kinh doanh phải nộp thuế GTGT theo phương pháp khấu trừ, có hóa đơn GTGT mua hàng hóa, dịch vụ và chứng từ thanh toán không dùng tiền mặt, trừ trường hợp đặc thù theo quy định của Chính phủ. [C2][C4]\n\nNếu xe sử dụng đồng thời cho hoạt động chịu thuế GTGT và không chịu thuế GTGT, chỉ phần thuế đầu vào tương ứng với hàng hóa, dịch vụ sử dụng cho hoạt động chịu thuế được khấu trừ; nếu không hạch toán riêng được thì tính theo tỷ lệ doanh thu chịu thuế trên tổng doanh thu bán ra. [C3]\n\nNếu thuế GTGT đầu vào không được khấu trừ, cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ có thể tính khoản đó vào chi phí tính thuế TNDN hoặc nguyên giá tài sản cố định, trừ trường hợp không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ. [C2]\n\nHỏi thêm: Giá 2 tỷ đồng bạn nêu là giá chưa có thuế GTGT hay đã gồm thuế GTGT?\n\nNguồn: [C1] 18/VBHN-BTC Điều 24; [C2] 114/VBHN-VPQH Điều 14 > Khoản 1 > Điểm e, g; [C4] 114/VBHN-VPQH Điều 14 > Khoản 2–4; [C3] 114/VBHN-VPQH Điều 14 > Khoản 1 > Điểm a–b"
+}

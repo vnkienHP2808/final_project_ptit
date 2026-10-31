@@ -1,0 +1,715 @@
+{
+  "id": "008",
+  "query": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?",
+  "check": "Kiểm tra điều kiện chứng minh tổn thất/tiêu hủy và phân biệt khấu trừ VAT với chi phí TNDN.",
+  "usd": 0.006127,
+  "response": {
+    "answer": "Nếu hàng hóa được dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế GTGT và bị tổn thất không được bồi thường, thuế GTGT đầu vào được khấu trừ toàn bộ; [C1]\n\nNếu hàng hóa hao hụt tự nhiên và pháp luật quy định định mức hao hụt, chỉ thuế đầu vào tương ứng với lượng hao hụt thực tế không vượt định mức được khấu trừ; [C1]",
+    "citations": [
+      {
+        "chunk_id": "9aa20520-4568-49e7-9115-03eb5ace575b",
+        "document_number": "18/VBHN-BTC",
+        "structure_path": "Điều 23",
+        "quote": "Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng được khấu trừ toàn bộ kể cả thuế giá trị gia tăng đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế giá trị gia tăng bị tổn thất, hàng hóa bị hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển.",
+        "label": "C1"
+      },
+      {
+        "chunk_id": "9aa20520-4568-49e7-9115-03eb5ace575b",
+        "document_number": "18/VBHN-BTC",
+        "structure_path": "Điều 23",
+        "quote": "Cơ sở kinh doanh phải có đầy đủ hồ sơ, tài liệu chứng minh các trường hợp tổn thất không được bồi thường để khấu trừ thuế.",
+        "label": "C1"
+      },
+      {
+        "chunk_id": "9aa20520-4568-49e7-9115-03eb5ace575b",
+        "document_number": "18/VBHN-BTC",
+        "structure_path": "Điều 23",
+        "quote": "Trường hợp pháp luật có quy định về định mức hao hụt tự nhiên thì cơ sở kinh doanh được khấu trừ số thuế giá trị gia tăng đầu vào của số lượng hàng hóa thực tế hao hụt tự nhiên không vượt quá định mức hao hụt theo quy định.",
+        "label": "C1"
+      },
+      {
+        "chunk_id": "9aa20520-4568-49e7-9115-03eb5ace575b",
+        "document_number": "18/VBHN-BTC",
+        "structure_path": "Điều 23",
+        "quote": "Số thuế giá trị gia tăng đầu vào của số lượng hàng hóa vượt định mức hao hụt không được khấu trừ thuế.",
+        "label": "C1"
+      }
+    ],
+    "confidence": 0.88,
+    "needs_expert": false,
+    "clarification": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy của siêu thị có được bồi thường hay không, và có thuộc hao hụt tự nhiên theo định mức pháp luật quy định không?",
+    "caveats": [],
+    "status": "answered",
+    "citation_check": {
+      "quotes_checked": 4,
+      "quotes_failed": 0,
+      "support_checked": true,
+      "support_failed": 0,
+      "retried": false,
+      "caveats_removed": 0,
+      "claims_checked": 2,
+      "claims_failed": 0,
+      "source_conflicts": 0,
+      "unresolved_conditions": 0,
+      "case_checks": [
+        {
+          "unit_id": "U1",
+          "status": "missing_facts",
+          "rule_evidence": [],
+          "conditions": [
+            {
+              "label": "C1",
+              "quote": "Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng được khấu trừ toàn bộ kể cả thuế giá trị gia tăng đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế giá trị gia tăng bị tổn thất, hàng hóa bị hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển.",
+              "field": "transaction_type",
+              "state": "unknown",
+              "facts": [],
+              "reason": "Chưa rõ hàng hết hạn/hư hỏng là tổn thất không được bồi thường hay được bồi thường, vì chỉ trường hợp không được bồi thường mới được khấu trừ toàn bộ."
+            },
+            {
+              "label": "C1",
+              "quote": "Trường hợp pháp luật có quy định về định mức hao hụt tự nhiên thì cơ sở kinh doanh được khấu trừ số thuế giá trị gia tăng đầu vào của số lượng hàng hóa thực tế hao hụt tự nhiên không vượt quá định mức hao hụt theo quy định.",
+              "field": "product_form",
+              "state": "unknown",
+              "facts": [],
+              "reason": "Chưa rõ hàng hết hạn/hư hỏng có thuộc hao hụt tự nhiên theo định mức pháp luật quy định hay không, vì nhánh này chỉ khấu trừ trong định mức."
+            }
+          ],
+          "reason": "Cần biết hàng hết hạn/hư hỏng có được bồi thường hay không và có thuộc hao hụt tự nhiên theo định mức hay không để chọn nhánh khấu trừ."
+        }
+      ],
+      "request_coverage_checked": true,
+      "request_checks": [
+        {
+          "request_quote": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?",
+          "status": "unverified",
+          "claim_ids": [],
+          "label": "",
+          "quote": "",
+          "unit_id": "U1"
+        }
+      ],
+      "missing_requests": [
+        "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?"
+      ],
+      "unavailable_requests": [],
+      "per_part_dropped_claims": [
+        3
+      ],
+      "per_part_dropped_caveats": [],
+      "request_coverage_answer_sha256": "3f5c55917334f3aa50ebd9ef830a29de8af4cd7d63b4ac53267cbc665a39b001",
+      "omitted_exceptions": 0,
+      "jev_checked": true,
+      "jev_claims_failed": 0,
+      "jev_claim_threshold": 0.45
+    },
+    "intent": "tax_question",
+    "trace_id": "abc4e187-9105-4603-9318-1d4a7b1067d1",
+    "clarification_options": [
+      {
+        "choice": "Không được bồi thường",
+        "rate": null,
+        "label": "C1"
+      },
+      {
+        "choice": "Hao hụt tự nhiên theo định mức",
+        "rate": null,
+        "label": "C1"
+      }
+    ],
+    "clarification_field": "transaction_type",
+    "_conversation_state": {
+      "version": 1,
+      "facts": [],
+      "requests": [
+        {
+          "turn_id": "3089d9c3-62e4-4b8d-9c1f-293d5997dee7",
+          "question": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?",
+          "resolved_question": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?",
+          "status": "answered",
+          "tax_type": "VAT",
+          "on_date": "2026-10-26",
+          "date_supplied": true,
+          "clarification": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy của siêu thị có được bồi thường hay không, và có thuộc hao hụt tự nhiên theo định mức pháp luật quy định không?",
+          "task": {
+            "version": 1,
+            "root_turn_ids": [
+              "3089d9c3-62e4-4b8d-9c1f-293d5997dee7"
+            ],
+            "entity_refs": [],
+            "pending_field": "transaction_type",
+            "pending_request_turn_ids": [
+              "3089d9c3-62e4-4b8d-9c1f-293d5997dee7"
+            ],
+            "pending_options": [
+              "Không được bồi thường",
+              "Hao hụt tự nhiên theo định mức"
+            ]
+          },
+          "request_units": [
+            {
+              "unit_id": "U1",
+              "request_quote": "Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?",
+              "source_turn_id": "3089d9c3-62e4-4b8d-9c1f-293d5997dee7",
+              "application_intent": "apply_to_case"
+            }
+          ],
+          "citation_ids": [
+            "9aa20520-4568-49e7-9115-03eb5ace575b"
+          ]
+        }
+      ]
+    }
+  },
+  "calls": [
+    {
+      "task": "rewrite",
+      "model": "google/gemini-2.5-flash",
+      "repair": false,
+      "cost": 0.00129238,
+      "content": "{\"query\":\"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\",\"keywords\":[\"hàng thực phẩm hết hạn\",\"hư hỏng\",\"tiêu hủy\",\"điều chỉnh thuế GTGT đầu vào\",\"khấu trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[],\"tax_type\":\"VAT\",\"inherit_date_from\":null,\"cancelled_turn_ids\":[],\"cancel_quote\":\"\"},\"units\":[{\"source_id\":1,\"query\":\"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\",\"fallback_query\":\"Điều kiện khấu trừ thuế GTGT đầu vào đối với hàng hóa bị hư hỏng, hết hạn sử dụng phải tiêu hủy\",\"keywords\":[\"hàng hóa hư hỏng\",\"hết hạn sử dụng\",\"tiêu hủy\",\"điều chỉnh thuế GTGT đầu vào\",\"khấu trừ\"],\"tax_type\":\"VAT\",\"application_intent\":\"apply_to_case\"}]}"
+    },
+    {
+      "task": "answer",
+      "model": "openai/gpt-6-luna",
+      "repair": false,
+      "cost": 0.00131834,
+      "content": "{\n  \"case_assessments\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 2\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 3\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 4\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 5\n        }\n      ],\n      \"conditions\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 2,\n          \"field\": \"purpose\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Cần biết hàng có được dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế hay không và tổn thất có được bồi thường không, vì các điều kiện này quyết định phạm vi khấu trừ được nêu.\"\n        }\n      ],\n      \"reason\": \"Chưa đủ dữ kiện để xác định hàng thực phẩm bị tiêu hủy có thuộc trường hợp được tiếp tục khấu trừ hay không.\"\n    }\n  ],\n  \"insufficient_context\": false,\n  \"needs_clarification\": true,\n  \"missing_field\": \"purpose\",\n  \"clarification\": {\n    \"question\": \"Anh/chị cho biết số hàng thực phẩm bị tiêu hủy có được dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế GTGT và tổn thất có được bồi thường không?\",\n    \"asked_about_quote\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy\",\n    \"options\": [\n      {\n        \"label\": \"C1\",\n        \"quote_index\": 2,\n        \"choice\": \"Dùng cho kinh doanh chịu thuế; tổn thất không được bồi thường\"\n      },\n      {\n        \"label\": \"C1\",\n        \"quote_index\": 2,\n        \"choice\": \"Không đáp ứng một hoặc cả hai điều kiện trên\"\n      }\n    ]\n  },\n  \"statements\": [\n    {\n      \"text\": \"Nếu hàng hóa được dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế GTGT và bị tổn thất không được bồi thường, thuế GTGT đầu vào được khấu trừ toàn bộ; cơ sở kinh doanh phải có hồ sơ, tài liệu chứng minh tổn thất không được bồi thường.\",\n      \"evidence\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 2\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 3\n        }\n      ],\n      \"unit_id\": \"U1\",\n      \"application\": null\n    },\n    {\n      \"text\": \"Nếu hàng hóa hao hụt tự nhiên và pháp luật quy định định mức hao hụt, chỉ thuế đầu vào tương ứng với lượng hao hụt thực tế không vượt định mức được khấu trừ; phần vượt định mức không được khấu trừ.\",\n      \"evidence\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 4\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 5\n        }\n      ],\n      \"unit_id\": \"U1\",\n      \"application\": null\n    }\n  ],\n  \"caveats\": [],\n  \"confidence\": 0.88\n}"
+    },
+    {
+      "task": "verify",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "repair": false,
+      "cost": 0.0014459144,
+      "content": "{\n  \"case_checks\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [],\n      \"conditions\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 2,\n          \"field\": \"details\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Chưa rõ hàng hết hạn/hư hỏng là tổn thất không được bồi thường hay được bồi thường, vì chỉ trường hợp không được bồi thường mới được khấu trừ toàn bộ.\"\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 4,\n          \"field\": \"details\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Chưa rõ hàng hết hạn/hư hỏng có thuộc hao hụt tự nhiên theo định mức pháp luật quy định hay không, vì nhánh này chỉ khấu trừ trong định mức.\"\n        }\n      ],\n      \"reason\": \"Cần biết hàng hết hạn/hư hỏng có được bồi thường hay không và có thuộc hao hụt tự nhiên theo định mức hay không để chọn nhánh khấu trừ.\"\n    }\n  ],\n  \"clarification\": {\n    \"question\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy của siêu thị có được bồi thường hay không, và có thuộc hao hụt tự nhiên theo định mức pháp luật quy định không?\",\n    \"asked_about_quote\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy\",\n    \"options\": [\n      {\n        \"label\": \"C1\",\n        \"quote_index\": 2,\n        \"choice\": \"Không được bồi thường\"\n      },\n      {\n        \"label\": \"C1\",\n        \"quote_index\": 4,\n        \"choice\": \"Hao hụt tự nhiên theo định mức\"\n      }\n    ]\n  },\n  \"claim_evidence\": {\n    \"claim_1\": {\n      \"supported\": true,\n      \"citation_indices\": [1, 2],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    },\n    \"claim_2\": {\n      \"supported\": true,\n      \"citation_indices\": [3, 4],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    },\n    \"claim_3\": {\n      \"supported\": true,\n      \"citation_indices\": [3, 4],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    }\n  },\n  \"caveat_evidence\": [],\n  \"source_conflicts\": [],\n  \"unresolved_conditions\": [],\n  \"omitted_conditions\": [],\n  \"request_checks\": [\n    {\n      \"status\": \"source_missing\",\n      \"claim_ids\": [],\n      \"label\": \"\",\n      \"quote\": \"\"\n    ,\n      \"unit_id\": \"U1\"\n    }\n  ]\n}"
+    },
+    {
+      "task": "verify",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "repair": true,
+      "cost": 0.0004225536,
+      "content": "{\n  \"case_checks\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [],\n      \"conditions\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 2,\n          \"field\": \"transaction_type\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Chưa rõ hàng hết hạn/hư hỏng là tổn thất không được bồi thường hay được bồi thường, vì chỉ trường hợp không được bồi thường mới được khấu trừ toàn bộ.\"\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 4,\n          \"field\": \"product_form\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Chưa rõ hàng hết hạn/hư hỏng có thuộc hao hụt tự nhiên theo định mức pháp luật quy định hay không, vì nhánh này chỉ khấu trừ trong định mức.\"\n        }\n      ],\n      \"reason\": \"Cần biết hàng hết hạn/hư hỏng có được bồi thường hay không và có thuộc hao hụt tự nhiên theo định mức hay không để chọn nhánh khấu trừ.\"\n    }\n  ],\n  \"clarification\": {\n    \"question\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy của siêu thị có được bồi thường hay không, và có thuộc hao hụt tự nhiên theo định mức pháp luật quy định không?\",\n    \"asked_about_quote\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy\",\n    \"options\": [\n      {\n        \"label\": \"C1\",\n        \"quote_index\": 2,\n        \"choice\": \"Không được bồi thường\"\n      },\n      {\n        \"label\": \"C1\",\n        \"quote_index\": 4,\n        \"choice\": \"Hao hụt tự nhiên theo định mức\"\n      }\n    ]\n  },\n  \"claim_evidence\": {\n    \"claim_1\": {\n      \"supported\": true,\n      \"citation_indices\": [1, 2],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    },\n    \"claim_2\": {\n      \"supported\": true,\n      \"citation_indices\": [3, 4],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    },\n    \"claim_3\": {\n      \"supported\": true,\n      \"citation_indices\": [3, 4],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    }\n  },\n  \"caveat_evidence\": [],\n  \"source_conflicts\": [],\n  \"unresolved_conditions\": [],\n  \"omitted_conditions\": [],\n  \"request_checks\": [\n    {\n      \"status\": \"source_missing\",\n      \"claim_ids\": [],\n      \"label\": \"\",\n      \"quote\": \"\",\n      \"unit_id\": \"U1\"\n    }\n  ]\n}"
+    }
+  ],
+  "trace": [
+    {
+      "node_name": "jev_route_and_guard",
+      "duration_ms": 681,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 2264,
+      "output_tokens": 423,
+      "estimated_cost": 9.5088e-05,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.98}, \"intent\": {\"confidence\": 0.98, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 1.0, \"choice\": \"VAT\"}, \"needs\": {\"noul\": 0.34}, \"field\": {\"confidence\": 0.26, \"choice\": \"none\"}, \"evidence\": {\"confidence\": 1.0, \"choice\": \"none\"}}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_query",
+      "duration_ms": 2476,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": "v19",
+      "input_tokens": 5913,
+      "output_tokens": 253,
+      "estimated_cost": 0.00129238,
+      "used_fallback": false,
+      "input_excerpt": "APPLICATION_INTENT cho từng unit:\nNgân sách facts của phiên bản này tối đa 12; chỉ ghi dữ kiện có quote USER thật,\nđúng kỳ và trạng thái reported/hypothetical. Không bỏ dữ kiện để ép vừa 8 mục.\nƯu tiên dữ kiện ảnh hưởng kết luận; tránh tách một dữ kiện thành nhiều fact trùng.\n- general_rule: người dùng hỏi nguyên tắc, các trường hợp, công thức hoặc nội dung\n  một điều luật; không yêu cầu xác định một mức/nghĩa vụ cho trường hợp cụ thể.\n- apply_to_case: xác định mức, quyền/nghĩa vụ hoặc số tiền c…",
+      "output_excerpt": "{\"query\":\"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\",\"keywords\":[\"hàng thực phẩm hết hạn\",\"hư hỏng\",\"tiêu hủy\",\"điều chỉnh thuế GTGT đầu vào\",\"khấu trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[],\"tax_type\":\"VAT\",\"inherit_date_from\":null,\"cancelled_turn_ids\":[],\"cancel_quote\":\"\"},\"units\":[{\"source_id\":1,\"query\":\"Hà…",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"rewrite_query\", \"calls\": 1, \"input_tokens\": 5913, \"cached_input_tokens\": 4126, \"call_details\": [{\"provider\": \"Google AI Studio\", \"duration_ms\": 2476, \"output_tokens\": 253, \"tokens_per_s\": 102.2, \"output_chars\": {\"total\": 879, \"query\": 211, \"keywords\": 148, \"kind\": 11, \"mode\": 9, \"tax_type\": 6, \"cancel_quote\": 0, \"fallback_query\": 95, \"application_intent\": 13}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_profile_selection",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "request_profiles.v4",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"request_types\": [\"eligibility\"], \"selected_by\": \"rewrite\", \"rewrite_version\": \"v19\", \"requested_outputs\": [{\"kind\": \"eligibility\", \"source_id\": 1, \"evidence\": \"H\\u00e0ng th\\u1ef1c ph\\u1ea9m h\\u1ebft h\\u1ea1n ho\\u1eb7c h\\u01b0 h\\u1ecfng ph\\u1ea3i ti\\u00eau h\\u1ee7y. C\\u00f3 ph\\u1ea3i \\u0111i\\u1ec1u ch\\u1ec9nh thu\\u1ebf GTGT \\u0111\\u1ea7u v\\u00e0o \\u0111\\u00e3 kh\\u1ea5u tr\\u1eeb kh\\u00f4ng?\"}], \"rejected_outputs\": [], \"classification_status\": \"resolved\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_keyword_normalization",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"scope\": \"unit_1\", \"original_count\": 5, \"kept_count\": 4, \"overflow_count\": 1, \"appended_to_query\": 0, \"all_terms_preserved\": true}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_unit",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"source_id\": 1, \"query\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\", \"fallback_query\": \"Điều kiện khấu trừ thuế GTGT đầu vào đối với hàng hóa bị hư hỏng, hết hạn sử dụng phải tiêu hủy\", \"keywords\": [\"hàng hóa hư hỏng\", \"hết hạn sử dụng\", \"tiêu hủy\", \"điều chỉnh thuế GTGT đầu vào\"], \"tax_type\": \"VAT\", \"application_intent\": \"apply_to_case\", \"source_turn_id\": \"3089d9c3-62e4-4b8d-9c1f-293d5997dee7\", \"request_quote\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\", \"requested_kinds\": [\"eligibility\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_resolution",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"related_turn_ids\": [], \"facts_selected\": 0, \"evidence_candidates\": 0, \"tax_type\": \"VAT\", \"inherited_date\": null, \"ignored_fact_ids\": [], \"ignored_facts\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "task_context_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v3",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"root_turn_ids\": [\"3089d9c3-62e4-4b8d-9c1f-293d5997dee7\"], \"entity_refs\": [], \"pending_request_turn_ids\": [], \"ambiguous\": false}",
+      "cost_known": true
+    },
+    {
+      "node_name": "query_embedding",
+      "duration_ms": 2,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_sql",
+      "duration_ms": 166,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "jev_rerank_chunks",
+      "duration_ms": 1068,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 30732,
+      "output_tokens": 474,
+      "estimated_cost": 0.001290744,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"chunk_0\": {\"score\": 0.44, \"confidence\": 0.57}, \"chunk_1\": {\"score\": 0.49, \"confidence\": 0.52}, \"chunk_2\": {\"score\": 1.03, \"confidence\": 0.76}, \"chunk_3\": {\"score\": 0.49, \"confidence\": 0.52}, \"chunk_4\": {\"score\": 1.2, \"confidence\": 0.54}, \"chunk_5\": {\"score\": 2.09, \"confidence\": 0.56}, \"chunk_6\": {\"score\": 0.59, \"confidence\": 0.53}, \"chunk_7\": {\"score\": 0.81, \"confidence\": 0.62}, \"chunk_8\": {\"score\": 0.64, \"confidence\": 0.54}, \"chunk_9\": {\"score\": 0.69, \"confide…",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_retrieval",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"request_quote\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\", \"query\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\", \"repair\": false, \"candidate_count\": 30, \"scored_count\": 30, \"ranked_ids\": [\"ae0b8e89-b79c-46a6-8cf4-a7e721d0af0a\", \"972cba7d-d0d1-489b-84be-b50d17c2b935\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_retrieval_batch",
+      "duration_ms": 1236,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"concurrency\": 1, \"units\": 1, \"scored_total\": 30, \"result_order\": [\"U1\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_expand_context",
+      "duration_ms": 25,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"documents\": [\"18/VBHN-BTC\"], \"policy_documents\": [], \"chunk_count\": 3}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C1\", \"chunk_id\": \"9aa20520-4568-49e7-9115-03eb5ace575b\", \"document_number\": \"18/VBHN-BTC\", \"structure_path\": \"Điều 23\", \"role\": \"retrieved\", \"sha256\": \"6f3c23286b7e18f1f0754d892432f41328ea299f4ad91955fb6fa96a36166ece\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C2\", \"chunk_id\": \"972cba7d-d0d1-489b-84be-b50d17c2b935\", \"document_number\": \"18/VBHN-BTC\", \"structure_path\": \"Điều 27 > Khoản 3 > Điểm s\", \"role\": \"retrieved\", \"sha256\": \"fb3c18eddd21244cebf6e33145e8f244f2ab3ed3637bd5e79496f1cdeb4ba8ec\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C3\", \"chunk_id\": \"80145f6d-baaf-41da-b0b0-87d184866dcf\", \"document_number\": \"18/VBHN-BTC\", \"structure_path\": \"Điều 27 > Khoản 1–2\", \"role\": \"article_preamble\", \"sha256\": \"19ab1d61d01d595ed5d60c8d1ed0053dfc7f5f2231aeb7e5cde7a238fc69ae8f\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_context_coverage",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "[{\"unit_id\": \"U1\", \"request_quote\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\", \"query\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\", \"repair\": false, \"candidate_count\": 30, \"scored_count\": 30, \"ranked_ids\": [\"ae0b8e89-b79c-46a6-8cf4-a7e721d0af0a\", \"972cba7d-d0d1-489b-84be-b50d17c2b935\"], \"context_labels\": [\"C1\", \"C2\"]}]",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_profile",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "request_profiles.v4",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"configured_answer\": \"v19\", \"actual_answer\": \"v19\", \"request_types\": [\"eligibility\"], \"schema\": \"StatementAnswerResult\", \"attempt\": 0, \"question_sha256\": \"4dfdc528eff983612f3c883f8d9f16a66f84a6f2b2266d37bda5046623f52b09\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "generate_with_citation",
+      "duration_ms": 17958,
+      "model_name": "openai/gpt-6-luna",
+      "prompt_version": "v19",
+      "input_tokens": 9844,
+      "output_tokens": 1344,
+      "estimated_cost": 0.00131834,
+      "used_fallback": false,
+      "input_excerpt": "Ngày áp dụng: 2026-10-26\nHồ sơ doanh nghiệp: Loại hình: Doanh nghiệp; Ngành nghề: Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa\nLịch sử: (không có)\n\nCác đoạn nguồn:\n[C1] 18/VBHN-BTC — Điều 23 (Văn bản hợp nhất Nghị định quy định chi tiết thi hành một số điều của Luật Thuế giá trị gia tăng)\nHiệu lực từ: 2025-07-01.\n[Q1] Điều 23. Khấu trừ thuế giá trị gia tăng 1.\n[Q2] Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng đượ…",
+      "output_excerpt": "{\n  \"case_assessments\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 2\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 3\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 4\n        },\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 5\n        }\n      ],\n      \"conditions\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 2,\n  …",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "openai/gpt-6-luna",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"generate_with_citation\", \"calls\": 1, \"input_tokens\": 9844, \"cached_input_tokens\": 5079, \"call_details\": [{\"provider\": \"OpenAI\", \"duration_ms\": 17958, \"output_tokens\": 1344, \"tokens_per_s\": 74.8, \"output_chars\": {\"total\": 2630, \"unit_id\": 6, \"status\": 13, \"label\": 22, \"field\": 7, \"state\": 7, \"reason\": 294, \"missing_field\": 7, \"question\": 155, \"asked_about_quote\": 49, \"choice\": 105, \"text\": 440}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_generation",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"status\": \"missing_facts\", \"rule_evidence\": [{\"label\": \"C1\", \"quote\": \"Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng được khấu trừ toàn bộ kể cả thuế giá trị gia tăng đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế giá trị gia tăng bị tổn thất, hàng hóa bị hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển.\"}, {\"label\": \"C1\", \"quote\": \"Cơ sở kinh doanh phải có đầy đủ hồ sơ, tài liệu chứng minh các trường hợp tổn thất không được bồi thường để khấu trừ thuế.\"}, {\"label\": \"C1\", \"quote\": \"Trường hợp pháp luật có quy định về định mức hao hụt tự nhiên thì cơ sở kinh doanh được khấu trừ số thuế giá trị gia tăng đầu vào của số lượng hàng hóa thực tế hao hụt tự nhiên không vượt quá định mức hao hụt theo quy định.\"}, {\"label\": \"C1\", \"quote\": \"Số thuế giá trị gia tăng đầu vào của số lượng hàng hóa vượt định mức hao hụt không được khấu trừ thuế.\"}], \"conditions\": [{\"label\": \"C1\", \"quote\": \"Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng được khấu trừ toàn bộ kể cả thuế giá trị gia tăng đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế giá trị gia tăng bị tổn thất, hàng hóa bị hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển.\", \"field\": \"purpose\", \"state\": \"unknown\", \"facts\": [], \"reason\": \"Cần biết hàng có được dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế hay không và tổn thất có được bồi thường không, vì các điều kiện này quyết định phạm vi khấu trừ được nêu.\"}], \"reason\": \"Chưa đủ dữ kiện để xác định hàng thực phẩm bị tiêu hủy có thuộc trường hợp được tiếp tục khấu trừ hay không.\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "per_part_dropped_claims",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v19",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"claims\": {\"2\": \"selects_unknown_branch\"}, \"caveats\": {}}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_clarification",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v19",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"field\": \"purpose\", \"written\": true, \"fallback_reason\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_answer_contract",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"needs_clarification\": false, \"missing_field\": \"purpose\", \"insufficient_context\": false, \"citations\": 4, \"request_types\": [\"eligibility\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 1, \"text\": \"Nếu hàng hóa được dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế GTGT và bị tổn thất không được bồi thường, thuế GTGT đầu vào được khấu trừ toàn bộ; [C1]\", \"citations\": [{\"citation_index\": 1, \"label\": \"C1\", \"quote_sha256\": \"fe674066ba2575c357cae19d38fceaaecaa0cad9b15f970527dd022a63109386\"}, {\"citation_index\": 2, \"label\": \"C1\", \"quote_sha256\": \"236b460bb832475e8c425b254f7c78fe64e106eb6aa60abd30f2f5ac8f265f8c\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 2, \"text\": \"Nếu hàng hóa hao hụt tự nhiên và pháp luật quy định định mức hao hụt, chỉ thuế đầu vào tương ứng với lượng hao hụt thực tế không vượt định mức được khấu trừ; [C1]\", \"citations\": [{\"citation_index\": 3, \"label\": \"C1\", \"quote_sha256\": \"eec8cd5108d83f59d5025c3868ebf3ee931616e71fc2ef34a8c4c7150f072d78\"}, {\"citation_index\": 4, \"label\": \"C1\", \"quote_sha256\": \"aa876853739c2947d84928ef7fb3bb0cee5ac96428da265309c780fba1af780b\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 3, \"text\": \"phần vượt định mức không được khấu trừ. [C1]\", \"citations\": [{\"citation_index\": 3, \"label\": \"C1\", \"quote_sha256\": \"eec8cd5108d83f59d5025c3868ebf3ee931616e71fc2ef34a8c4c7150f072d78\"}, {\"citation_index\": 4, \"label\": \"C1\", \"quote_sha256\": \"aa876853739c2947d84928ef7fb3bb0cee5ac96428da265309c780fba1af780b\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "structured_output_repair",
+      "duration_ms": 3348,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"schema\": \"CaseCheckedSupport\", \"outcome\": \"repaired\", \"errors\": [{\"loc\": [], \"type\": \"value_error\", \"message\": \"Value error, An unknown decisive fact must name a specific field, never details (unit_id=U1, field=details, state=unknown)\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "verify_citation_support",
+      "duration_ms": 7270,
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "prompt_version": "v18",
+      "input_tokens": 28091,
+      "output_tokens": 1500,
+      "estimated_cost": 0.001868468,
+      "used_fallback": false,
+      "input_excerpt": "Ngày áp dụng: 2026-10-26\nHồ sơ: Loại hình: Doanh nghiệp; Ngành nghề: Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa\nLịch sử: (không có)\nCâu hỏi: Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\n\nPhản hồi: Nếu hàng hóa được dùng cho hoạt động kinh doanh hàng hóa, dịch vụ chịu thuế GTGT và bị tổn thất không được bồi thường, thuế GTGT đầu vào được khấu trừ toàn bộ; [C1]\n\nNếu hàng hóa hao hụt tự nhiên và pháp luật quy định định mức hao hụt, chỉ …",
+      "output_excerpt": "{\n  \"case_checks\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [],\n      \"conditions\": [\n        {\n          \"label\": \"C1\",\n          \"quote_index\": 2,\n          \"field\": \"transaction_type\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Chưa rõ hàng hết hạn/hư hỏng là tổn thất không được bồi thường hay được bồi thường, vì chỉ trường hợp không được bồi thường mới được khấu trừ toàn bộ.\"\n        },\n        {\n          \"label\": …",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"verify_citation_support\", \"calls\": 2, \"input_tokens\": 28091, \"cached_input_tokens\": 19840, \"call_details\": [{\"provider\": \"DeepInfra\", \"duration_ms\": 3942, \"output_tokens\": 750, \"tokens_per_s\": 190.3, \"output_chars\": {\"total\": 2294, \"unit_id\": 4, \"status\": 27, \"label\": 8, \"field\": 14, \"state\": 14, \"reason\": 425, \"question\": 161, \"asked_about_quote\": 49, \"choice\": 51, \"quote\": 0}}, {\"provider\": \"DeepInfra\", \"duration_ms\": 3328, \"output_tokens\": 750, \"tokens_per_s\": 225.4, \"output_chars\": {\"total\": 2303, \"unit_id\": 4, \"status\": 27, \"label\": 8, \"field\": 28, \"state\": 14, \"reason\": 425, \"question\": 161, \"asked_about_quote\": 49, \"choice\": 51, \"quote\": 0}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 1, \"supported\": true, \"citation_indices\": [1, 2], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 2, \"supported\": true, \"citation_indices\": [3, 4], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 3, \"supported\": true, \"citation_indices\": [3, 4], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_verification",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"status\": \"missing_facts\", \"rule_evidence\": [], \"conditions\": [{\"label\": \"C1\", \"quote\": \"Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng được khấu trừ toàn bộ kể cả thuế giá trị gia tăng đầu vào không được bồi thường của hàng hóa, dịch vụ chịu thuế giá trị gia tăng bị tổn thất, hàng hóa bị hao hụt tự nhiên do tính chất lý hóa trong quá trình vận chuyển.\", \"field\": \"transaction_type\", \"state\": \"unknown\", \"facts\": [], \"reason\": \"Chưa rõ hàng hết hạn/hư hỏng là tổn thất không được bồi thường hay được bồi thường, vì chỉ trường hợp không được bồi thường mới được khấu trừ toàn bộ.\"}, {\"label\": \"C1\", \"quote\": \"Trường hợp pháp luật có quy định về định mức hao hụt tự nhiên thì cơ sở kinh doanh được khấu trừ số thuế giá trị gia tăng đầu vào của số lượng hàng hóa thực tế hao hụt tự nhiên không vượt quá định mức hao hụt theo quy định.\", \"field\": \"product_form\", \"state\": \"unknown\", \"facts\": [], \"reason\": \"Chưa rõ hàng hết hạn/hư hỏng có thuộc hao hụt tự nhiên theo định mức pháp luật quy định hay không, vì nhánh này chỉ khấu trừ trong định mức.\"}], \"reason\": \"Cần biết hàng hết hạn/hư hỏng có được bồi thường hay không và có thuộc hao hụt tự nhiên theo định mức hay không để chọn nhánh khấu trừ.\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_clarification",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "checker",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"field\": \"transaction_type\", \"written\": true, \"fallback_reason\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_coverage",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "[{\"request_quote\": \"Hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy. Có phải điều chỉnh thuế GTGT đầu vào đã khấu trừ không?\", \"status\": \"unverified\", \"claim_ids\": [], \"label\": \"\", \"quote\": \"\", \"unit_id\": \"U1\"}]",
+      "cost_known": true
+    },
+    {
+      "node_name": "jev_verify_citations",
+      "duration_ms": 738,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 6227,
+      "output_tokens": 40,
+      "estimated_cost": 0.000261534,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"claim_1\": {\"noul\": 0.94}, \"claim_2\": {\"noul\": 0.97}}",
+      "cost_known": true
+    },
+    {
+      "node_name": "qa_graph_total",
+      "duration_ms": 30635,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "finished",
+      "cost_known": true
+    }
+  ]
+}

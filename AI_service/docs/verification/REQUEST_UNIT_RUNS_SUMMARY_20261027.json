@@ -1,0 +1,317 @@
+{
+  "runs": [
+    {
+      "artifact": "CONVERSATION_UNITS_V17_ACCOUNTING_FOLLOWUP_20261027.json",
+      "complete": true,
+      "kind": "fresh_session",
+      "turns": 2,
+      "statuses": {
+        "answered": 2
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v15",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.101959018,
+      "latency_s": [
+        34.175,
+        34.339
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_CERT_T10_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "insufficient_evidence": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v15",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.04684019,
+      "latency_s": [
+        34.743
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_CERT_T3_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "answered": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v15",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.051851068,
+      "latency_s": [
+        30.99
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 1
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_CLOSEOUT10_20261027.json",
+      "complete": true,
+      "kind": "fresh_session",
+      "turns": 10,
+      "statuses": {
+        "answered": 9,
+        "insufficient_evidence": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v15",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.272767568,
+      "latency_s": [
+        18.312,
+        19.174,
+        20.515,
+        15.263,
+        20.961,
+        14.425,
+        17.158,
+        15.512,
+        28.607,
+        35.088
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 1
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_FRESH10_20261027.json",
+      "complete": true,
+      "kind": "fresh_session",
+      "turns": 10,
+      "statuses": {
+        "answered": 7,
+        "insufficient_evidence": 2,
+        "error": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v14",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.259201626,
+      "latency_s": [
+        13.877,
+        10.36,
+        24.575,
+        12.827,
+        10.649,
+        9.865,
+        13.761,
+        21.932,
+        17.022,
+        9.793
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 1
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_REFERENCE_T10_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "insufficient_evidence": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v14",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.066643374,
+      "latency_s": [
+        33.461
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_SINGLE_VERDICT_FALLBACK_T10_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "insufficient_evidence": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v15",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.053322736,
+      "latency_s": [
+        37.067
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_SINGLE_VERDICT_T10_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "error": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v15",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.000153888,
+      "latency_s": [
+        7.864
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_T10_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "error": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v14",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.006166096,
+      "latency_s": [
+        7.418
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_T10_FINAL_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "answered": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v14",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.031184384,
+      "latency_s": [
+        20.228
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_T3_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "error": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v14",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.000103236,
+      "latency_s": [
+        4.439
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    },
+    {
+      "artifact": "CONVERSATION_UNITS_V17_T3_PROVIDERFIX_20261027.json",
+      "complete": true,
+      "kind": "seeded_replay",
+      "turns": 1,
+      "statuses": {
+        "answered": 1
+      },
+      "prompts": {
+        "answer": "v15",
+        "support": "v14",
+        "intent": "v4",
+        "rewrite": "v17",
+        "clarify": "v2",
+        "missing_info": "v1",
+        "conversation": "v2"
+      },
+      "recorded_cost_usd": 0.045036626,
+      "latency_s": [
+        24.281
+      ],
+      "fallback_calls": 0,
+      "supplemental_unit_searches": 0
+    }
+  ],
+  "total_recorded_cost_usd": 0.93522981,
+  "accuracy_computed": false,
+  "note": "Includes failed and intermediate revisions. These statuses are not accuracy, and seeded history is not newly billed model work. Interrupted calls may have unreported cost."
+}

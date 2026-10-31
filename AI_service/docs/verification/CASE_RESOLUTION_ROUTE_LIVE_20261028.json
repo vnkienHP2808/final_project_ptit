@@ -1,0 +1,149 @@
+{
+  "kind": "one_live_rewrite_only",
+  "passed": true,
+  "question": "Thế còn nhập khẩu?",
+  "result": {
+    "request_types": [
+      "rate"
+    ],
+    "requested_outputs": [
+      {
+        "kind": "rate_or_threshold",
+        "source_id": 1,
+        "evidence": "Thế còn nhập khẩu?"
+      }
+    ],
+    "request_classification_status": "resolved",
+    "conversation_resolution": {
+      "mode": "follow_up",
+      "related_turn_ids": [
+        "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+      ],
+      "active_facts": [],
+      "memory_chunk_ids": [],
+      "facts": [],
+      "requests": [
+        {
+          "turn_id": "f3daa3ee-36c4-4b7c-9348-230d30dc32a1",
+          "question": "Trà xanh bên anh bán trong nước thì thuế GTGT thế nào?",
+          "resolved_question": null,
+          "status": "answered",
+          "tax_type": null,
+          "on_date": "2026-10-28",
+          "date_supplied": false,
+          "clarification": null,
+          "task": {
+            "version": 1,
+            "root_turn_ids": [
+              "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+            ],
+            "entity_refs": [
+              {
+                "kind": "product",
+                "id": 2,
+                "name": "Tra xanh",
+                "skus": [
+                  "TEST-TEA-001"
+                ],
+                "source_turn_id": "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+              }
+            ],
+            "pending_field": null
+          },
+          "citation_ids": []
+        }
+      ],
+      "inherited_date": null,
+      "tax_type": "VAT",
+      "task": {
+        "root_turn_ids": [
+          "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+        ],
+        "entity_refs": [
+          {
+            "kind": "product",
+            "id": 2,
+            "name": "Tra xanh",
+            "skus": [
+              "TEST-TEA-001"
+            ],
+            "source_turn_id": "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+          }
+        ],
+        "ambiguous": false,
+        "pending_request_turn_ids": []
+      }
+    },
+    "memory_chunk_ids": [],
+    "tax_type": "VAT",
+    "request_parts": [
+      "Thế còn nhập khẩu?"
+    ],
+    "request_units": [
+      {
+        "unit_id": "U1",
+        "source_id": 1,
+        "query": "thuế GTGT của trà xanh nhập khẩu",
+        "fallback_query": "căn cứ xác định thuế suất GTGT cho trà xanh nhập khẩu",
+        "keywords": [
+          "thuế GTGT",
+          "trà xanh",
+          "nhập khẩu",
+          "thuế suất"
+        ],
+        "tax_type": "VAT",
+        "application_intent": "apply_to_case",
+        "source_turn_id": "case-replay-current",
+        "request_quote": "Thế còn nhập khẩu?",
+        "requested_kinds": [
+          "rate_or_threshold"
+        ]
+      }
+    ],
+    "rewritten_query": "thuế GTGT của trà xanh nhập khẩu",
+    "keywords": [
+      "thuế GTGT",
+      "trà xanh",
+      "nhập khẩu"
+    ]
+  },
+  "recorded_cost_usd": 0.00381103,
+  "prompt_sha256": "dbc83f3fc1438913c31e9a389680afcc27cb17278c4341cedbdf0ff7d7a8deed",
+  "trace": [
+    {
+      "node": "structured_output_repair",
+      "model": null,
+      "output": "{\"schema\": \"BoundUnitRewrite\", \"outcome\": \"repaired\", \"errors\": [{\"loc\": [], \"type\": \"value_error\", \"message\": \"Value error, An inherited application date must reference an explicitly dated related turn\"}]}",
+      "duration_ms": 2468,
+      "cost": 0.0
+    },
+    {
+      "node": "rewrite_query",
+      "model": "google/gemini-2.5-flash",
+      "output": "{\"query\": \"thuế GTGT của trà xanh nhập khẩu\", \"keywords\": [\"thuế GTGT\", \"trà xanh\", \"nhập khẩu\"], \"search_queries\": [], \"requested_outputs\": [{\"kind\": \"rate_or_threshold\", \"source_id\": 1}], \"conversation\": {\"mode\": \"follow_up\", \"related_turn_ids\": [\"f3daa3ee-36c4-4b7c-9348-230d30dc32a1\"], \"fact_ids\": [], \"facts\": [], \"tax_type\": \"VAT\", \"inherit_date_from\": null}, \"units\": [{\"source_id\": 1, \"query\": \"thuế GTGT của trà xanh nhập khẩu\", \"fallback_query\": \"căn cứ xác định thuế suất GTGT cho trà xanh…",
+      "duration_ms": 6548,
+      "cost": 0.00381103
+    },
+    {
+      "node": "request_profile_selection",
+      "model": null,
+      "output": "{\"request_types\": [\"rate\"], \"selected_by\": \"rewrite\", \"rewrite_version\": \"v18\", \"requested_outputs\": [{\"kind\": \"rate_or_threshold\", \"source_id\": 1, \"evidence\": \"Th\\u1ebf c\\u00f2n nh\\u1eadp kh\\u1ea9u?\"}], \"rejected_outputs\": [], \"classification_status\": \"resolved\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+      "duration_ms": 0,
+      "cost": 0.0
+    },
+    {
+      "node": "request_unit",
+      "model": null,
+      "output": "{\"unit_id\": \"U1\", \"source_id\": 1, \"query\": \"thuế GTGT của trà xanh nhập khẩu\", \"fallback_query\": \"căn cứ xác định thuế suất GTGT cho trà xanh nhập khẩu\", \"keywords\": [\"thuế GTGT\", \"trà xanh\", \"nhập khẩu\", \"thuế suất\"], \"tax_type\": \"VAT\", \"application_intent\": \"apply_to_case\", \"source_turn_id\": \"case-replay-current\", \"request_quote\": \"Thế còn nhập khẩu?\", \"requested_kinds\": [\"rate_or_threshold\"]}",
+      "duration_ms": 0,
+      "cost": 0.0
+    },
+    {
+      "node": "conversation_resolution",
+      "model": null,
+      "output": "{\"mode\": \"follow_up\", \"related_turn_ids\": [\"f3daa3ee-36c4-4b7c-9348-230d30dc32a1\"], \"facts_selected\": 0, \"evidence_candidates\": 0, \"tax_type\": \"VAT\", \"inherited_date\": null}",
+      "duration_ms": 0,
+      "cost": 0.0
+    }
+  ]
+}

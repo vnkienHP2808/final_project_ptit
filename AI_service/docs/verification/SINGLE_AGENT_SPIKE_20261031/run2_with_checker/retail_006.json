@@ -1,0 +1,782 @@
+{
+  "id": "006",
+  "query": "Chương trình mua 2 tặng 1 cần thể hiện trên hóa đơn và kê khai thuế thế nào?",
+  "check": "Nêu điều kiện áp dụng quy định khuyến mại; không tự xác nhận chương trình đã đáp ứng điều kiện pháp luật.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": false,
+        "problem": "Câu nguồn chỉ cho phép lập hóa đơn tổng hợp đối với hàng hóa, dịch vụ cho, biếu, tặng, không nêu trường hợp khuyến mại theo pháp luật thương mại."
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Nếu chương trình thuộc khuyến mại theo quy định của pháp luật về thương mại, doanh nghiệp được lập hóa đơn tổng hợp giao dịch phát sinh trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT, phải bảo đảm hóa đơn phản ánh đầy đủ, chính xác và lưu danh sách chi tiết cùng hồ sơ liên quan. Nếu khách hàng yêu cầu hóa đơn riêng cho giao dịch thì phải lập hóa đơn giao khách hàng."
+    ],
+    "revised": true
+  },
+  "latency_s": 39.7,
+  "usd": 0.009777,
+  "llm_calls": 4,
+  "context": [
+    "C1 254/2026/NĐ-CP | Phụ lục (phần 10/16)",
+    "C2 18/VBHN-BTC | Điều 6",
+    "C3 254/2026/NĐ-CP | Điều 10",
+    "C4 99/2025/TT-BTC | Phụ lục II (phần 156/730)",
+    "C5 26/2015/TT-BTC | Điều 3 > Khoản 7 > Điểm b (phần 2/3)",
+    "C6 254/2026/NĐ-CP | Phụ lục (phần 8/16)",
+    "C7 254/2026/NĐ-CP | Phụ lục (phần 1/16)",
+    "C8 99/2025/TT-BTC | Phụ lục II (phần 583/730)",
+    "C9 99/2025/TT-BTC | Phụ lục II (phần 1/730)"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Điều kiện, thủ tục khuyến mại mua hàng tặng hàng theo pháp luật thương mại",
+          "tax_type": "OTHER"
+        },
+        {
+          "query": "Thuế TNDN đối với hàng hóa dùng để khuyến mại",
+          "tax_type": "CIT"
+        }
+      ],
+      "added": [
+        "C6 254/2026/NĐ-CP | Phụ lục (phần 8/16)",
+        "C7 254/2026/NĐ-CP | Phụ lục (phần 1/16)",
+        "C8 99/2025/TT-BTC | Phụ lục II (phần 583/730)",
+        "C9 99/2025/TT-BTC | Phụ lục II (phần 1/730)"
+      ],
+      "log": [
+        {
+          "seed": "3b2ca651-0580-4a68-8de8-0f454de93ec0",
+          "added": [
+            "3b2ca651-0580-4a68-8de8-0f454de93ec0",
+            "1eac0f8d-1bd0-4a75-87c7-ad0436b18ece"
+          ]
+        },
+        {
+          "seed": "6f966f7e-2752-47e1-bf50-f419ffc9c1a8",
+          "added": [
+            "6f966f7e-2752-47e1-bf50-f419ffc9c1a8",
+            "d16de943-1725-4bc2-a77a-a7ee5ad1117a"
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Thuế TNDN: điều kiện tính vào chi phí được trừ hàng hóa dùng để khuyến mại theo pháp luật thương mại",
+          "tax_type": "CIT"
+        }
+      ],
+      "added": [],
+      "log": [
+        {
+          "seed": "1c0310ae-e2cd-4bff-b987-691ab377ce03",
+          "skipped": "budget"
+        },
+        {
+          "seed": "cc1855d6-e867-472a-8316-89396c686c11",
+          "skipped": "budget"
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định của pháp luật về thương mại: giá tính thuế GTGT của hàng hóa dùng để khuyến mại bằng 0.",
+          "source": {
+            "label": "C2",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Nếu chương trình không thực hiện theo quy định về khuyến mại của pháp luật về thương mại: giá tính thuế GTGT của hàng tặng được xác định như hàng hóa biếu, tặng, cho; giá tính thuế là giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "source": {
+            "label": "C2",
+            "quote_index": 20
+          }
+        },
+        {
+          "case": "Khi xuất hàng khuyến mại, doanh nghiệp ghi giá trị hàng khuyến mại vào giá vốn hàng bán. Doanh thu của hàng khuyến mại được ghi nhận trên cơ sở phân bổ số tiền thu được cho cả hàng hóa chính được bán và hàng khuyến mại.",
+          "source": {
+            "label": "C4",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Hóa đơn phải thể hiện rõ khoản khuyến mại; đối với hàng khuyến mại, nguồn còn nêu phải lập hóa đơn, ghi tên và số lượng hàng hóa, ghi rõ là hàng khuyến mại.",
+          "source": {
+            "label": "C1",
+            "quote_index": 1
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Điều kiện, thủ tục khuyến mại mua hàng tặng hàng theo pháp luật thương mại",
+          "tax_type": "OTHER"
+        },
+        {
+          "query": "Thuế TNDN đối với hàng hóa dùng để khuyến mại",
+          "tax_type": "CIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Hóa đơn của chương trình mua 2 tặng 1 cần thể hiện rõ khoản khuyến mại; ghi tên và số lượng hàng hóa, trong đó ghi rõ hàng được tặng là hàng khuyến mại.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 1
+            },
+            {
+              "label": "C3",
+              "quote_index": 6
+            },
+            {
+              "label": "C5",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định về khuyến mại của pháp luật thương mại, giá tính thuế GTGT của hàng hóa tặng bằng 0; giá tính thuế của hàng hóa bán ra không bao gồm giá trị hàng hóa dùng để khuyến mại.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 13
+            },
+            {
+              "label": "C2",
+              "quote_index": 14
+            }
+          ]
+        },
+        {
+          "text": "Nếu chương trình không thực hiện theo quy định về khuyến mại của pháp luật thương mại, giá tính thuế GTGT của hàng tặng được xác định như hàng hóa biếu, tặng, cho, theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 20
+            },
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Về kế toán, khi xuất hàng khuyến mại, ghi giá trị hàng vào giá vốn hàng bán; ghi nhận doanh thu trên cơ sở phân bổ số tiền thu được cho cả hàng hóa chính và hàng khuyến mại.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 1
+            },
+            {
+              "label": "C4",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": "Chương trình mua 2 tặng 1 có được thực hiện theo quy định về khuyến mại của pháp luật thương mại không?",
+      "missing": [
+        "Nguồn hiện có chưa nêu cách kê khai cụ thể trên tờ khai thuế GTGT hoặc các điều kiện, thủ tục để xác định chương trình mua 2 tặng 1 đáp ứng quy định khuyến mại của pháp luật thương mại.",
+        "Nguồn hiện có chưa nêu cách xử lý thuế TNDN đối với hàng hóa dùng để khuyến mại."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định của pháp luật về thương mại, hàng tặng có giá tính thuế GTGT bằng 0.",
+          "source": {
+            "label": "C2",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Nếu chương trình không thực hiện theo quy định về khuyến mại của pháp luật về thương mại, giá tính thuế GTGT của hàng tặng được xác định như hàng hóa biếu, tặng, cho: theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "source": {
+            "label": "C2",
+            "quote_index": 20
+          }
+        },
+        {
+          "case": "Hóa đơn phải thể hiện rõ khoản khuyến mại. Với hàng khuyến mại, nguồn quy định lập hóa đơn, ghi tên và số lượng hàng hóa, đồng thời ghi rõ là hàng khuyến mại.",
+          "source": {
+            "label": "C1",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Đối với hàng khuyến mại theo quy định thương mại, doanh nghiệp được lập hóa đơn tổng hợp cho các giao dịch trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT; phải bảo đảm hóa đơn tổng hợp phản ánh đầy đủ, chính xác giao dịch, lưu danh sách chi tiết và hồ sơ liên quan. Nếu khách hàng yêu cầu hóa đơn theo từng giao dịch thì phải lập hóa đơn giao khách hàng.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Về kế toán, nếu khách hàng chỉ được nhận hàng tặng khi mua hàng (như mua 2 sản phẩm được tặng 1), doanh nghiệp phân bổ giá giao dịch cho hàng bán và hàng tặng theo giá bán đơn lẻ; ghi nhận doanh thu tương ứng với giá trị hợp lý của hàng tặng và phản ánh giá trị hàng tặng vào giá vốn.",
+          "source": {
+            "label": "C8",
+            "quote_index": 6
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thuế TNDN: điều kiện tính vào chi phí được trừ hàng hóa dùng để khuyến mại theo pháp luật thương mại",
+          "tax_type": "CIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định của pháp luật về thương mại, hàng tặng có giá tính thuế GTGT bằng 0; nếu không thực hiện theo quy định đó, giá tính thuế GTGT của hàng tặng được tính như hàng hóa biếu, tặng, cho, theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 13
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            }
+          ]
+        },
+        {
+          "text": "Hóa đơn cần thể hiện rõ khoản khuyến mại. Với hàng khuyến mại, ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 1
+            },
+            {
+              "label": "C5",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu chương trình thuộc khuyến mại theo quy định thương mại, doanh nghiệp được lập hóa đơn tổng hợp cho các giao dịch trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT. Doanh nghiệp phải bảo đảm hóa đơn tổng hợp phản ánh đầy đủ, chính xác giao dịch, lưu danh sách chi tiết hàng khuyến mại và hồ sơ liên quan; nếu khách hàng yêu cầu hóa đơn riêng theo từng giao dịch thì phải lập hóa đơn giao khách hàng.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C6",
+              "quote_index": 4
+            },
+            {
+              "label": "C6",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Về kế toán, với hàng tặng chỉ được nhận khi khách mua hàng (như mua 2 sản phẩm được tặng 1), cần phân bổ giá giao dịch cho cả hàng bán và hàng tặng theo giá bán đơn lẻ; ghi nhận doanh thu tương ứng với giá trị hợp lý của hàng tặng và phản ánh giá trị hàng tặng vào giá vốn.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 6
+            },
+            {
+              "label": "C8",
+              "quote_index": 7
+            },
+            {
+              "label": "C8",
+              "quote_index": 8
+            },
+            {
+              "label": "C8",
+              "quote_index": 9
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn hiện có chưa nêu điều kiện để chi phí hàng hóa dùng trong chương trình mua 2 tặng 1 được trừ khi tính thuế TNDN."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định của pháp luật về thương mại, hàng tặng có giá tính thuế GTGT bằng 0.",
+          "source": {
+            "label": "C2",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Nếu chương trình mua 2 tặng 1 không thực hiện theo quy định khuyến mại của pháp luật về thương mại, giá tính thuế GTGT của hàng tặng được xác định như hàng hóa biếu, tặng, cho: theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "source": {
+            "label": "C2",
+            "quote_index": 20
+          }
+        },
+        {
+          "case": "Hóa đơn phải thể hiện rõ khoản khuyến mại. Hóa đơn ghi tên và số lượng hàng tặng, đồng thời ghi rõ là hàng khuyến mại.",
+          "source": {
+            "label": "C1",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Với hàng hóa khuyến mại theo quy định của pháp luật về thương mại, doanh nghiệp được lập hóa đơn tổng hợp cho các giao dịch trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT; phải bảo đảm hóa đơn tổng hợp phản ánh đầy đủ, chính xác các giao dịch, lưu danh sách chi tiết và hồ sơ liên quan. Nếu khách hàng yêu cầu hóa đơn theo từng giao dịch thì phải lập hóa đơn giao khách hàng.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu khách hàng chỉ được nhận hàng tặng khi mua hàng (như mua 2 sản phẩm được tặng 1), doanh nghiệp phân bổ giá giao dịch cho hàng bán và hàng tặng theo giá bán đơn lẻ; ghi nhận doanh thu tương ứng với giá trị hợp lý của hàng tặng và phản ánh giá trị hàng tặng vào giá vốn.",
+          "source": {
+            "label": "C8",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Nếu hàng tặng miễn phí theo đặc điểm mô hình kinh doanh không làm thay đổi giá bán hàng hóa chính dù khách hàng có nhận hay không, giá trị hàng tặng được ghi nhận vào chi phí bán hàng, tương tự khuyến mại không kèm điều kiện.",
+          "source": {
+            "label": "C8",
+            "quote_index": 10
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu chương trình mua 2 tặng 1 là khuyến mại theo quy định của pháp luật về thương mại, hàng tặng có giá tính thuế GTGT bằng 0; trường hợp không thực hiện theo quy định đó, giá tính thuế của hàng tặng được xác định như hàng hóa biếu, tặng, cho theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 13
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            }
+          ]
+        },
+        {
+          "text": "Hóa đơn phải thể hiện rõ khoản khuyến mại; với hàng tặng, ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 1
+            },
+            {
+              "label": "C5",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu chương trình thuộc khuyến mại theo quy định của pháp luật về thương mại, doanh nghiệp được lập hóa đơn tổng hợp giao dịch phát sinh trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT, phải bảo đảm hóa đơn phản ánh đầy đủ, chính xác và lưu danh sách chi tiết cùng hồ sơ liên quan. Nếu khách hàng yêu cầu hóa đơn riêng cho giao dịch thì phải lập hóa đơn giao khách hàng.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C6",
+              "quote_index": 4
+            },
+            {
+              "label": "C6",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Về kế toán, nếu khách chỉ nhận hàng tặng khi mua hàng (như mua 2 tặng 1), doanh nghiệp phân bổ giá giao dịch giữa hàng bán và hàng tặng theo giá bán đơn lẻ; ghi nhận doanh thu tương ứng với giá trị hợp lý của hàng tặng và đưa giá trị hàng tặng vào giá vốn.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 6
+            },
+            {
+              "label": "C8",
+              "quote_index": 7
+            },
+            {
+              "label": "C8",
+              "quote_index": 8
+            },
+            {
+              "label": "C8",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Nếu theo đặc điểm mô hình kinh doanh, giá bán hàng hóa chính không thay đổi dù khách hàng có nhận hay không nhận hàng miễn phí, doanh nghiệp ghi nhận giá trị hàng tặng vào chi phí bán hàng, tương tự khuyến mại không kèm điều kiện.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nguồn quy định cách xác định giá tính thuế GTGT và cách thể hiện hóa đơn, nhưng không nêu cụ thể cách kê khai trên tờ khai thuế GTGT đối với chương trình mua 2 tặng 1.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 13
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            }
+          ]
+        }
+      ],
+      "clarification": "Chương trình mua 2 tặng 1 có được thực hiện theo quy định về khuyến mại của pháp luật thương mại không?",
+      "missing": [
+        "Hướng dẫn cụ thể cách kê khai chương trình mua 2 tặng 1 trên tờ khai thuế GTGT."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định về khuyến mại của pháp luật thương mại, hàng tặng có giá tính thuế GTGT bằng 0.",
+          "source": {
+            "label": "C2",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Nếu chương trình không thực hiện theo quy định về khuyến mại của pháp luật thương mại, giá tính thuế GTGT của hàng tặng được xác định như hàng hóa biếu, tặng, cho: theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "source": {
+            "label": "C2",
+            "quote_index": 20
+          }
+        },
+        {
+          "case": "Hóa đơn phải thể hiện rõ khoản khuyến mại; hàng tặng phải ghi tên, số lượng và ghi rõ là hàng khuyến mại.",
+          "source": {
+            "label": "C1",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Với hàng hóa, dịch vụ khuyến mại theo quy định của pháp luật thương mại, doanh nghiệp được lập hóa đơn tổng hợp cho giao dịch phát sinh trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT; phải bảo đảm hóa đơn tổng hợp phản ánh đầy đủ, chính xác giao dịch, lưu danh sách chi tiết và hồ sơ liên quan. Nếu khách hàng yêu cầu hóa đơn theo từng giao dịch thì phải lập hóa đơn giao khách hàng.",
+          "source": {
+            "label": "C6",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Nếu khách hàng chỉ nhận hàng tặng khi mua hàng (như mua 2 sản phẩm được tặng 1), doanh nghiệp phân bổ giá giao dịch cho hàng bán và hàng tặng theo giá bán đơn lẻ; ghi nhận doanh thu tương ứng với giá trị hợp lý của hàng tặng và phản ánh hàng tặng vào giá vốn.",
+          "source": {
+            "label": "C8",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Nếu theo đặc điểm mô hình kinh doanh, giá bán hàng hóa chính không thay đổi dù khách hàng có nhận hay không nhận hàng miễn phí, giá trị hàng tặng được ghi nhận vào chi phí bán hàng, tương tự khuyến mại không kèm điều kiện.",
+          "source": {
+            "label": "C8",
+            "quote_index": 10
+          }
+        },
+        {
+          "case": "Nguồn không nêu cụ thể cách kê khai chương trình mua 2 tặng 1 trên tờ khai thuế GTGT.",
+          "source": null
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định về khuyến mại của pháp luật thương mại, hàng tặng có giá tính thuế GTGT bằng 0. Nếu không thực hiện theo quy định đó, giá tính thuế của hàng tặng được xác định như hàng hóa biếu, tặng, cho theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 13
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            },
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Hóa đơn phải thể hiện rõ khoản khuyến mại; với hàng tặng, ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 1
+            },
+            {
+              "label": "C5",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa thuộc trường hợp khuyến mại theo quy định của pháp luật thương mại, doanh nghiệp được lập hóa đơn tổng hợp cho các giao dịch phát sinh trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT; phải bảo đảm hóa đơn phản ánh đầy đủ, chính xác giao dịch, lưu danh sách chi tiết và hồ sơ liên quan. Nếu khách hàng yêu cầu hóa đơn theo từng giao dịch thì phải lập hóa đơn giao khách hàng.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 1
+            },
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C6",
+              "quote_index": 3
+            },
+            {
+              "label": "C6",
+              "quote_index": 4
+            },
+            {
+              "label": "C6",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Về kế toán, nếu khách chỉ nhận hàng tặng khi mua hàng (như mua 2 tặng 1), doanh nghiệp phân bổ giá giao dịch giữa hàng bán và hàng tặng theo giá bán đơn lẻ; ghi nhận doanh thu tương ứng với giá trị hợp lý của hàng tặng và đưa giá trị hàng tặng vào giá vốn.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 6
+            },
+            {
+              "label": "C8",
+              "quote_index": 7
+            },
+            {
+              "label": "C8",
+              "quote_index": 8
+            },
+            {
+              "label": "C8",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Nếu theo đặc điểm mô hình kinh doanh, giá bán hàng hóa chính không thay đổi dù khách hàng có nhận hay không nhận hàng miễn phí, doanh nghiệp ghi nhận giá trị hàng tặng vào chi phí bán hàng, tương tự khuyến mại không kèm điều kiện.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nguồn quy định cách xác định giá tính thuế GTGT và cách thể hiện hóa đơn, nhưng không nêu cụ thể cách kê khai chương trình mua 2 tặng 1 trên tờ khai thuế GTGT.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 13
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            }
+          ]
+        }
+      ],
+      "clarification": "Chương trình mua 2 tặng 1 có được thực hiện theo quy định về khuyến mại của pháp luật thương mại không?",
+      "missing": [
+        "Hướng dẫn cụ thể cách kê khai chương trình mua 2 tặng 1 trên tờ khai thuế GTGT."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định về khuyến mại của pháp luật thương mại, hàng tặng có giá tính thuế GTGT bằng 0. Nếu không thực hiện theo quy định đó, giá tính thuế của hàng tặng được xác định như hàng hóa biếu, tặng, cho theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh.",
+      "refs": [
+        [
+          "C2",
+          13
+        ],
+        [
+          "C2",
+          20
+        ],
+        [
+          "C2",
+          2
+        ]
+      ],
+      "quotes": [
+        "2. Đối với hàng hóa, dịch vụ dùng để khuyến mại theo quy định của pháp luật về thương mại, giá tính thuế được xác định bằng không (0), trừ trường hợp bán hàng, cung cấp dịch vụ với giá thấp hơn giá bán hàng, cung cấp dịch vụ trước đó, được áp dụng trong thời gian khuyến mại (khuyến mại bằng hình thức giảm giá) thì giá tính thuế là giá bán đã giảm áp dụng trong thời gian khuyến mại đã đăng ký hoặc thông báo theo quy định của pháp luật thương mại về hoạt động xúc tiến thương mại.",
+        "Trường hợp bán hàng hóa, cung cấp dịch vụ quy định tại khoản này nhưng không thực hiện theo quy định về khuyến mại của pháp luật về thương mại thì giá tính thuế thực hiện như hàng hóa biếu, tặng, cho quy định tại khoản 1 Điều này.",
+        "Đối với hàng hóa, dịch vụ dùng để trao đổi, tiêu dùng nội bộ, biếu, tặng, cho là giá tính thuế giá trị gia tăng của hàng hóa, dịch vụ cùng loại hoặc tương đương tại thời điểm phát sinh các hoạt động này."
+      ]
+    },
+    {
+      "text": "Hóa đơn phải thể hiện rõ khoản khuyến mại; với hàng tặng, ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại.",
+      "refs": [
+        [
+          "C1",
+          1
+        ],
+        [
+          "C5",
+          8
+        ]
+      ],
+      "quotes": [
+        "Phụ lục. NỘI DUNG CỦA HÓA ĐƠN đ) Trường hợp cơ sở kinh doanh áp dụng hình thức chiết khấu thương mại dành cho khách hàng hoặc khuyến mại theo quy định của pháp luật thì phải thể hiện rõ khoản chiết khấu thương mại, khuyến mại trên hóa đơn.",
+        "Sử dụng hóa đơn, chứng từ đối với hàng hóa, dịch vụ khuyến mại, quảng cáo, hàng mẫu, cho, biếu, tặng đối với tổ chức kê khai, nộp thuế GTGT theo phương pháp khấu trừ: a) Đối với sản phẩm, hàng hóa, dịch vụ dùng để khuyến mại theo quy định của pháp luật về thương mại thì phải lập hóa đơn, trên hóa đơn ghi tên và số lượng hàng hóa, ghi rõ là hàng khuyến mại, quảng cáo, hàng mẫu và thực hiện theo hướng dẫn của pháp luật về thuế GTGT."
+      ]
+    },
+    {
+      "text": "Nếu hàng hóa thuộc trường hợp khuyến mại theo quy định của pháp luật thương mại, doanh nghiệp được lập hóa đơn tổng hợp cho các giao dịch phát sinh trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT; phải bảo đảm hóa đơn phản ánh đầy đủ, chính xác giao dịch, lưu danh sách chi tiết và hồ sơ liên quan. Nếu khách hàng yêu cầu hóa đơn theo từng giao dịch thì phải lập hóa đơn giao khách hàng.",
+      "refs": [
+        [
+          "C6",
+          1
+        ],
+        [
+          "C6",
+          2
+        ],
+        [
+          "C6",
+          3
+        ],
+        [
+          "C6",
+          4
+        ],
+        [
+          "C6",
+          6
+        ]
+      ],
+      "quotes": [
+        "Phụ lục. NỘI DUNG CỦA HÓA ĐƠN Đối với hàng hóa, dịch vụ khuyến mại theo quy định của pháp luật về thương mại;",
+        "hàng hóa, dịch vụ cho, biếu, tặng phù hợp với quy định của pháp luật, doanh nghiệp được lập hóa đơn tổng hợp cho các giao dịch phát sinh trong tháng, quý phù hợp với kỳ khai thuế giá trị gia tăng của tổ chức, cá nhân bán hàng hóa.",
+        "Tổ chức, cá nhân bán hàng hóa có trách nhiệm bảo đảm việc lập hóa đơn tổng hợp phản ánh đầy đủ, chính xác các giao dịch phát sinh;",
+        "lưu giữ danh sách chi tiết hàng hóa, dịch vụ khuyến mại, cho, biếu, tặng và hồ sơ có liên quan;",
+        "Trường hợp khách hàng yêu cầu lập hóa đơn theo từng giao dịch thì người bán phải lập hóa đơn giao cho khách hàng theo quy định."
+      ]
+    },
+    {
+      "text": "Về kế toán, nếu khách chỉ nhận hàng tặng khi mua hàng (như mua 2 tặng 1), doanh nghiệp phân bổ giá giao dịch giữa hàng bán và hàng tặng theo giá bán đơn lẻ; ghi nhận doanh thu tương ứng với giá trị hợp lý của hàng tặng và đưa giá trị hàng tặng vào giá vốn.",
+      "refs": [
+        [
+          "C8",
+          6
+        ],
+        [
+          "C8",
+          7
+        ],
+        [
+          "C8",
+          8
+        ],
+        [
+          "C8",
+          9
+        ]
+      ],
+      "quotes": [
+        "Ví dụ khách hàng chỉ được nhận hàng khuyến mại khi mua sản phẩm hàng hóa, dịch vụ của đơn vị (như mua 2 sản phẩm được tặng thêm một sản phẩm) thì bản chất giao dịch là giảm giá hàng bán, sản phẩm, tặng miễn phí cho khách hàng về hình thức được gọi là khuyến mại nhưng về bản chất là bán vì khách hàng sẽ không được hưởng nếu không mua sản phẩm, dịch vụ.",
+        "Trường hợp này giá trị sản phẩm, dịch vụ tặng cho khách hàng được phản ánh vào giá vốn và doanh thu tương ứng với giá trị hợp lý của sản phẩm, dịch vụ đó phải được ghi nhận.",
+        "Doanh nghiệp phải phân bổ giá giao dịch cho cả sản phẩm, dịch vụ bán và sản phẩm, dịch vụ miễn phí trên cơ sở giá bán đơn lẻ của từng loại sản phẩm, dịch vụ làm cơ sở xác định doanh thu của từng sản phẩm;",
+        "giá trị sản phẩm miễn phí được phản ánh vào giá vốn hàng bán."
+      ]
+    },
+    {
+      "text": "Nếu theo đặc điểm mô hình kinh doanh, giá bán hàng hóa chính không thay đổi dù khách hàng có nhận hay không nhận hàng miễn phí, doanh nghiệp ghi nhận giá trị hàng tặng vào chi phí bán hàng, tương tự khuyến mại không kèm điều kiện.",
+      "refs": [
+        [
+          "C8",
+          10
+        ]
+      ],
+      "quotes": [
+        "Tuy nhiên, nguyên tắc này có thể ngoại lệ đối với trường hợp doanh nghiệp tặng hàng hóa, dịch vụ miễn phí cho khách hàng mà theo đặc điểm mô hình kinh doanh, giá bán hàng hóa, dịch vụ chính của doanh nghiệp không thay đổi cho dù khách hàng có nhận hay không nhận hàng hóa, dịch vụ tặng kèm thì doanh nghiệp ghi nhận giá trị hàng hóa, dịch vụ tặng kèm cho khách hàng vào chi phí bán hàng của doanh nghiệp tương tự trường hợp khuyến mại không kèm theo điều kiện."
+      ]
+    },
+    {
+      "text": "Nguồn quy định cách xác định giá tính thuế GTGT và cách thể hiện hóa đơn, nhưng không nêu cụ thể cách kê khai chương trình mua 2 tặng 1 trên tờ khai thuế GTGT.",
+      "refs": [
+        [
+          "C1",
+          2
+        ],
+        [
+          "C2",
+          13
+        ],
+        [
+          "C2",
+          20
+        ]
+      ],
+      "quotes": [
+        "Việc xác định giá tính thuế giá trị gia tăng (thành tiền chưa có thuế giá trị gia tăng) trong trường hợp áp dụng chiết khấu thương mại dành cho khách hàng hoặc khuyến mại thực hiện theo quy định của pháp luật thuế giá trị gia tăng;",
+        "2. Đối với hàng hóa, dịch vụ dùng để khuyến mại theo quy định của pháp luật về thương mại, giá tính thuế được xác định bằng không (0), trừ trường hợp bán hàng, cung cấp dịch vụ với giá thấp hơn giá bán hàng, cung cấp dịch vụ trước đó, được áp dụng trong thời gian khuyến mại (khuyến mại bằng hình thức giảm giá) thì giá tính thuế là giá bán đã giảm áp dụng trong thời gian khuyến mại đã đăng ký hoặc thông báo theo quy định của pháp luật thương mại về hoạt động xúc tiến thương mại.",
+        "Trường hợp bán hàng hóa, cung cấp dịch vụ quy định tại khoản này nhưng không thực hiện theo quy định về khuyến mại của pháp luật về thương mại thì giá tính thuế thực hiện như hàng hóa biếu, tặng, cho quy định tại khoản 1 Điều này."
+      ]
+    }
+  ],
+  "answer": "Nếu chương trình mua 2 tặng 1 được thực hiện theo quy định về khuyến mại của pháp luật thương mại, hàng tặng có giá tính thuế GTGT bằng 0. Nếu không thực hiện theo quy định đó, giá tính thuế của hàng tặng được xác định như hàng hóa biếu, tặng, cho theo giá hàng hóa cùng loại hoặc tương đương tại thời điểm phát sinh. [C2]\n\nHóa đơn phải thể hiện rõ khoản khuyến mại; với hàng tặng, ghi tên, số lượng hàng hóa và ghi rõ là hàng khuyến mại. [C1][C5]\n\nNếu hàng hóa thuộc trường hợp khuyến mại theo quy định của pháp luật thương mại, doanh nghiệp được lập hóa đơn tổng hợp cho các giao dịch phát sinh trong tháng hoặc quý phù hợp với kỳ khai thuế GTGT; phải bảo đảm hóa đơn phản ánh đầy đủ, chính xác giao dịch, lưu danh sách chi tiết và hồ sơ liên quan. Nếu khách hàng yêu cầu hóa đơn theo từng giao dịch thì phải lập hóa đơn giao khách hàng. [C6]\n\nVề kế toán, nếu khách chỉ nhận hàng tặng khi mua hàng (như mua 2 tặng 1), doanh nghiệp phân bổ giá giao dịch giữa hàng bán và hàng tặng theo giá bán đơn lẻ; ghi nhận doanh thu tương ứng với giá trị hợp lý của hàng tặng và đưa giá trị hàng tặng vào giá vốn. [C8]\n\nNếu theo đặc điểm mô hình kinh doanh, giá bán hàng hóa chính không thay đổi dù khách hàng có nhận hay không nhận hàng miễn phí, doanh nghiệp ghi nhận giá trị hàng tặng vào chi phí bán hàng, tương tự khuyến mại không kèm điều kiện. [C8]\n\nNguồn quy định cách xác định giá tính thuế GTGT và cách thể hiện hóa đơn, nhưng không nêu cụ thể cách kê khai chương trình mua 2 tặng 1 trên tờ khai thuế GTGT. [C1][C2]\n\nNguồn trong kho chưa có: Hướng dẫn cụ thể cách kê khai chương trình mua 2 tặng 1 trên tờ khai thuế GTGT.\n\nHỏi thêm: Chương trình mua 2 tặng 1 có được thực hiện theo quy định về khuyến mại của pháp luật thương mại không?\n\nNguồn: [C2] 18/VBHN-BTC Điều 6; [C1] 254/2026/NĐ-CP Phụ lục (phần 10/16); [C5] 26/2015/TT-BTC Điều 3 > Khoản 7 > Điểm b (phần 2/3); [C6] 254/2026/NĐ-CP Phụ lục (phần 8/16); [C8] 99/2025/TT-BTC Phụ lục II (phần 583/730)"
+}

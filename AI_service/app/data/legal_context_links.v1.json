@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "description": "Reviewed supplemental reading links, not legal amendment relations or tax-rate answers.",
+  "links": [
+    {
+      "id": "inventory_provisions_continuation_window",
+      "effective_from": "2026-07-01",
+      "effective_to": "2027-01-01",
+      "reviewed_on": "2026-10-26",
+      "source_url": "https://congbao.chinhphu.vn/van-ban/quyet-dinh-so-1760-qd-btc-469966.htm",
+      "reason": "Read the published continuation and its sunset/earlier-replacement condition together with the consolidated provisions; consultation drafts are not enacted law.",
+      "seeds": [{"document": "16/VBHN-BTC", "path": "Điều 4"}],
+      "required": [{"document": "1760/QĐ-BTC", "path": "Điều 1"}]
+    },
+    {
+      "id": "retail_business_location_definition_and_registration",
+      "effective_from": "2025-07-01",
+      "effective_to": "9999-12-31",
+      "reviewed_on": "2026-10-26",
+      "source_url": "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-67-vbhn-vpqh-45865.htm",
+      "reason": "Read statutory definitions and branch/location registration together with the procedural decree; a storage-only warehouse is not assumed to be a selling location or exempt from every notification.",
+      "seeds": [{"document": "168/2025/NĐ-CP", "path": "Điều 30"}],
+      "required": [
+        {"document": "67/VBHN-VPQH", "path": "Điều 44"},
+        {"document": "67/VBHN-VPQH", "path": "Điều 45"}
+      ]
+    },
+    {
+      "id": "branch_closure_current_deadline",
+      "effective_from": "2026-07-23",
+      "effective_to": "9999-12-31",
+      "reviewed_on": "2026-10-26",
+      "source_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-296-2026-nd-cp-470177.htm",
+      "reason": "Read the current two-working-day substitution together with the branch/representative-office cessation procedure instead of loading every unrelated amendment in the same decree.",
+      "seeds": [{"document": "168/2025/NĐ-CP", "path": "Điều 66"}],
+      "required": [{"document": "296/2026/NĐ-CP", "path": "Điều 19"}]
+    },
+    {
+      "id": "case_letter_purchase_list_documentation",
+      "effective_from": "2026-03-12",
+      "effective_to": "9999-12-31",
+      "reviewed_on": "2026-10-26",
+      "source_url": "https://www.mof.gov.vn/tin-tuc-tai-chinh/tin-chinh-sach-tai-chinh/cac-khoan-chi-phi-duoc-tru-khi-tinh-thue-tndn-phai-co-du-hoa-don-chung-tu-theo-quy-dinh",
+      "reason": "Check the applicable supplier-specific documentation and current purchase-list form, rather than importing the old form code from this letter.",
+      "require_normative_citation": true,
+      "seeds": [{"document": "6022/CT-CS", "path": "Toàn văn", "contains_all": ["01/TNDN"]}],
+      "required": [{"document": "20/2026/TT-BTC", "path": "Điều 3 > Khoản 13 > Điểm a"}]
+    },
+    {
+      "id": "purchase_list_base_documentation",
+      "effective_from": "2026-03-12",
+      "effective_to": "9999-12-31",
+      "reviewed_on": "2026-10-26",
+      "source_url": "https://www.mof.gov.vn/tin-tuc-tai-chinh/tin-chinh-sach-tai-chinh/cac-khoan-chi-phi-duoc-tru-khi-tinh-thue-tndn-phai-co-du-hoa-don-chung-tu-theo-quy-dinh",
+      "reason": "Read the supplier/payment conditions and the concrete documentation/form provision together; no assumption that every individual supplier qualifies for a purchase list.",
+      "seeds": [{"document": "19/VBHN-BTC", "path": "Điều 9 > Khoản 1 > Điểm b", "contains_all": ["Bảng kê"]}],
+      "required": [{"document": "20/2026/TT-BTC", "path": "Điều 3 > Khoản 13 > Điểm a"}]
+    },
+    {
+      "id": "invoice_adjustment_letter_current_rules",
+      "effective_from": "2026-07-01",
+      "effective_to": "9999-12-31",
+      "reviewed_on": "2026-10-26",
+      "source_url": "https://www2.en.baochinhphu.vn/thoi-diem-ke-khai-hoa-don-dieu-chinh-thue-gtgt-102260820143437197.htm",
+      "reason": "A case-specific letter's same-period wording must be checked against the current rule distinguishing seller and buyer. Preserve clause5 conditions and clause6, do not treat every adjustment as the same branch.",
+      "require_normative_citation": true,
+      "seeds": [{"document": "3514/CT-CS", "path": "Toàn văn", "contains_all": ["hóa đơn điều chỉnh"]}],
+      "required": [
+        {"document": "91/2026/TT-BTC", "path": "Điều 10 > Khoản 5 > Điểm c"},
+        {"document": "91/2026/TT-BTC", "path": "Điều 10 > Khoản 6–7"}
+      ]
+    },
+    {
+      "id": "case_letter_purchase_expenses_current_rules",
+      "effective_from": "2026-03-12",
+      "effective_to": "9999-12-31",
+      "reviewed_on": "2026-10-26",
+      "source_url": "https://www.mof.gov.vn/tin-tuc-tai-chinh/tin-chinh-sach-tai-chinh/cac-khoan-chi-phi-duoc-tru-khi-tinh-thue-tndn-phai-co-du-hoa-don-chung-tu-theo-quy-dinh",
+      "reason": "The letter quotes earlier expense/payment and purchase-list rules. Read the current base and documentation provisions, including supplier categories, aggregation and transitional conditions; this link does not globally expire the letter or decide a tax period.",
+      "require_normative_citation": true,
+      "seeds": [
+        {"document": "6022/CT-CS", "path": "Toàn văn", "contains_all": ["chi được trừ"]},
+        {"document": "6022/CT-CS", "path": "Toàn văn", "contains_all": ["01/TNDN"]}
+      ],
+      "required": [
+        {"document": "19/VBHN-BTC", "path": "Điều 9 > Khoản 1"}
+      ]
+    },
+    {
+      "id": "vat_rates_temporary_reduction_2025_2026",
+      "effective_from": "2025-07-01",
+      "effective_to": "2027-01-01",
+      "reviewed_on": "2026-10-26",
+      "source_url": "https://chinhphu.vn/default.aspx?classid=1&docid=214310&pageid=27160",
+      "reason": "Read the temporary reduction and its exclusions alongside ordinary VAT rate provisions; do not assume a product qualifies.",
+      "seeds": [
+        {"document": "114/VBHN-VPQH", "path": "Điều 9"},
+        {"document": "18/VBHN-BTC", "path": "Điều 19"}
+      ],
+      "required": [{"document": "174/2025/NĐ-CP", "path": "Điều 1"}]
+    },
+    {
+      "id": "inventory_valuation_accounting_records",
+      "effective_from": "2026-01-01",
+      "effective_to": "9999-12-31",
+      "reviewed_on": "2026-10-26",
+      "reason": "Read general accounting document and ledger duties alongside inventory valuation. This is a reading link, not a mandatory inventory checklist; database validity filters still apply to every target.",
+      "seeds": [
+        {"document": "99/2025/TT-BTC", "path": "Phụ lục II", "contains_all": ["bình quân gia quyền", "hàng tồn kho"]},
+        {"document": "133/2016/TT-BTC", "path": "Điều 22", "contains_all": ["bình quân gia quyền"]},
+        {"document": "133/2016/TT-BTC", "path": "Điều 27", "contains_all": ["bình quân gia quyền"]},
+        {"document": "133/2016/TT-BTC", "path": "Điều 28", "contains_all": ["bình quân gia quyền"]}
+      ],
+      "required": [
+        {"document": "41/VBHN-VPQH", "path": "Điều 18"},
+        {"document": "41/VBHN-VPQH", "path": "Điều 24"}
+      ]
+    }
+  ]
+}

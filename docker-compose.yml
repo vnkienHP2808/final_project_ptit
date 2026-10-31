@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:15
+    image: pgvector/pgvector:pg15
     container_name: smallbiz-postgres
     restart: unless-stopped
     environment:
@@ -14,6 +14,8 @@ services:
       # Dev: nạp schema rồi seed mẫu. Bỏ dòng seed nếu chỉ muốn schema trống.
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      # Add/backfill AI fields after seed rows exist (e.g. tax_categories.code).
+      - ./db/migrations/002_ai_inputs.sql:/docker-entrypoint-initdb.d/03-ai-inputs.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s

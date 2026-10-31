@@ -1,0 +1,16 @@
+{
+ "openai/gpt-4.1": {
+  "n": 25,
+  "failed_generation": 0,
+  "cites_expected_doc": "0.56 [0.33–0.78]",
+  "cites_expected_article": "0.50 [0.28–0.72]",
+  "cites_all_source_docs": "0.33 [0.11–0.56]",
+  "refused_or_clarified_when_expected": "0.71 [0.43–1.00]",
+  "n_refusal_cases": 7,
+  "quotes_verbatim": "14/19",
+  "latency_mean_s": 5.2,
+  "latency_max_s": 24.7,
+  "cost_mean_usd": 0.0082,
+  "cost_total_usd": 0.204
+ }
+}
