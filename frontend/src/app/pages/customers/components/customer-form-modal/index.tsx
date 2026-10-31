@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Button, Flex, Input, Modal, Select } from 'antd'
-import { ContactsOutlined } from '@ant-design/icons'
 import { Controller, useForm } from 'react-hook-form'
-import FormField from '@/shared/components/form-field'
+import { Button, Dialog, Field, Input, Select, Textarea } from '@/shared/design-system'
 import customerService from '@/shared/services/customer.service'
 import type {
   CreateCustomerRequest,
@@ -56,6 +54,7 @@ const CustomerFormModal = ({ open, customer, onCancel, onSubmit }: CustomerFormM
   const [isLoadingPolicies, setIsLoadingPolicies] = useState(false)
   const {
     control,
+    register,
     handleSubmit,
     reset,
     watch,
@@ -118,73 +117,72 @@ const CustomerFormModal = ({ open, customer, onCancel, onSubmit }: CustomerFormM
   })
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-sky-50 text-sky-600'>
-            <ContactsOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>{isEditing ? 'Cập nhật khách hàng' : 'Thêm khách hàng mới'}</div>
-            <div className='text-xs font-normal text-slate-500'>
-              Mã khách hàng được hệ thống tự sinh theo dạng KH-#####
-            </div>
-          </div>
-        </Flex>
-      }
-      onCancel={onCancel}
-      width={620}
-      maskClosable={!isSubmitting}
+      size='md'
+      icon='contacts'
+      title={isEditing ? 'Cập nhật khách hàng' : 'Thêm khách hàng mới'}
+      description='Mã khách hàng được hệ thống tự sinh theo dạng KH-#####'
+      // Đang lưu thì không cho đóng bằng Esc, nền hay nút X (thay maskClosable của Modal cũ)
+      onClose={isSubmitting ? undefined : onCancel}
       footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button type='primary' loading={isSubmitting} onClick={handleSave}>
+          <Button variant='primary' type='submit' form='customer-form' loading={isSubmitting}>
             {isEditing ? 'Lưu thay đổi' : 'Tạo khách hàng'}
           </Button>
-        </Flex>
+        </>
       }
     >
-      <form onSubmit={handleSave} noValidate className='mt-4 flex flex-col gap-4'>
-        <FormField label='Tên khách hàng' required error={errors.name?.message} hint='Tối đa 255 ký tự.'>
-          <Controller
-            control={control}
-            name='name'
-            rules={{
+      <form id='customer-form' onSubmit={handleSave} noValidate className='flex flex-col gap-4'>
+        <Field
+          label='Tên khách hàng'
+          htmlFor='customer-name'
+          required
+          error={errors.name?.message}
+          hint='Tối đa 255 ký tự.'
+        >
+          <Input
+            id='customer-name'
+            placeholder='Ví dụ: Nguyễn Văn An'
+            maxLength={255}
+            autoComplete='off'
+            data-autofocus
+            error={!!errors.name}
+            {...register('name', {
               required: 'Vui lòng nhập tên khách hàng',
               maxLength: { value: 255, message: 'Tên khách hàng tối đa 255 ký tự' },
               validate: (value) => value.trim().length > 0 || 'Vui lòng nhập tên khách hàng'
-            }}
-            render={({ field }) => (
-              <Input
-                {...field}
-                placeholder='Ví dụ: Nguyễn Văn An'
-                maxLength={255}
-                status={errors.name ? 'error' : undefined}
-              />
-            )}
+            })}
           />
-        </FormField>
+        </Field>
 
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-          <FormField label='Số điện thoại' error={errors.phone?.message} hint='10 số, bắt đầu bằng 0. Có thể để trống.'>
-            <Controller
-              control={control}
-              name='phone'
-              rules={{
+          <Field
+            label='Số điện thoại'
+            htmlFor='customer-phone'
+            error={errors.phone?.message}
+            hint='10 số, bắt đầu bằng 0. Có thể để trống.'
+          >
+            <Input
+              id='customer-phone'
+              placeholder='0900000000'
+              maxLength={10}
+              inputMode='tel'
+              autoComplete='off'
+              error={!!errors.phone}
+              {...register('phone', {
                 validate: (value) =>
                   !value.trim() || /^0\d{9}$/.test(value.trim()) || 'Số điện thoại phải gồm 10 số và bắt đầu bằng 0'
-              }}
-              render={({ field }) => (
-                <Input {...field} placeholder='0900000000' maxLength={10} status={errors.phone ? 'error' : undefined} />
-              )}
+              })}
             />
-          </FormField>
+          </Field>
 
-          <FormField
+          <Field
             label='Nhóm khách hàng'
+            htmlFor='customer-group-select'
             error={errors.customerGroup?.message}
             hint={
               selectedPolicy
@@ -196,60 +194,58 @@ const CustomerFormModal = ({ open, customer, onCancel, onSubmit }: CustomerFormM
                 : undefined
             }
           >
+            {/* Select có điều khiển để giữ đúng nhóm đang chọn khi danh sách chính sách tải xong */}
             <Controller
               control={control}
               name='customerGroup'
               rules={{ required: 'Vui lòng chọn nhóm khách hàng' }}
               render={({ field }) => (
-                <Select<CustomerGroup>
+                <Select
+                  id='customer-group-select'
+                  ref={field.ref}
+                  name={field.name}
                   value={field.value}
-                  onChange={field.onChange}
-                  loading={isLoadingPolicies}
+                  onChange={(event) => field.onChange(event.target.value as CustomerGroup)}
+                  onBlur={field.onBlur}
+                  aria-busy={isLoadingPolicies || undefined}
+                  error={!!errors.customerGroup}
                   options={groupOptions}
                 />
               )}
             />
-          </FormField>
+          </Field>
         </div>
 
-        <FormField label='Email' error={errors.email?.message} hint='Tối đa 100 ký tự.'>
-          <Controller
-            control={control}
-            name='email'
-            rules={{
+        <Field label='Email' htmlFor='customer-email' error={errors.email?.message} hint='Tối đa 100 ký tự.'>
+          <Input
+            id='customer-email'
+            type='email'
+            placeholder='khachhang@example.com'
+            maxLength={100}
+            autoComplete='off'
+            error={!!errors.email}
+            {...register('email', {
               maxLength: { value: 100, message: 'Email tối đa 100 ký tự' },
               validate: (value) =>
                 !value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) || 'Email không đúng định dạng'
-            }}
-            render={({ field }) => (
-              <Input
-                {...field}
-                placeholder='khachhang@example.com'
-                maxLength={100}
-                status={errors.email ? 'error' : undefined}
-              />
-            )}
+            })}
           />
-        </FormField>
+        </Field>
 
-        <FormField label='Địa chỉ' error={errors.address?.message} hint='Tối đa 500 ký tự.'>
-          <Controller
-            control={control}
-            name='address'
-            rules={{ maxLength: { value: 500, message: 'Địa chỉ tối đa 500 ký tự' } }}
-            render={({ field }) => (
-              <Input.TextArea
-                {...field}
-                rows={2}
-                maxLength={500}
-                placeholder='Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố'
-              />
-            )}
+        <Field label='Địa chỉ' htmlFor='customer-address' error={errors.address?.message} hint='Tối đa 500 ký tự.'>
+          <Textarea
+            id='customer-address'
+            rows={2}
+            maxLength={500}
+            placeholder='Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố'
+            error={!!errors.address}
+            {...register('address', { maxLength: { value: 500, message: 'Địa chỉ tối đa 500 ký tự' } })}
           />
-        </FormField>
+        </Field>
 
-        <FormField
+        <Field
           label='Ghi chú'
+          htmlFor='customer-note'
           error={errors.note?.message}
           hint={
             isEditing
@@ -257,22 +253,17 @@ const CustomerFormModal = ({ open, customer, onCancel, onSubmit }: CustomerFormM
               : 'Tối đa 500 ký tự.'
           }
         >
-          <Controller
-            control={control}
-            name='note'
-            rules={{ maxLength: { value: 500, message: 'Ghi chú tối đa 500 ký tự' } }}
-            render={({ field }) => (
-              <Input.TextArea
-                {...field}
-                rows={2}
-                maxLength={500}
-                placeholder='Ghi chú thêm về khách hàng (không bắt buộc)'
-              />
-            )}
+          <Textarea
+            id='customer-note'
+            rows={2}
+            maxLength={500}
+            placeholder='Ghi chú thêm về khách hàng (không bắt buộc)'
+            error={!!errors.note}
+            {...register('note', { maxLength: { value: 500, message: 'Ghi chú tối đa 500 ký tự' } })}
           />
-        </FormField>
+        </Field>
       </form>
-    </Modal>
+    </Dialog>
   )
 }
 

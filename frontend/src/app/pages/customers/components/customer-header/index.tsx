@@ -1,5 +1,4 @@
-import { Button, Flex, Typography } from 'antd'
-import { ContactsOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { Button, IconButton, PageHeader } from '@/shared/design-system'
 
 interface CustomerHeaderProps {
   isLoading: boolean
@@ -10,37 +9,30 @@ interface CustomerHeaderProps {
 }
 
 const CustomerHeader = ({ isLoading, canWrite, onReload, onCreate, onPosLookup }: CustomerHeaderProps) => (
-  <div className='flex flex-wrap items-start justify-between gap-4'>
-    <Flex align='flex-start' gap={12} className='min-w-0'>
-      <Flex
-        align='center'
-        justify='center'
-        className='size-12 shrink-0 rounded-2xl bg-gradient-to-br from-sky-600 to-blue-500 text-2xl text-white shadow-lg shadow-sky-200'
-      >
-        <ContactsOutlined />
-      </Flex>
-      <div className='min-w-0'>
-        <Typography.Title level={3} className='!mb-0'>
-          Khách hàng
-        </Typography.Title>
-        <Typography.Text className='text-sm text-slate-500'>
-          Quản lý khách hàng theo nhóm, tích điểm và tra cứu nhanh khi bán hàng.
-        </Typography.Text>
-      </div>
-    </Flex>
-
-    <Flex align='center' gap={8} wrap>
-      <Button icon={<ReloadOutlined />} onClick={onReload} loading={isLoading} aria-label='Tải lại danh sách' />
-      <Button icon={<SearchOutlined />} onClick={onPosLookup}>
-        Tra cứu POS
-      </Button>
-      {canWrite && (
-        <Button type='primary' icon={<PlusOutlined />} onClick={onCreate}>
-          Thêm khách hàng
+  <PageHeader
+    title='Khách hàng'
+    description='Quản lý khách hàng theo nhóm, tích điểm và tra cứu nhanh khi bán hàng.'
+    actions={
+      <>
+        <IconButton
+          icon='reload'
+          label='Tải lại danh sách'
+          variant='secondary'
+          loading={isLoading}
+          onClick={onReload}
+        />
+        <Button icon='search' onClick={onPosLookup}>
+          Tra cứu POS
         </Button>
-      )}
-    </Flex>
-  </div>
+        {/* Nút chính đặt cuối, chỉ người có quyền ghi mới thấy */}
+        {canWrite && (
+          <Button variant='primary' icon='plus' onClick={onCreate}>
+            Thêm khách hàng
+          </Button>
+        )}
+      </>
+    }
+  />
 )
 
 export default CustomerHeader

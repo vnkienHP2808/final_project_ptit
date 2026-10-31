@@ -1,4 +1,4 @@
-import { Alert, Button } from 'antd'
+import { Alert, Button, Card } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import { CUSTOMER_ROLES } from '@/shared/constants/menu.constant'
 import CustomerHeader from './components/customer-header'
@@ -57,42 +57,47 @@ const CustomersPage = () => {
         onPosLookup={openPosLookup}
       />
 
-      <CustomerToolbar
-        search={search}
-        group={group}
-        total={total}
-        onSearchChange={handleSearchChange}
-        onGroupChange={handleGroupChange}
-        onReset={handleResetFilters}
-      />
-
-      {loadError ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được danh sách khách hàng'
-          description={loadError}
-          action={
-            <Button size='small' onClick={reload}>
-              Thử lại
-            </Button>
-          }
-        />
-      ) : (
-        <CustomerTable
-          data={customers}
-          isLoading={isLoading}
-          canWrite={canWrite}
-          page={page}
-          pageSize={pageSize}
+      {/* Thanh lọc, bảng và phân trang chung một thẻ flush theo quy ước của design system */}
+      <Card flush title='Danh sách khách hàng' icon='team'>
+        <CustomerToolbar
+          search={search}
+          group={group}
           total={total}
-          onPageChange={handlePageChange}
-          onCreate={openCreateModal}
-          onEdit={openEditModal}
-          onHistory={openHistoryModal}
-          onDelete={handleDelete}
+          onSearchChange={handleSearchChange}
+          onGroupChange={handleGroupChange}
+          onReset={handleResetFilters}
         />
-      )}
+
+        {loadError ? (
+          <div className='p-[18px]'>
+            <Alert
+              tone='danger'
+              title='Không tải được danh sách khách hàng'
+              actions={
+                <Button size='sm' icon='reload' onClick={reload}>
+                  Thử lại
+                </Button>
+              }
+            >
+              {loadError}
+            </Alert>
+          </div>
+        ) : (
+          <CustomerTable
+            data={customers}
+            isLoading={isLoading}
+            canWrite={canWrite}
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={handlePageChange}
+            onCreate={openCreateModal}
+            onEdit={openEditModal}
+            onHistory={openHistoryModal}
+            onDelete={handleDelete}
+          />
+        )}
+      </Card>
 
       <CustomerFormModal open={isFormOpen} customer={editingCustomer} onCancel={closeFormModal} onSubmit={handleSave} />
 

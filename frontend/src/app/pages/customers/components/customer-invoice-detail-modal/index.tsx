@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Descriptions, Empty, Flex, Modal, Spin, Table, Tag, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { FileTextOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  Button,
+  DataTable,
+  DateText,
+  DescriptionList,
+  Dialog,
+  Money,
+  StateView,
+  StatusBadge,
+  Tag,
+  TransactionSummary,
+  type DataColumn
+} from '@/shared/design-system'
 import invoiceService from '@/shared/services/invoice.service'
 import type { InvoiceDetail, InvoiceItemDetail } from '@/shared/types/invoice.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
-import {
-  formatCustomerDate,
-  formatDiscountRate,
-  INVOICE_PAYMENT_META,
-  INVOICE_STATUS_META,
-  INVOICE_TYPE_META
-} from '../../customer.util'
+import { formatNumber } from '@/shared/utils/number.util'
+import { formatDiscountRate, INVOICE_PAYMENT_META, INVOICE_STATUS_META, INVOICE_TYPE_META } from '../../customer.util'
 
 interface CustomerInvoiceDetailModalProps {
   open: boolean
@@ -53,160 +58,142 @@ const CustomerInvoiceDetailModal = ({ open, invoiceId, onCancel }: CustomerInvoi
     }
   }, [open, invoiceId, reloadKey])
 
-  const columns: ColumnsType<InvoiceItemDetail> = [
+  const columns: DataColumn<InvoiceItemDetail>[] = [
     {
-      title: 'SKU',
-      dataIndex: 'sku',
       key: 'sku',
+      title: 'SKU',
       width: 150,
-      render: (sku: string) => (
-        <Typography.Text strong className='text-slate-800'>
-          {sku}
-        </Typography.Text>
-      )
+      render: (item) => <span className='sb-mono text-text-strong font-medium'>{item.sku}</span>
     },
+    { key: 'variantName', title: 'Sản phẩm', width: 200 },
     {
-      title: 'Sản phẩm',
-      dataIndex: 'variantName',
-      key: 'variantName',
-      width: 200
-    },
-    {
-      title: 'SL',
-      dataIndex: 'quantity',
       key: 'quantity',
+      title: 'SL',
       width: 90,
-      align: 'right',
-      render: (quantity: number) => formatNumber(Number(quantity))
+      align: 'num',
+      render: (item) => formatNumber(Number(item.quantity))
     },
     {
-      title: 'Đơn giá',
-      dataIndex: 'unitPrice',
       key: 'unitPrice',
+      title: 'Đơn giá',
       width: 130,
-      align: 'right',
-      render: (unitPrice: number) => formatCurrency(Number(unitPrice))
+      align: 'num',
+      render: (item) => <Money value={Number(item.unitPrice)} />
     },
     {
-      title: 'Chiết khấu',
-      dataIndex: 'discountRate',
       key: 'discountRate',
+      title: 'Chiết khấu',
       width: 100,
-      align: 'right',
-      render: (discountRate: number) => formatDiscountRate(Number(discountRate))
+      align: 'num',
+      render: (item) => formatDiscountRate(Number(item.discountRate))
     },
     {
-      title: 'Tiền CK',
-      dataIndex: 'discountAmount',
       key: 'discountAmount',
+      title: 'Tiền CK',
       width: 120,
-      align: 'right',
-      render: (discountAmount: number) => formatCurrency(Number(discountAmount))
+      align: 'num',
+      render: (item) => <Money value={Number(item.discountAmount)} />
     },
     {
-      title: 'VAT',
-      dataIndex: 'taxRate',
       key: 'taxRate',
+      title: 'VAT',
       width: 80,
-      align: 'right',
-      render: (taxRate: number) => formatDiscountRate(Number(taxRate))
+      align: 'num',
+      render: (item) => formatDiscountRate(Number(item.taxRate))
     },
     {
-      title: 'Tiền thuế',
-      dataIndex: 'taxAmount',
       key: 'taxAmount',
+      title: 'Tiền thuế',
       width: 120,
-      align: 'right',
-      render: (taxAmount: number) => formatCurrency(Number(taxAmount))
+      align: 'num',
+      render: (item) => <Money value={Number(item.taxAmount)} />
     },
     {
-      title: 'Thành tiền',
-      dataIndex: 'lineTotal',
       key: 'lineTotal',
+      title: 'Thành tiền',
       width: 140,
-      align: 'right',
-      render: (lineTotal: number) => (
-        <span className='font-medium text-slate-800'>{formatCurrency(Number(lineTotal))}</span>
-      )
+      align: 'num',
+      render: (item) => <Money value={Number(item.lineTotal)} strong />
     }
   ]
 
   const totalQuantity = detail?.items.reduce((sum, item) => sum + Number(item.quantity), 0) ?? 0
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={1080}
-      footer={
-        <Flex justify='flex-end'>
-          <Button onClick={onCancel}>Đóng</Button>
-        </Flex>
-      }
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-sky-50 text-sky-600'>
-            <FileTextOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Chi tiết hóa đơn</div>
-            <div className='text-xs font-normal text-slate-500'>{detail?.code ?? 'Thông tin hóa đơn bán hàng'}</div>
-          </div>
-        </Flex>
-      }
+      size='xl'
+      icon='file-text'
+      title='Chi tiết hóa đơn'
+      description={detail ? <span className='sb-mono'>{detail.code}</span> : 'Thông tin hóa đơn bán hàng'}
+      onClose={onCancel}
+      footer={<Button onClick={onCancel}>Đóng</Button>}
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         {isLoading && !detail ? (
-          <Flex justify='center' className='py-12'>
-            <Spin />
-          </Flex>
+          <StateView kind='loading' />
         ) : loadError ? (
           <Alert
-            type='error'
-            showIcon
-            message='Không tải được chi tiết hóa đơn'
-            description={loadError}
-            action={
-              <Button size='small' onClick={() => setReloadKey((key) => key + 1)}>
+            tone='danger'
+            title='Không tải được chi tiết hóa đơn'
+            actions={
+              <Button size='sm' icon='reload' onClick={() => setReloadKey((key) => key + 1)}>
                 Thử lại
               </Button>
             }
-          />
+          >
+            {loadError}
+          </Alert>
         ) : detail ? (
           <>
-            <Descriptions bordered size='small' column={2}>
-              <Descriptions.Item label='Mã hóa đơn'>
-                <Typography.Text strong>{detail.code}</Typography.Text>
-              </Descriptions.Item>
-              <Descriptions.Item label='Loại'>
-                <Tag color={INVOICE_TYPE_META[detail.type].color}>{INVOICE_TYPE_META[detail.type].label}</Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label='Khách hàng'>{detail.customerName || 'Khách lẻ'}</Descriptions.Item>
-              <Descriptions.Item label='Điện thoại'>
-                {detail.customerPhone || <span className='text-slate-400'>—</span>}
-              </Descriptions.Item>
-              <Descriptions.Item label='Kho bán'>{detail.warehouseName}</Descriptions.Item>
-              <Descriptions.Item label='Thanh toán'>
-                {detail.paymentMethod ? (
-                  INVOICE_PAYMENT_META[detail.paymentMethod]
-                ) : (
-                  <span className='text-slate-400'>—</span>
-                )}
-              </Descriptions.Item>
-              <Descriptions.Item label='Trạng thái'>
-                <Tag color={INVOICE_STATUS_META[detail.status].color}>{INVOICE_STATUS_META[detail.status].label}</Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label='Thời gian'>{formatCustomerDate(detail.createdAt)}</Descriptions.Item>
-              <Descriptions.Item label='Người tạo'>{detail.createdByName || '—'}</Descriptions.Item>
-              <Descriptions.Item label='Số món'>{detail.items.length}</Descriptions.Item>
-            </Descriptions>
+            <DescriptionList
+              layout='stacked'
+              items={[
+                {
+                  label: 'Mã hóa đơn',
+                  value: <span className='sb-mono text-text-strong font-semibold'>{detail.code}</span>
+                },
+                {
+                  label: 'Loại',
+                  value: <Tag tone={INVOICE_TYPE_META[detail.type].tone}>{INVOICE_TYPE_META[detail.type].label}</Tag>
+                },
+                { label: 'Khách hàng', value: detail.customerName || 'Khách lẻ' },
+                {
+                  label: 'Điện thoại',
+                  value: detail.customerPhone ? <span className='sb-num'>{detail.customerPhone}</span> : '—'
+                },
+                { label: 'Kho bán', value: detail.warehouseName },
+                {
+                  label: 'Thanh toán',
+                  value: detail.paymentMethod ? (
+                    <StatusBadge
+                      kind='payment'
+                      status={detail.paymentMethod}
+                      label={INVOICE_PAYMENT_META[detail.paymentMethod]}
+                    />
+                  ) : (
+                    '—'
+                  )
+                },
+                {
+                  label: 'Trạng thái',
+                  value: (
+                    <StatusBadge
+                      kind='invoice'
+                      status={detail.status}
+                      label={INVOICE_STATUS_META[detail.status].label}
+                    />
+                  )
+                },
+                { label: 'Thời gian', value: <DateText value={detail.createdAt} mode='datetime' /> },
+                { label: 'Người tạo', value: detail.createdByName || '—' },
+                { label: 'Số món', value: detail.items.length }
+              ]}
+            />
 
             {detail.stockWarnings.length > 0 && (
-              <Alert
-                type='warning'
-                showIcon
-                message='Cảnh báo tồn kho'
-                description={detail.stockWarnings
+              <Alert tone='warning' title='Cảnh báo tồn kho'>
+                {detail.stockWarnings
                   .map(
                     (warning) =>
                       `${warning.sku} · ${warning.variantName}: cần ${formatNumber(
@@ -214,63 +201,46 @@ const CustomerInvoiceDetailModal = ({ open, invoiceId, onCancel }: CustomerInvoi
                       )}, còn ${formatNumber(Number(warning.availableStock))}`
                   )
                   .join('; ')}
-              />
+              </Alert>
             )}
 
-            <Table<InvoiceItemDetail>
-              rowKey='variantId'
-              columns={columns}
-              dataSource={detail.items}
-              pagination={false}
-              size='small'
-              scroll={{ x: 1000 }}
-              locale={{
-                emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Hóa đơn chưa có dòng hàng nào' />
-              }}
-            />
-
-            <Flex
-              justify='space-between'
-              align='center'
-              gap={24}
-              wrap
-              className='rounded-xl border border-slate-200 bg-slate-50/80 p-4'
-            >
-              <div className='flex min-w-[220px] flex-1 flex-col gap-1'>
-                <Typography.Text strong>Tổng kết hóa đơn</Typography.Text>
-                <span className='text-sm text-slate-600'>
-                  {detail.items.length} dòng hàng · {formatNumber(totalQuantity)} sản phẩm
-                </span>
-                <span className='text-xs text-slate-500'>
-                  Số tiền đã bao gồm chiết khấu và thuế GTGT tại thời điểm bán.
-                </span>
-              </div>
-
-              <div className='w-full max-w-xs shrink-0'>
-                <Flex justify='space-between' className='text-sm text-slate-600'>
-                  <span>Tiền hàng</span>
-                  <span>{formatCurrency(Number(detail.subtotal))}</span>
-                </Flex>
-                <Flex justify='space-between' className='mt-1 text-sm text-slate-600'>
-                  <span>Chiết khấu</span>
-                  <span>-{formatCurrency(Number(detail.discountAmount))}</span>
-                </Flex>
-                <Flex justify='space-between' className='mt-1 text-sm text-slate-600'>
-                  <span>Thuế GTGT</span>
-                  <span>{formatCurrency(Number(detail.taxAmount))}</span>
-                </Flex>
-                <Flex justify='space-between' className='mt-2 border-t border-slate-200 pt-2'>
-                  <Typography.Text strong>Tổng cộng</Typography.Text>
-                  <Typography.Text strong className='text-sky-600'>
-                    {formatCurrency(Number(detail.totalAmount))}
-                  </Typography.Text>
-                </Flex>
-              </div>
-            </Flex>
+            <div className='rounded-card border-border-subtle overflow-hidden border'>
+              <DataTable<InvoiceItemDetail>
+                compact
+                rowKey='variantId'
+                columns={columns}
+                rows={detail.items}
+                empty={<StateView compact kind='empty' title='Hóa đơn chưa có dòng hàng nào' />}
+                // Hàng tổng cuối bảng: số dòng, số lượng và các khoản tiền; dòng "Tổng cộng" bằng tổng tiền hóa đơn
+                summary={
+                  <div className='flex flex-wrap items-start justify-between gap-6'>
+                    <div className='flex min-w-[220px] flex-1 flex-col gap-1'>
+                      <span>Tổng kết hóa đơn</span>
+                      <span className='text-text-secondary text-sm font-normal'>
+                        {detail.items.length} dòng hàng · {formatNumber(totalQuantity)} sản phẩm
+                      </span>
+                      <span className='text-text-muted text-xs font-normal'>
+                        Số tiền đã bao gồm chiết khấu và thuế GTGT tại thời điểm bán.
+                      </span>
+                    </div>
+                    <div className='w-full max-w-xs shrink-0 font-normal'>
+                      <TransactionSummary
+                        lines={[
+                          { label: 'Tiền hàng', value: Number(detail.subtotal) },
+                          { label: 'Chiết khấu', value: -Number(detail.discountAmount), tone: 'negative' },
+                          { label: 'Thuế GTGT', value: Number(detail.taxAmount) }
+                        ]}
+                        total={{ label: 'Tổng cộng', value: Number(detail.totalAmount) }}
+                      />
+                    </div>
+                  </div>
+                }
+              />
+            </div>
           </>
         ) : null}
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

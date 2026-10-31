@@ -1,21 +1,23 @@
-import dayjs from 'dayjs'
+import type { Tone } from '@/shared/design-system'
 import type { CustomerGroup, InvoicePaymentMethod, InvoiceStatus, InvoiceType } from '@/shared/types/customer.type'
 
-const CUSTOMER_GROUP_META: Record<CustomerGroup, { label: string; color: string }> = {
-  RETAIL: { label: 'Bán lẻ', color: 'default' },
-  WHOLESALE: { label: 'Bán buôn', color: 'blue' },
-  VIP: { label: 'VIP', color: 'gold' }
+// tone theo bảng màu trạng thái của design system (thay cho tên màu của Ant Design trước đây)
+const CUSTOMER_GROUP_META: Record<CustomerGroup, { label: string; tone: Tone }> = {
+  RETAIL: { label: 'Bán lẻ', tone: 'neutral' },
+  WHOLESALE: { label: 'Bán buôn', tone: 'info' },
+  VIP: { label: 'VIP', tone: 'warning' }
 }
 
-const INVOICE_TYPE_META: Record<InvoiceType, { label: string; color: string }> = {
-  SALE: { label: 'Bán hàng', color: 'blue' },
-  RETURN: { label: 'Trả hàng', color: 'orange' }
+const INVOICE_TYPE_META: Record<InvoiceType, { label: string; tone: Tone }> = {
+  SALE: { label: 'Bán hàng', tone: 'info' },
+  RETURN: { label: 'Trả hàng', tone: 'attention' }
 }
 
-const INVOICE_STATUS_META: Record<InvoiceStatus, { label: string; color: string }> = {
-  DRAFT: { label: 'Nháp', color: 'default' },
-  COMPLETED: { label: 'Hoàn tất', color: 'success' },
-  CANCELLED: { label: 'Đã hủy', color: 'error' }
+// Nhãn riêng của trang (DRAFT = "Nháp"), truyền vào StatusBadge qua prop label để không đổi câu chữ
+const INVOICE_STATUS_META: Record<InvoiceStatus, { label: string }> = {
+  DRAFT: { label: 'Nháp' },
+  COMPLETED: { label: 'Hoàn tất' },
+  CANCELLED: { label: 'Đã hủy' }
 }
 
 const INVOICE_PAYMENT_META: Record<InvoicePaymentMethod, string> = {
@@ -23,18 +25,9 @@ const INVOICE_PAYMENT_META: Record<InvoicePaymentMethod, string> = {
   TRANSFER: 'Chuyển khoản'
 }
 
-const formatCustomerDate = (value?: string | null) => (value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—')
-
 const formatDiscountRate = (value?: number | null) =>
   value === null || value === undefined
     ? '—'
     : `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value)}%`
 
-export {
-  CUSTOMER_GROUP_META,
-  INVOICE_TYPE_META,
-  INVOICE_STATUS_META,
-  INVOICE_PAYMENT_META,
-  formatCustomerDate,
-  formatDiscountRate
-}
+export { CUSTOMER_GROUP_META, INVOICE_TYPE_META, INVOICE_STATUS_META, INVOICE_PAYMENT_META, formatDiscountRate }

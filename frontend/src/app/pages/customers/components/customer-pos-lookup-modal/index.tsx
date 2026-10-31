@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Card, Descriptions, Flex, Input, Modal, Spin, Tag, Typography } from 'antd'
-import { SearchOutlined } from '@ant-design/icons'
+import { Alert, Button, DescriptionList, Dialog, Input, StateView, Tag } from '@/shared/design-system'
 import customerService from '@/shared/services/customer.service'
 import type { CustomerPos } from '@/shared/types/customer.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
@@ -48,84 +47,71 @@ const CustomerPosLookupModal = ({ open, onCancel }: CustomerPosLookupModalProps)
   }
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      footer={null}
-      width={560}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-sky-50 text-sky-600'>
-            <SearchOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Tra cứu khách hàng tại quầy</div>
-            <div className='text-xs font-normal text-slate-500'>
-              Nhập số điện thoại để xem nhóm khách và hạn mức chiết khấu
-            </div>
-          </div>
-        </Flex>
-      }
+      size='sm'
+      icon='search'
+      title='Tra cứu khách hàng tại quầy'
+      description='Nhập số điện thoại để xem nhóm khách và hạn mức chiết khấu'
+      onClose={onCancel}
     >
-      <div className='mt-4 flex flex-col gap-4'>
-        <Input.Search
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          onSearch={handleSearch}
-          placeholder='Nhập số điện thoại, ví dụ 0900000014'
-          enterButton='Tra cứu'
-          allowClear
-          loading={isLoading}
-          size='large'
-          autoFocus
-        />
+      <div className='flex flex-col gap-4'>
+        <div className='flex gap-2'>
+          <Input
+            size='lg'
+            icon='phone'
+            className='min-w-0 flex-1'
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            // Máy quét/nhân viên gõ xong bấm Enter là tra luôn, như Input.Search cũ
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) void handleSearch(phone)
+            }}
+            placeholder='Nhập số điện thoại, ví dụ 0900000014'
+            aria-label='Số điện thoại cần tra cứu'
+            inputMode='tel'
+            autoComplete='off'
+            clearable
+            onClear={() => setPhone('')}
+            data-autofocus
+          />
+          <Button variant='primary' size='lg' loading={isLoading} onClick={() => void handleSearch(phone)}>
+            Tra cứu
+          </Button>
+        </div>
 
-        {isLoading && (
-          <Flex justify='center' className='py-6'>
-            <Spin />
-          </Flex>
-        )}
+        {isLoading && <StateView kind='loading' compact />}
 
         {!isLoading && error && (
-          <Alert type='warning' showIcon message='Không tìm thấy khách hàng' description={error} />
+          <Alert tone='warning' title='Không tìm thấy khách hàng'>
+            {error}
+          </Alert>
         )}
 
         {!isLoading && result && (
-          <Card className='!rounded-2xl !border-sky-100 !bg-sky-50/40'>
-            <Flex align='flex-start' justify='space-between' gap={12} className='mb-3'>
+          <div className='rounded-card border-border-subtle bg-surface-subtle border p-4'>
+            <div className='mb-3 flex items-start justify-between gap-3'>
               <div className='min-w-0'>
-                <Typography.Title level={4} className='!mb-0'>
-                  {result.name}
-                </Typography.Title>
-                <Typography.Text className='text-sm text-slate-500'>{result.code}</Typography.Text>
+                <h3 className='text-text-strong text-base font-semibold'>{result.name}</h3>
+                <span className='sb-mono text-text-muted text-sm'>{result.code}</span>
               </div>
-              <Tag color={CUSTOMER_GROUP_META[result.customerGroup].color} className='!mr-0'>
+              <Tag tone={CUSTOMER_GROUP_META[result.customerGroup].tone}>
                 {CUSTOMER_GROUP_META[result.customerGroup].label}
               </Tag>
-            </Flex>
+            </div>
 
-            <Descriptions
-              size='small'
-              column={1}
+            <DescriptionList
               items={[
-                { key: 'phone', label: 'Số điện thoại', children: result.phone || '—' },
-                { key: 'point', label: 'Điểm tích lũy', children: formatNumber(result.point) },
-                {
-                  key: 'defaultDiscount',
-                  label: 'Chiết khấu mặc định',
-                  children: formatDiscountRate(result.defaultDiscountRate)
-                },
-                {
-                  key: 'maxDiscount',
-                  label: 'Chiết khấu tối đa',
-                  children: formatDiscountRate(result.maxDiscountRate)
-                }
+                { label: 'Số điện thoại', value: result.phone ? <span className='sb-num'>{result.phone}</span> : '—' },
+                { label: 'Điểm tích lũy', value: formatNumber(result.point) },
+                { label: 'Chiết khấu mặc định', value: formatDiscountRate(result.defaultDiscountRate) },
+                { label: 'Chiết khấu tối đa', value: formatDiscountRate(result.maxDiscountRate) }
               ]}
             />
-          </Card>
+          </div>
         )}
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 
