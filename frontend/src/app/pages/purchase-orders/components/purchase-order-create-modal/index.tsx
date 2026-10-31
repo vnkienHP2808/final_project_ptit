@@ -1,22 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import dayjs, { type Dayjs } from 'dayjs'
 import {
   Alert,
   Button,
+  Combobox,
+  DataTable,
   DatePicker,
-  Flex,
+  Dialog,
+  Field,
+  Icon,
+  IconButton,
   Input,
-  InputNumber,
-  Modal,
+  Money,
+  MoneyInput,
+  NumberInput,
   Select,
   Switch,
-  Table,
   Tag,
-  Typography
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, PlusOutlined, ShoppingCartOutlined } from '@ant-design/icons'
-import dayjs, { type Dayjs } from 'dayjs'
-import FormField from '@/shared/components/form-field'
+  Textarea,
+  TransactionSummary,
+  type DataColumn
+} from '@/shared/design-system'
 import productService from '@/shared/services/product.service'
 import taxCategoryService from '@/shared/services/tax-category.service'
 import type { ProductSummary, ProductVariant } from '@/shared/types/product.type'
@@ -28,7 +32,6 @@ import type {
 } from '@/shared/types/purchase-order.type'
 import type { TaxCategory } from '@/shared/types/tax-category.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency } from '@/shared/utils/number.util'
 import { formatPurchaseQuantity } from '../../purchase-order.util'
 import ProductSelect from '../product-select'
 import SupplierSelect from '../supplier-select'
@@ -103,6 +106,14 @@ const normalizeQuantity = (value: number | null) => (value === null ? null : Mat
 // Đơn giá nhập tối đa 2 chữ số thập phân, không ép hiển thị ".00"
 const normalizeUnitCost = (value: number | null) => (value === null ? null : Math.round(value * 100) / 100)
 
+type CellField = 'quantity' | 'unitCost'
+
+const CELL_LABELS: Record<CellField, string> = { quantity: 'Số lượng', unitCost: 'Đơn giá nhập' }
+
+const cellKey = (rowKey: string, field: CellField) => `${rowKey}|${field}`
+
+const DATE_INVALID_MESSAGE = 'Ngày nhập không hợp lệ hoặc là ngày trong tương lai'
+
 const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: PurchaseOrderCreateModalProps) => {
   const isEditMode = Boolean(editOrder)
   const [supplierId, setSupplierId] = useState<number | undefined>(undefined)
@@ -115,12 +126,18 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
   const [isTaxLoading, setIsTaxLoading] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Câu lỗi của ô số lượng / đơn giá đang gõ sai (NumberInput trả null cho cả ô trống lẫn ô sai): còn lỗi thì khóa nút lưu
+  const [cellErrors, setCellErrors] = useState<Record<string, string>>({})
+  // Ô ngày còn chữ mà giá trị là null = chữ gõ sai hoặc ngày tương lai; khóa lưu thay vì gửi phiếu không có ngày
+  const [hasDateText, setHasDateText] = useState(true)
 
   // Mỗi lần mở lại thì làm mới form; nếu đang sửa thì nạp sẵn dữ liệu phiếu nháp
   useEffect(() => {
     if (!open) return
     setSupplierId(undefined)
     setFormError(null)
+    setCellErrors({})
+    setHasDateText(true)
 
     if (editOrder) {
       setDate(dayjs(editOrder.date))
@@ -221,8 +238,22 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
     setRows((current) => [...current, createEmptyRow(defaultTax?.id)])
   }
 
+  const setCellError = (rowKey: string, field: CellField, message: string | null) => {
+    const keyOfCell = cellKey(rowKey, field)
+    setCellErrors((current) => {
+      if ((current[keyOfCell] ?? null) === message) return current
+      const next = { ...current }
+      if (message === null) delete next[keyOfCell]
+      else next[keyOfCell] = message
+      return next
+    })
+  }
+
   const handleRemoveRow = (key: string) => {
+    if (rows.length === 1) return
     setRows((current) => (current.length === 1 ? current : current.filter((row) => row.key !== key)))
+    setCellError(key, 'quantity', null)
+    setCellError(key, 'unitCost', null)
   }
 
   const getRowTaxRate = (row: ImportRow) => {
@@ -245,7 +276,19 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
     label: `${tax.name} (${Number(tax.rate)}%)`
   }))
 
+  const cellErrorLines = rows.flatMap((row, index) =>
+    (['quantity', 'unitCost'] as const)
+      .filter((field) => cellErrors[cellKey(row.key, field)])
+      .map((field) => ({
+        key: cellKey(row.key, field),
+        text: `${CELL_LABELS[field]} dòng ${index + 1}: ${cellErrors[cellKey(row.key, field)]}`
+      }))
+  )
+  const isDateInvalid = hasDateText && date === null
+  const isBlocked = cellErrorLines.length > 0 || isDateInvalid
+
   const handleSubmit = async () => {
+    if (isBlocked) return
     setFormError(null)
 
     if (!isEditMode && !supplierId) {
@@ -304,18 +347,16 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
     }
   }
 
-  const columns: ColumnsType<ImportRow> = [
+  const columns: DataColumn<ImportRow>[] = [
     {
-      title: 'Sản phẩm',
       key: 'product',
-      width: 220,
-      render: (_, row) =>
+      title: 'Sản phẩm',
+      width: 210,
+      render: (row) =>
         row.isExisting ? (
           <div className='min-w-0'>
-            <Typography.Text strong className='text-slate-800'>
-              {row.sku}
-            </Typography.Text>
-            <div className='text-xs text-slate-500'>Biến thể hiện tại</div>
+            <div className='sb-mono text-text-strong font-semibold'>{row.sku}</div>
+            <div className='text-text-muted text-xs'>Biến thể hiện tại</div>
           </div>
         ) : (
           <ProductSelect
@@ -324,156 +365,155 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
               void handleProductChange(row.key, value, product)
             }}
             placeholder='Tìm sản phẩm'
-            className='w-full'
           />
         )
     },
     {
-      title: 'Biến thể',
       key: 'variant',
-      width: 210,
-      render: (_, row) =>
+      title: 'Biến thể',
+      width: 200,
+      render: (row) =>
         row.isExisting ? (
-          <Tag className='!mr-0' color='default'>
-            Giữ nguyên
-          </Tag>
+          <Tag>Giữ nguyên</Tag>
         ) : (
-          <Select<number | undefined>
-            value={row.variantId}
-            onChange={(value) => handleVariantChange(row.key, value)}
+          <Combobox<ProductVariant>
+            aria-label='Biến thể'
+            value={row.variants.find((variant) => variant.productVariantId === row.variantId) ?? null}
+            onChange={(variant) => handleVariantChange(row.key, variant?.productVariantId)}
+            options={row.variants}
+            getLabel={(variant) => `${variant.variantName} · ${variant.sku}`}
+            getKey={(variant) => variant.productVariantId}
+            loading={row.isVariantLoading}
+            disabled={!row.productId}
             placeholder={
               row.isVariantLoading ? 'Đang tải biến thể...' : row.productId ? 'Chọn biến thể' : 'Chọn sản phẩm trước'
             }
-            loading={row.isVariantLoading}
-            disabled={!row.productId}
-            showSearch
-            optionFilterProp='label'
-            options={row.variants.map((variant) => ({
-              value: variant.productVariantId,
-              label: `${variant.variantName} · ${variant.sku}`
-            }))}
-            className='w-full'
           />
         )
     },
     {
-      title: 'Đơn vị',
       key: 'unit',
-      width: 80,
+      title: 'Đơn vị',
+      width: 72,
       align: 'center',
-      render: (_, row) => {
+      render: (row) => {
         const variant = row.variants.find((item) => item.productVariantId === row.variantId)
         const unit = variant?.unit || row.product?.unit
-        return unit ? <span className='text-slate-600'>{unit}</span> : <span className='text-slate-400'>—</span>
+        return unit ? <span className='text-text-secondary'>{unit}</span> : <span className='text-text-muted'>—</span>
       }
     },
     {
-      title: 'Số lượng',
       key: 'quantity',
-      width: 110,
-      render: (_, row) => (
-        <InputNumber
+      title: 'Số lượng',
+      width: 100,
+      render: (row) => (
+        <NumberInput
+          size='sm'
+          aria-label='Số lượng'
+          decimals={3}
+          min={0}
           value={row.quantity}
           onChange={(value) => updateRow(row.key, { quantity: normalizeQuantity(value) })}
-          min={0}
-          step={1}
+          onInvalidChange={(message) => setCellError(row.key, 'quantity', message)}
           placeholder='0'
-          className='!w-full'
         />
       )
     },
     {
-      title: 'Đơn giá nhập',
       key: 'unitCost',
-      width: 140,
-      render: (_, row) => (
-        <InputNumber
+      title: 'Đơn giá nhập',
+      width: 130,
+      render: (row) => (
+        <MoneyInput
+          size='sm'
+          aria-label='Đơn giá nhập'
           value={row.unitCost}
           onChange={(value) => updateRow(row.key, { unitCost: normalizeUnitCost(value) })}
-          min={0}
-          step={1}
-          addonAfter='đ'
+          onInvalidChange={(message) => setCellError(row.key, 'unitCost', message)}
           placeholder='0'
-          className='!w-full'
         />
       )
     },
     {
-      title: 'VAT',
       key: 'taxCategoryId',
+      title: 'VAT',
       width: 150,
-      render: (_, row) => (
-        <Select<number | undefined>
-          value={row.taxCategoryId}
-          onChange={(value) => updateRow(row.key, { taxCategoryId: value })}
+      render: (row) => (
+        <Select
+          size='sm'
+          aria-label='VAT'
+          value={row.taxCategoryId ?? ''}
+          onChange={(event) =>
+            updateRow(row.key, { taxCategoryId: event.target.value ? Number(event.target.value) : undefined })
+          }
           options={taxOptions}
-          loading={isTaxLoading}
-          placeholder='Chọn VAT'
-          className='w-full'
+          disabled={isTaxLoading}
+          placeholder={isTaxLoading ? 'Đang tải VAT...' : 'Chọn VAT'}
         />
       )
     },
     {
-      title: 'Thành tiền',
       key: 'lineTotal',
-      width: 130,
-      align: 'right',
-      render: (_, row) => <span className='font-medium text-slate-700'>{formatCurrency(getRowTotal(row))}</span>
+      title: 'Thành tiền',
+      width: 120,
+      align: 'num',
+      render: (row) => <Money value={getRowTotal(row)} strong />
     },
     {
-      title: '',
       key: 'remove',
-      width: 56,
-      align: 'center',
-      fixed: 'right',
-      render: (_, row) => (
-        <Button
-          type='text'
-          danger
-          icon={<DeleteOutlined />}
+      title: '',
+      width: 44,
+      align: 'right',
+      render: (row) => (
+        <IconButton
+          icon='delete'
+          label='Xóa dòng hàng'
+          size='sm'
+          variant='danger-ghost'
+          tooltip={false}
           onClick={() => handleRemoveRow(row.key)}
           disabled={rows.length === 1 || isSubmitting}
-          aria-label='Xóa dòng hàng'
         />
       )
     }
   ]
 
+  // Theo dõi chữ trong ô ngày: gõ sai thì DatePicker trả null nhưng ô vẫn còn chữ
+  const handleDateInput = (event: FormEvent<HTMLDivElement>) => {
+    const input = event.currentTarget.querySelector('input')
+    setHasDateText(Boolean(input?.value.trim()))
+  }
+
+  const submitLabel = isEditMode ? 'Lưu thay đổi' : draft ? 'Lưu nháp' : 'Tạo phiếu nhập'
+
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={1160}
-      maskClosable={!isSubmitting}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-emerald-50 text-emerald-600'>
-            <ShoppingCartOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>{isEditMode ? 'Cập nhật phiếu nhập' : 'Lập phiếu nhập hàng'}</div>
-            <div className='text-xs font-normal text-slate-500'>
-              {isEditMode
-                ? `Chỉ phiếu nháp mới được sửa · ${editOrder?.code ?? ''}`
-                : 'Chọn nhà cung cấp, thêm từng dòng hàng và chốt phiếu để tăng tồn kho.'}
-            </div>
-          </div>
-        </Flex>
+      onClose={() => {
+        if (!isSubmitting) onCancel()
+      }}
+      size='xl'
+      icon='shopping-cart'
+      title={isEditMode ? 'Cập nhật phiếu nhập' : 'Lập phiếu nhập hàng'}
+      description={
+        isEditMode
+          ? `Chỉ phiếu nháp mới được sửa · ${editOrder?.code ?? ''}`
+          : 'Chọn nhà cung cấp, thêm từng dòng hàng và chốt phiếu để tăng tồn kho.'
       }
       footer={
-        <Flex justify='flex-end' gap={8}>
+        <>
           <Button onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button type='primary' loading={isSubmitting} onClick={handleSubmit}>
-            {isEditMode ? 'Lưu thay đổi' : draft ? 'Lưu nháp' : 'Tạo phiếu nhập'}
+          <Button variant='primary' loading={isSubmitting} disabled={isBlocked} onClick={() => void handleSubmit()}>
+            {submitLabel}
           </Button>
-        </Flex>
+        </>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-          <FormField
+          <Field
             label='Nhà cung cấp'
             required={!isEditMode}
             hint={
@@ -488,46 +528,53 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
               placeholder={isEditMode ? 'Giữ nguyên nhà cung cấp hiện tại' : 'Chọn nhà cung cấp đang hợp tác'}
               status={formError && !isEditMode && !supplierId ? 'error' : undefined}
             />
-          </FormField>
+          </Field>
 
-          <FormField label='Ngày nhập' hint='Không được chọn ngày trong tương lai.'>
-            <DatePicker
-              value={date}
-              onChange={(value) => setDate(value)}
-              format='DD/MM/YYYY'
-              className='!w-full'
-              disabledDate={(current) => Boolean(current && current.isAfter(dayjs().endOf('day')))}
-            />
-          </FormField>
+          <Field
+            label='Ngày nhập'
+            htmlFor='purchase-order-date'
+            hint='Không được chọn ngày trong tương lai.'
+            error={isDateInvalid ? DATE_INVALID_MESSAGE : undefined}
+          >
+            <div onInput={handleDateInput}>
+              <DatePicker
+                id='purchase-order-date'
+                value={date}
+                onChange={setDate}
+                maxDate={dayjs()}
+                error={isDateInvalid}
+              />
+            </div>
+          </Field>
 
-          <FormField label='Số hóa đơn NCC' hint='Tối đa 100 ký tự, nên nhập theo TT78/2021.'>
+          <Field
+            label='Số hóa đơn NCC'
+            htmlFor='purchase-order-invoice-no'
+            hint='Tối đa 100 ký tự, nên nhập theo TT78/2021.'
+          >
             <Input
+              id='purchase-order-invoice-no'
               value={supplierInvoiceNo}
               onChange={(event) => setSupplierInvoiceNo(event.target.value)}
               maxLength={100}
               placeholder='Ví dụ: 0001234'
             />
-          </FormField>
+          </Field>
 
           {isEditMode ? (
             <div className='flex flex-col justify-center gap-1.5'>
-              <Flex align='center' gap={10}>
-                <Tag className='!mr-0' color='default'>
-                  Nháp
-                </Tag>
-                <span className='text-sm font-medium text-slate-700'>Phiếu đang chờ chốt</span>
-              </Flex>
-              <span className='text-xs text-slate-400'>
+              <div className='flex items-center gap-2.5'>
+                <Tag>Nháp</Tag>
+                <span className='text-text-body text-sm font-medium'>Phiếu đang chờ chốt</span>
+              </div>
+              <span className='text-text-muted text-xs'>
                 Chỉ sửa được khi phiếu còn nháp. Sau khi chốt, tồn kho và công nợ sẽ được cập nhật.
               </span>
             </div>
           ) : (
             <div className='flex flex-col justify-center gap-1.5'>
-              <Flex align='center' gap={10}>
-                <Switch checked={draft} onChange={setDraft} />
-                <span className='text-sm font-medium text-slate-700'>Lưu nháp</span>
-              </Flex>
-              <span className='text-xs text-slate-400'>
+              <Switch checked={draft} onChange={(event) => setDraft(event.target.checked)} label='Lưu nháp' />
+              <span className='text-text-muted text-xs'>
                 {draft
                   ? 'Phiếu nháp không cập nhật tồn kho và công nợ nhà cung cấp.'
                   : 'Phiếu sẽ được chốt ngay, tăng tồn kho và ghi công nợ nhà cung cấp.'}
@@ -536,73 +583,71 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
           )}
         </div>
 
-        <FormField label='Ghi chú' hint='Tối đa 500 ký tự.'>
-          <Input.TextArea
+        <Field label='Ghi chú' htmlFor='purchase-order-note' hint={`Tối đa 500 ký tự · ${note.length}/500`}>
+          <Textarea
+            id='purchase-order-note'
             value={note}
             onChange={(event) => setNote(event.target.value)}
             rows={2}
             maxLength={500}
-            showCount
             placeholder='Ghi chú cho phiếu nhập (không bắt buộc)'
           />
-        </FormField>
+        </Field>
 
         <div className='flex flex-col gap-2'>
-          <Flex align='center' justify='space-between' gap={8} wrap>
-            <Typography.Text strong>Danh sách hàng nhập</Typography.Text>
-            <Button icon={<PlusOutlined />} onClick={handleAddRow} disabled={isSubmitting}>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <span className='text-text-strong font-semibold'>Danh sách hàng nhập</span>
+            <Button size='sm' icon='plus' onClick={handleAddRow} disabled={isSubmitting}>
               Thêm dòng
             </Button>
-          </Flex>
+          </div>
 
-          <Table<ImportRow>
-            rowKey='key'
-            columns={columns}
-            dataSource={rows}
-            pagination={false}
-            size='small'
-            scroll={{ x: 1096 }}
-          />
+          <div className='rounded-card border-border-subtle overflow-hidden border'>
+            <DataTable<ImportRow>
+              rowKey='key'
+              columns={columns}
+              rows={rows}
+              compact
+              stickyHeader={false}
+              summary={
+                <div className='flex flex-wrap items-start justify-between gap-6'>
+                  <div className='flex min-w-[220px] flex-1 flex-col gap-1'>
+                    <span className='text-text-strong font-semibold'>Tổng kết phiếu nhập</span>
+                    <span className='text-text-secondary'>
+                      {activeRows.length} dòng hàng · {formatPurchaseQuantity(totalQuantity)} sản phẩm
+                    </span>
+                    <span className='text-text-muted text-xs'>
+                      Tiền hàng và thuế GTGT được tính tự động theo từng dòng hàng.
+                    </span>
+                  </div>
+                  <div className='w-full max-w-xs shrink-0'>
+                    <TransactionSummary
+                      lines={[
+                        { label: 'Tiền hàng', value: subtotal },
+                        { label: 'Thuế GTGT', value: taxAmount }
+                      ]}
+                      total={{ label: 'Tổng cộng', value: totalAmount }}
+                    />
+                  </div>
+                </div>
+              }
+            />
+            {cellErrorLines.length > 0 && (
+              <div className='border-border-subtle flex flex-col gap-1 border-t px-[18px] py-2' role='alert'>
+                {cellErrorLines.map((line) => (
+                  <span key={line.key} className='sb-field__error'>
+                    <Icon name='exclamation-circle' size={12} />
+                    {line.text}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        <Flex
-          justify='space-between'
-          align='center'
-          gap={24}
-          wrap
-          className='rounded-xl border border-slate-200 bg-slate-50/80 p-4'
-        >
-          <div className='flex min-w-[220px] flex-1 flex-col gap-1'>
-            <Typography.Text strong>Tổng kết phiếu nhập</Typography.Text>
-            <span className='text-sm text-slate-600'>
-              {activeRows.length} dòng hàng · {formatPurchaseQuantity(totalQuantity)} sản phẩm
-            </span>
-            <span className='text-xs text-slate-500'>
-              Tiền hàng và thuế GTGT được tính tự động theo từng dòng hàng.
-            </span>
-          </div>
-
-          <div className='w-full max-w-xs shrink-0'>
-            <Flex justify='space-between' className='text-sm text-slate-600'>
-              <span>Tiền hàng</span>
-              <span>{formatCurrency(subtotal)}</span>
-            </Flex>
-            <Flex justify='space-between' className='mt-1 text-sm text-slate-600'>
-              <span>Thuế GTGT</span>
-              <span>{formatCurrency(taxAmount)}</span>
-            </Flex>
-            <Flex justify='space-between' className='mt-2 border-t border-slate-200 pt-2'>
-              <Typography.Text strong>Tổng cộng</Typography.Text>
-              <Typography.Text strong className='text-emerald-600'>
-                {formatCurrency(totalAmount)}
-              </Typography.Text>
-            </Flex>
-          </div>
-        </Flex>
-
-        {formError && <Alert type='error' showIcon message={formError} />}
+        {formError && <Alert tone='danger' title={formError} />}
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 
