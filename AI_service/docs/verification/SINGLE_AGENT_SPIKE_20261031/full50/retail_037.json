@@ -1,0 +1,816 @@
+{
+  "id": "037",
+  "query": "Nhân viên làm nhiều nơi nhưng đăng ký giảm trừ gia cảnh tại siêu thị. Doanh nghiệp cần xử lý hồ sơ ra sao?",
+  "check": "Phân biệt giảm trừ, đăng ký người phụ thuộc và quyết toán; không suy đủ điều kiện ủy quyền từ đăng ký giảm trừ.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": false,
+        "problem": "Câu nguồn chỉ nêu điều kiện đã đăng ký thuế và đăng ký người phụ thuộc, không nêu thời hạn 31/12 hay việc đăng ký tiếp tục ổn định cho các năm sau."
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 7,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Để được tính giảm trừ, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký người phụ thuộc cùng hồ sơ chứng minh phải hoàn tất trước ngày 31 tháng 12 của năm tính thuế; đăng ký tiếp tục ổn định cho các năm sau nếu không có thay đổi."
+    ],
+    "revised": true
+  },
+  "live_rewrite": false,
+  "latency_s": 39.9,
+  "usd": 0.009323,
+  "llm_calls": 4,
+  "context": [
+    "C1 253/2026/NĐ-CP | Điều 48",
+    "C2 87/2026/TT-BTC | Điều 4",
+    "C3 253/2026/NĐ-CP | Điều 47",
+    "C4 112/VBHN-VPQH | Điều 10"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Thủ tục, hồ sơ và cách doanh nghiệp đăng ký người phụ thuộc cho người lao động theo pháp luật quản lý thuế",
+          "tax_type": "TAX_ADMIN"
+        },
+        {
+          "query": "Mẫu hồ sơ chứng minh người phụ thuộc theo từng nhóm quan hệ và trường hợp cụ thể",
+          "tax_type": "PIT"
+        }
+      ],
+      "added": [],
+      "log": [
+        {
+          "seed": "a05ec7d8-428e-4d2b-8916-961580480f24",
+          "skipped": "known"
+        },
+        {
+          "seed": "2a3adeb0-277a-4851-81d8-a55171d863c2",
+          "skipped": "known"
+        },
+        {
+          "seed": "13e80a7f-3a1d-41b2-b35c-0e1824a32a0a",
+          "skipped": "known"
+        },
+        {
+          "seed": "607355c6-4d29-4a2b-90d6-f2b02d4a3fe0",
+          "skipped": "known"
+        },
+        {
+          "seed": "1a5ed381-86b0-4f42-8e66-f8563224c6f3",
+          "skipped": "known"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Thủ tục, mẫu biểu và cách nộp đăng ký người phụ thuộc qua doanh nghiệp theo pháp luật quản lý thuế",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "added": [],
+      "log": [
+        {
+          "seed": "a05ec7d8-428e-4d2b-8916-961580480f24",
+          "skipped": "known"
+        },
+        {
+          "seed": "2a3adeb0-277a-4851-81d8-a55171d863c2",
+          "skipped": "known"
+        },
+        {
+          "seed": "13e80a7f-3a1d-41b2-b35c-0e1824a32a0a",
+          "skipped": "known"
+        },
+        {
+          "seed": "1a5ed381-86b0-4f42-8e66-f8563224c6f3",
+          "skipped": "known"
+        },
+        {
+          "seed": "607355c6-4d29-4a2b-90d6-f2b02d4a3fe0",
+          "skipped": "known"
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công và đăng ký giảm trừ cho bản thân tại siêu thị, họ được chọn một nơi trả thu nhập để tính giảm trừ tại một thời điểm. Quy định này áp dụng riêng cho giảm trừ của bản thân.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu nhân viên đăng ký giảm trừ cho người phụ thuộc tại siêu thị, họ được chọn nơi đăng ký dù có nhiều nguồn thu nhập; mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế.",
+          "source": {
+            "label": "C1",
+            "quote_index": 11
+          }
+        },
+        {
+          "case": "Để được tính giảm trừ người phụ thuộc, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký người phụ thuộc kèm hồ sơ chứng minh phải thực hiện trước ngày 31 tháng 12 của năm tính thuế; đăng ký được duy trì cho các năm sau nếu không thay đổi.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Doanh nghiệp chi trả thu nhập phải lưu giữ và cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc để phục vụ thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định.",
+          "source": {
+            "label": "C2",
+            "quote_index": 24
+          }
+        },
+        {
+          "case": "Hồ sơ chứng minh phụ thuộc tùy quan hệ và tình trạng của người phụ thuộc: nguồn quy định riêng giấy tờ cho con, vợ/chồng, cha mẹ và cá nhân khác không nơi nương tựa; người không có khả năng lao động cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+          "source": {
+            "label": "C2",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Người nộp thuế thực hiện đăng ký hoặc thay đổi người phụ thuộc theo pháp luật về quản lý thuế và tự chịu trách nhiệm về tính chính xác của thông tin đăng ký, thay đổi và kê khai thu nhập người phụ thuộc.",
+          "source": {
+            "label": "C2",
+            "quote_index": 21
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thủ tục, hồ sơ và cách doanh nghiệp đăng ký người phụ thuộc cho người lao động theo pháp luật quản lý thuế",
+          "tax_type": "TAX_ADMIN"
+        },
+        {
+          "query": "Mẫu hồ sơ chứng minh người phụ thuộc theo từng nhóm quan hệ và trường hợp cụ thể",
+          "tax_type": "PIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu nhân viên đăng ký giảm trừ cho người phụ thuộc tại siêu thị, họ có thể chọn nơi này dù có nhiều nguồn thu nhập; cần bảo đảm mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 11
+            }
+          ]
+        },
+        {
+          "text": "Không nhầm với giảm trừ cho bản thân: nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công, tại một thời điểm họ chỉ chọn một nơi trả thu nhập để tính giảm trừ cho bản thân.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Để tính giảm trừ cho người phụ thuộc, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký kèm hồ sơ chứng minh thực hiện trước ngày 31 tháng 12 của năm tính thuế; đăng ký ổn định cho các năm sau nếu không có thay đổi.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Siêu thị cần lưu giữ đầy đủ hồ sơ chứng minh người phụ thuộc và cung cấp hồ sơ khi phục vụ thanh tra, kiểm tra, kiểm toán hoặc trường hợp khác theo quy định.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 24
+            }
+          ]
+        },
+        {
+          "text": "Hồ sơ cụ thể tùy quan hệ của người phụ thuộc: với con, vợ/chồng, cha mẹ và cá nhân khác không nơi nương tựa, Thông tư quy định các giấy tờ chứng minh khác nhau. Nếu người phụ thuộc là người không có khả năng lao động, hồ sơ cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 1
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            },
+            {
+              "label": "C2",
+              "quote_index": 9
+            },
+            {
+              "label": "C2",
+              "quote_index": 17
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            }
+          ]
+        }
+      ],
+      "clarification": "Nhân viên đăng ký giảm trừ cho bản thân, cho người phụ thuộc, hay cả hai?",
+      "missing": [
+        "Nguồn hiện có chưa nêu cụ thể quy trình, biểu mẫu và cách siêu thị nộp hồ sơ đăng ký người phụ thuộc theo pháp luật về quản lý thuế."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công và đăng ký giảm trừ cho người phụ thuộc tại siêu thị, họ được lựa chọn nơi đăng ký giảm trừ; mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế.",
+          "source": {
+            "label": "C1",
+            "quote_index": 11
+          }
+        },
+        {
+          "case": "Để được tính giảm trừ cho người phụ thuộc, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký người phụ thuộc cùng hồ sơ chứng minh phải thực hiện trước ngày 31 tháng 12 của năm tính thuế; đăng ký được duy trì cho các năm sau nếu không có thay đổi.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nhân viên thực hiện đăng ký hoặc thay đổi người phụ thuộc theo quy định pháp luật về quản lý thuế và tự chịu trách nhiệm về tính chính xác của thông tin đăng ký, thay đổi và kê khai thu nhập của người phụ thuộc.",
+          "source": {
+            "label": "C2",
+            "quote_index": 21
+          }
+        },
+        {
+          "case": "Doanh nghiệp chi trả thu nhập phải lưu giữ và cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc để phục vụ thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định.",
+          "source": {
+            "label": "C2",
+            "quote_index": 24
+          }
+        },
+        {
+          "case": "Hồ sơ chứng minh người phụ thuộc tùy theo quan hệ: nguồn quy định giấy tờ riêng cho con, vợ/chồng, cha mẹ và cá nhân khác không nơi nương tựa; nếu người phụ thuộc không có khả năng lao động thì cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+          "source": {
+            "label": "C2",
+            "quote_index": 20
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thủ tục, mẫu biểu và cách nộp đăng ký người phụ thuộc qua doanh nghiệp theo pháp luật quản lý thuế",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nhân viên có nhiều nơi trả lương vẫn có thể chọn siêu thị làm nơi đăng ký giảm trừ cho người phụ thuộc; cần bảo đảm người phụ thuộc đó không đồng thời được tính giảm trừ cho người nộp thuế khác trong cùng năm tính thuế.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 11
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhân viên chưa đăng ký thuế hoặc chưa đăng ký người phụ thuộc thì cần hoàn tất đăng ký; đăng ký người phụ thuộc cùng hồ sơ chứng minh phải thực hiện trước ngày 31 tháng 12 của năm tính thuế. Nếu không có thay đổi, việc đăng ký được duy trì cho các năm sau.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Hồ sơ chứng minh cần thu thập theo quan hệ của người phụ thuộc: ví dụ, hồ sơ cho con, vợ/chồng, cha mẹ và cá nhân khác không nơi nương tựa có giấy tờ quy định riêng; trường hợp người phụ thuộc không có khả năng lao động cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 1
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            },
+            {
+              "label": "C2",
+              "quote_index": 9
+            },
+            {
+              "label": "C2",
+              "quote_index": 17
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            }
+          ]
+        },
+        {
+          "text": "Doanh nghiệp cần lưu giữ đầy đủ hồ sơ chứng minh người phụ thuộc và cung cấp khi có yêu cầu phục vụ thanh tra, kiểm tra, kiểm toán hoặc trường hợp khác theo quy định.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 24
+            }
+          ]
+        },
+        {
+          "text": "Nhân viên chịu trách nhiệm trước pháp luật về tính chính xác của việc đăng ký, thay đổi người phụ thuộc và kê khai thu nhập của người phụ thuộc.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 21
+            }
+          ]
+        }
+      ],
+      "clarification": "Người phụ thuộc mà nhân viên đăng ký là ai (con, vợ/chồng, cha mẹ hay cá nhân khác), và người đó có thuộc trường hợp không có khả năng lao động hoặc đang học không?",
+      "missing": [
+        "Nguồn hiện có chưa nêu cụ thể mẫu biểu, cách thức nộp hồ sơ đăng ký người phụ thuộc qua doanh nghiệp hoặc các bước xử lý hồ sơ đăng ký của siêu thị."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công, họ được lựa chọn nơi đăng ký giảm trừ gia cảnh cho người phụ thuộc; mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế.",
+          "source": {
+            "label": "C1",
+            "quote_index": 11
+          }
+        },
+        {
+          "case": "Để được tính giảm trừ cho người phụ thuộc, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Đăng ký người phụ thuộc cùng hồ sơ chứng minh phải thực hiện trước ngày 31 tháng 12 của năm tính thuế; việc đăng ký được duy trì cho các năm sau nếu không có thay đổi.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu nhân viên chưa tính giảm trừ cho người phụ thuộc trong năm tính thuế, họ được tính giảm trừ từ tháng phát sinh nghĩa vụ nuôi dưỡng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Khi đăng ký giảm trừ cho người phụ thuộc, nhân viên được tạm tính giảm trừ trong năm kể từ khi đăng ký người phụ thuộc, tính đủ theo tháng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 8
+          }
+        },
+        {
+          "case": "Nhân viên thực hiện đăng ký hoặc thay đổi người phụ thuộc theo pháp luật về quản lý thuế và tự chịu trách nhiệm về tính chính xác của việc đăng ký, thay đổi và kê khai thu nhập của người phụ thuộc.",
+          "source": {
+            "label": "C2",
+            "quote_index": 21
+          }
+        },
+        {
+          "case": "Doanh nghiệp chi trả thu nhập phải lưu giữ và cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc để phục vụ thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định.",
+          "source": {
+            "label": "C2",
+            "quote_index": 24
+          }
+        },
+        {
+          "case": "Hồ sơ chứng minh người phụ thuộc phụ thuộc vào quan hệ với nhân viên: nguồn quy định giấy tờ riêng cho con, vợ/chồng, cha mẹ và cá nhân khác không nơi nương tựa. Nếu người phụ thuộc không có khả năng lao động thì cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+          "source": {
+            "label": "C2",
+            "quote_index": 20
+          }
+        },
+        {
+          "case": "Nếu cơ quan thuế không thể khai thác dữ liệu xác định người phụ thuộc từ các cơ sở dữ liệu được nêu, người nộp thuế phải cung cấp giấy tờ liên quan theo Điều 4.",
+          "source": {
+            "label": "C2",
+            "quote_index": 26
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công, họ được chọn đăng ký giảm trừ cho người phụ thuộc tại siêu thị; mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 11
+            }
+          ]
+        },
+        {
+          "text": "Để được tính giảm trừ, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký người phụ thuộc cùng hồ sơ chứng minh phải hoàn tất trước ngày 31 tháng 12 của năm tính thuế; đăng ký tiếp tục ổn định cho các năm sau nếu không có thay đổi.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhân viên chưa tính giảm trừ cho người phụ thuộc trong năm tính thuế, họ được tính từ tháng phát sinh nghĩa vụ nuôi dưỡng; khi đã đăng ký, giảm trừ được tạm tính trong năm kể từ thời điểm đăng ký, tính đủ theo tháng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nhân viên thực hiện đăng ký hoặc thay đổi người phụ thuộc theo pháp luật về quản lý thuế và tự chịu trách nhiệm về tính chính xác của đăng ký, thay đổi và kê khai thu nhập của người phụ thuộc.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 21
+            }
+          ]
+        },
+        {
+          "text": "Doanh nghiệp chi trả thu nhập cần lưu giữ và cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc khi phục vụ thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 24
+            }
+          ]
+        },
+        {
+          "text": "Hồ sơ chứng minh cụ thể tùy quan hệ: ví dụ, hồ sơ có thể cần giấy tờ chứng minh quan hệ cha mẹ-con, vợ chồng hoặc giấy tờ về người phụ thuộc là cá nhân khác không nơi nương tựa. Nếu người phụ thuộc không có khả năng lao động, cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 1
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            },
+            {
+              "label": "C2",
+              "quote_index": 9
+            },
+            {
+              "label": "C2",
+              "quote_index": 17
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            }
+          ]
+        },
+        {
+          "text": "Nếu cơ quan thuế không thể khai thác dữ liệu xác định người phụ thuộc từ các cơ sở dữ liệu được nêu, người nộp thuế cung cấp các giấy tờ liên quan theo Điều 4.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 25
+            },
+            {
+              "label": "C2",
+              "quote_index": 26
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn không nêu cụ thể quy trình, mẫu biểu và cách thức doanh nghiệp tiếp nhận/nộp hồ sơ đăng ký người phụ thuộc qua doanh nghiệp."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công, được lựa chọn nơi đăng ký giảm trừ cho người phụ thuộc; mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế.",
+          "source": {
+            "label": "C1",
+            "quote_index": 11
+          }
+        },
+        {
+          "case": "Để được tính giảm trừ cho người phụ thuộc, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký người phụ thuộc cùng hồ sơ chứng minh phải thực hiện trước ngày 31 tháng 12 của năm tính thuế và ổn định cho các năm sau nếu không có thay đổi.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu nhân viên chưa tính giảm trừ cho người phụ thuộc trong năm tính thuế, được tính giảm trừ từ tháng phát sinh nghĩa vụ nuôi dưỡng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Khi nhân viên đăng ký giảm trừ cho người phụ thuộc, được tạm tính giảm trừ trong năm kể từ khi đăng ký người phụ thuộc, tính đủ theo tháng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 8
+          }
+        },
+        {
+          "case": "Nhân viên thực hiện đăng ký hoặc thay đổi người phụ thuộc theo pháp luật về quản lý thuế và tự chịu trách nhiệm về tính chính xác của việc đăng ký, thay đổi và kê khai thu nhập của người phụ thuộc.",
+          "source": {
+            "label": "C2",
+            "quote_index": 21
+          }
+        },
+        {
+          "case": "Doanh nghiệp chi trả thu nhập có trách nhiệm lưu giữ, cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc để phục vụ thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định.",
+          "source": {
+            "label": "C2",
+            "quote_index": 24
+          }
+        },
+        {
+          "case": "Hồ sơ chứng minh người phụ thuộc tùy theo quan hệ với nhân viên; nếu người phụ thuộc không có khả năng lao động thì hồ sơ cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+          "source": {
+            "label": "C2",
+            "quote_index": 20
+          }
+        },
+        {
+          "case": "Nếu cơ quan thuế không thể khai thác dữ liệu xác định người phụ thuộc từ các cơ sở dữ liệu được nêu, người nộp thuế cung cấp giấy tờ liên quan theo Điều 4.",
+          "source": {
+            "label": "C2",
+            "quote_index": 26
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công, họ được chọn đăng ký giảm trừ cho người phụ thuộc tại siêu thị; mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 11
+            }
+          ]
+        },
+        {
+          "text": "Để được tính giảm trừ, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký người phụ thuộc cùng hồ sơ chứng minh phải thực hiện trước ngày 31 tháng 12 của năm tính thuế và ổn định cho các năm sau nếu không có thay đổi.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhân viên chưa tính giảm trừ cho người phụ thuộc trong năm tính thuế, họ được tính từ tháng phát sinh nghĩa vụ nuôi dưỡng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Khi nhân viên đăng ký giảm trừ cho người phụ thuộc, giảm trừ được tạm tính trong năm kể từ khi đăng ký người phụ thuộc, tính đủ theo tháng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nhân viên thực hiện đăng ký hoặc thay đổi người phụ thuộc theo pháp luật về quản lý thuế và tự chịu trách nhiệm về tính chính xác của việc đăng ký, thay đổi và kê khai thu nhập của người phụ thuộc.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 21
+            }
+          ]
+        },
+        {
+          "text": "Doanh nghiệp chi trả thu nhập có trách nhiệm lưu giữ và cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc khi phục vụ thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 24
+            }
+          ]
+        },
+        {
+          "text": "Hồ sơ chứng minh cụ thể tùy quan hệ với người phụ thuộc: nguồn quy định giấy tờ cho con, vợ/chồng, cha mẹ và cá nhân khác không nơi nương tựa. Nếu người phụ thuộc không có khả năng lao động, hồ sơ cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 1
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            },
+            {
+              "label": "C2",
+              "quote_index": 9
+            },
+            {
+              "label": "C2",
+              "quote_index": 17
+            },
+            {
+              "label": "C2",
+              "quote_index": 20
+            }
+          ]
+        },
+        {
+          "text": "Nếu cơ quan thuế không thể khai thác dữ liệu xác định người phụ thuộc từ các cơ sở dữ liệu được nêu, người nộp thuế cung cấp giấy tờ liên quan theo Điều 4.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 25
+            },
+            {
+              "label": "C2",
+              "quote_index": 26
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn không nêu cụ thể quy trình, mẫu biểu và cách thức doanh nghiệp tiếp nhận hoặc nộp hồ sơ đăng ký người phụ thuộc qua doanh nghiệp."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công, họ được chọn đăng ký giảm trừ cho người phụ thuộc tại siêu thị; mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế.",
+      "refs": [
+        [
+          "C1",
+          11
+        ]
+      ],
+      "quotes": [
+        "c) Trường hợp người nộp thuế có nhiều nguồn thu nhập từ tiền lương, tiền công thì được lựa chọn nơi đăng ký giảm trừ gia cảnh cho người phụ thuộc và phải đảm bảo mỗi người phụ thuộc chỉ được tính giảm trừ một lần vào một người nộp thuế trong năm tính thuế."
+      ]
+    },
+    {
+      "text": "Để được tính giảm trừ, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký người phụ thuộc cùng hồ sơ chứng minh phải thực hiện trước ngày 31 tháng 12 của năm tính thuế và ổn định cho các năm sau nếu không có thay đổi.",
+      "refs": [
+        [
+          "C1",
+          5
+        ],
+        [
+          "C1",
+          6
+        ]
+      ],
+      "quotes": [
+        "2. Giảm trừ gia cảnh cho người phụ thuộc a) Người nộp thuế được tính giảm trừ gia cảnh cho người phụ thuộc nếu người nộp thuế đã đăng ký thuế và đăng ký người phụ thuộc.",
+        "Thời hạn đăng ký người phụ thuộc cùng với hồ sơ chứng minh người phụ thuộc trước ngày 31 tháng 12 của năm tính thuế và thực hiện ổn định cho các năm sau nếu không có thay đổi."
+      ]
+    },
+    {
+      "text": "Nếu nhân viên chưa tính giảm trừ cho người phụ thuộc trong năm tính thuế, họ được tính từ tháng phát sinh nghĩa vụ nuôi dưỡng.",
+      "refs": [
+        [
+          "C1",
+          7
+        ]
+      ],
+      "quotes": [
+        "Trường hợp người nộp thuế chưa tính giảm trừ gia cảnh cho người phụ thuộc trong năm tính thuế thì được tính giảm trừ cho người phụ thuộc kể từ tháng phát sinh nghĩa vụ nuôi dưỡng;"
+      ]
+    },
+    {
+      "text": "Khi nhân viên đăng ký giảm trừ cho người phụ thuộc, giảm trừ được tạm tính trong năm kể từ khi đăng ký người phụ thuộc, tính đủ theo tháng.",
+      "refs": [
+        [
+          "C1",
+          8
+        ]
+      ],
+      "quotes": [
+        "b) Khi người nộp thuế đăng ký giảm trừ cho người phụ thuộc sẽ được tạm tính giảm trừ gia cảnh trong năm kể từ khi đăng ký người phụ thuộc (được tính đủ theo tháng)."
+      ]
+    },
+    {
+      "text": "Nhân viên thực hiện đăng ký hoặc thay đổi người phụ thuộc theo pháp luật về quản lý thuế và tự chịu trách nhiệm về tính chính xác của việc đăng ký, thay đổi và kê khai thu nhập của người phụ thuộc.",
+      "refs": [
+        [
+          "C2",
+          21
+        ]
+      ],
+      "quotes": [
+        "6. Người nộp thuế thực hiện việc đăng ký, thay đổi người phụ thuộc theo quy định của pháp luật về quản lý thuế và tự chịu trách nhiệm trước pháp luật về tính chính xác của việc đăng ký, thay đổi người phụ thuộc, việc kê khai thu nhập của người phụ thuộc quy định tại khoản 1 Điều 3 Thông tư này."
+      ]
+    },
+    {
+      "text": "Doanh nghiệp chi trả thu nhập có trách nhiệm lưu giữ và cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc khi phục vụ thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định.",
+      "refs": [
+        [
+          "C2",
+          24
+        ]
+      ],
+      "quotes": [
+        "8. Tổ chức, cá nhân chi trả thu nhập có trách nhiệm lưu giữ, cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc để phục vụ cho công tác thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định của pháp luật."
+      ]
+    },
+    {
+      "text": "Hồ sơ chứng minh cụ thể tùy quan hệ với người phụ thuộc: nguồn quy định giấy tờ cho con, vợ/chồng, cha mẹ và cá nhân khác không nơi nương tựa. Nếu người phụ thuộc không có khả năng lao động, hồ sơ cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên.",
+      "refs": [
+        [
+          "C2",
+          1
+        ],
+        [
+          "C2",
+          8
+        ],
+        [
+          "C2",
+          9
+        ],
+        [
+          "C2",
+          17
+        ],
+        [
+          "C2",
+          20
+        ]
+      ],
+      "quotes": [
+        "Điều 4. Hồ sơ xác định người phụ thuộc được giảm trừ gia cảnh quy định tại khoản 6 Điều 47 của Nghị định số 253/2026/NĐ-CP Hồ sơ xác định người phụ thuộc là con của người nộp thuế được quy định như sau: a) Đối với con đẻ: bản chụp Giấy khai sinh của con hoặc bản chụp Quyết định việc nhận cha, mẹ, con hoặc văn bản của cơ quan có thẩm quyền xác nhận mối quan hệ cha, mẹ với con và bản chụp thẻ Căn cước của con trong trường hợp đã được cấp Căn cước;",
+        "Hồ sơ xác định người phụ thuộc là vợ hoặc chồng của người nộp thuế được quy định như sau: bản chụp thẻ Căn cước và bản chụp Giấy chứng nhận kết hôn hoặc giấy tờ khác chứng minh được mối quan hệ vợ chồng do cơ quan có thẩm quyền cấp.",
+        "3. Hồ sơ xác định người phụ thuộc là cha, mẹ của người nộp thuế được quy định như sau: a) Đối với cha đẻ, mẹ đẻ: bản chụp thẻ Căn cước của cha, mẹ và bản chụp Giấy khai sinh của người nộp thuế hoặc bản chụp Quyết định việc nhận cha, mẹ, con hoặc văn bản của cơ quan có thẩm quyền xác định mối quan hệ cha, mẹ với con;",
+        "4. Hồ sơ xác định người phụ thuộc là cá nhân khác không nơi nương tựa mà người nộp thuế phải trực tiếp nuôi dưỡng: bản chụp thẻ Căn cước;",
+        "5. Hồ sơ xác định người phụ thuộc là người không có khả năng lao động thì ngoài các hồ sơ chứng minh mối quan hệ tương ứng với các trường hợp quy định tại các khoản 1, 2, 3 và 4 Điều này, hồ sơ xác định người phụ thuộc cần có thêm giấy tờ chứng minh là người có tỷ lệ suy giảm khả năng lao động từ 81% trở lên xác định theo quy định của pháp luật."
+      ]
+    },
+    {
+      "text": "Nếu cơ quan thuế không thể khai thác dữ liệu xác định người phụ thuộc từ các cơ sở dữ liệu được nêu, người nộp thuế cung cấp giấy tờ liên quan theo Điều 4.",
+      "refs": [
+        [
+          "C2",
+          25
+        ],
+        [
+          "C2",
+          26
+        ]
+      ],
+      "quotes": [
+        "9. Trên cơ sở thông tin đăng ký thuế, cơ quan thuế khai thác, sử dụng dữ liệu thông tin trong Cổng Dịch vụ công Quốc gia, hệ thống thông tin giải quyết thủ tục hành chính, cơ sở dữ liệu quốc gia, cơ sở dữ liệu chuyên ngành do cơ quan nhà nước quản lý được chia sẻ, khai thác theo quy định của pháp luật để làm căn cứ xác định người phụ thuộc được giảm trừ gia cảnh.",
+        "Trường hợp cơ quan thuế không thể khai thác, sử dụng được dữ liệu thông tin xác định người phụ thuộc trong Cổng Dịch vụ công Quốc gia, hệ thống thông tin giải quyết thủ tục hành chính, cơ sở dữ liệu quốc gia, cơ sở dữ liệu chuyên ngành do cơ quan nhà nước quản lý được chia sẻ, khai thác theo quy định của pháp luật thì người nộp thuế cung cấp các giấy tờ liên quan đến việc xác định người phụ thuộc quy định tại Điều này."
+      ]
+    }
+  ],
+  "answer": "Nếu nhân viên có nhiều nguồn thu nhập từ tiền lương, tiền công, họ được chọn đăng ký giảm trừ cho người phụ thuộc tại siêu thị; mỗi người phụ thuộc chỉ được tính giảm trừ một lần cho một người nộp thuế trong năm tính thuế. [C1]\n\nĐể được tính giảm trừ, nhân viên phải đăng ký thuế và đăng ký người phụ thuộc. Việc đăng ký người phụ thuộc cùng hồ sơ chứng minh phải thực hiện trước ngày 31 tháng 12 của năm tính thuế và ổn định cho các năm sau nếu không có thay đổi. [C1]\n\nNếu nhân viên chưa tính giảm trừ cho người phụ thuộc trong năm tính thuế, họ được tính từ tháng phát sinh nghĩa vụ nuôi dưỡng. [C1]\n\nKhi nhân viên đăng ký giảm trừ cho người phụ thuộc, giảm trừ được tạm tính trong năm kể từ khi đăng ký người phụ thuộc, tính đủ theo tháng. [C1]\n\nNhân viên thực hiện đăng ký hoặc thay đổi người phụ thuộc theo pháp luật về quản lý thuế và tự chịu trách nhiệm về tính chính xác của việc đăng ký, thay đổi và kê khai thu nhập của người phụ thuộc. [C2]\n\nDoanh nghiệp chi trả thu nhập có trách nhiệm lưu giữ và cung cấp đầy đủ hồ sơ chứng minh người phụ thuộc khi phục vụ thanh tra, kiểm tra, kiểm toán và các trường hợp khác theo quy định. [C2]\n\nHồ sơ chứng minh cụ thể tùy quan hệ với người phụ thuộc: nguồn quy định giấy tờ cho con, vợ/chồng, cha mẹ và cá nhân khác không nơi nương tựa. Nếu người phụ thuộc không có khả năng lao động, hồ sơ cần thêm giấy tờ chứng minh tỷ lệ suy giảm khả năng lao động từ 81% trở lên. [C2]\n\nNếu cơ quan thuế không thể khai thác dữ liệu xác định người phụ thuộc từ các cơ sở dữ liệu được nêu, người nộp thuế cung cấp giấy tờ liên quan theo Điều 4. [C2]\n\nNguồn trong kho chưa có: Nguồn không nêu cụ thể quy trình, mẫu biểu và cách thức doanh nghiệp tiếp nhận hoặc nộp hồ sơ đăng ký người phụ thuộc qua doanh nghiệp.\n\nNguồn: [C1] 253/2026/NĐ-CP Điều 48; [C2] 87/2026/TT-BTC Điều 4"
+}

@@ -2,7 +2,7 @@
 
 from app.modules.tax_qa.domain.applicability import business_type
 from app.modules.tax_qa.domain.citations import split_claims
-from app.modules.tax_qa.domain.clarification import clarification_answer, clarification_for
+from app.modules.tax_qa.domain.clarification import asked_field, asking, clarification_answer
 from app.modules.tax_qa.domain.query import is_clarification_reply
 from app.modules.tax_qa.workflows.nodes.common import ONLY_VERIFIED_CAVEAT, response, without_basis
 from app.modules.tax_qa.workflows.statement_answer import retain_statement_evidence
@@ -55,7 +55,7 @@ def decorate(nodes, deps, trace):
         }
 
     async def check_missing(state):
-        if deps.prompts.answer in {"v16", "v17"}:
+        if deps.prompts.answer in {"v16", "v17", "v18", "v19"}:
             # The typed case assessment owns clarification, with source/fact
             # provenance. Avoid a second independent decision asking first.
             return {}
@@ -69,15 +69,14 @@ def decorate(nodes, deps, trace):
         field = result["missing_field"]
         if field == "business_type" and business_type(state) is not None:
             return {}  # A provider decision cannot erase a confirmed user choice.
-        question = clarification_for(field)
-        if any(question in m.get("content", "") for m in state.get("history", [])[-4:] if m.get("role") == "assistant"):
+        if any(asked_field(m) == field for m in state.get("history", [])[-4:] if m.get("role") == "assistant"):
             return {}  # Generation and source verification must still validate the reply.
         return {
             "response": response(
                 state,
                 answer=clarification_answer(field),
                 confidence=0.3,
-                clarification=question,
+                **asking(field),
                 status="needs_clarification",
             ),
         }
@@ -105,7 +104,7 @@ def decorate(nodes, deps, trace):
             if not bad:
                 return {**update, "citation_check": report, "jev_verification_pending": False}
             if final:
-                if (deps.prompts.support in {"v15", "v16", "v17"} and merged.get("request_units")
+                if (deps.prompts.support in {"v15", "v16", "v17", "v18"} and merged.get("request_units")
                         and answer.get("evidence_bindings") and report.get("support_checked")):
                     retained = [i for i in range(1, len(split_claims(answer["answer"])) + 1) if i not in bad]
                     if retained:

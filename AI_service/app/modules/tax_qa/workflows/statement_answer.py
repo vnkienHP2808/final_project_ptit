@@ -27,6 +27,19 @@ class GroundedStatement(BaseModel):
         return self
 
 
+class Application(BaseModel):
+    """How the user's situation falls under a general rule (spec 4.2); the checker judges it per claim."""
+    label: str
+    quote_index: int = Field(ge=1)
+    case_quote: str = Field(min_length=2, max_length=200, description="Nguyên văn lời người dùng mô tả tình huống")
+    reasoning: str = Field(min_length=3, max_length=240, description="Một câu: vì sao tình huống thuộc quy định")
+
+
+class PartStatement(GroundedStatement):
+    unit_id: str = Field(description="unit_id của phần câu hỏi mà nhận định trả lời")
+    application: Application | None = None
+
+
 class StatementAnswerResult(BaseModel):
     provider_strict_json: ClassVar[bool] = True
     # Decide (answer, ask, or no basis) before writing the statements that follow from that decision.
@@ -66,11 +79,17 @@ class StatementAnswerResult(BaseModel):
 
 def render_statement_answer(result: StatementAnswerResult, contexts: list[dict]) -> dict:
     citations: list[dict] = []
-    bindings: dict[str, list[list[int]]] = {"claims": [], "caveats": []}
+    bindings: dict[str, list] = {"claims": [], "caveats": []}
+    # Only per-part statements carry a unit, so v15-v18 bindings stay identical.
+    per_part = any(hasattr(s, "unit_id") for s in [*result.statements, *result.caveats])
+    if per_part:
+        bindings["claim_units"], bindings["claim_applications"], bindings["caveat_units"] = [], [], []
+        # Which statement each claim was split from: a clause after ";" keeps the condition its statement opened with.
+        bindings["claim_items"] = []
 
     def render(items: list[GroundedStatement], key: str) -> list[str]:
         rendered = []
-        for item in items:
+        for position, item in enumerate(items, 1):
             numbers = [c.get("document_number", "") for c in contexts
                        if c["label"] in {ref.label for ref in item.evidence}]
             text = canonical_document_designations(item.text, numbers)
@@ -89,6 +108,13 @@ def render_statement_answer(result: StatementAnswerResult, contexts: list[dict])
             # that binding; never infer links from a flat paragraph-end label.
             for claim in split_claims(text):
                 bindings[key].append(indices)
+                if per_part and key == "claims":
+                    bindings["claim_units"].append(item.unit_id)
+                    bindings["claim_applications"].append(item.application.model_dump() if item.application else None)
+                    bindings["claim_items"].append(position)
+                elif per_part:
+                    # Caveats reach the user too, so they pass the same per-unit checks as claims.
+                    bindings["caveat_units"].append(item.unit_id)
                 rendered.append(claim.strip() + " " + "".join(f"[{label}]" for label in labels))
         return rendered
 
@@ -117,6 +143,9 @@ def retain_statement_evidence(answer: dict, claim_ids: list[int], caveat_ids: li
             raise ValueError("Cannot prune statements with inconsistent evidence bindings")
         new_bindings[surface] = [refs[n - 1] for n in ids]
         indices.extend(i for group in new_bindings[surface] for i in group)
+    extras = {name: [bindings[name][n - 1] for n in ids]
+              for name, ids in (("claim_units", claim_ids), ("claim_applications", claim_ids),
+                                ("claim_items", claim_ids), ("caveat_units", caveat_ids)) if name in bindings}
     retained_indices = list(dict.fromkeys(indices))
     citations = answer.get("citations", [])
     if any(i < 1 or i > len(citations) for i in retained_indices):
@@ -125,5 +154,6 @@ def retain_statement_evidence(answer: dict, claim_ids: list[int], caveat_ids: li
     return {**answer, "answer": "\n\n".join(claims[n - 1] for n in claim_ids),
             "caveats": [caveats[n - 1] for n in caveat_ids],
             "citations": [citations[i - 1] for i in retained_indices],
-            "evidence_bindings": {surface: [[remapped[i] for i in group] for group in groups]
-                                  for surface, groups in new_bindings.items()}}
+            "evidence_bindings": {
+                **{surface: [[remapped[i] for i in group] for group in groups]
+                   for surface, groups in new_bindings.items()}, **extras}}

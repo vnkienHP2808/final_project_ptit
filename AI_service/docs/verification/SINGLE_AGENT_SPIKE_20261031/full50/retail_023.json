@@ -1,0 +1,384 @@
+{
+  "id": "023",
+  "query": "Siêu thị tính giá vốn hàng bán theo phương pháp bình quân. Hồ sơ nào cần lưu để chứng minh giá vốn?",
+  "check": "Truy hồi cả phương pháp tính giá và chứng từ/sổ theo dõi; phân biệt tài liệu bắt buộc với hồ sơ hỗ trợ đối chiếu; không hỏi lại loại hình doanh nghiệp.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 17.8,
+  "usd": 0.005018,
+  "llm_calls": 2,
+  "context": [
+    "C1 99/2025/TT-BTC | Phụ lục II (phần 158/730)",
+    "C2 133/2016/TT-BTC | Điều 22 > Khoản 8",
+    "C3 133/2016/TT-BTC | Điều 62 > Khoản 1",
+    "C4 99/2025/TT-BTC | Phụ lục II (phần 666/730)",
+    "C5 20/2026/TT-BTC | Điều 3 > Khoản 14–15",
+    "C6 99/2025/TT-BTC | Phụ lục II (phần 1/730)",
+    "C7 133/2016/TT-BTC | Điều 22 > Khoản 1–4",
+    "C8 20/2026/TT-BTC | Điều 3 > Khoản 1",
+    "C9 41/VBHN-VPQH | Điều 18 > Khoản 1–6",
+    "C10 41/VBHN-VPQH | Điều 24 > Khoản 1–5",
+    "C11 99/2025/TT-BTC | Phụ lục II (phần 90/730)",
+    "C12 133/2016/TT-BTC | Điều 28 > Khoản 1 > Điểm c",
+    "C13 71/2024/TT-BTC | Phụ lục I (phần 115/319)",
+    "C14 71/2024/TT-BTC | Phụ lục I (phần 1/319)"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Thông tư 99/2025/TT-BTC phương pháp tính giá hàng tồn kho bình quân gia quyền hồ sơ, sổ chi tiết và bảng tính giá xuất kho",
+          "tax_type": "ACCOUNTING"
+        },
+        {
+          "query": "Chuẩn mực kế toán hàng tồn kho hồ sơ chứng từ chứng minh giá gốc và giá vốn hàng bán theo phương pháp bình quân",
+          "tax_type": "ACCOUNTING"
+        }
+      ],
+      "added": [
+        "C11 99/2025/TT-BTC | Phụ lục II (phần 90/730)",
+        "C12 133/2016/TT-BTC | Điều 28 > Khoản 1 > Điểm c",
+        "C13 71/2024/TT-BTC | Phụ lục I (phần 115/319)",
+        "C14 71/2024/TT-BTC | Phụ lục I (phần 1/319)"
+      ],
+      "log": [
+        {
+          "seed": "e305827e-33d1-4083-a85e-abaeaea43172",
+          "added": [
+            "e305827e-33d1-4083-a85e-abaeaea43172"
+          ]
+        },
+        {
+          "seed": "79251e03-ee4c-4d25-a709-b6700d42d213",
+          "added": [
+            "79251e03-ee4c-4d25-a709-b6700d42d213"
+          ]
+        },
+        {
+          "seed": "c72025c4-2ef3-4791-9119-120535af4247",
+          "added": [
+            "c72025c4-2ef3-4791-9119-120535af4247",
+            "f7c76463-9457-4f5e-b07c-304194d726a7"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu siêu thị áp dụng chế độ kế toán doanh nghiệp theo Thông tư 99/2025/TT-BTC, nguồn hiện có chỉ nêu khi xuất bán hàng hóa thì ghi Nợ TK 632/Có TK 156; không nêu cụ thể phương pháp bình quân hay danh mục hồ sơ riêng để chứng minh giá vốn.",
+          "source": {
+            "label": "C4",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp thuộc phạm vi áp dụng Thông tư 133/2016/TT-BTC, phương pháp bình quân gia quyền xác định giá trị từng loại hàng tồn kho theo giá trị bình quân của hàng tồn kho đầu kỳ và hàng mua hoặc sản xuất trong kỳ; bình quân có thể tính theo từng kỳ hoặc sau từng lô nhập. Nguồn không liệt kê bộ hồ sơ cụ thể cần lưu để chứng minh giá vốn.",
+          "source": {
+            "label": "C2",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Chứng từ kế toán phải được lập cho nghiệp vụ kinh tế, tài chính phát sinh; sổ kế toán lưu giữ các nghiệp vụ và ghi căn cứ chứng từ, nội dung nghiệp vụ, số tiền cùng số dư/phát sinh. Đây là yêu cầu chung về chứng từ và sổ, không phải danh mục chứng từ đặc thù cho phương pháp bình quân.",
+          "source": {
+            "label": "C9",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu phát hiện hàng hóa thừa hoặc thiếu ở bất kỳ khâu nào trong kinh doanh thì phải lập biên bản và truy tìm nguyên nhân.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thông tư 99/2025/TT-BTC phương pháp tính giá hàng tồn kho bình quân gia quyền hồ sơ, sổ chi tiết và bảng tính giá xuất kho",
+          "tax_type": "ACCOUNTING"
+        },
+        {
+          "query": "Chuẩn mực kế toán hàng tồn kho hồ sơ chứng từ chứng minh giá gốc và giá vốn hàng bán theo phương pháp bình quân",
+          "tax_type": "ACCOUNTING"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nguồn hiện có chưa quy định một danh mục hồ sơ riêng phải lưu để chứng minh giá vốn khi siêu thị tính giá theo phương pháp bình quân.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C4",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp thuộc phạm vi Thông tư 133/2016/TT-BTC, giá bình quân gia quyền của từng loại hàng tồn kho dựa trên giá trị hàng tồn đầu kỳ và giá trị hàng mua hoặc sản xuất trong kỳ; có thể tính theo từng kỳ hoặc sau từng lô hàng nhập.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Chứng từ kế toán phải được lập cho nghiệp vụ kinh tế, tài chính phát sinh; sổ kế toán dùng để ghi chép, hệ thống và lưu giữ các nghiệp vụ, với căn cứ là chứng từ và thông tin về nội dung, số tiền, số dư và phát sinh.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 2
+            },
+            {
+              "label": "C10",
+              "quote_index": 2
+            },
+            {
+              "label": "C10",
+              "quote_index": 9
+            },
+            {
+              "label": "C10",
+              "quote_index": 10
+            },
+            {
+              "label": "C10",
+              "quote_index": 11
+            },
+            {
+              "label": "C10",
+              "quote_index": 12
+            }
+          ]
+        },
+        {
+          "text": "Nếu phát hiện hàng hóa thừa hoặc thiếu ở bất kỳ khâu nào trong kinh doanh thì phải lập biên bản và truy tìm nguyên nhân.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn chưa xác định cụ thể bộ chứng từ, sổ chi tiết, bảng tính hoặc dữ liệu cần lưu để chứng minh phép tính giá vốn bình quân theo chế độ kế toán doanh nghiệp áp dụng cho siêu thị."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Đối với doanh nghiệp áp dụng Thông tư 99/2025/TT-BTC, siêu thị có thể tính giá trị hàng tồn kho theo phương pháp bình quân gia quyền cho từng mặt hàng; giá trị bình quân có thể tính theo từng kỳ hoặc sau từng lô nhập, tùy điều kiện cụ thể của doanh nghiệp.",
+          "source": {
+            "label": "C11",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp thuộc phạm vi áp dụng Thông tư 133/2016/TT-BTC, giá trị hàng hóa xuất kho có thể tính theo bình quân gia quyền sau mỗi lần nhập hoặc cuối kỳ. Giá gốc hàng mua gồm giá mua, chi phí thu mua và các khoản thuế được quy định; chi phí thu mua có thể tính trực tiếp vào giá gốc hoặc phân bổ cho hàng tiêu thụ và hàng tồn cuối kỳ, nhất quán theo tiêu thức đã chọn.",
+          "source": {
+            "label": "C12",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Chứng từ kế toán phải được lập cho các nghiệp vụ kinh tế, tài chính phát sinh; sổ kế toán lưu giữ nghiệp vụ, có số hiệu và ngày tháng của chứng từ làm căn cứ, nội dung và số tiền ghi sổ. Nguồn không quy định một danh mục hồ sơ riêng để chứng minh giá vốn theo phương pháp bình quân.",
+          "source": {
+            "label": "C9",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Khi xuất bán hàng hóa, doanh nghiệp ghi nhận giá vốn bằng bút toán Nợ TK 632/Có TK 156 theo hướng dẫn tại Thông tư 99/2025/TT-BTC.",
+          "source": {
+            "label": "C1",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Nếu phát hiện hàng hóa thừa hoặc thiếu tại bất kỳ khâu nào trong kinh doanh thì phải lập biên bản và truy tìm nguyên nhân.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Để chứng minh giá vốn tính theo bình quân, hãy lưu chứng từ kế toán của các nghiệp vụ liên quan đến hàng hóa và sổ kế toán ghi nhận các nghiệp vụ đó: sổ cần thể hiện chứng từ làm căn cứ, nội dung nghiệp vụ, số tiền và số dư/phát sinh. Nguồn hiện có không quy định một bộ hồ sơ riêng hoặc biểu mẫu bảng tính bắt buộc dành riêng cho phương pháp bình quân.",
+          "evidence": [
+            {
+              "label": "C9",
+              "quote_index": 2
+            },
+            {
+              "label": "C10",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp áp dụng Thông tư 99/2025/TT-BTC, giá trị hàng xuất kho và tồn kho có thể được tính theo bình quân gia quyền từng mặt hàng; doanh nghiệp có thể tính bình quân theo từng kỳ hoặc sau từng lô nhập, tùy điều kiện cụ thể.",
+          "evidence": [
+            {
+              "label": "C11",
+              "quote_index": 5
+            },
+            {
+              "label": "C11",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp thuộc phạm vi áp dụng Thông tư 133/2016/TT-BTC, có thể tính giá trị hàng hóa xuất kho theo bình quân gia quyền sau mỗi lần nhập hoặc cuối kỳ. Giá gốc hàng hóa mua vào gồm giá mua, chi phí thu mua và các khoản thuế được nêu trong quy định; chi phí thu mua được hạch toán trực tiếp vào giá gốc hoặc phân bổ cho hàng tiêu thụ và hàng tồn cuối kỳ theo tiêu thức nhất quán.",
+          "evidence": [
+            {
+              "label": "C12",
+              "quote_index": 3
+            },
+            {
+              "label": "C12",
+              "quote_index": 9
+            },
+            {
+              "label": "C12",
+              "quote_index": 14
+            },
+            {
+              "label": "C12",
+              "quote_index": 15
+            }
+          ]
+        },
+        {
+          "text": "Nếu phát hiện hàng hóa thừa hoặc thiếu ở bất kỳ khâu nào trong kinh doanh, phải lập biên bản và truy tìm nguyên nhân.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": []
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Để chứng minh giá vốn tính theo bình quân, hãy lưu chứng từ kế toán của các nghiệp vụ liên quan đến hàng hóa và sổ kế toán ghi nhận các nghiệp vụ đó: sổ cần thể hiện chứng từ làm căn cứ, nội dung nghiệp vụ, số tiền và số dư/phát sinh. Nguồn hiện có không quy định một bộ hồ sơ riêng hoặc biểu mẫu bảng tính bắt buộc dành riêng cho phương pháp bình quân.",
+      "refs": [
+        [
+          "C9",
+          2
+        ],
+        [
+          "C10",
+          8
+        ]
+      ],
+      "quotes": [
+        "Các nghiệp vụ kinh tế, tài chính phát sinh liên quan đến hoạt động của đơn vị kế toán phải lập chứng từ kế toán.",
+        "3. Sổ kế toán phải có các nội dung chủ yếu sau đây: a) Ngày, tháng, năm ghi sổ;"
+      ]
+    },
+    {
+      "text": "Nếu doanh nghiệp áp dụng Thông tư 99/2025/TT-BTC, giá trị hàng xuất kho và tồn kho có thể được tính theo bình quân gia quyền từng mặt hàng; doanh nghiệp có thể tính bình quân theo từng kỳ hoặc sau từng lô nhập, tùy điều kiện cụ thể.",
+      "refs": [
+        [
+          "C11",
+          5
+        ],
+        [
+          "C11",
+          6
+        ]
+      ],
+      "quotes": [
+        "b) Phương pháp bình quân gia quyền: Theo phương pháp này, giá trị của từng mặt hàng tồn kho được tính theo giá trị trung bình của từng mặt hàng tồn kho đầu kỳ và giá trị từng mặt hàng tồn kho được mua hoặc sản xuất trong kỳ.",
+        "Giá trị trung bình có thể được tính theo từng kỳ hoặc sau từng lô hàng nhập về, phụ thuộc vào điều kiện cụ thể của mỗi doanh nghiệp."
+      ]
+    },
+    {
+      "text": "Nếu doanh nghiệp thuộc phạm vi áp dụng Thông tư 133/2016/TT-BTC, có thể tính giá trị hàng hóa xuất kho theo bình quân gia quyền sau mỗi lần nhập hoặc cuối kỳ. Giá gốc hàng hóa mua vào gồm giá mua, chi phí thu mua và các khoản thuế được nêu trong quy định; chi phí thu mua được hạch toán trực tiếp vào giá gốc hoặc phân bổ cho hàng tiêu thụ và hàng tồn cuối kỳ theo tiêu thức nhất quán.",
+      "refs": [
+        [
+          "C12",
+          3
+        ],
+        [
+          "C12",
+          9
+        ],
+        [
+          "C12",
+          14
+        ],
+        [
+          "C12",
+          15
+        ]
+      ],
+      "quotes": [
+        "Giá gốc hàng hóa mua vào, bao gồm: Giá mua, chi phí thu mua (vận chuyển, bốc xếp, bảo quản hàng từ nơi mua về kho doanh nghiệp, chi phí bảo hiểm,...), thuế nhập khẩu, thuế tiêu thụ đặc biệt, thuế bảo vệ môi trường",
+        "+ Phương pháp bình quân gia quyền sau mỗi lẫn nhập hoặc cuối kỳ.",
+        "- Chi phí thu mua hàng hóa trong kỳ có thể được hạch toán trực tiếp vào giá gốc hàng tồn kho hoặc được phân bổ cho hàng hóa tiêu thụ trong kỳ và hàng hóa tồn kho cuối kỳ.",
+        "Việc lựa chọn tiêu thức phân bổ chi phí thu mua hàng hóa tùy thuộc tình hình cụ thể của từng doanh nghiệp nhưng phải thực hiện theo nguyên tắc nhất quán."
+      ]
+    },
+    {
+      "text": "Nếu phát hiện hàng hóa thừa hoặc thiếu ở bất kỳ khâu nào trong kinh doanh, phải lập biên bản và truy tìm nguyên nhân.",
+      "refs": [
+        [
+          "C1",
+          2
+        ]
+      ],
+      "quotes": [
+        "3.18. Mọi trường hợp phát hiện thừa, thiếu hàng hóa bất kỳ ở khâu nào trong kinh doanh phải lập biên bản và truy tìm nguyên nhân."
+      ]
+    }
+  ],
+  "answer": "Để chứng minh giá vốn tính theo bình quân, hãy lưu chứng từ kế toán của các nghiệp vụ liên quan đến hàng hóa và sổ kế toán ghi nhận các nghiệp vụ đó: sổ cần thể hiện chứng từ làm căn cứ, nội dung nghiệp vụ, số tiền và số dư/phát sinh. Nguồn hiện có không quy định một bộ hồ sơ riêng hoặc biểu mẫu bảng tính bắt buộc dành riêng cho phương pháp bình quân. [C9][C10]\n\nNếu doanh nghiệp áp dụng Thông tư 99/2025/TT-BTC, giá trị hàng xuất kho và tồn kho có thể được tính theo bình quân gia quyền từng mặt hàng; doanh nghiệp có thể tính bình quân theo từng kỳ hoặc sau từng lô nhập, tùy điều kiện cụ thể. [C11]\n\nNếu doanh nghiệp thuộc phạm vi áp dụng Thông tư 133/2016/TT-BTC, có thể tính giá trị hàng hóa xuất kho theo bình quân gia quyền sau mỗi lần nhập hoặc cuối kỳ. Giá gốc hàng hóa mua vào gồm giá mua, chi phí thu mua và các khoản thuế được nêu trong quy định; chi phí thu mua được hạch toán trực tiếp vào giá gốc hoặc phân bổ cho hàng tiêu thụ và hàng tồn cuối kỳ theo tiêu thức nhất quán. [C12]\n\nNếu phát hiện hàng hóa thừa hoặc thiếu ở bất kỳ khâu nào trong kinh doanh, phải lập biên bản và truy tìm nguyên nhân. [C1]\n\nNguồn: [C9] 41/VBHN-VPQH Điều 18 > Khoản 1–6; [C10] 41/VBHN-VPQH Điều 24 > Khoản 1–5; [C11] 99/2025/TT-BTC Phụ lục II (phần 90/730); [C12] 133/2016/TT-BTC Điều 28 > Khoản 1 > Điểm c; [C1] 99/2025/TT-BTC Phụ lục II (phần 158/730)"
+}

@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 
 from app.modules.tax_qa.domain.citations import normalize, split_claims
-from app.modules.tax_qa.domain.clarification import clarification_for
+from app.modules.tax_qa.domain.clarification import asked_field
 from app.modules.tax_qa.domain.evidence import item_citations
 
 PERSONAL = re.compile(r"\b(?:bạn|anh/chị|như vậy|do đó|vì vậy)\b|\bcủa (?:tôi|mình|chúng tôi)\b", re.I)
@@ -68,8 +68,9 @@ def business_type(state: dict) -> str | None:
         text = message.get("content", "")
         if message.get("role") != "user":
             if message.get("role") == "assistant":
-                pending_type = clarification_for("business_type") in text
-                pending_seller = any(clarification_for(field) in text for field in ("seller_type", "seller_invoice"))
+                asked = asked_field(message)
+                pending_type = asked == "business_type"
+                pending_seller = asked in {"seller_type", "seller_invoice"}
             continue
         if pending_seller:
             pending_seller = False
@@ -129,7 +130,7 @@ def unit_accounting_choice(state: dict) -> str | None:
     """Validate the current user's slot answer, never an assistant assertion."""
     last = next((m for m in reversed(state.get("history", [])) if m.get("role") == "assistant"), {})
     choice = re.fullmatch(r"\s*(?:hạch toán\s+)?(phụ thuộc|độc lập)[.!]?\s*", state.get("question", ""), re.I)
-    if clarification_for("unit_accounting") in last.get("content", "") and choice:
+    if asked_field(last) == "unit_accounting" and choice:
         return choice[1].lower()
     for sentence in re.split(r"[.!;\n]", state.get("question", "")):
         if "?" in sentence or UNCERTAIN.search(sentence) or re.search(r"\b(?:hay|hoặc)\b", sentence, re.I):

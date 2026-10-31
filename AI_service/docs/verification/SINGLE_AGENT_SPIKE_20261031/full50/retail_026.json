@@ -1,0 +1,573 @@
+{
+  "id": "026",
+  "query": "Siêu thị trích lập dự phòng giảm giá hàng tồn kho. Điều kiện và hồ sơ áp dụng thế nào?",
+  "check": "Phân biệt hạch toán dự phòng với điều kiện chi phí tính thuế; báo thiếu căn cứ nếu chưa có văn bản chuyên đề cần thiết.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 7,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 8,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 9,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 22.8,
+  "usd": 0.005775,
+  "llm_calls": 2,
+  "context": [
+    "C1 16/VBHN-BTC | Điều 4",
+    "C2 16/VBHN-BTC | Điều 3",
+    "C3 16/VBHN-BTC | Điều 2",
+    "C4 1760/QĐ-BTC | Điều 1",
+    "C5 99/2025/TT-BTC | Phụ lục I (phần 52/91)",
+    "C6 99/2025/TT-BTC | Phụ lục I (phần 53/91)"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Hồ sơ, tài liệu chứng minh giá gốc và giá trị thuần có thể thực hiện được khi trích lập dự phòng giảm giá hàng tồn kho; hồ sơ thuế TNDN",
+          "tax_type": "CIT"
+        },
+        {
+          "query": "Quy định mới thay thế hoặc bãi bỏ hướng dẫn trích lập dự phòng giảm giá hàng tồn kho áp dụng sau ngày 31/12/2026",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "added": [],
+      "log": [
+        {
+          "seed": "9a800b80-5ccb-40a8-abca-eb9751f4fd8e",
+          "skipped": "known"
+        },
+        {
+          "seed": "cbf51b30-82cc-4208-8016-d2b68eb94391",
+          "skipped": "known"
+        },
+        {
+          "seed": "a0223580-8524-4c35-a9f4-15fc25a1676d",
+          "skipped": "known"
+        },
+        {
+          "seed": "1042c810-525c-455d-b2d6-ff72f2551f8e",
+          "skipped": "known"
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Hàng tồn kho được trích lập dự phòng khi giá gốc ghi sổ cao hơn giá trị thuần có thể thực hiện được, có hóa đơn/chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn, và thuộc quyền sở hữu của doanh nghiệp tại thời điểm lập báo cáo tài chính năm.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Dự phòng được xác định cho từng mặt hàng bị giảm giá; doanh nghiệp lập bảng kê chi tiết làm căn cứ hạch toán vào giá vốn hàng bán. Số trích hoặc hoàn nhập được xác định khi lập báo cáo tài chính năm và so với số dư dự phòng năm trước.",
+          "source": {
+            "label": "C1",
+            "quote_index": 9
+          }
+        },
+        {
+          "case": "Thông tư hướng dẫn trích lập dự phòng được công bố tiếp tục áp dụng từ kỳ tính thuế TNDN năm 2025 đến khi có văn bản thay thế, bãi bỏ, nhưng không quá ngày 31/12/2026; ngày hỏi 26/10/2026 nằm trong thời gian này.",
+          "source": {
+            "label": "C4",
+            "quote_index": 1
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Hồ sơ, tài liệu chứng minh giá gốc và giá trị thuần có thể thực hiện được khi trích lập dự phòng giảm giá hàng tồn kho; hồ sơ thuế TNDN",
+          "tax_type": "CIT"
+        },
+        {
+          "query": "Quy định mới thay thế hoặc bãi bỏ hướng dẫn trích lập dự phòng giảm giá hàng tồn kho áp dụng sau ngày 31/12/2026",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Siêu thị có thể trích lập dự phòng cho hàng tồn kho nếu tại thời điểm lập báo cáo tài chính năm, giá gốc ghi trên sổ kế toán cao hơn giá trị thuần có thể thực hiện được, hàng thuộc quyền sở hữu của doanh nghiệp và có hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Giá trị thuần có thể thực hiện được là giá bán ước tính trong kỳ kinh doanh bình thường tại thời điểm lập báo cáo tài chính năm, trừ chi phí ước tính để hoàn thành sản phẩm và chi phí ước tính cần thiết cho việc tiêu thụ; giá gốc được xác định theo Chuẩn mực kế toán số 02 và văn bản sửa đổi, bổ sung hoặc thay thế.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Hồ sơ theo nguồn cần có tài liệu doanh nghiệp thu thập chứng minh giá gốc hàng tồn kho cao hơn giá trị thuần có thể thực hiện được; doanh nghiệp cần có hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn. Nguồn không quy định danh mục đầy đủ các tài liệu cụ thể cần nộp/lưu cho mọi trường hợp.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Mức dự phòng được tính theo từng mặt hàng bị giảm giá, theo công thức: lượng hàng tồn kho thực tế tại thời điểm lập báo cáo tài chính năm nhân với chênh lệch giữa giá gốc theo sổ kế toán và giá trị thuần có thể thực hiện được; tổng hợp kết quả vào bảng kê chi tiết.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C1",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Tại thời điểm lập báo cáo tài chính năm, nếu số phải trích bằng số dư dự phòng đã lập năm trước thì không trích bổ sung; nếu cao hơn thì trích thêm phần chênh lệch vào giá vốn hàng bán; nếu thấp hơn thì hoàn nhập phần chênh lệch và ghi giảm giá vốn hàng bán.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Các khoản dự phòng theo thông tư được tính vào chi phí được trừ khi xác định thu nhập chịu thuế TNDN trong kỳ báo cáo năm; thời điểm trích lập và hoàn nhập là thời điểm lập báo cáo tài chính năm.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Theo nguồn về hiệu lực, hướng dẫn này được tiếp tục áp dụng đến hết ngày 31/12/2026 nếu trước đó không có văn bản thay thế hoặc bãi bỏ; ngày áp dụng được hỏi là 26/10/2026.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 1
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Danh mục hồ sơ chi tiết bắt buộc để chứng minh giá trị thuần có thể thực hiện được (chẳng hạn cách thức lập và chứng từ chứng minh giá bán ước tính, chi phí hoàn thành và chi phí tiêu thụ) chưa được nêu đầy đủ trong nguồn; cần đối chiếu kết quả tìm kiếm."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Hàng tồn kho được xem xét trích lập khi giá gốc ghi trên sổ kế toán cao hơn giá trị thuần có thể thực hiện được. Hàng phải có hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn, và thuộc quyền sở hữu của doanh nghiệp tại thời điểm lập báo cáo tài chính năm.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Giá trị thuần có thể thực hiện được do doanh nghiệp tự xác định bằng giá bán ước tính trong hoạt động kinh doanh bình thường tại thời điểm lập báo cáo tài chính năm, trừ chi phí ước tính để hoàn thành sản phẩm và chi phí cần thiết cho tiêu thụ.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Tại thời điểm lập báo cáo tài chính năm, doanh nghiệp căn cứ tài liệu thu thập được chứng minh giá gốc cao hơn giá trị thuần có thể thực hiện được để xác định dự phòng. Mức trích tính theo lượng hàng tồn kho thực tế nhân với chênh lệch giữa giá gốc theo sổ kế toán và giá trị thuần có thể thực hiện được.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Dự phòng được tính riêng cho từng mặt hàng tồn kho bị giảm giá và tổng hợp vào bảng kê chi tiết; bảng kê là căn cứ hạch toán vào giá vốn hàng bán.",
+          "source": {
+            "label": "C1",
+            "quote_index": 9
+          }
+        },
+        {
+          "case": "Nếu số dự phòng phải trích bằng số dư dự phòng năm trước thì không trích bổ sung; nếu cao hơn thì trích thêm phần chênh lệch vào giá vốn hàng bán; nếu thấp hơn thì hoàn nhập phần chênh lệch và ghi giảm giá vốn hàng bán.",
+          "source": {
+            "label": "C1",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Các khoản dự phòng theo hướng dẫn này được tính vào chi phí được trừ khi xác định thu nhập chịu thuế TNDN trong kỳ báo cáo năm; thời điểm trích lập và hoàn nhập là thời điểm lập báo cáo tài chính năm.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Hướng dẫn trích lập dự phòng tiếp tục áp dụng từ kỳ tính thuế TNDN năm 2025 đến khi có văn bản thay thế, bãi bỏ, nhưng không quá ngày 31/12/2026. Ngày áp dụng được hỏi là 26/10/2026, nằm trong khoảng thời gian được nêu.",
+          "source": {
+            "label": "C4",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Nguồn quy định thêm về xử lý hàng tồn kho đã trích lập dự phòng khi hàng bị hư hỏng, hết hạn sử dụng hoặc thuộc các trường hợp nêu tại Điều 4 khoản 4: phải xử lý hủy bỏ, thanh lý; doanh nghiệp lập hội đồng xử lý hoặc thuê tổ chức tư vấn thẩm định giá, lập biên bản kiểm kê và người có thẩm quyền quyết định xử lý.",
+          "source": {
+            "label": "C1",
+            "quote_index": 11
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Siêu thị có thể trích lập dự phòng giảm giá hàng tồn kho khi giá gốc ghi sổ cao hơn giá trị thuần có thể thực hiện được, hàng thuộc quyền sở hữu của doanh nghiệp tại thời điểm lập báo cáo tài chính năm và có hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Giá trị thuần có thể thực hiện được được doanh nghiệp tự xác định bằng giá bán ước tính trong kỳ sản xuất, kinh doanh bình thường tại thời điểm lập báo cáo tài chính năm, trừ chi phí ước tính để hoàn thành sản phẩm và chi phí ước tính cần thiết cho tiêu thụ.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Doanh nghiệp xác định mức dự phòng theo lượng hàng tồn kho thực tế tại thời điểm lập báo cáo tài chính năm nhân với phần chênh lệch giữa giá gốc theo sổ kế toán và giá trị thuần có thể thực hiện được; giá gốc được xác định theo Chuẩn mực kế toán số 02 và văn bản sửa đổi, bổ sung hoặc thay thế (nếu có).",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Hồ sơ căn cứ theo nguồn gồm tài liệu doanh nghiệp thu thập chứng minh giá gốc hàng tồn kho cao hơn giá trị thuần có thể thực hiện được; đồng thời cần hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn. Nguồn không đưa ra danh mục khép kín các loại tài liệu cụ thể để chứng minh mức giảm giá.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Mức dự phòng phải tính cho từng mặt hàng tồn kho bị giảm giá và tổng hợp vào bảng kê chi tiết; bảng kê là căn cứ để hạch toán vào giá vốn hàng bán.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 9
+            },
+            {
+              "label": "C1",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nếu số dự phòng phải trích bằng số dư dự phòng đã lập năm trước thì không trích bổ sung; nếu cao hơn thì trích phần chênh lệch vào giá vốn hàng bán; nếu thấp hơn thì hoàn nhập phần chênh lệch và ghi giảm giá vốn hàng bán.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            },
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Dự phòng được tính vào chi phí được trừ khi xác định thu nhập chịu thuế TNDN trong kỳ báo cáo năm theo hướng dẫn nêu trên; thời điểm trích lập và hoàn nhập là thời điểm lập báo cáo tài chính năm.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Tại ngày áp dụng được hỏi, 26/10/2026, hướng dẫn được công bố tiếp tục áp dụng từ kỳ tính thuế TNDN năm 2025 đến khi có văn bản thay thế, bãi bỏ, nhưng không quá ngày 31/12/2026.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 1
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng tồn kho đã trích lập dự phòng bị thiên tai, dịch bệnh, hỏa hoạn, hư hỏng, lạc hậu, hết hạn sử dụng hoặc không còn giá trị sử dụng thì phải xử lý hủy bỏ, thanh lý. Doanh nghiệp thành lập hội đồng xử lý hoặc thuê tổ chức tư vấn có chức năng thẩm định giá; lập biên bản kiểm kê nêu giá trị, nguyên nhân hư hỏng, chủng loại, số lượng và giá trị có thể thu hồi (nếu có), rồi người có thẩm quyền quyết định xử lý.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 11
+            },
+            {
+              "label": "C1",
+              "quote_index": 12
+            },
+            {
+              "label": "C1",
+              "quote_index": 13
+            },
+            {
+              "label": "C1",
+              "quote_index": 14
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn không nêu danh mục cụ thể, đầy đủ các tài liệu phải có để chứng minh giá trị thuần có thể thực hiện được đối với từng mặt hàng bán lẻ; chỉ yêu cầu tài liệu doanh nghiệp thu thập chứng minh giá gốc cao hơn giá trị thuần có thể thực hiện được và chứng từ/bằng chứng chứng minh giá vốn."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Siêu thị có thể trích lập dự phòng giảm giá hàng tồn kho khi giá gốc ghi sổ cao hơn giá trị thuần có thể thực hiện được, hàng thuộc quyền sở hữu của doanh nghiệp tại thời điểm lập báo cáo tài chính năm và có hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn.",
+      "refs": [
+        [
+          "C1",
+          2
+        ],
+        [
+          "C1",
+          3
+        ]
+      ],
+      "quotes": [
+        "Đối tượng lập dự phòng bao gồm nguyên liệu, vật liệu, công cụ, dụng cụ, hàng hóa, hàng mua đang đi đường, hàng gửi đi bán, hàng hóa kho bảo thuế, thành phẩm (sau đây gọi tắt là hàng tồn kho) mà giá gốc ghi trên sổ kế toán cao hơn giá trị thuần có thể thực hiện được và đảm bảo điều kiện sau: - Có hóa đơn, chứng từ hợp pháp theo quy định của Bộ Tài chính hoặc các bằng chứng hợp lý khác chứng minh giá vốn hàng tồn kho.",
+        "- Là hàng tồn kho thuộc quyền sở hữu của doanh nghiệp tại thời điểm lập báo cáo tài chính năm."
+      ]
+    },
+    {
+      "text": "Giá trị thuần có thể thực hiện được được doanh nghiệp tự xác định bằng giá bán ước tính trong kỳ sản xuất, kinh doanh bình thường tại thời điểm lập báo cáo tài chính năm, trừ chi phí ước tính để hoàn thành sản phẩm và chi phí ước tính cần thiết cho tiêu thụ.",
+      "refs": [
+        [
+          "C1",
+          5
+        ]
+      ],
+      "quotes": [
+        "- Giá trị thuần có thể thực hiện được của hàng tồn kho do doanh nghiệp tự xác định là giá bán ước tính của hàng tồn kho trong kỳ sản xuất, kinh doanh bình thường tại thời điểm lập báo cáo tài chính năm trừ (-) chi phí ước tính để hoàn thành sản phẩm và chi phí ước tính cần thiết cho việc tiêu thụ chúng."
+      ]
+    },
+    {
+      "text": "Doanh nghiệp xác định mức dự phòng theo lượng hàng tồn kho thực tế tại thời điểm lập báo cáo tài chính năm nhân với phần chênh lệch giữa giá gốc theo sổ kế toán và giá trị thuần có thể thực hiện được; giá gốc được xác định theo Chuẩn mực kế toán số 02 và văn bản sửa đổi, bổ sung hoặc thay thế (nếu có).",
+      "refs": [
+        [
+          "C1",
+          4
+        ]
+      ],
+      "quotes": [
+        "2. Mức trích lập dự phòng tính theo công thức sau: Lượng hàng tồn Mức trích dự Giá gốc hàng Giá trị thuần có thể kho thực tế tại phòng giảm giá = x tồn kho theo sổ - thực hiện được của thời điểm lập báo hàng tồn kho kế toán hàng tồn kho cáo tài chính năm Trong đó: - Giá gốc hàng tồn kho được xác định theo quy định tại Chuẩn mực kế toán số 02 - Hàng tồn kho ban hành kèm theo Quyết định số 149/2001/QĐ-BTC ngày 31/12/2001 của Bộ trưởng Bộ Tài chính và văn bản sửa đổi, bổ sung hoặc thay thế (nếu có)."
+      ]
+    },
+    {
+      "text": "Hồ sơ căn cứ theo nguồn gồm tài liệu doanh nghiệp thu thập chứng minh giá gốc hàng tồn kho cao hơn giá trị thuần có thể thực hiện được; đồng thời cần hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn. Nguồn không đưa ra danh mục khép kín các loại tài liệu cụ thể để chứng minh mức giảm giá.",
+      "refs": [
+        [
+          "C1",
+          6
+        ],
+        [
+          "C1",
+          2
+        ]
+      ],
+      "quotes": [
+        "3. Tại thời điểm lập báo cáo tài chính năm, trên cơ sở tài liệu do doanh nghiệp thu thập chứng minh giá gốc hàng tồn kho cao hơn giá trị thuần có thể thực hiện được của hàng tồn kho thì căn cứ quy định tại khoản 1 và khoản 2 Điều này doanh nghiệp thực hiện trích lập dự phòng giảm giá hàng tồn kho như sau: a) Nếu số dự phòng phải trích lập bằng số dư khoản dự phòng giảm giá hàng tồn kho đã trích lập ở báo cáo năm trước đang ghi trên sổ kế toán, doanh nghiệp không được trích lập bổ sung khoản dự phòng giảm giá hàng tồn kho;",
+        "Đối tượng lập dự phòng bao gồm nguyên liệu, vật liệu, công cụ, dụng cụ, hàng hóa, hàng mua đang đi đường, hàng gửi đi bán, hàng hóa kho bảo thuế, thành phẩm (sau đây gọi tắt là hàng tồn kho) mà giá gốc ghi trên sổ kế toán cao hơn giá trị thuần có thể thực hiện được và đảm bảo điều kiện sau: - Có hóa đơn, chứng từ hợp pháp theo quy định của Bộ Tài chính hoặc các bằng chứng hợp lý khác chứng minh giá vốn hàng tồn kho."
+      ]
+    },
+    {
+      "text": "Mức dự phòng phải tính cho từng mặt hàng tồn kho bị giảm giá và tổng hợp vào bảng kê chi tiết; bảng kê là căn cứ để hạch toán vào giá vốn hàng bán.",
+      "refs": [
+        [
+          "C1",
+          9
+        ],
+        [
+          "C1",
+          10
+        ]
+      ],
+      "quotes": [
+        "d) Mức lập dự phòng giảm giá hàng tồn kho được tính cho từng mặt hàng tồn kho bị giảm giá và tổng hợp toàn bộ vào bảng kê chi tiết.",
+        "Bảng kê chi tiết là căn cứ để hạch toán vào giá vốn hàng bán (giá thành toàn bộ sản phẩm hàng hóa tiêu thụ trong kỳ) của doanh nghiệp."
+      ]
+    },
+    {
+      "text": "Nếu số dự phòng phải trích bằng số dư dự phòng đã lập năm trước thì không trích bổ sung; nếu cao hơn thì trích phần chênh lệch vào giá vốn hàng bán; nếu thấp hơn thì hoàn nhập phần chênh lệch và ghi giảm giá vốn hàng bán.",
+      "refs": [
+        [
+          "C1",
+          6
+        ],
+        [
+          "C1",
+          7
+        ],
+        [
+          "C1",
+          8
+        ]
+      ],
+      "quotes": [
+        "3. Tại thời điểm lập báo cáo tài chính năm, trên cơ sở tài liệu do doanh nghiệp thu thập chứng minh giá gốc hàng tồn kho cao hơn giá trị thuần có thể thực hiện được của hàng tồn kho thì căn cứ quy định tại khoản 1 và khoản 2 Điều này doanh nghiệp thực hiện trích lập dự phòng giảm giá hàng tồn kho như sau: a) Nếu số dự phòng phải trích lập bằng số dư khoản dự phòng giảm giá hàng tồn kho đã trích lập ở báo cáo năm trước đang ghi trên sổ kế toán, doanh nghiệp không được trích lập bổ sung khoản dự phòng giảm giá hàng tồn kho;",
+        "b) Nếu số dự phòng phải trích lập cao hơn số dư khoản dự phòng giảm giá hàng tồn kho đã trích lập ở báo cáo năm trước đang ghi trên sổ kế toán, doanh nghiệp thực hiện trích thêm phần chênh lệch vào giá vốn hàng bán trong kỳ.",
+        "c) Nếu số dự phòng phải trích lập thấp hơn số dư khoản dự phòng giảm giá hàng tồn kho đã trích lập ở báo cáo năm trước đang ghi trên sổ kế toán, doanh nghiệp thực hiện hoàn nhập phần chênh lệch và ghi giảm giá vốn hàng bán trong kỳ."
+      ]
+    },
+    {
+      "text": "Dự phòng được tính vào chi phí được trừ khi xác định thu nhập chịu thuế TNDN trong kỳ báo cáo năm theo hướng dẫn nêu trên; thời điểm trích lập và hoàn nhập là thời điểm lập báo cáo tài chính năm.",
+      "refs": [
+        [
+          "C2",
+          2
+        ],
+        [
+          "C2",
+          4
+        ]
+      ],
+      "quotes": [
+        "Các khoản dự phòng quy định tại Thông tư này được tính vào chi phí được trừ khi xác định thu nhập chịu thuế thu nhập doanh nghiệp trong kỳ báo cáo năm để bù đắp tổn thất có thể xảy ra trong kỳ báo cáo năm sau;",
+        "2. Thời điểm trích lập và hoàn nhập các khoản dự phòng là thời điểm lập báo cáo tài chính năm."
+      ]
+    },
+    {
+      "text": "Tại ngày áp dụng được hỏi, 26/10/2026, hướng dẫn được công bố tiếp tục áp dụng từ kỳ tính thuế TNDN năm 2025 đến khi có văn bản thay thế, bãi bỏ, nhưng không quá ngày 31/12/2026.",
+      "refs": [
+        [
+          "C4",
+          1
+        ]
+      ],
+      "quotes": [
+        "Điều 1. Công bố Thông tư số 45/2013/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn chế độ quản lý, sử dụng và trích khấu khao tài sản cố định (được sửa đổi bổ sung bởi Thông tư số 147/2016/TT-BTC ngày 13/10/2016, Thông tư số 28/2017/TT-BTC ngày 12/4/2017, Thông tư số 30/2025/TT-BTC ngày 30/5/2025, Quyết định số 1173/QĐ-BTC ngày 21/5/2013 và Quyết định số 3165/QĐ-BTC ngày 12/9/2025) và Thông tư số 48/2019/TT-BTC ngày 08/8/2019 của Bộ trưởng Bộ Tài chính hướng dẫn việc trích lập và xử lý các khoản dự phòng giảm giá hàng tồn kho, tổn thất các khoản đầu tư, nợ phải thu khó đòi và bảo hành sản phẩm, hàng hóa, dịch vụ, công trình xây dựng tại doanh nghiệp (được sửa đổi, bổ sung bởi Thông tư số 24/2022/TT-BTC ngày 07/4/2022) tiếp tục có hiệu lực và áp dụng từ kỳ tính thuế thu nhập doanh nghiệp năm 2025 cho đến khi có văn bản thay thế, bãi bỏ nhưng không quá ngày 31/12/2026 Công bố Thông tư số 45/2013/TT-BTC của Bộ trưởng Bộ Tài chính hướng dẫn chế độ quản lý, sử dụng và trích khấu khao tài sản cố định (được sửa đổi bổ sung bởi Thông tư số 147/2016/TT-BTC ngày 13/10/2016, Thông tư số 28/2017/TT-BTC ngày 12/4/2017, Thông tư số 30/2025/TT-BTC ngày 30/5/2025, Quyết định số 1173/QĐ-BTC ngày 21/5/2013 và Quyết định số 3165/QĐ-BTC ngày 12/9/2025) và Thông tư số 48/2019/TT-BTC ngày 08/8/2019 của Bộ trưởng Bộ Tài chính hướng dẫn việc trích lập và xử lý các khoản dự phòng giảm giá hàng tồn kho, tổn thất các khoản đầu tư, nợ phải thu khó đòi và bảo hành sản phẩm, hàng hóa, dịch vụ, công trình xây dựng tại doanh nghiệp (được sửa đổi, bổ sung bởi Thông tư số 24/2022/TT-BTC ngày 07/4/2022) tiếp tục có hiệu lực và áp dụng từ kỳ tính thuế thu nhập doanh nghiệp năm 2025 cho đến khi có văn bản thay thế, bãi bỏ nhưng không quá ngày 31/12/2026."
+      ]
+    },
+    {
+      "text": "Nếu hàng tồn kho đã trích lập dự phòng bị thiên tai, dịch bệnh, hỏa hoạn, hư hỏng, lạc hậu, hết hạn sử dụng hoặc không còn giá trị sử dụng thì phải xử lý hủy bỏ, thanh lý. Doanh nghiệp thành lập hội đồng xử lý hoặc thuê tổ chức tư vấn có chức năng thẩm định giá; lập biên bản kiểm kê nêu giá trị, nguyên nhân hư hỏng, chủng loại, số lượng và giá trị có thể thu hồi (nếu có), rồi người có thẩm quyền quyết định xử lý.",
+      "refs": [
+        [
+          "C1",
+          11
+        ],
+        [
+          "C1",
+          12
+        ],
+        [
+          "C1",
+          13
+        ],
+        [
+          "C1",
+          14
+        ]
+      ],
+      "quotes": [
+        "4. Xử lý đối với hàng tồn kho đã trích lập dự phòng: a) Hàng tồn kho do thiên tai, dịch bệnh, hỏa hoạn, hư hỏng, lạc hậu mốt, lạc hậu kỹ thuật, lỗi thời do thay đổi quá trình sinh hóa tự nhiên, hết hạn sử dụng, không còn giá trị sử dụng phải được xử lý hủy bỏ, thanh lý.",
+        "b) Thẩm quyền xử lý: Doanh nghiệp thành lập Hội đồng xử lý hoặc thuê tổ chức tư vấn có chức năng thẩm định giá để xác định giá trị hàng tồn kho hủy bỏ, thanh lý.",
+        "Biên bản kiểm kê xác định giá trị hàng tồn kho xử lý do doanh nghiệp lập xác định rõ giá trị hàng tồn kho bị hư hỏng, nguyên nhân hư hỏng, chủng loại, số lượng, giá trị hàng tồn kho có thể thu hồi được (nếu có).",
+        "Hội đồng quản trị, Hội đồng thành viên, Chủ tịch công ty, Tổng giám đốc, Giám đốc, chủ doanh nghiệp tư nhân và chủ sở hữu của các tổ chức kinh tế khác căn cứ vào Biên bản của Hội đồng xử lý hoặc đề xuất của tổ chức tư vấn có chức năng thẩm định giá, các bằng chứng liên quan đến hàng tồn kho để quyết định xử lý hủy bỏ, thanh lý;"
+      ]
+    }
+  ],
+  "answer": "Siêu thị có thể trích lập dự phòng giảm giá hàng tồn kho khi giá gốc ghi sổ cao hơn giá trị thuần có thể thực hiện được, hàng thuộc quyền sở hữu của doanh nghiệp tại thời điểm lập báo cáo tài chính năm và có hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn. [C1]\n\nGiá trị thuần có thể thực hiện được được doanh nghiệp tự xác định bằng giá bán ước tính trong kỳ sản xuất, kinh doanh bình thường tại thời điểm lập báo cáo tài chính năm, trừ chi phí ước tính để hoàn thành sản phẩm và chi phí ước tính cần thiết cho tiêu thụ. [C1]\n\nDoanh nghiệp xác định mức dự phòng theo lượng hàng tồn kho thực tế tại thời điểm lập báo cáo tài chính năm nhân với phần chênh lệch giữa giá gốc theo sổ kế toán và giá trị thuần có thể thực hiện được; giá gốc được xác định theo Chuẩn mực kế toán số 02 và văn bản sửa đổi, bổ sung hoặc thay thế (nếu có). [C1]\n\nHồ sơ căn cứ theo nguồn gồm tài liệu doanh nghiệp thu thập chứng minh giá gốc hàng tồn kho cao hơn giá trị thuần có thể thực hiện được; đồng thời cần hóa đơn, chứng từ hợp pháp hoặc bằng chứng hợp lý khác chứng minh giá vốn. Nguồn không đưa ra danh mục khép kín các loại tài liệu cụ thể để chứng minh mức giảm giá. [C1]\n\nMức dự phòng phải tính cho từng mặt hàng tồn kho bị giảm giá và tổng hợp vào bảng kê chi tiết; bảng kê là căn cứ để hạch toán vào giá vốn hàng bán. [C1]\n\nNếu số dự phòng phải trích bằng số dư dự phòng đã lập năm trước thì không trích bổ sung; nếu cao hơn thì trích phần chênh lệch vào giá vốn hàng bán; nếu thấp hơn thì hoàn nhập phần chênh lệch và ghi giảm giá vốn hàng bán. [C1]\n\nDự phòng được tính vào chi phí được trừ khi xác định thu nhập chịu thuế TNDN trong kỳ báo cáo năm theo hướng dẫn nêu trên; thời điểm trích lập và hoàn nhập là thời điểm lập báo cáo tài chính năm. [C2]\n\nTại ngày áp dụng được hỏi, 26/10/2026, hướng dẫn được công bố tiếp tục áp dụng từ kỳ tính thuế TNDN năm 2025 đến khi có văn bản thay thế, bãi bỏ, nhưng không quá ngày 31/12/2026. [C4]\n\nNếu hàng tồn kho đã trích lập dự phòng bị thiên tai, dịch bệnh, hỏa hoạn, hư hỏng, lạc hậu, hết hạn sử dụng hoặc không còn giá trị sử dụng thì phải xử lý hủy bỏ, thanh lý. Doanh nghiệp thành lập hội đồng xử lý hoặc thuê tổ chức tư vấn có chức năng thẩm định giá; lập biên bản kiểm kê nêu giá trị, nguyên nhân hư hỏng, chủng loại, số lượng và giá trị có thể thu hồi (nếu có), rồi người có thẩm quyền quyết định xử lý. [C1]\n\nNguồn trong kho chưa có: Nguồn không nêu danh mục cụ thể, đầy đủ các tài liệu phải có để chứng minh giá trị thuần có thể thực hiện được đối với từng mặt hàng bán lẻ; chỉ yêu cầu tài liệu doanh nghiệp thu thập chứng minh giá gốc cao hơn giá trị thuần có thể thực hiện được và chứng từ/bằng chứng chứng minh giá vốn.\n\nNguồn: [C1] 16/VBHN-BTC Điều 4; [C2] 16/VBHN-BTC Điều 3; [C4] 1760/QĐ-BTC Điều 1"
+}

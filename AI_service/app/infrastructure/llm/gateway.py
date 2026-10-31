@@ -60,6 +60,7 @@ def build_routes(settings: Settings) -> dict[str, ModelRoute]:
     return {
         "intent": ModelRoute(settings.model_intent, settings.model_fallback_fast, 5, 2000),
         "rewrite": ModelRoute(settings.model_rewrite, settings.model_fallback_fast, 5, 3000),
+        "case_plan": ModelRoute(settings.model_rewrite, settings.model_fallback_fast, 10, 2000),
         "clarify": ModelRoute(settings.model_intent, settings.model_fallback_fast, 5, 2000),
         "tag_document": ModelRoute(settings.model_intent, settings.model_fallback_fast, 20, 6000),
         "answer": ModelRoute(settings.model_answer, settings.model_answer_fallback, 25, 12000),
@@ -179,6 +180,14 @@ PROVIDER_ORDER = {
     "deepseek/": ["Fireworks", "Together", "DeepInfra"],
 }
 OPEN_MODEL_QUANTIZATIONS = ["bf16", "fp16", "fp8"]  # never route open models to int4/int8 sub-providers
+# Reasoning models sent without temperature, with the effort they get instead. nano: cheap smoke tests;
+# luna answers and haiku-5.5 checks under the 55 s chat deadline, so low rather than the provider default.
+NO_TEMPERATURE_REASONING = {"openai/gpt-5-nano": "minimal", "openai/gpt-6-luna": "low",
+                            "anthropic/claude-haiku-5.5": "low"}
+# A fixed seed where temperature cannot be set: the same request then tends to the same decision (OpenAI/Azure
+# endpoints, best effort, not a guarantee). With require_parameters, providers without seed are skipped.
+SEEDED_MODELS = {"openai/gpt-6-luna"}
+LLM_SEED = 2026
 
 
 def build_provider_policy(model: str, data_collection: str = "deny") -> dict[str, Any]:
@@ -338,9 +347,12 @@ class LLMGateway:
                         "usage": {"include": True},
                         "provider": build_provider_policy(model, self.settings.llm_data_collection),
                     }
-                    if model == "openai/gpt-5-nano":
-                        # This model rejects temperature; minimal effort suits inexpensive manual smoke tests.
-                        extra_body["reasoning"] = {"effort": "minimal", "exclude": True}
+                    if effort := NO_TEMPERATURE_REASONING.get(model):
+                        # No endpoint of these models accepts temperature; with require_parameters it filters out
+                        # every provider (gpt-6-luna: 404 "No endpoints found", 29/10).
+                        extra_body["reasoning"] = {"effort": effort, "exclude": True}
+                        if model in SEEDED_MODELS:
+                            kwargs["seed"] = LLM_SEED
                     else:
                         kwargs["temperature"] = temperature
                     if model.startswith("deepseek/"):

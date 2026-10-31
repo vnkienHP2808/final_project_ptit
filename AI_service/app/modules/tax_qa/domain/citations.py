@@ -116,17 +116,26 @@ def source_quote_blocks(content: str) -> list[str]:
         pending.append(choice)
         if choice.rstrip().endswith((".", ";", "!", "?")):
             joined = " ".join(pending)
-            blocks.extend([joined] if quote_in_source(joined, content) else pending)
+            blocks.extend([joined] if joinable_in_source(joined, content) else pending)
             pending = []
     if pending:
         joined = " ".join(pending)
-        blocks.extend([joined] if quote_in_source(joined, content) else pending)
+        blocks.extend([joined] if joinable_in_source(joined, content) else pending)
     return blocks
 
 
-def quote_in_source(quote: str, source: str) -> bool:
+def joinable_in_source(quote: str, source: str) -> bool:
+    """The check the quote-block builders join with. Kept strict about an inner "..." so [Q#] numbering stays frozen."""
     core = contiguous_quote(quote)
     return len(core) >= MIN_QUOTE_CHARS and core in normalize(source)
+
+
+def quote_in_source(quote: str, source: str) -> bool:
+    text = normalize(source)
+    # An inner "..." that the source itself contains ("lớn hơn số liệu của ngân hàng,...)") is source text, not a
+    # join: live 30/10 such a sentence was offered as a [Q#] choice, chosen, then rejected as not verbatim.
+    core = contiguous_quote(quote) or normalize(quote).strip(" .…")
+    return len(core) >= MIN_QUOTE_CHARS and core in text
 
 
 def source_quote_blocks_v2(content: str) -> list[str]:
@@ -138,7 +147,7 @@ def source_quote_blocks_v2(content: str) -> list[str]:
     blocks, pending = [], ""
     for block in source_quote_blocks(content):
         combined = f"{pending} {block}".strip() if pending else block
-        if pending and not quote_in_source(combined, content):
+        if pending and not joinable_in_source(combined, content):
             blocks.append(pending)
             combined = block
         if len(normalize(combined).strip(" .…")) < MIN_QUOTE_CHARS:
@@ -148,7 +157,7 @@ def source_quote_blocks_v2(content: str) -> list[str]:
             pending = ""
     if pending:
         combined = f"{blocks[-1]} {pending}" if blocks else pending
-        if blocks and quote_in_source(combined, content):
+        if blocks and joinable_in_source(combined, content):
             blocks[-1] = combined
         else:
             blocks.append(pending)

@@ -190,6 +190,14 @@ async def test_invoice_candidates_cannot_push_filing_out_of_the_shared_budget():
     assert all(r["context_labels"] for r in expanded["unit_retrieval"])
 
 
+async def test_a_one_part_question_may_use_the_whole_context_budget():
+    # Live 30/10 a fixed two passages per part left a one-part question 2 of 5 and dropped a sibling branch.
+    d = deps(base_gateway(), Lanes())
+    one = {**state(), "request_units": [deepcopy(UNITS[0])]}
+    result = await make_nodes(d, None)["retrieve"](one)
+    assert len(result["candidates"]) == d.settings.rerank_top_k
+
+
 async def test_unit_keywords_reach_lexical_search_instead_of_an_entire_user_clause():
     observed = []
     class Search(Lanes):

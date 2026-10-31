@@ -24,3 +24,10 @@ def context_units(chunk, seeds) -> list[str]:
     return list(dict.fromkeys(unit for seed in seeds
                              if chunk.chunk_id in {seed.chunk_id, seed.parent_chunk_id}
                              for unit in seed.unit_ids))
+
+
+def context_branches(chunk, seeds) -> list[str]:
+    """Planned cases a context passage was found for: its own or its retrieved child's (a parent replaces it)."""
+    return list(dict.fromkeys(branch for seed in seeds
+                              if chunk.chunk_id in {seed.chunk_id, seed.parent_chunk_id}
+                              for branch in getattr(seed, "branch_ids", [])))

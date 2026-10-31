@@ -1,0 +1,508 @@
+{
+  "id": "039",
+  "query": "Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?",
+  "check": "Xác định dịch vụ/phạm vi cung cấp/tình trạng khai thuế của nhà cung cấp khi quyết định nghĩa vụ; không suy mọi phần mềm có cùng cách tính.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": false,
+        "problem": "Câu nguồn chỉ loại trừ dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam đối với các dịch vụ khác ngoài các dịch vụ tại điểm c, d, đ, e, g, h, i; statement khái quát thành loại trừ đối với thuế TNDN nhà thầu nói chung."
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Nếu dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam thì thuộc trường hợp loại trừ được nêu đối với thuế TNDN nhà thầu."
+    ],
+    "revised": true
+  },
+  "latency_s": 47.1,
+  "usd": 0.009715,
+  "llm_calls": 4,
+  "context": [
+    "C1 99/2025/TT-BTC | Phụ lục II (phần 410/730)",
+    "C2 252/2026/NĐ-CP | Điều 43",
+    "C3 20/2026/TT-BTC | Điều 7 > Khoản 2 > Điểm i, k, l",
+    "C4 69/2025/TT-BTC | Điều 9 > Khoản 3",
+    "C5 18/VBHN-BTC | Điều 13",
+    "C6 99/2025/TT-BTC | Phụ lục II (phần 1/730)",
+    "C7 20/2026/TT-BTC | Điều 7 > Khoản 1 > Điểm a–b",
+    "C8 69/2025/TT-BTC | Điều 9 > Khoản 6 > Điểm b",
+    "C9 69/2025/TT-BTC | Điều 9 > Khoản 1",
+    "C10 252/2026/NĐ-CP | Điều 43 > Khoản 2–3",
+    "C11 252/2026/NĐ-CP | Điều 43 > Khoản 1"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Quy định thuế nhà thầu năm 2026: doanh nghiệp Việt Nam mua dịch vụ/phần mềm từ nhà cung cấp nước ngoài ngoài nền tảng thương mại điện tử, trách nhiệm khấu trừ kê khai nộp thay và tỷ lệ thuế TNDN",
+          "tax_type": "CIT"
+        },
+        {
+          "query": "Thuế GTGT nhà thầu năm 2026 đối với phí thuê phần mềm quản lý bán hàng/POS định kỳ của nhà cung cấp nước ngoài; tỷ lệ tính thuế và trường hợp phần mềm không chịu thuế",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C8 69/2025/TT-BTC | Điều 9 > Khoản 6 > Điểm b",
+        "C9 69/2025/TT-BTC | Điều 9 > Khoản 1",
+        "C10 252/2026/NĐ-CP | Điều 43 > Khoản 2–3",
+        "C11 252/2026/NĐ-CP | Điều 43 > Khoản 1"
+      ],
+      "log": [
+        {
+          "seed": "295f04be-ff03-4167-9fb7-37ca39d77758",
+          "added": [
+            "295f04be-ff03-4167-9fb7-37ca39d77758",
+            "e2fcebdf-fb1d-48ad-8adb-68b620f052ad"
+          ]
+        },
+        {
+          "seed": "08929493-36a9-4a26-a3a4-e96edbbc8842",
+          "added": [
+            "08929493-36a9-4a26-a3a4-e96edbbc8842",
+            "c8f46f5e-04ce-42db-879c-0dd8ef62d9d2"
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Năm 2026, doanh nghiệp Việt Nam mua trực tiếp dịch vụ/phần mềm định kỳ từ nhà cung cấp nước ngoài ngoài nền tảng thương mại điện tử: quy định khấu trừ, kê khai, nộp thay thuế nhà thầu TNDN và GTGT, tỷ lệ thuế và phân loại dịch vụ phần mềm",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "added": [],
+      "log": [
+        {
+          "seed": "ed3c4ded-3a2c-4052-8ea9-dcef71310d84",
+          "skipped": "budget"
+        },
+        {
+          "seed": "f979a5e5-7732-46ec-ac35-a4ff4920f10e",
+          "skipped": "budget"
+        },
+        {
+          "seed": "7fb7a50e-0711-4da8-9102-28d18e295a75",
+          "skipped": "budget"
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu phí POS là tiền mua dịch vụ của nhà cung cấp nước ngoài và dịch vụ được sử dụng/tiêu dùng tại Việt Nam, dịch vụ thuộc phạm vi chịu thuế GTGT nhà thầu theo nguồn, kể cả khi dịch vụ được cung cấp từ ngoài Việt Nam. Nguồn cũng quy định nhà thầu nước ngoài có thu nhập phát sinh tại Việt Nam theo hợp đồng với tổ chức Việt Nam thuộc phạm vi áp dụng thuế TNDN; ngoại lệ được trích dẫn chỉ nói về dịch vụ thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam.",
+          "source": {
+            "label": "C4",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu giao dịch mua dịch vụ phát sinh trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài theo quy định được dẫn chiếu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu mua dịch vụ trực tiếp từ nhà cung cấp nước ngoài, không phát sinh trên nền tảng nêu trên, các trích đoạn hiện có chưa xác định thủ tục khấu trừ, kê khai, nộp thay và mức thuế cụ thể của doanh nghiệp mua.",
+          "source": null
+        }
+      ],
+      "searches": [
+        {
+          "query": "Quy định thuế nhà thầu năm 2026: doanh nghiệp Việt Nam mua dịch vụ/phần mềm từ nhà cung cấp nước ngoài ngoài nền tảng thương mại điện tử, trách nhiệm khấu trừ kê khai nộp thay và tỷ lệ thuế TNDN",
+          "tax_type": "CIT"
+        },
+        {
+          "query": "Thuế GTGT nhà thầu năm 2026 đối với phí thuê phần mềm quản lý bán hàng/POS định kỳ của nhà cung cấp nước ngoài; tỷ lệ tính thuế và trường hợp phần mềm không chịu thuế",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu phí định kỳ là khoản trả cho dịch vụ POS được tiêu dùng tại Việt Nam, thì dịch vụ thuộc phạm vi chịu thuế GTGT nhà thầu theo nguồn, dù dịch vụ được cung cấp từ ngoài Việt Nam.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhà cung cấp nước ngoài có thu nhập tại Việt Nam theo hợp đồng với siêu thị Việt Nam, quy định được trích dẫn áp dụng đối với thuế TNDN nhà thầu; nguồn nêu ngoại lệ cho dịch vụ thực hiện ở nước ngoài khi dịch vụ đó không tiêu dùng tại Việt Nam.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 2
+            },
+            {
+              "label": "C3",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu giao dịch mua dịch vụ phát sinh trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài theo các quy định được dẫn chiếu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 7
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nguồn hiện có chưa xác định cách khấu trừ, kê khai, nộp thay và mức thuế cụ thể nếu siêu thị mua trực tiếp dịch vụ POS ngoài nền tảng; cũng chưa đủ để kết luận cách phân loại riêng phần mềm/POS để tính thuế.",
+          "evidence": []
+        }
+      ],
+      "clarification": "Nhà cung cấp thu phí qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, hay siêu thị ký/trả phí trực tiếp cho nhà cung cấp?",
+      "missing": [
+        "Thủ tục khấu trừ, kê khai, nộp thay và mức thuế cụ thể đối với phí phần mềm/POS trong trường hợp mua trực tiếp ngoài nền tảng.",
+        "Quy định phân loại và tính thuế riêng cho phí phần mềm/POS, bao gồm khả năng áp dụng ngoại lệ/đối xử riêng với phần mềm."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu phí định kỳ là khoản thu nhập của nhà cung cấp nước ngoài phát sinh tại Việt Nam theo hợp đồng với doanh nghiệp Việt Nam, thu nhập thuộc phạm vi áp dụng thuế TNDN nhà thầu, trừ trường hợp ngoại lệ được nêu trong nguồn: dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam. Nếu phần mềm POS được dùng tại siêu thị ở Việt Nam thì ngoại lệ này không phù hợp với tình huống đó.",
+          "source": {
+            "label": "C7",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu dịch vụ POS thuộc đối tượng chịu thuế GTGT và được dùng cho hoạt động kinh doanh, tiêu dùng tại Việt Nam, dịch vụ có thể thuộc phạm vi chịu thuế GTGT nhà thầu kể cả khi được cung cấp từ ngoài Việt Nam. Nguồn hiện có chưa xác định dịch vụ/phần mềm POS cụ thể có thuộc đối tượng chịu thuế GTGT hay không.",
+          "source": {
+            "label": "C4",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu giao dịch mua dịch vụ phát sinh trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài theo quy định được dẫn chiếu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu mua dịch vụ trực tiếp từ nhà cung cấp nước ngoài ngoài nền tảng thương mại điện tử nêu trên, nguồn hiện có chưa xác định thủ tục khấu trừ, kê khai, nộp thay và mức thuế cụ thể doanh nghiệp mua phải thực hiện.",
+          "source": null
+        },
+        {
+          "case": "Nếu hợp đồng quy định giá phải trả không bao gồm thuế nhà thầu, kế toán phản ánh dịch vụ vào chi phí liên quan theo giá trị hợp đồng và ghi nhận thuế TNDN phải nộp thay; thuế GTGT nhà thầu được phản ánh vào thuế GTGT được khấu trừ nếu đủ điều kiện, nếu không thì ghi vào chi phí liên quan.",
+          "source": {
+            "label": "C1",
+            "quote_index": 1
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Năm 2026, doanh nghiệp Việt Nam mua trực tiếp dịch vụ/phần mềm định kỳ từ nhà cung cấp nước ngoài ngoài nền tảng thương mại điện tử: quy định khấu trừ, kê khai, nộp thay thuế nhà thầu TNDN và GTGT, tỷ lệ thuế và phân loại dịch vụ phần mềm",
+          "tax_type": "TAX_ADMIN"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Có thể phát sinh thuế nhà thầu: nếu khoản phí POS là thu nhập của nhà cung cấp nước ngoài phát sinh tại Việt Nam theo hợp đồng với siêu thị, khoản thu nhập thuộc phạm vi áp dụng thuế TNDN nhà thầu; ngoại lệ được nguồn nêu là dịch vụ thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 2
+            },
+            {
+              "label": "C3",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Về GTGT, nếu dịch vụ thuộc đối tượng chịu thuế GTGT và được sử dụng, tiêu dùng tại Việt Nam thì có thể thuộc phạm vi chịu thuế GTGT nhà thầu, kể cả khi nhà cung cấp thực hiện dịch vụ từ ngoài Việt Nam. Nguồn hiện có chưa xác định dịch vụ/phần mềm POS cụ thể có thuộc diện chịu thuế GTGT hay không.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu giao dịch mua dịch vụ phát sinh trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, và siêu thị áp dụng phương pháp khấu trừ GTGT, siêu thị có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài theo các quy định được dẫn chiếu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 7
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu siêu thị mua dịch vụ trực tiếp ngoài nền tảng thương mại điện tử nêu trên, nguồn hiện có chưa đủ để xác định thủ tục khấu trừ, kê khai, nộp thay và mức thuế cụ thể của siêu thị.",
+          "evidence": []
+        },
+        {
+          "text": "Nếu hợp đồng quy định giá phải trả không bao gồm thuế nhà thầu, kế toán phản ánh dịch vụ vào chi phí liên quan theo giá trị hợp đồng và ghi nhận thuế TNDN phải nộp thay; thuế GTGT nhà thầu được ghi nhận là thuế được khấu trừ nếu đủ điều kiện, nếu không thì ghi vào chi phí liên quan.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 1
+            },
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            },
+            {
+              "label": "C1",
+              "quote_index": 4
+            }
+          ]
+        }
+      ],
+      "clarification": "Siêu thị mua dịch vụ POS trực tiếp từ nhà cung cấp nước ngoài hay thông qua nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán?",
+      "missing": [
+        "Quy định thủ tục khấu trừ, kê khai, nộp thay và mức thuế cụ thể đối với giao dịch mua trực tiếp ngoài nền tảng thương mại điện tử.",
+        "Nguồn xác định dịch vụ/phần mềm POS có thuộc đối tượng chịu thuế GTGT hay không."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu phí định kỳ là thu nhập phát sinh tại Việt Nam của nhà cung cấp nước ngoài theo hợp đồng với doanh nghiệp Việt Nam, khoản thu nhập thuộc phạm vi áp dụng thuế TNDN đối với nhà thầu nước ngoài, trừ trường hợp dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam. Nếu phần mềm POS được dùng tại siêu thị ở Việt Nam, ngoại lệ này không phù hợp.",
+          "source": {
+            "label": "C7",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu dịch vụ POS thuộc đối tượng chịu thuế GTGT, được sử dụng cho sản xuất, kinh doanh và tiêu dùng tại Việt Nam, dịch vụ có thể thuộc phạm vi chịu thuế GTGT nhà thầu cả khi được cung cấp từ ngoài Việt Nam. Nguồn hiện có không xác định riêng dịch vụ/phần mềm POS có thuộc đối tượng chịu thuế GTGT hay không.",
+          "source": {
+            "label": "C4",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu mua dịch vụ trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài theo quy định được dẫn chiếu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu mua dịch vụ trực tiếp từ nhà cung cấp nước ngoài ngoài nền tảng thương mại điện tử nêu trên, nguồn hiện có chưa quy định thủ tục khấu trừ, kê khai, nộp thay và mức thuế cụ thể doanh nghiệp mua phải thực hiện.",
+          "source": null
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Có thể phát sinh thuế nhà thầu: phí phần mềm POS có thể thuộc phạm vi thuế TNDN nhà thầu nếu là thu nhập phát sinh tại Việt Nam theo hợp đồng với doanh nghiệp Việt Nam; riêng GTGT nhà thầu có thể áp dụng nếu dịch vụ thuộc đối tượng chịu GTGT và được sử dụng cho sản xuất, kinh doanh, tiêu dùng tại Việt Nam.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam thì thuộc trường hợp loại trừ được nêu đối với thuế TNDN nhà thầu.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu mua dịch vụ trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT phải khấu trừ, nộp thay GTGT và TNDN nhà cung cấp nước ngoài theo quy định được dẫn chiếu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 7
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu mua trực tiếp ngoài nền tảng thương mại điện tử nói trên, nguồn hiện có không xác định doanh nghiệp phải thực hiện thủ tục khấu trừ, kê khai, nộp thay nào hoặc mức thuế cụ thể.",
+          "evidence": []
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Chưa có căn cứ xác định dịch vụ/phần mềm POS cụ thể có thuộc đối tượng chịu thuế GTGT hay không.",
+        "Chưa có căn cứ về thủ tục và mức thuế áp dụng khi doanh nghiệp mua dịch vụ trực tiếp ngoài nền tảng thương mại điện tử."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu phí định kỳ là thu nhập phát sinh tại Việt Nam của nhà cung cấp nước ngoài theo hợp đồng với doanh nghiệp Việt Nam thì thuộc phạm vi áp dụng thuế TNDN đối với nhà thầu nước ngoài, trừ các trường hợp được quy định riêng tại khoản 2 Điều 7.",
+          "source": {
+            "label": "C7",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu dịch vụ POS thuộc đối tượng chịu thuế GTGT và được sử dụng cho sản xuất, kinh doanh, tiêu dùng tại Việt Nam thì có thể thuộc phạm vi chịu thuế GTGT nhà thầu, kể cả khi được cung cấp từ ngoài Việt Nam. Nguồn không xác định riêng dịch vụ/phần mềm POS có thuộc đối tượng chịu thuế GTGT hay không.",
+          "source": {
+            "label": "C4",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu mua dịch vụ POS của nhà cung cấp nước ngoài trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT có trách nhiệm khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài.",
+          "source": {
+            "label": "C2",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam, trường hợp loại trừ được nêu chỉ áp dụng với dịch vụ khác với các dịch vụ được liệt kê tại các điểm c, d, đ, e, g, h và i khoản 2 Điều 7; nguồn không xác định POS thuộc nhóm nào.",
+          "source": {
+            "label": "C3",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu mua dịch vụ trực tiếp từ nhà cung cấp nước ngoài ngoài nền tảng thương mại điện tử nêu trên, nguồn hiện có chưa quy định thủ tục khấu trừ, kê khai, nộp thay và mức thuế cụ thể doanh nghiệp mua phải thực hiện.",
+          "source": null
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Có thể phát sinh thuế nhà thầu: phí phần mềm POS có thể thuộc phạm vi thuế TNDN nhà thầu nếu là thu nhập phát sinh tại Việt Nam theo hợp đồng với doanh nghiệp Việt Nam; thuế GTGT nhà thầu có thể áp dụng nếu dịch vụ thuộc đối tượng chịu GTGT và được sử dụng cho sản xuất, kinh doanh, tiêu dùng tại Việt Nam.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 2
+            },
+            {
+              "label": "C4",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Trường hợp dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam, quy định loại trừ tại điểm l khoản 2 Điều 7 chỉ áp dụng cho dịch vụ khác với các dịch vụ được liệt kê tại các điểm c, d, đ, e, g, h và i khoản này; nguồn không xác định POS thuộc nhóm nào.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu mua dịch vụ trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT phải khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài theo quy định được dẫn chiếu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 7
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu mua trực tiếp ngoài nền tảng thương mại điện tử nói trên, nguồn hiện có không xác định doanh nghiệp phải thực hiện thủ tục khấu trừ, kê khai, nộp thay nào hoặc mức thuế cụ thể.",
+          "evidence": []
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Chưa có căn cứ xác định dịch vụ/phần mềm POS cụ thể có thuộc đối tượng chịu thuế GTGT hay POS có thuộc nhóm dịch vụ được liệt kê tại các điểm c, d, đ, e, g, h, i khoản 2 Điều 7 hay không.",
+        "Chưa có căn cứ về thủ tục và mức thuế áp dụng khi doanh nghiệp mua dịch vụ trực tiếp ngoài nền tảng thương mại điện tử."
+      ]
+    }
+  ],
+  "dropped": [
+    {
+      "text": "Nếu mua trực tiếp ngoài nền tảng thương mại điện tử nói trên, nguồn hiện có không xác định doanh nghiệp phải thực hiện thủ tục khấu trừ, kê khai, nộp thay nào hoặc mức thuế cụ thể.",
+      "reason": "citation_not_in_sources"
+    }
+  ],
+  "statements": [
+    {
+      "text": "Có thể phát sinh thuế nhà thầu: phí phần mềm POS có thể thuộc phạm vi thuế TNDN nhà thầu nếu là thu nhập phát sinh tại Việt Nam theo hợp đồng với doanh nghiệp Việt Nam; thuế GTGT nhà thầu có thể áp dụng nếu dịch vụ thuộc đối tượng chịu GTGT và được sử dụng cho sản xuất, kinh doanh, tiêu dùng tại Việt Nam.",
+      "refs": [
+        [
+          "C7",
+          2
+        ],
+        [
+          "C4",
+          3
+        ]
+      ],
+      "quotes": [
+        "Quy định tại Điều này áp dụng đối với doanh nghiệp nước ngoài quy định tại các điểm b2, b3 và b4 khoản 1 Điều 2 của Nghị định số 320/2025/NĐ-CP (trừ các trường hợp quy định tại khoản 2 Điều này) thuộc các trường hợp sau đây: a) Doanh nghiệp nước ngoài có cơ sở thường trú tại Việt Nam hoặc không có cơ sở thường trú tại Việt Nam, bao gồm cả các doanh nghiệp có hoạt động kinh doanh thương mại điện tử, kinh doanh dựa trên nền tảng số (sau đây gọi chung là nhà thầu nước ngoài, nhà thầu phụ nước ngoài) kinh doanh tại Việt Nam hoặc có thu nhập phát sinh tại Việt Nam trên cơ sở hợp đồng, thoả thuận hoặc cam kết giữa nhà thầu nước ngoài với tổ chức, cá nhân Việt Nam hoặc giữa nhà thầu nước ngoài với nhà thầu phụ nước ngoài để thực hiện một phần công việc của hợp đồng nhà thầu;",
+        "b) Dịch vụ hoặc dịch vụ gắn với hàng hóa thuộc đối tượng chịu thuế giá trị gia tăng do Nhà thầu nước ngoài, Nhà thầu phụ nước ngoài cung cấp trên cơ sở hợp đồng nhà thầu, hợp đồng nhà thầu phụ sử dụng cho sản xuất, kinh doanh và tiêu dùng tại Việt Nam (trừ các trường hợp quy định tại khoản 2 Điều này) mà các dịch vụ này được cung cấp ngoài Việt Nam và tiêu dùng tại Việt Nam."
+      ]
+    },
+    {
+      "text": "Trường hợp dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam, quy định loại trừ tại điểm l khoản 2 Điều 7 chỉ áp dụng cho dịch vụ khác với các dịch vụ được liệt kê tại các điểm c, d, đ, e, g, h và i khoản này; nguồn không xác định POS thuộc nhóm nào.",
+      "refs": [
+        [
+          "C3",
+          4
+        ]
+      ],
+      "quotes": [
+        "l) Nhà thầu nước ngoài, nhà thầu phụ nước ngoài thực hiện cung cấp dịch vụ khác với các dịch vụ nêu tại các điểm c, d, đ, e, g, h và i khoản này cho tổ chức, cá nhân Việt Nam mà việc cung cấp các dịch vụ này được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam;"
+      ]
+    },
+    {
+      "text": "Nếu mua dịch vụ trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT phải khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài theo quy định được dẫn chiếu.",
+      "refs": [
+        [
+          "C2",
+          7
+        ],
+        [
+          "C2",
+          8
+        ]
+      ],
+      "quotes": [
+        "3. Tổ chức kinh doanh tại Việt Nam áp dụng phương pháp khấu trừ thuế giá trị gia tăng khi mua hàng hóa, dịch vụ của nhà cung cấp nước ngoài, cá nhân không cư trú trên nền tảng thương mại điện tử có trách nhiệm: a) Khấu trừ, nộp thay số thuế giá trị gia tăng phải nộp của nhà cung cấp nước ngoài, cá nhân không cư trú đối với việc cung cấp dịch vụ theo quy định của pháp luật thuế giá trị gia tăng;",
+        "b) Khấu trừ, nộp thay số thuế thu nhập doanh nghiệp phải nộp của nhà cung cấp nước ngoài theo quy định tại Điều 44 Nghị định này;"
+      ]
+    }
+  ],
+  "answer": "Có thể phát sinh thuế nhà thầu: phí phần mềm POS có thể thuộc phạm vi thuế TNDN nhà thầu nếu là thu nhập phát sinh tại Việt Nam theo hợp đồng với doanh nghiệp Việt Nam; thuế GTGT nhà thầu có thể áp dụng nếu dịch vụ thuộc đối tượng chịu GTGT và được sử dụng cho sản xuất, kinh doanh, tiêu dùng tại Việt Nam. [C7][C4]\n\nTrường hợp dịch vụ được thực hiện ở nước ngoài và không tiêu dùng tại Việt Nam, quy định loại trừ tại điểm l khoản 2 Điều 7 chỉ áp dụng cho dịch vụ khác với các dịch vụ được liệt kê tại các điểm c, d, đ, e, g, h và i khoản này; nguồn không xác định POS thuộc nhóm nào. [C3]\n\nNếu mua dịch vụ trên nền tảng thương mại điện tử có chức năng đặt hàng trực tuyến và thanh toán, doanh nghiệp Việt Nam áp dụng phương pháp khấu trừ GTGT phải khấu trừ, nộp thay GTGT và TNDN của nhà cung cấp nước ngoài theo quy định được dẫn chiếu. [C2]\n\nNguồn trong kho chưa có: Chưa có căn cứ xác định dịch vụ/phần mềm POS cụ thể có thuộc đối tượng chịu thuế GTGT hay POS có thuộc nhóm dịch vụ được liệt kê tại các điểm c, d, đ, e, g, h, i khoản 2 Điều 7 hay không.; Chưa có căn cứ về thủ tục và mức thuế áp dụng khi doanh nghiệp mua dịch vụ trực tiếp ngoài nền tảng thương mại điện tử.\n\nNguồn: [C7] 20/2026/TT-BTC Điều 7 > Khoản 1 > Điểm a–b; [C4] 69/2025/TT-BTC Điều 9 > Khoản 3; [C3] 20/2026/TT-BTC Điều 7 > Khoản 2 > Điểm i, k, l; [C2] 252/2026/NĐ-CP Điều 43"
+}

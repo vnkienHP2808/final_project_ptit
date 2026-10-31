@@ -1,0 +1,520 @@
+{
+  "id": "034",
+  "query": "Nhân viên thử việc 2 tháng, chưa ký hợp đồng lao động dài hạn. Doanh nghiệp khấu trừ thuế theo cách nào?",
+  "check": "Nêu đúng nhánh hợp đồng/điều kiện khấu trừ và ngoại lệ có nguồn, không chỉ suy từ từ thử việc.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 35.5,
+  "usd": 0.008355,
+  "llm_calls": 3,
+  "context": [
+    "C1 253/2026/NĐ-CP | Điều 50 > Khoản 2",
+    "C2 254/2026/NĐ-CP | Điều 24",
+    "C3 253/2026/NĐ-CP | Điều 51",
+    "C4 92/2015/TT-BTC | Điều 21 > Khoản 3 (phần 2/7)",
+    "C5 92/2015/TT-BTC | Điều 21 > Khoản 3 (phần 6/7)",
+    "C6 253/2026/NĐ-CP | Điều 50 > Khoản 1",
+    "C7 92/2015/TT-BTC | Điều 21 > Khoản 1 (phần 1/2)",
+    "C8 253/2026/NĐ-CP | Điều 50 > Khoản 3 > Điểm c",
+    "C9 112/VBHN-VPQH | Điều 2"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Thuế TNCN đối với thu nhập trong thời gian thử việc 2 tháng: thử việc theo thỏa thuận riêng có được xem là ký hợp đồng lao động dưới 3 tháng để khấu trừ 10% không?",
+          "tax_type": "PIT"
+        },
+        {
+          "query": "Cách khấu trừ thuế TNCN đối với người lao động không cư trú trong thời gian thử việc",
+          "tax_type": "PIT"
+        }
+      ],
+      "added": [
+        "C8 253/2026/NĐ-CP | Điều 50 > Khoản 3 > Điểm c",
+        "C9 112/VBHN-VPQH | Điều 2"
+      ],
+      "log": [
+        {
+          "seed": "681c26cd-84b5-417c-8b2f-d35990959cd3",
+          "added": [
+            "681c26cd-84b5-417c-8b2f-d35990959cd3"
+          ]
+        },
+        {
+          "seed": "ffceeadb-42f2-468e-b0ca-ff5fd55d1552",
+          "added": [
+            "9259064c-644e-4105-adf8-ce69536d4bfb"
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Quy định thuế TNCN áp dụng cho khoản trả theo thỏa thuận thử việc 2 tháng: thỏa thuận thử việc được xem là hợp đồng lao động dưới 3 tháng hay trường hợp không ký hợp đồng?",
+          "tax_type": "PIT"
+        }
+      ],
+      "added": [],
+      "log": []
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu nhân viên là cá nhân cư trú và doanh nghiệp trả thu nhập theo thỏa thuận thử việc 2 tháng (không ký hợp đồng lao động từ 3 tháng trở lên), thì thuộc trường hợp không ký hợp đồng hoặc ký hợp đồng dưới 3 tháng: với khoản chi trả từ 5 triệu đồng/lần trở lên, doanh nghiệp phải khấu trừ thuế TNCN 10% trên thu nhập trước khi trả.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu khoản chi trả cho cá nhân cư trú dưới 5 triệu đồng/lần, doanh nghiệp được khấu trừ 10% khi cá nhân yêu cầu.",
+          "source": {
+            "label": "C1",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu cá nhân chỉ có thu nhập thuộc diện khấu trừ 10% và ước tính tổng thu nhập chịu thuế sau giảm trừ gia cảnh chưa đến mức phải nộp thuế, cá nhân có thể gửi cam kết theo mẫu hướng dẫn về quản lý thuế; căn cứ cam kết, doanh nghiệp tạm thời không khấu trừ. Cá nhân chịu trách nhiệm về cam kết; cuối năm doanh nghiệp vẫn phải tổng hợp danh sách và thu nhập của các cá nhân chưa đến mức khấu trừ, nộp cho cơ quan thuế.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu cá nhân ký hợp đồng lao động từ 3 tháng trở lên, doanh nghiệp khấu trừ theo biểu thuế lũy tiến từng phần, thay vì áp dụng quy tắc khấu trừ 10% dành cho trường hợp hợp đồng dưới 3 tháng hoặc không ký hợp đồng.",
+          "source": {
+            "label": "C1",
+            "quote_index": 8
+          }
+        },
+        {
+          "case": "Khi khấu trừ thuế, doanh nghiệp phải lập chứng từ khấu trừ thuế. Với cá nhân không ký hợp đồng lao động hoặc ký hợp đồng dưới 3 tháng, chứng từ được lập cho mỗi lần khấu trừ hoặc gộp nhiều lần khấu trừ trong năm tính thuế nếu cá nhân yêu cầu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thuế TNCN đối với thu nhập trong thời gian thử việc 2 tháng: thử việc theo thỏa thuận riêng có được xem là ký hợp đồng lao động dưới 3 tháng để khấu trừ 10% không?",
+          "tax_type": "PIT"
+        },
+        {
+          "query": "Cách khấu trừ thuế TNCN đối với người lao động không cư trú trong thời gian thử việc",
+          "tax_type": "PIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu nhân viên là cá nhân cư trú và thỏa thuận thử việc 2 tháng thuộc trường hợp không ký hợp đồng lao động hoặc ký hợp đồng lao động dưới 3 tháng, thì khoản chi trả từ 5 triệu đồng/lần trở lên bị khấu trừ 10% trên thu nhập trước khi trả.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu khoản chi trả dưới 5 triệu đồng/lần, doanh nghiệp được khấu trừ 10% khi cá nhân yêu cầu.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu cá nhân chỉ có thu nhập thuộc diện khấu trừ 10% và ước tính tổng thu nhập chịu thuế sau giảm trừ gia cảnh chưa đến mức phải nộp thuế, cá nhân có thể gửi cam kết theo mẫu hướng dẫn về quản lý thuế để doanh nghiệp tạm thời không khấu trừ. Cá nhân chịu trách nhiệm về cam kết; cuối năm doanh nghiệp vẫn phải tổng hợp danh sách và thu nhập của các cá nhân chưa đến mức khấu trừ, nộp cho cơ quan thuế.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu cá nhân ký hợp đồng lao động từ 3 tháng trở lên, doanh nghiệp khấu trừ theo biểu thuế lũy tiến từng phần.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Khi khấu trừ thuế, doanh nghiệp phải lập chứng từ khấu trừ thuế; với cá nhân không ký hợp đồng hoặc ký hợp đồng dưới 3 tháng, chứng từ được lập mỗi lần khấu trừ hoặc gộp nhiều lần trong năm tính thuế nếu cá nhân yêu cầu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        }
+      ],
+      "clarification": "Nhân viên có phải là cá nhân cư trú tại Việt Nam và mỗi lần chi trả thu nhập thử việc dự kiến từ 5 triệu đồng trở lên không?",
+      "missing": [
+        "Nguồn hiện có chưa xác định riêng thỏa thuận thử việc 2 tháng (không ký hợp đồng lao động dài hạn) có được xếp là trường hợp không ký hợp đồng hoặc ký hợp đồng dưới 3 tháng để khấu trừ 10% hay không."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu nhân viên là cá nhân cư trú và khoản trả trong thời gian thử việc thuộc trường hợp không ký hợp đồng lao động hoặc ký hợp đồng lao động dưới 03 tháng, doanh nghiệp khấu trừ 10% khi trả từ 05 triệu đồng/lần trở lên; nếu dưới mức đó thì chỉ khấu trừ 10% khi cá nhân yêu cầu.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu cá nhân cư trú chỉ có thu nhập thuộc diện khấu trừ 10% và ước tính tổng thu nhập chịu thuế sau giảm trừ gia cảnh chưa đến mức phải nộp thuế, cá nhân có thể gửi cam kết để doanh nghiệp tạm thời không khấu trừ; cuối năm doanh nghiệp vẫn phải tổng hợp danh sách và thu nhập của những cá nhân chưa đến mức khấu trừ, nộp cho cơ quan thuế.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu cá nhân cư trú ký hợp đồng lao động từ 03 tháng trở lên, doanh nghiệp khấu trừ theo biểu thuế lũy tiến từng phần.",
+          "source": {
+            "label": "C1",
+            "quote_index": 8
+          }
+        },
+        {
+          "case": "Nếu nhân viên là người nước ngoài vào làm việc tại Việt Nam, căn cứ thời gian làm việc tại Việt Nam ghi trên hợp đồng hoặc văn bản cử sang làm việc để khấu trừ theo biểu lũy tiến từng phần nếu thời gian từ 183 ngày trở lên trong năm tính thuế, hoặc theo Điều 64 nếu dưới 183 ngày.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Khi khấu trừ thuế TNCN, tổ chức phải lập chứng từ khấu trừ và giao cho người nộp thuế. Với cá nhân không ký hợp đồng lao động hoặc ký hợp đồng dưới 03 tháng, lập chứng từ cho từng lần khấu trừ hoặc một chứng từ cho nhiều lần khấu trừ trong năm tính thuế nếu cá nhân yêu cầu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Quy định thuế TNCN áp dụng cho khoản trả theo thỏa thuận thử việc 2 tháng: thỏa thuận thử việc được xem là hợp đồng lao động dưới 3 tháng hay trường hợp không ký hợp đồng?",
+          "tax_type": "PIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu nhân viên là cá nhân cư trú và khoản trả trong thời gian thử việc thuộc trường hợp không ký hợp đồng lao động hoặc ký hợp đồng lao động dưới 03 tháng, doanh nghiệp khấu trừ thuế TNCN 10% trước khi trả thu nhập nếu chi trả từ 05 triệu đồng/lần trở lên. Nếu chi trả dưới mức đó, doanh nghiệp chỉ khấu trừ 10% khi cá nhân yêu cầu.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu cá nhân cư trú chỉ có thu nhập thuộc diện khấu trừ 10% và ước tính tổng thu nhập chịu thuế sau giảm trừ gia cảnh chưa đến mức phải nộp thuế, cá nhân có thể gửi cam kết để doanh nghiệp tạm thời không khấu trừ. Cá nhân chịu trách nhiệm về cam kết; cuối năm doanh nghiệp vẫn phải tổng hợp danh sách và thu nhập của những cá nhân chưa đến mức khấu trừ, nộp cho cơ quan thuế.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C1",
+              "quote_index": 5
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhân viên ký hợp đồng lao động từ 03 tháng trở lên, doanh nghiệp khấu trừ theo biểu thuế lũy tiến từng phần.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhân viên là người nước ngoài vào làm việc tại Việt Nam, cách khấu trừ phụ thuộc thời gian làm việc tại Việt Nam ghi trên hợp đồng hoặc văn bản cử sang làm việc: từ 183 ngày trở lên trong năm tính thuế thì khấu trừ theo biểu thuế lũy tiến từng phần; dưới 183 ngày thì theo Điều 64.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Khi khấu trừ thuế TNCN, doanh nghiệp phải lập chứng từ khấu trừ và giao cho người nộp thuế. Với cá nhân không ký hợp đồng lao động hoặc ký hợp đồng dưới 03 tháng, chứng từ lập cho mỗi lần khấu trừ hoặc gộp nhiều lần khấu trừ trong năm tính thuế nếu cá nhân yêu cầu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        }
+      ],
+      "clarification": "Nhân viên là cá nhân cư trú tại Việt Nam hay cá nhân không cư trú/người nước ngoài làm việc tại Việt Nam?",
+      "missing": [
+        "Nguồn hiện có chưa xác định trực tiếp liệu thỏa thuận thử việc riêng 2 tháng, khi chưa ký hợp đồng lao động dài hạn, được phân loại thế nào để áp dụng quy tắc khấu trừ 10% dành cho trường hợp không ký hợp đồng hoặc hợp đồng dưới 03 tháng."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu khoản trả cho nhân viên thử việc được xử lý là thu nhập của cá nhân cư trú không ký hợp đồng lao động hoặc ký hợp đồng lao động dưới 03 tháng, doanh nghiệp phải khấu trừ 10% trước khi trả nếu mức chi trả từ 05 triệu đồng/lần trở lên; nếu dưới mức đó, chỉ khấu trừ 10% khi cá nhân yêu cầu.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu cá nhân chỉ có thu nhập thuộc diện khấu trừ 10% và ước tính tổng thu nhập chịu thuế sau giảm trừ gia cảnh chưa đến mức phải nộp thuế, cá nhân có thể gửi cam kết để doanh nghiệp tạm thời không khấu trừ. Cuối năm doanh nghiệp vẫn phải tổng hợp danh sách và thu nhập của những cá nhân chưa đến mức khấu trừ, nộp cho cơ quan thuế.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu cá nhân cư trú ký hợp đồng lao động từ 03 tháng trở lên, doanh nghiệp khấu trừ theo biểu thuế lũy tiến từng phần.",
+          "source": {
+            "label": "C1",
+            "quote_index": 8
+          }
+        },
+        {
+          "case": "Nếu nhân viên là người nước ngoài vào làm việc tại Việt Nam, doanh nghiệp căn cứ thời gian làm việc tại Việt Nam ghi trên hợp đồng hoặc văn bản cử sang làm việc để khấu trừ theo biểu lũy tiến từng phần nếu thời gian từ 183 ngày trở lên trong năm tính thuế, hoặc theo Điều 64 nếu dưới 183 ngày.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Khi khấu trừ thuế TNCN, doanh nghiệp phải lập chứng từ và giao cho người nộp thuế. Với cá nhân không ký hợp đồng lao động hoặc ký hợp đồng dưới 03 tháng, doanh nghiệp lập chứng từ cho mỗi lần khấu trừ hoặc lập một chứng từ cho nhiều lần khấu trừ trong năm tính thuế nếu cá nhân yêu cầu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu khoản trả trong thời gian thử việc được xử lý là thu nhập của cá nhân cư trú không ký hợp đồng lao động hoặc ký hợp đồng lao động dưới 03 tháng, doanh nghiệp khấu trừ 10% khi trả từ 05 triệu đồng/lần trở lên; nếu trả dưới 05 triệu đồng/lần thì chỉ khấu trừ 10% khi cá nhân yêu cầu.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu cá nhân chỉ có thu nhập thuộc diện khấu trừ 10% và ước tính tổng thu nhập chịu thuế sau giảm trừ gia cảnh chưa đến mức phải nộp thuế, cá nhân có thể gửi cam kết để doanh nghiệp tạm thời không khấu trừ; doanh nghiệp vẫn phải tổng hợp danh sách và thu nhập của những cá nhân chưa đến mức khấu trừ, nộp cho cơ quan thuế vào cuối năm tính thuế.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhân viên là cá nhân cư trú và ký hợp đồng lao động từ 03 tháng trở lên, doanh nghiệp khấu trừ theo biểu thuế lũy tiến từng phần.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu nhân viên là người nước ngoài vào làm việc tại Việt Nam, doanh nghiệp căn cứ thời gian làm việc tại Việt Nam ghi trên hợp đồng hoặc văn bản cử sang làm việc để khấu trừ theo biểu lũy tiến từng phần nếu thời gian từ 183 ngày trở lên trong năm tính thuế, hoặc theo Điều 64 nếu dưới 183 ngày.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Khi đã khấu trừ thuế, doanh nghiệp phải lập chứng từ và giao cho người nộp thuế. Với cá nhân không ký hợp đồng lao động hoặc ký hợp đồng dưới 03 tháng, chứng từ được lập cho từng lần khấu trừ hoặc gộp nhiều lần trong năm tính thuế nếu cá nhân yêu cầu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        }
+      ],
+      "clarification": "Nhân viên có ký văn bản thỏa thuận thử việc riêng hay không, và nếu có thì văn bản đó có phải hợp đồng lao động không?",
+      "missing": [
+        "Nguồn không xác định thỏa thuận thử việc 2 tháng, khi chưa ký hợp đồng lao động dài hạn, được xem là trường hợp không ký hợp đồng lao động hay ký hợp đồng lao động dưới 03 tháng để áp dụng cách khấu trừ tương ứng."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu khoản trả trong thời gian thử việc được xử lý là thu nhập của cá nhân cư trú không ký hợp đồng lao động hoặc ký hợp đồng lao động dưới 03 tháng, doanh nghiệp khấu trừ 10% khi trả từ 05 triệu đồng/lần trở lên; nếu trả dưới 05 triệu đồng/lần thì chỉ khấu trừ 10% khi cá nhân yêu cầu.",
+      "refs": [
+        [
+          "C1",
+          2
+        ],
+        [
+          "C1",
+          3
+        ]
+      ],
+      "quotes": [
+        "Tổ chức, cá nhân trả tiền lương, tiền công, tiền thù lao, tiền chi khác cho cá nhân cư trú không ký hợp đồng hoặc ký hợp đồng lao động dưới 03 tháng (bao gồm cả trường hợp trả tiền lương, thu nhập khác cho người lao động đã chấm dứt hợp đồng lao động) mà mức chi trả thu nhập từ 05 triệu đồng/lần trở lên thì phải khấu trừ thuế và nộp số thuế đã khấu trừ của cá nhân theo tỷ lệ 10% trên thu nhập trước khi trả thu nhập cho cá nhân.",
+        "Trường hợp mức chi trả thu nhập dưới 05 triệu đồng/lần thì tổ chức, cá nhân trả thu nhập được khấu trừ thuế theo tỷ lệ 10% khi cá nhân có yêu cầu."
+      ]
+    },
+    {
+      "text": "Nếu cá nhân chỉ có thu nhập thuộc diện khấu trừ 10% và ước tính tổng thu nhập chịu thuế sau giảm trừ gia cảnh chưa đến mức phải nộp thuế, cá nhân có thể gửi cam kết để doanh nghiệp tạm thời không khấu trừ; doanh nghiệp vẫn phải tổng hợp danh sách và thu nhập của những cá nhân chưa đến mức khấu trừ, nộp cho cơ quan thuế vào cuối năm tính thuế.",
+      "refs": [
+        [
+          "C1",
+          4
+        ],
+        [
+          "C1",
+          6
+        ],
+        [
+          "C1",
+          7
+        ]
+      ],
+      "quotes": [
+        "Trường hợp cá nhân chỉ có thu nhập thuộc đối tượng phải khấu trừ thuế theo tỷ lệ nêu trên nhưng ước tính tổng mức thu nhập chịu thuế của cá nhân sau khi giảm trừ gia cảnh chưa đến mức phải nộp thuế thì cá nhân có thu nhập làm cam kết (theo mẫu ban hành kèm theo văn bản hướng dẫn về quản lý thuế) gửi tổ chức trả thu nhập để tổ chức trả thu nhập làm căn cứ tạm thời chưa khấu trừ thuế thu nhập cá nhân.",
+        "Căn cứ vào cam kết của cá nhân, tổ chức trả thu nhập không khấu trừ thuế.",
+        "Kết thúc năm tính thuế, tổ chức trả thu nhập vẫn phải tổng hợp danh sách và thu nhập của những cá nhân chưa đến mức khấu trừ thuế theo mẫu ban hành kèm theo văn bản hướng dẫn về quản lý thuế và nộp cho cơ quan thuế."
+      ]
+    },
+    {
+      "text": "Nếu nhân viên là cá nhân cư trú và ký hợp đồng lao động từ 03 tháng trở lên, doanh nghiệp khấu trừ theo biểu thuế lũy tiến từng phần.",
+      "refs": [
+        [
+          "C1",
+          8
+        ]
+      ],
+      "quotes": [
+        "Đối với cá nhân cư trú ký hợp đồng lao động từ 03 tháng trở lên thì tổ chức, cá nhân trả thu nhập thực hiện khấu trừ thuế theo Biểu thuế lũy tiến từng phần theo quy định tại khoản 1 Điều này, kể cả trường hợp cá nhân ký hợp đồng từ 03 tháng trở lên tại nhiều nơi."
+      ]
+    },
+    {
+      "text": "Nếu nhân viên là người nước ngoài vào làm việc tại Việt Nam, doanh nghiệp căn cứ thời gian làm việc tại Việt Nam ghi trên hợp đồng hoặc văn bản cử sang làm việc để khấu trừ theo biểu lũy tiến từng phần nếu thời gian từ 183 ngày trở lên trong năm tính thuế, hoặc theo Điều 64 nếu dưới 183 ngày.",
+      "refs": [
+        [
+          "C8",
+          2
+        ]
+      ],
+      "quotes": [
+        "Một số trường hợp cụ thể như sau: c) Đối với cá nhân là người nước ngoài vào làm việc tại Việt Nam thì tổ chức, cá nhân trả thu nhập (kể cả trường hợp tổ chức, cá nhân là bên Việt Nam hoàn trả chi phí tiền lương, tiền công cho bên nước ngoài) căn cứ vào thời gian làm việc tại Việt Nam của người nộp thuế ghi trên Hợp đồng hoặc văn bản cử sang làm việc tại Việt Nam để khấu trừ thuế theo Biểu lũy tiến từng phần (đối với cá nhân có thời gian làm việc tại Việt Nam từ 183 ngày trở lên trong năm tính thuế) hoặc theo quy định tại Điều 64 của Nghị định này (đối với cá nhân có thời gian làm việc tại Việt Nam dưới 183 ngày trong năm tính thuế)."
+      ]
+    },
+    {
+      "text": "Khi đã khấu trừ thuế, doanh nghiệp phải lập chứng từ và giao cho người nộp thuế. Với cá nhân không ký hợp đồng lao động hoặc ký hợp đồng dưới 03 tháng, chứng từ được lập cho từng lần khấu trừ hoặc gộp nhiều lần trong năm tính thuế nếu cá nhân yêu cầu.",
+      "refs": [
+        [
+          "C2",
+          2
+        ],
+        [
+          "C2",
+          4
+        ]
+      ],
+      "quotes": [
+        "Tại thời điểm khấu trừ thuế thu nhập cá nhân, thời điểm thu thuế, phí, lệ phí, tổ chức khấu trừ thuế thu nhập cá nhân, tổ chức thu thuế, phí, lệ phí, phải lập chứng từ, biên lai giao cho người nộp thuế, phí, lệ phí trừ các trường hợp quy định tại khoản 2, khoản 3 và khoản 4 Điều này.",
+        "3. Đối với cá nhân không ký hợp đồng lao động hoặc ký hợp đồng lao động dưới 03 tháng thì tổ chức, cá nhân trả thu nhập lập chứng từ khấu trừ thuế cho mỗi lần khấu trừ thuế hoặc lập một chứng từ khấu trừ cho nhiều lần khấu trừ thuế trong một năm tính thuế khi cá nhân yêu cầu."
+      ]
+    }
+  ],
+  "answer": "Nếu khoản trả trong thời gian thử việc được xử lý là thu nhập của cá nhân cư trú không ký hợp đồng lao động hoặc ký hợp đồng lao động dưới 03 tháng, doanh nghiệp khấu trừ 10% khi trả từ 05 triệu đồng/lần trở lên; nếu trả dưới 05 triệu đồng/lần thì chỉ khấu trừ 10% khi cá nhân yêu cầu. [C1]\n\nNếu cá nhân chỉ có thu nhập thuộc diện khấu trừ 10% và ước tính tổng thu nhập chịu thuế sau giảm trừ gia cảnh chưa đến mức phải nộp thuế, cá nhân có thể gửi cam kết để doanh nghiệp tạm thời không khấu trừ; doanh nghiệp vẫn phải tổng hợp danh sách và thu nhập của những cá nhân chưa đến mức khấu trừ, nộp cho cơ quan thuế vào cuối năm tính thuế. [C1]\n\nNếu nhân viên là cá nhân cư trú và ký hợp đồng lao động từ 03 tháng trở lên, doanh nghiệp khấu trừ theo biểu thuế lũy tiến từng phần. [C1]\n\nNếu nhân viên là người nước ngoài vào làm việc tại Việt Nam, doanh nghiệp căn cứ thời gian làm việc tại Việt Nam ghi trên hợp đồng hoặc văn bản cử sang làm việc để khấu trừ theo biểu lũy tiến từng phần nếu thời gian từ 183 ngày trở lên trong năm tính thuế, hoặc theo Điều 64 nếu dưới 183 ngày. [C8]\n\nKhi đã khấu trừ thuế, doanh nghiệp phải lập chứng từ và giao cho người nộp thuế. Với cá nhân không ký hợp đồng lao động hoặc ký hợp đồng dưới 03 tháng, chứng từ được lập cho từng lần khấu trừ hoặc gộp nhiều lần trong năm tính thuế nếu cá nhân yêu cầu. [C2]\n\nNguồn trong kho chưa có: Nguồn không xác định thỏa thuận thử việc 2 tháng, khi chưa ký hợp đồng lao động dài hạn, được xem là trường hợp không ký hợp đồng lao động hay ký hợp đồng lao động dưới 03 tháng để áp dụng cách khấu trừ tương ứng.\n\nHỏi thêm: Nhân viên có ký văn bản thỏa thuận thử việc riêng hay không, và nếu có thì văn bản đó có phải hợp đồng lao động không?\n\nNguồn: [C1] 253/2026/NĐ-CP Điều 50 > Khoản 2; [C8] 253/2026/NĐ-CP Điều 50 > Khoản 3 > Điểm c; [C2] 254/2026/NĐ-CP Điều 24"
+}

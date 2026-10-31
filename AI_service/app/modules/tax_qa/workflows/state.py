@@ -42,6 +42,16 @@ class TaxQAState(TypedDict, total=False):
     candidates: list[Any]  # RetrievedChunk, reranked
     retrieval_relevance: dict[str, Any]  # code-made decision using cosine or JEV's own score scale
     context_chunks: list[dict[str, Any]]  # labelled C1..Cn, sent to the answer model
+    case_plan: dict | None  # spec case-planning §3.3, code-checked; None = run as without the step
+    # spec agent-answer §3.4: the agent's numbered context, its turns, what code kept and what the checker said
+    agent_chunks: list[dict[str, Any]]
+    agent_turns: list[dict]
+    agent_turn: dict
+    agent_kept: list[dict]
+    agent_dropped: list[dict]
+    agent_review: dict | None
+    agent_searches: list[dict]
+    graph_started_at: float  # time.perf_counter() when the graph started; budget checks inside the graph
 
     answer: dict[str, Any] | None
     validation_error: str | None

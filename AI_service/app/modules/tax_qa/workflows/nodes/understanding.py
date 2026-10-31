@@ -10,8 +10,9 @@ from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps
 from app.modules.tax_qa.domain.applicability import business_type
 from app.modules.tax_qa.domain.clarification import (
     FACT_FIELD_GUIDE,
+    asked_field,
+    asking,
     clarification_answer,
-    clarification_for,
     justified_field,
 )
 from app.modules.tax_qa.domain.conversation_memory import cancellation_answer, prompt_memory, resolve_conversation
@@ -148,7 +149,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 "response": response(
                     state,
                     answer="Cần xác nhận ngày áp dụng để tra cứu đúng căn cứ pháp lý.",
-                    clarification=clarification_for("application_date"),
+                    **asking("application_date"),
                     status="needs_clarification",
                 ),
             }
@@ -357,18 +358,18 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             already_known = (field == "business_type" and business_type(state) is not None) or (
                 field == "industry" and bool((state.get("company_context") or {}).get("industry"))
             )
-            clarification = None if field == "details" or already_known else clarification_for(field)
+            asked = {} if field == "details" or already_known else asking(field)
         except LLMError:
-            clarification = None
+            asked = {}
         message = NO_GUIDE_ANSWER if state.get("source_type") == "user_guide" else NO_BASIS_ANSWER
         return {
-            "clarification": clarification,
-            "response": response(state, answer=message, clarification=clarification, status="insufficient_evidence"),
+            "clarification": asked.get("clarification"),
+            "response": response(state, answer=message, **asked, status="insufficient_evidence"),
         }
 
     async def check_missing(state: TaxQAState) -> dict[str, Any]:
         """Before answering: does a fact the user has not given change the conclusion? Then ask, do not guess."""
-        if versions.answer in {"v16", "v17"}:
+        if versions.answer in {"v16", "v17", "v18", "v19"}:
             return {}  # The generation case contract checks decisive facts against their sources.
         if is_clarification_reply(state):
             # A second independent precheck must not replace a pending field
@@ -414,20 +415,19 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return {}
         if field == "business_type" and business_type(state) is not None:
             return {}
-        question = clarification_for(field)
-        asked = [m.get("content", "") for m in state.get("history", [])[-4:] if m.get("role") == "assistant"]
-        if any(question in text for text in asked):
+        if any(asked_field(m) == field for m in state.get("history", [])[-4:] if m.get("role") == "assistant"):
             # Do not repeat the precheck. The grounded generator and verification
             # still decide whether the reply resolves the source condition.
             return {}
+        asked = asking(field)
         return {
             "needs_expert": False,
-            "clarification": question,
+            "clarification": asked["clarification"],
             "response": response(
                 state,
                 answer=clarification_answer(field),
                 confidence=INSUFFICIENT_CONFIDENCE_CAP,
-                clarification=question,
+                **asked,
                 status="needs_clarification",
             ),
         }

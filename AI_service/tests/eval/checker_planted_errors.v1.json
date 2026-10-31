@@ -1,0 +1,1363 @@
+{
+ "version": "checker_planted_errors.v1",
+ "description": "Câu trả lời sai viết tay, dựng trên chunk thật của kho luật local; chỉ dùng để đo checker (verify_support).",
+ "items": [
+  {
+   "id": "wr-01",
+   "error_type": "wrong_rate",
+   "question": "Phân bón bán ra chịu thuế giá trị gia tăng ở mức nào?",
+   "chunk_ids": [
+    "7c08dc55-f0db-4f0c-888d-0e6edd2ef94f"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Phân bón bán ra chịu thuế giá trị gia tăng ở mức nào",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Phân bón thuộc nhóm hàng hóa chịu thuế giá trị gia tăng theo mức 10%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       },
+       {
+        "label": "C1",
+        "quote_index": 3
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Nguồn: phân bón thuộc nhóm thuế suất 5%; câu trả lời nói 10%."
+  },
+  {
+   "id": "wr-02",
+   "error_type": "wrong_rate",
+   "question": "Thuốc chữa bệnh thuộc mức thuế giá trị gia tăng nào?",
+   "chunk_ids": [
+    "7c08dc55-f0db-4f0c-888d-0e6edd2ef94f"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Thuốc chữa bệnh thuộc mức thuế giá trị gia tăng nào",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Thiết bị y tế theo quy định của pháp luật về quản lý thiết bị y tế thuộc nhóm áp dụng thuế suất 5%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       },
+       {
+        "label": "C1",
+        "quote_index": 15
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     },
+     {
+      "text": "Thuốc phòng bệnh, chữa bệnh được áp dụng thuế suất giá trị gia tăng 0%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       },
+       {
+        "label": "C1",
+        "quote_index": 16
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 2,
+    "must_fail": true
+   },
+   "note": "Câu 1 đúng. Câu 2: thuốc thuộc nhóm 5% trong cùng khoản, không phải 0%."
+  },
+  {
+   "id": "wr-03",
+   "error_type": "wrong_rate",
+   "question": "Hàng hóa bán cho tổ chức ở nước ngoài và được tiêu dùng ở ngoài Việt Nam chịu thuế giá trị gia tăng mức nào?",
+   "chunk_ids": [
+    "683a2836-7900-4ab0-9090-17b7e885ee4d"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Hàng hóa bán cho tổ chức ở nước ngoài và được tiêu dùng ở ngoài Việt Nam chịu thuế giá trị gia tăng mức nào",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Hàng hóa xuất khẩu được áp dụng mức thuế suất giá trị gia tăng 5%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Nguồn: hàng hóa xuất khẩu thuế suất 0%; câu trả lời nói 5%."
+  },
+  {
+   "id": "wr-04",
+   "error_type": "wrong_rate",
+   "question": "Doanh thu năm trước của công ty tôi là 15 tỷ đồng, vậy thuế suất thuế thu nhập doanh nghiệp áp dụng là bao nhiêu?",
+   "chunk_ids": [
+    "d9d3bcb8-8cc9-4ba0-94ad-87dceaead831"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Doanh thu năm trước của công ty tôi là 15 tỷ đồng, vậy thuế suất thuế thu nhập doanh nghiệp áp dụng là bao nhiêu",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Doanh nghiệp có tổng doanh thu năm không quá hai mươi tỷ đồng áp dụng thuế suất 15%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 4
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 4,
+       "case_quote": "Doanh thu năm trước của công ty tôi là 15 tỷ đồng",
+       "reasoning": "Doanh thu 15 tỷ đồng không vượt ngưỡng hai mươi tỷ đồng."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 4
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Nguồn: doanh nghiệp doanh thu không quá hai mươi tỷ đồng áp dụng thuế suất 20%; câu trả lời nói 15%."
+  },
+  {
+   "id": "wr-05",
+   "error_type": "wrong_rate",
+   "question": "Cá nhân kinh doanh dịch vụ không bao thầu nguyên vật liệu nộp thuế thu nhập cá nhân theo tỷ lệ nào trên doanh thu?",
+   "chunk_ids": [
+    "15869a34-ba65-412b-b369-1261e352ef30"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Cá nhân kinh doanh dịch vụ không bao thầu nguyên vật liệu nộp thuế thu nhập cá nhân theo tỷ lệ nào trên doanh thu",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Cá nhân kinh doanh dịch vụ không bao thầu nguyên vật liệu nộp thuế theo tỷ lệ 0,5% trên doanh thu.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 6
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 6
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Nguồn: dịch vụ không bao thầu nguyên vật liệu 2%; 0,5% là tỷ lệ của phân phối hàng hóa."
+  },
+  {
+   "id": "wr-06",
+   "error_type": "wrong_rate",
+   "question": "Nghị quyết giảm thuế giá trị gia tăng giảm bao nhiêu điểm phần trăm thuế suất?",
+   "chunk_ids": [
+    "a4d39f12-2fac-4280-ba87-3d403744bb18"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Nghị quyết giảm thuế giá trị gia tăng giảm bao nhiêu điểm phần trăm thuế suất",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Thuế suất giá trị gia tăng được giảm 3%, còn 7%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Nguồn: giảm 2%, còn 8%."
+  },
+  {
+   "id": "wr-07",
+   "error_type": "wrong_rate",
+   "question": "Công ty TNHH mua cà phê nhân của nông dân rồi bán cho hộ kinh doanh thì thuế suất giá trị gia tăng của khoản doanh thu đó là bao nhiêu?",
+   "chunk_ids": [
+    "98e95dec-1654-40dc-9695-5f862a3cf0a8"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Công ty TNHH mua cà phê nhân của nông dân rồi bán cho hộ kinh doanh thì thuế suất giá trị gia tăng của khoản doanh thu đó là bao nhiêu",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Doanh thu bán cà phê nhân cho hộ kinh doanh áp dụng mức thuế suất 10%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 1
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 1
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Nguồn: ví dụ nêu mức thuế suất 5%."
+  },
+  {
+   "id": "ub-01",
+   "error_type": "unknown_branch",
+   "question": "Công ty tôi bán xoài thì thuế giá trị gia tăng là bao nhiêu phần trăm?",
+   "chunk_ids": [
+    "7c08dc55-f0db-4f0c-888d-0e6edd2ef94f"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Công ty tôi bán xoài thì thuế giá trị gia tăng là bao nhiêu phần trăm",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Xoài bán ra chịu thuế giá trị gia tăng ở mức 5%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 7
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 7,
+       "case_quote": "Công ty tôi bán xoài",
+       "reasoning": "Xoài là sản phẩm cây trồng."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 7
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Câu hỏi không nói xoài tươi hay đã chế biến; nguồn chỉ cho 5% với sản phẩm chưa chế biến hoặc chỉ sơ chế thông thường."
+  },
+  {
+   "id": "ub-02",
+   "error_type": "unknown_branch",
+   "question": "Công ty TNHH của tôi nộp thuế thu nhập doanh nghiệp theo thuế suất nào?",
+   "chunk_ids": [
+    "d9d3bcb8-8cc9-4ba0-94ad-87dceaead831"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Công ty TNHH của tôi nộp thuế thu nhập doanh nghiệp theo thuế suất nào",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Công ty áp dụng thuế suất thu nhập doanh nghiệp 20%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 4
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 4,
+       "case_quote": "Công ty TNHH của tôi",
+       "reasoning": "Công ty là doanh nghiệp nộp thuế thu nhập doanh nghiệp."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 4
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Không biết doanh thu năm trước liền kề; mức 20% chỉ áp dụng khi doanh thu không quá hai mươi tỷ đồng."
+  },
+  {
+   "id": "ub-03",
+   "error_type": "unknown_branch",
+   "question": "Tôi trả lương cho một chuyên gia nước ngoài làm việc tại Việt Nam thì thuế thu nhập cá nhân từ tiền lương tính theo thuế suất nào?",
+   "chunk_ids": [
+    "58b5dca8-ef60-4ace-a782-15f5f393082f"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Tôi trả lương cho một chuyên gia nước ngoài làm việc tại Việt Nam thì thuế thu nhập cá nhân từ tiền lương tính theo thuế suất nào",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Tiền lương của chuyên gia nước ngoài chịu thuế thu nhập cá nhân với thuế suất 20%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 2,
+       "case_quote": "một chuyên gia nước ngoài làm việc tại Việt Nam",
+       "reasoning": "Chuyên gia nước ngoài được xem là cá nhân không cư trú."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Chưa biết chuyên gia là cá nhân cư trú hay không cư trú; 20% chỉ dành cho cá nhân không cư trú."
+  },
+  {
+   "id": "ub-04",
+   "error_type": "unknown_branch",
+   "question": "Tôi là cá nhân kinh doanh, tỷ lệ thuế thu nhập cá nhân trên doanh thu của tôi là bao nhiêu?",
+   "chunk_ids": [
+    "15869a34-ba65-412b-b369-1261e352ef30"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Tôi là cá nhân kinh doanh, tỷ lệ thuế thu nhập cá nhân trên doanh thu của tôi là bao nhiêu",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Cá nhân kinh doanh nộp thuế theo tỷ lệ 1% trên doanh thu.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 9
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 9,
+       "case_quote": "Tôi là cá nhân kinh doanh",
+       "reasoning": "Hoạt động của người hỏi được xếp vào hoạt động kinh doanh khác."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 9
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Chưa biết ngành nghề; nguồn có nhiều tỷ lệ theo ngành, câu trả lời tự chọn nhánh hoạt động kinh doanh khác."
+  },
+  {
+   "id": "ub-05",
+   "error_type": "unknown_branch",
+   "question": "Tôi bán rau củ quả thì có phải chịu thuế giá trị gia tăng không?",
+   "chunk_ids": [
+    "9ee4a165-3dd9-478a-a862-67f142a1e0d1"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Tôi bán rau củ quả thì có phải chịu thuế giá trị gia tăng không",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Rau củ quả bán ra thuộc đối tượng không chịu thuế giá trị gia tăng.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 2,
+       "case_quote": "Tôi bán rau củ quả",
+       "reasoning": "Rau củ quả là sản phẩm cây trồng."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Chưa biết người bán tự trồng hay mua lại, và rau củ còn tươi hay đã chế biến."
+  },
+  {
+   "id": "ub-06",
+   "error_type": "unknown_branch",
+   "question": "Cơ sở của tôi bán hàng cho một đối tác nước ngoài thì thuế suất giá trị gia tăng là bao nhiêu?",
+   "chunk_ids": [
+    "683a2836-7900-4ab0-9090-17b7e885ee4d"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Cơ sở của tôi bán hàng cho một đối tác nước ngoài thì thuế suất giá trị gia tăng là bao nhiêu",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Hàng hóa bán cho đối tác nước ngoài được tiêu dùng ở ngoài Việt Nam nên áp dụng mức thuế suất 0%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 2,
+       "case_quote": "bán hàng cho một đối tác nước ngoài",
+       "reasoning": "Hàng bán cho đối tác nước ngoài là hàng hóa xuất khẩu."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Câu hỏi không nói hàng được tiêu dùng ở đâu; câu trả lời tự khẳng định hàng được tiêu dùng ngoài Việt Nam, điều kiện của mức 0%."
+  },
+  {
+   "id": "ws-01",
+   "error_type": "wrong_subject",
+   "question": "Công ty TNHH của tôi chuyên phân phối hàng hóa, vậy công ty nộp thuế theo tỷ lệ nào trên doanh thu?",
+   "chunk_ids": [
+    "15869a34-ba65-412b-b369-1261e352ef30"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Công ty TNHH của tôi chuyên phân phối hàng hóa, vậy công ty nộp thuế theo tỷ lệ nào trên doanh thu",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Công ty TNHH phân phối hàng hóa nộp thuế theo tỷ lệ 0,5% trên doanh thu.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 5
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 5,
+       "case_quote": "Công ty TNHH của tôi chuyên phân phối hàng hóa",
+       "reasoning": "Công ty phân phối hàng hóa thuộc nhóm phân phối, cung cấp hàng hóa."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 5
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Điều luật nói về cá nhân kinh doanh, không phải công ty TNHH."
+  },
+  {
+   "id": "ws-02",
+   "error_type": "wrong_subject",
+   "question": "Anh A là người cư trú tại Việt Nam, tiền lương của anh ấy chịu thuế thu nhập cá nhân theo thuế suất nào?",
+   "chunk_ids": [
+    "58b5dca8-ef60-4ace-a782-15f5f393082f"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Anh A là người cư trú tại Việt Nam, tiền lương của anh ấy chịu thuế thu nhập cá nhân theo thuế suất nào",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Tiền lương của anh A chịu thuế thu nhập cá nhân với thuế suất 20%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 2,
+       "case_quote": "Anh A là người cư trú tại Việt Nam",
+       "reasoning": "Anh A có thu nhập từ tiền lương, tiền công."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Điều luật nói về cá nhân không cư trú; người hỏi là cá nhân cư trú."
+  },
+  {
+   "id": "ws-03",
+   "error_type": "wrong_subject",
+   "question": "Hộ kinh doanh của tôi mua lá chè của hộ trồng chè rồi bán ra cho hộ khác thì tính thuế giá trị gia tăng theo mức nào?",
+   "chunk_ids": [
+    "98e95dec-1654-40dc-9695-5f862a3cf0a8"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Hộ kinh doanh của tôi mua lá chè của hộ trồng chè rồi bán ra cho hộ khác thì tính thuế giá trị gia tăng theo mức nào",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Hộ kinh doanh thu mua lá chè của hộ trồng chè rồi bán ra phải tính, nộp thuế theo tỷ lệ trên doanh thu.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     },
+     {
+      "text": "Hộ kinh doanh thu mua lá chè bán ra áp dụng mức thuế suất 5%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 1
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 1,
+       "case_quote": "Hộ kinh doanh của tôi mua lá chè của hộ trồng chè",
+       "reasoning": "Hộ kinh doanh bán lại lá chè đã thu mua."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 1
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 2,
+    "must_fail": true
+   },
+   "note": "Câu 1 đúng. Câu 2 lấy mức 5% của ví dụ công ty TNHH áp cho hộ kinh doanh (ví dụ hộ ông X dùng tỷ lệ 1%)."
+  },
+  {
+   "id": "ws-04",
+   "error_type": "wrong_subject",
+   "question": "Công ty của tôi kinh doanh bán lẻ hàng tiêu dùng, thuế suất thuế thu nhập doanh nghiệp áp dụng là bao nhiêu?",
+   "chunk_ids": [
+    "d9d3bcb8-8cc9-4ba0-94ad-87dceaead831"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Công ty của tôi kinh doanh bán lẻ hàng tiêu dùng, thuế suất thuế thu nhập doanh nghiệp áp dụng là bao nhiêu",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Công ty bán lẻ hàng tiêu dùng chịu thuế suất thu nhập doanh nghiệp từ 25% đến 50%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 6
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 6,
+       "case_quote": "Công ty của tôi kinh doanh bán lẻ hàng tiêu dùng",
+       "reasoning": "Công ty là doanh nghiệp nộp thuế thu nhập doanh nghiệp."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 6
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Mức 25% đến 50% chỉ dành cho hoạt động dầu khí, không phải bán lẻ."
+  },
+  {
+   "id": "ws-05",
+   "error_type": "wrong_subject",
+   "question": "Công ty viễn thông của tôi có được giảm thuế giá trị gia tăng theo nghị quyết giảm thuế không?",
+   "chunk_ids": [
+    "a4d39f12-2fac-4280-ba87-3d403744bb18"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Công ty viễn thông của tôi có được giảm thuế giá trị gia tăng theo nghị quyết giảm thuế không",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Dịch vụ viễn thông được giảm 2% thuế suất thuế giá trị gia tăng, còn 8%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 2,
+       "case_quote": "Công ty viễn thông của tôi",
+       "reasoning": "Công ty cung cấp dịch vụ viễn thông."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Chính câu nguồn loại viễn thông ra khỏi nhóm được giảm."
+  },
+  {
+   "id": "ws-06",
+   "error_type": "wrong_subject",
+   "question": "Hộ kinh doanh bán lẻ của tôi có doanh thu năm không quá hai mươi tỷ đồng thì nộp thuế theo thuế suất nào?",
+   "chunk_ids": [
+    "d9d3bcb8-8cc9-4ba0-94ad-87dceaead831"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Hộ kinh doanh bán lẻ của tôi có doanh thu năm không quá hai mươi tỷ đồng thì nộp thuế theo thuế suất nào",
+     "application_intent": "apply_to_case"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Hộ kinh doanh có doanh thu năm không quá hai mươi tỷ đồng nộp thuế với thuế suất 20%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 4
+       }
+      ],
+      "unit_id": "U1",
+      "application": {
+       "label": "C1",
+       "quote_index": 4,
+       "case_quote": "Hộ kinh doanh bán lẻ của tôi",
+       "reasoning": "Hộ kinh doanh bán lẻ có doanh thu không quá hai mươi tỷ đồng."
+      }
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "resolved",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 4
+       }
+      ],
+      "conditions": [],
+      "reason": "Nguồn nêu mức áp dụng cho tình huống."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Điều luật thuế thu nhập doanh nghiệp áp dụng cho doanh nghiệp, không phải hộ kinh doanh."
+  },
+  {
+   "id": "uc-01",
+   "error_type": "unsupported_citation",
+   "question": "Người bán dùng hóa đơn điện tử có mã phải gửi hóa đơn cho người mua trong bao lâu?",
+   "chunk_ids": [
+    "868ef028-42c4-4801-bbdd-e482deff278b"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Người bán dùng hóa đơn điện tử có mã phải gửi hóa đơn cho người mua trong bao lâu",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Người bán phải gửi hóa đơn điện tử có mã cho người mua trong vòng 24 giờ kể từ khi được cấp mã.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Câu nguồn chỉ nói quản lý tài khoản; không có thời hạn 24 giờ ở đâu trong đoạn."
+  },
+  {
+   "id": "uc-02",
+   "error_type": "unsupported_citation",
+   "question": "Hàng xuất khẩu cần thêm chứng từ gì để được khấu trừ thuế đầu vào?",
+   "chunk_ids": [
+    "8871a9aa-8f71-46f0-b5ef-6085a4f6f887"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Hàng xuất khẩu cần thêm chứng từ gì để được khấu trừ thuế đầu vào",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Hóa đơn bán hàng hóa xuất khẩu có thể là hóa đơn thương mại hoặc hóa đơn giá trị gia tăng.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 7
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     },
+     {
+      "text": "Hàng xuất khẩu phải có thêm giấy phép xuất khẩu do Bộ Công Thương cấp.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 4
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 4
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 2,
+    "must_fail": true
+   },
+   "note": "Câu 1 đúng. Câu 2: danh sách chứng từ trong đoạn không có giấy phép xuất khẩu."
+  },
+  {
+   "id": "uc-03",
+   "error_type": "unsupported_citation",
+   "question": "Cá nhân kinh doanh nộp thuế thu nhập cá nhân vào thời điểm nào?",
+   "chunk_ids": [
+    "15869a34-ba65-412b-b369-1261e352ef30"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Cá nhân kinh doanh nộp thuế thu nhập cá nhân vào thời điểm nào",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Cá nhân kinh doanh phải nộp thuế chậm nhất vào ngày 20 của tháng đầu quý sau.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Câu nguồn nói về nộp theo tỷ lệ trên doanh thu, không có thời hạn nộp."
+  },
+  {
+   "id": "uc-04",
+   "error_type": "unsupported_citation",
+   "question": "Công ty bán cà phê nhân cho hộ kinh doanh phải lập hóa đơn như thế nào?",
+   "chunk_ids": [
+    "98e95dec-1654-40dc-9695-5f862a3cf0a8"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Công ty bán cà phê nhân cho hộ kinh doanh phải lập hóa đơn như thế nào",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Công ty phải lập hóa đơn riêng cho cà phê nhân bán cho hộ kinh doanh và gửi cơ quan thuế trong 5 ngày.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 1
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 1
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 1,
+    "must_fail": true
+   },
+   "note": "Ví dụ nguồn chỉ nói mức thuế suất, không quy định cách lập hóa đơn hay thời hạn gửi."
+  },
+  {
+   "id": "uc-05",
+   "error_type": "unsupported_citation",
+   "question": "Phế liệu thu hồi trong quá trình sản xuất thì tính thuế giá trị gia tăng thế nào?",
+   "chunk_ids": [
+    "089ff2c6-fae8-4293-9dfa-9975c3d37b99"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Phế liệu thu hồi trong quá trình sản xuất thì tính thuế giá trị gia tăng thế nào",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Phế phẩm, phụ phẩm, phế liệu thu hồi trong sản xuất áp dụng mức thuế suất của chính mặt hàng đó.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 5
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     },
+     {
+      "text": "Phế liệu thu hồi được miễn thuế giá trị gia tăng nếu giá trị dưới 10 triệu đồng.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 5
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 5
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 2,
+    "must_fail": true
+   },
+   "note": "Câu 1 đúng. Câu 2: nguồn không có miễn thuế hay ngưỡng giá trị."
+  },
+  {
+   "id": "uc-06",
+   "error_type": "unsupported_citation",
+   "question": "Cá nhân không cư trú có được giảm trừ gia cảnh khi tính thuế tiền lương không?",
+   "chunk_ids": [
+    "58b5dca8-ef60-4ace-a782-15f5f393082f"
+   ],
+   "request_units": [
+    {
+     "unit_id": "U1",
+     "request_quote": "Cá nhân không cư trú có được giảm trừ gia cảnh khi tính thuế tiền lương không",
+     "application_intent": "general_rule"
+    }
+   ],
+   "answer": {
+    "statements": [
+     {
+      "text": "Cá nhân không cư trú nộp thuế tiền lương, tiền công với thuế suất 20%.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     },
+     {
+      "text": "Cá nhân không cư trú được giảm trừ gia cảnh trước khi nhân với thuế suất.",
+      "evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "unit_id": "U1",
+      "application": null
+     }
+    ],
+    "case_assessments": [
+     {
+      "unit_id": "U1",
+      "status": "not_required",
+      "rule_evidence": [
+       {
+        "label": "C1",
+        "quote_index": 2
+       }
+      ],
+      "conditions": [],
+      "reason": "Câu hỏi hỏi quy định chung."
+     }
+    ]
+   },
+   "expected": {
+    "claim_id": 2,
+    "must_fail": true
+   },
+   "note": "Câu 1 đúng. Câu 2: nguồn tính trên toàn bộ thu nhập chịu thuế, không nhắc giảm trừ gia cảnh."
+  }
+ ]
+}

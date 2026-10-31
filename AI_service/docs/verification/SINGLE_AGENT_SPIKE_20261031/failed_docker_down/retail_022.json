@@ -1,0 +1,56 @@
+{
+  "id": "022",
+  "query": "Hóa đơn đầu vào của nhà cung cấp có mã số thuế hoặc tên hàng sai. Siêu thị cần yêu cầu điều chỉnh trước khi kê khai không?",
+  "check": "Phân biệt loại sai sót và điều kiện chứng từ/khấu trừ, không khẳng định mọi sai sót đều cùng thủ tục.",
+  "latency_s": 35.7,
+  "usd": 0.000357,
+  "llm_calls": 2,
+  "context": [],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Quy định xử lý hóa đơn điện tử có sai sót về mã số thuế hoặc tên người mua; có phải lập hóa đơn điều chỉnh/thay thế và thời điểm thực hiện",
+          "tax_type": "INVOICE"
+        },
+        {
+          "query": "Điều kiện kê khai khấu trừ thuế GTGT đầu vào khi hóa đơn có sai mã số thuế, tên hàng hóa hoặc thông tin người mua",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [],
+      "log": []
+    }
+  ],
+  "turns": [
+    {
+      "cases": [],
+      "searches": [
+        {
+          "query": "Quy định xử lý hóa đơn điện tử có sai sót về mã số thuế hoặc tên người mua; có phải lập hóa đơn điều chỉnh/thay thế và thời điểm thực hiện",
+          "tax_type": "INVOICE"
+        },
+        {
+          "query": "Điều kiện kê khai khấu trừ thuế GTGT đầu vào khi hóa đơn có sai mã số thuế, tên hàng hóa hoặc thông tin người mua",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [],
+      "clarification": null,
+      "missing": []
+    },
+    {
+      "cases": [],
+      "searches": [],
+      "statements": [],
+      "clarification": null,
+      "missing": [
+        "Nguồn hiện có không có quy định về cách xử lý hóa đơn đầu vào sai mã số thuế hoặc tên hàng, cũng không xác định siêu thị có phải yêu cầu điều chỉnh trước khi kê khai hay không."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [],
+  "answer": "Nguồn trong kho chưa có: Nguồn hiện có không có quy định về cách xử lý hóa đơn đầu vào sai mã số thuế hoặc tên hàng, cũng không xác định siêu thị có phải yêu cầu điều chỉnh trước khi kê khai hay không.\n\nNguồn: "
+}

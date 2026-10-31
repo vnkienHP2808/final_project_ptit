@@ -2,7 +2,6 @@
 
 import hashlib
 
-from app.modules.tax_qa.domain.clarification import QUESTIONS
 from app.modules.tax_qa.domain.task_context import (
     CLOSING_STATUSES,
     open_requests,
@@ -36,9 +35,7 @@ def conversation_view(state: dict) -> dict:
                 # Compatibility with already saved chats; never mine assistant prose for entities.
                 requests[current]["task"] = task_for_turn(current,
                     saved["product_selection"].get("products", []), {},
-                    {"clarification": message.get("clarification") or
-                     next((q for q in QUESTIONS.values()
-                           if q in message.get("content", "")), None)})
+                    {"clarification_field": pending_field(message)})
             elif not saved_request.get("task") and pending_field(message):
                 requests[current]["task"] = {"root_turn_ids": [current], "entity_refs": [],
                                                "pending_field": pending_field(message)}

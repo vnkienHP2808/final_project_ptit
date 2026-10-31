@@ -9,7 +9,7 @@ from uuid import uuid4
 from app.modules.tax_qa.application.ports import ProductReader, QAWorkflow, UnitOfWorkFactory
 from app.modules.tax_qa.domain.applicability import confirmed_company_context
 from app.modules.tax_qa.domain.chat import check_legal_basis, check_owner
-from app.modules.tax_qa.domain.clarification import clarification_for
+from app.modules.tax_qa.domain.clarification import asking
 from app.modules.tax_qa.domain.conversation_memory import completed_memory
 from app.modules.tax_qa.domain.product_resolution import (
     references,
@@ -134,7 +134,7 @@ class ChatService:
         if resolution and resolution["status"] == "ambiguous":
             result = {"answer": "Em tìm thấy các sản phẩm có thể phù hợp. Anh/chị chọn đúng sản phẩm bên dưới "
                                 "hoặc ghi rõ tên/SKU để em tiếp tục câu hỏi đang hỏi.",
-                      "clarification": clarification_for("product"), "citations": [], "confidence": 0,
+                      **asking("product"), "citations": [], "confidence": 0,
                       "needs_expert": False, "status": "needs_clarification", "intent": "tax_question",
                       "trace_id": trace.trace_id, "caveats": []}
         else:

@@ -1,0 +1,758 @@
+{
+  "id": "025",
+  "query": "Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?",
+  "check": "Không suy mọi thiếu hụt được trừ; phân biệt nguyên nhân, bồi thường và hồ sơ chứng minh.",
+  "usd": 0.005243,
+  "response": {
+    "answer": "Doanh nghiệp chỉ được trừ khoản chi khi khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh, có đủ hóa đơn, chứng từ và đáp ứng điều kiện thanh toán không dùng tiền mặt đối với trường hợp thuộc diện áp dụng. [C6][C2][C5]",
+    "citations": [
+      {
+        "chunk_id": "d0ebacac-2b86-4e2d-b6dd-93587985e2de",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 9 > Khoản 1 > Điểm a",
+        "quote": "Trừ các khoản chi không được trừ quy định tại Điều 10 của Nghị định này, doanh nghiệp được trừ các khoản chi khi xác định thu nhập chịu thuế nếu đáp ứng đủ điều kiện tại các điểm a, b và c sau đây: a) Khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh của doanh nghiệp, bao gồm cả khoản chi phí bổ sung được trừ theo tỷ lệ phần trăm tính trên chi phí thực tế phát sinh trong kỳ tính thuế liên quan đến hoạt động nghiên cứu và phát triển của doanh nghiệp;",
+        "label": "C6"
+      },
+      {
+        "chunk_id": "7e244905-f3e6-4551-99b9-93d2e12cbf48",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 9 > Khoản 1 > Điểm b",
+        "quote": "Trừ các khoản chi không được trừ quy định tại Điều 10 của Nghị định này, doanh nghiệp được trừ các khoản chi khi xác định thu nhập chịu thuế nếu đáp ứng đủ điều kiện tại các điểm a, b và c sau đây: b) Khoản chi có đủ hoá đơn, chứng từ theo quy định của pháp luật.",
+        "label": "C2"
+      },
+      {
+        "chunk_id": "ff1fa8a6-5ceb-47b1-9fb7-0f97786ab8fd",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 9 > Khoản 1 > Điểm c (phần 1/2)",
+        "quote": "Trừ các khoản chi không được trừ quy định tại Điều 10 của Nghị định này, doanh nghiệp được trừ các khoản chi khi xác định thu nhập chịu thuế nếu đáp ứng đủ điều kiện tại các điểm a, b và c sau đây: c) Khoản chi có chứng từ thanh toán không dùng tiền mặt đối với trường hợp mua hàng hoá, dịch vụ và các khoản thanh toán khác từng lần có giá trị từ 05 triệu đồng trở lên.",
+        "label": "C5"
+      },
+      {
+        "chunk_id": "20cc2359-fe0c-4938-af23-a274213d10d9",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 9 > Khoản 2 > Điểm e, g, h",
+        "quote": "g) Phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác không được bồi thường.",
+        "label": "C3"
+      },
+      {
+        "chunk_id": "20cc2359-fe0c-4938-af23-a274213d10d9",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 9 > Khoản 2 > Điểm e, g, h",
+        "quote": "g3) Việc xác định trường hợp bất khả kháng khác làm cơ sở xác định phần giá trị tổn thất được trừ quy định tại điểm này gồm thảm họa, hỏa hoạn, tai nạn bất ngờ và các trường hợp khác thực hiện theo quy định của pháp luật quản lý thuế;",
+        "label": "C3"
+      }
+    ],
+    "confidence": 0.72,
+    "needs_expert": false,
+    "clarification": "Khoản thiếu hụt hàng hóa mà anh/chị hỏi phát sinh do nguyên nhân nào?",
+    "caveats": [],
+    "status": "answered",
+    "citation_check": {
+      "quotes_checked": 6,
+      "quotes_failed": 0,
+      "support_checked": true,
+      "support_failed": 0,
+      "retried": false,
+      "caveats_removed": 0,
+      "claims_checked": 1,
+      "claims_failed": 0,
+      "source_conflicts": 0,
+      "unresolved_conditions": 1,
+      "case_checks": [
+        {
+          "unit_id": "U1",
+          "status": "missing_facts",
+          "rule_evidence": [],
+          "conditions": [
+            {
+              "label": "C3",
+              "quote": "g) Phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác không được bồi thường.",
+              "field": "transaction_type",
+              "state": "unknown",
+              "facts": [],
+              "reason": "Nguồn chỉ cho trừ tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác; cần biết nguyên nhân thiếu hụt có thuộc các trường hợp này không (trộm cắp/chênh lệch kiểm kê chưa được nguồn nêu rõ)."
+            }
+          ],
+          "reason": "Chưa xác định được nguyên nhân thiếu hụt có thuộc trường hợp bất khả kháng khác theo điểm g3 hay không nên chưa thể chốt khoản thiếu hụt được trừ."
+        }
+      ],
+      "request_coverage_checked": true,
+      "request_checks": [
+        {
+          "request_quote": "Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?",
+          "status": "unverified",
+          "claim_ids": [],
+          "label": "",
+          "quote": "",
+          "unit_id": "U1"
+        }
+      ],
+      "missing_requests": [
+        "Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?"
+      ],
+      "unavailable_requests": [],
+      "per_part_dropped_claims": [
+        2,
+        3
+      ],
+      "per_part_dropped_caveats": [
+        1
+      ],
+      "request_coverage_answer_sha256": "2e52787d8adca80870e357fb1b3aafcf91e5c5d75189501cc9e43418530d19d0",
+      "omitted_exceptions": 0,
+      "jev_checked": true,
+      "jev_claims_failed": 0,
+      "jev_claim_threshold": 0.45
+    },
+    "intent": "tax_question",
+    "trace_id": "929efbb0-8837-4aa4-b6ff-887032e0d1ba",
+    "clarification_options": [
+      {
+        "choice": "Thiên tai, dịch bệnh",
+        "rate": null,
+        "label": "C3"
+      },
+      {
+        "choice": "Thảm họa, hỏa hoạn, tai nạn bất ngờ",
+        "rate": null,
+        "label": "C3"
+      },
+      {
+        "choice": "Trộm cắp hoặc chênh lệch kiểm kê",
+        "rate": null,
+        "label": "C3"
+      }
+    ],
+    "clarification_field": "transaction_type",
+    "_conversation_state": {
+      "version": 1,
+      "facts": [],
+      "requests": [
+        {
+          "turn_id": "235ad3b9-447b-4a20-b85d-12a106cd2ff5",
+          "question": "Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?",
+          "resolved_question": "Khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?",
+          "status": "answered",
+          "tax_type": "CIT",
+          "on_date": "2026-10-26",
+          "date_supplied": true,
+          "clarification": "Khoản thiếu hụt hàng hóa mà anh/chị hỏi phát sinh do nguyên nhân nào?",
+          "task": {
+            "version": 1,
+            "root_turn_ids": [
+              "235ad3b9-447b-4a20-b85d-12a106cd2ff5"
+            ],
+            "entity_refs": [],
+            "pending_field": "transaction_type",
+            "pending_request_turn_ids": [
+              "235ad3b9-447b-4a20-b85d-12a106cd2ff5"
+            ],
+            "pending_options": [
+              "Thiên tai, dịch bệnh",
+              "Thảm họa, hỏa hoạn, tai nạn bất ngờ",
+              "Trộm cắp hoặc chênh lệch kiểm kê"
+            ]
+          },
+          "request_units": [
+            {
+              "unit_id": "U1",
+              "request_quote": "Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?",
+              "source_turn_id": "235ad3b9-447b-4a20-b85d-12a106cd2ff5",
+              "application_intent": "apply_to_case"
+            }
+          ],
+          "citation_ids": [
+            "d0ebacac-2b86-4e2d-b6dd-93587985e2de",
+            "7e244905-f3e6-4551-99b9-93d2e12cbf48",
+            "ff1fa8a6-5ceb-47b1-9fb7-0f97786ab8fd",
+            "20cc2359-fe0c-4938-af23-a274213d10d9"
+          ]
+        }
+      ]
+    }
+  },
+  "calls": [
+    {
+      "task": "rewrite",
+      "model": "google/gemini-2.5-flash",
+      "repair": false,
+      "cost": 0.00119772,
+      "content": "{\"query\": \"Khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\", \"keywords\": [\"thiếu hụt hàng hóa\", \"trộm cắp\", \"chênh lệch kiểm kê\", \"chi phí được trừ\"], \"search_queries\": [], \"requested_outputs\": [{\"kind\": \"eligibility\", \"source_id\": 1}], \"conversation\": {\"mode\": \"new_topic\", \"related_turn_ids\": [], \"fact_ids\": [], \"facts\": [], \"tax_type\": \"CIT\", \"inherit_date_from\": null, \"cancelled_turn_ids\": [], \"cancel_quote\": \"\"}, \"units\": [{\"source_id\": 1, \"query\": \"Khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\", \"fallback_query\": \"Điều kiện để khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê được tính vào chi phí được trừ thuế TNDN\", \"keywords\": [\"thiếu hụt hàng hóa\", \"trộm cắp\", \"chênh lệch kiểm kê\", \"chi phí được trừ\", \"thuế TNDN\"], \"tax_type\": \"CIT\", \"application_intent\": \"apply_to_case\"}]}"
+    },
+    {
+      "task": "answer",
+      "model": "openai/gpt-6-luna",
+      "repair": false,
+      "cost": 0.0009634,
+      "content": "{\"case_assessments\":[{\"unit_id\":\"U1\",\"status\":\"source_missing\",\"rule_evidence\":[],\"conditions\":[],\"reason\":\"Các nguồn không xác định khoản thiếu hụt do trộm cắp hoặc chênh lệch kiểm kê có thuộc khoản tổn thất được trừ hay không.\"}],\"insufficient_context\":false,\"needs_clarification\":false,\"missing_field\":null,\"clarification\":null,\"statements\":[{\"text\":\"Doanh nghiệp chỉ được trừ khoản chi khi khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh, có đủ hóa đơn, chứng từ và đáp ứng điều kiện thanh toán không dùng tiền mặt đối với trường hợp thuộc diện áp dụng.\",\"evidence\":[{\"label\":\"C6\",\"quote_index\":2},{\"label\":\"C2\",\"quote_index\":2},{\"label\":\"C5\",\"quote_index\":2}],\"unit_id\":\"U1\",\"application\":null},{\"text\":\"Nguồn có quy định được trừ phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác nếu không được bồi thường; phần được trừ được xác định bằng tổng giá trị tổn thất trừ phần phải được bồi thường.\",\"evidence\":[{\"label\":\"C3\",\"quote_index\":4},{\"label\":\"C3\",\"quote_index\":5}],\"unit_id\":\"U1\",\"application\":null}],\"caveats\":[{\"text\":\"Các nguồn được cung cấp không xác định riêng hàng mất do trộm cắp hoặc chênh lệch kiểm kê có thuộc trường hợp tổn thất được trừ hay không, nên chưa đủ căn cứ kết luận khoản thiếu hụt này được tính vào chi phí được trừ.\",\"evidence\":[{\"label\":\"C3\",\"quote_index\":4},{\"label\":\"C3\",\"quote_index\":7}],\"unit_id\":\"U1\",\"application\":null}],\"confidence\":0.72}"
+    },
+    {
+      "task": "verify",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "repair": false,
+      "cost": 0.0015808968,
+      "content": "{\n  \"case_checks\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [],\n      \"conditions\": [\n        {\n          \"label\": \"C3\",\n          \"quote_index\": 4,\n          \"field\": \"transaction_type\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Nguồn chỉ cho trừ tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác; cần biết nguyên nhân thiếu hụt có thuộc các trường hợp này không (trộm cắp/chênh lệch kiểm kê chưa được nguồn nêu rõ).\"\n        }\n      ],\n      \"reason\": \"Chưa xác định được nguyên nhân thiếu hụt có thuộc trường hợp bất khả kháng khác theo điểm g3 hay không nên chưa thể chốt khoản thiếu hụt được trừ.\"\n    }\n  ],\n  \"clarification\": {\n    \"question\": \"Khoản thiếu hụt hàng hóa mà anh/chị hỏi phát sinh do nguyên nhân nào?\",\n    \"asked_about_quote\": \"Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê\",\n    \"options\": [\n      {\n        \"label\": \"C3\",\n        \"quote_index\": 4,\n        \"choice\": \"Thiên tai, dịch bệnh\"\n      },\n      {\n        \"label\": \"C3\",\n        \"quote_index\": 7,\n        \"choice\": \"Thảm họa, hỏa hoạn, tai nạn bất ngờ\"\n      },\n      {\n        \"label\": \"C3\",\n        \"quote_index\": 4,\n        \"choice\": \"Trộm cắp hoặc chênh lệch kiểm kê\"\n      }\n    ]\n  },\n  \"claim_evidence\": {\n    \"claim_1\": {\n      \"supported\": true,\n      \"citation_indices\": [1, 2, 3],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    },\n    \"claim_2\": {\n      \"supported\": true,\n      \"citation_indices\": [4, 5],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    },\n    \"claim_3\": {\n      \"supported\": true,\n      \"citation_indices\": [4, 5],\n      \"reason\": \"\",\n      \"depends_on_unknown\": false,\n      \"application_valid\": null\n    }\n  },\n  \"caveat_evidence\": {\n    \"caveat_1\": {\n      \"supported\": true,\n      \"citation_indices\": [4, 6],\n      \"reason\": \"\"\n    }\n  },\n  \"source_conflicts\": [],\n  \"unresolved_conditions\": [\n    {\n      \"claim_id\": 2,\n      \"label\": \"C3\",\n      \"quote\": \"g3) Việc xác định trường hợp bất khả kháng khác làm cơ sở xác định phần giá trị tổn thất được trừ quy định tại điểm này gồm thảm họa, hỏa hoạn, tai nạn bất ngờ và các trường hợp khác thực hiện theo quy định của pháp luật quản lý thuế;\"\n   , \"missing_field\": \"transaction_type\", \"branches\": [\"Thiên tai, dịch bệnh\", \"Thảm họa, hỏa hoạn, tai nạn bất ngờ\", \"Trộm cắp hoặc chênh lệch kiểm kê\"]}\n  ],\n  \"omitted_conditions\": [],\n  \"request_checks\": [\n    {\n      \"status\": \"source_missing\",\n      \"claim_ids\": [],\n      \"label\": \"\",\n      \"quote\": \"\"\n    , \"unit_id\": \"U1\"}\n  ]\n}"
+    }
+  ],
+  "trace": [
+    {
+      "node_name": "jev_route_and_guard",
+      "duration_ms": 609,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 2267,
+      "output_tokens": 424,
+      "estimated_cost": 9.5214e-05,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.94}, \"intent\": {\"confidence\": 0.86, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 0.97, \"choice\": \"CIT\"}, \"needs\": {\"noul\": 0.29}, \"field\": {\"confidence\": 0.24, \"choice\": \"details\"}, \"evidence\": {\"confidence\": 1.0, \"choice\": \"none\"}}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_query",
+      "duration_ms": 2542,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": "v19",
+      "input_tokens": 5926,
+      "output_tokens": 303,
+      "estimated_cost": 0.00119772,
+      "used_fallback": false,
+      "input_excerpt": "APPLICATION_INTENT cho từng unit:\nNgân sách facts của phiên bản này tối đa 12; chỉ ghi dữ kiện có quote USER thật,\nđúng kỳ và trạng thái reported/hypothetical. Không bỏ dữ kiện để ép vừa 8 mục.\nƯu tiên dữ kiện ảnh hưởng kết luận; tránh tách một dữ kiện thành nhiều fact trùng.\n- general_rule: người dùng hỏi nguyên tắc, các trường hợp, công thức hoặc nội dung\n  một điều luật; không yêu cầu xác định một mức/nghĩa vụ cho trường hợp cụ thể.\n- apply_to_case: xác định mức, quyền/nghĩa vụ hoặc số tiền c…",
+      "output_excerpt": "{\"query\": \"Khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?\", \"keywords\": [\"thiếu hụt hàng hóa\", \"trộm cắp\", \"chênh lệch kiểm kê\", \"chi phí được trừ\"], \"search_queries\": [], \"requested_outputs\": [{\"kind\": \"eligibility\", \"source_id\": 1}], \"conversation\": {\"mode\": \"new_topic\", \"related_turn_ids\": [], \"fact_ids\": [], \"facts\": [], \"tax_type\": \"CIT\", \"inherit_date_from\": null, \"cancelled_turn_ids\": [], \"cancel_qu…",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"rewrite_query\", \"calls\": 1, \"input_tokens\": 5926, \"cached_input_tokens\": 4954, \"call_details\": [{\"provider\": \"Google AI Studio\", \"duration_ms\": 2542, \"output_tokens\": 303, \"tokens_per_s\": 119.2, \"output_chars\": {\"total\": 986, \"query\": 274, \"keywords\": 129, \"kind\": 11, \"mode\": 9, \"tax_type\": 6, \"cancel_quote\": 0, \"fallback_query\": 114, \"application_intent\": 13}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_profile_selection",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "request_profiles.v4",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"request_types\": [\"eligibility\"], \"selected_by\": \"rewrite\", \"rewrite_version\": \"v19\", \"requested_outputs\": [{\"kind\": \"eligibility\", \"source_id\": 1, \"evidence\": \"H\\u00e0ng b\\u1ecb m\\u1ea5t do tr\\u1ed9m c\\u1eafp ho\\u1eb7c ch\\u00eanh l\\u1ec7ch ki\\u1ec3m k\\u00ea. Kho\\u1ea3n thi\\u1ebfu h\\u1ee5t c\\u00f3 \\u0111\\u01b0\\u1ee3c t\\u00ednh v\\u00e0o chi ph\\u00ed \\u0111\\u01b0\\u1ee3c tr\\u1eeb kh\\u00f4ng?\"}], \"rejected_outputs\": [], \"classification_status\": \"resolved\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_keyword_normalization",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"scope\": \"unit_1\", \"original_count\": 5, \"kept_count\": 4, \"overflow_count\": 1, \"appended_to_query\": 1, \"all_terms_preserved\": true}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_unit",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"source_id\": 1, \"query\": \"Khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?; thuế TNDN\", \"fallback_query\": \"Điều kiện để khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê được tính vào chi phí được trừ thuế TNDN\", \"keywords\": [\"thiếu hụt hàng hóa\", \"trộm cắp\", \"chênh lệch kiểm kê\", \"chi phí được trừ\"], \"tax_type\": \"CIT\", \"application_intent\": \"apply_to_case\", \"source_turn_id\": \"235ad3b9-447b-4a20-b85d-12a106cd2ff5\", \"request_quote\": \"Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?\", \"requested_kinds\": [\"eligibility\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_resolution",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"related_turn_ids\": [], \"facts_selected\": 0, \"evidence_candidates\": 0, \"tax_type\": \"CIT\", \"inherited_date\": null, \"ignored_fact_ids\": [], \"ignored_facts\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "task_context_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v3",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"root_turn_ids\": [\"235ad3b9-447b-4a20-b85d-12a106cd2ff5\"], \"entity_refs\": [], \"pending_request_turn_ids\": [], \"ambiguous\": false}",
+      "cost_known": true
+    },
+    {
+      "node_name": "query_embedding",
+      "duration_ms": 2,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_sql",
+      "duration_ms": 203,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "jev_rerank_chunks",
+      "duration_ms": 983,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 27174,
+      "output_tokens": 474,
+      "estimated_cost": 0.001141308,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"chunk_0\": {\"score\": 0.53, \"confidence\": 0.51}, \"chunk_1\": {\"score\": 1.03, \"confidence\": 0.68}, \"chunk_2\": {\"score\": 0.46, \"confidence\": 0.54}, \"chunk_3\": {\"score\": 1.01, \"confidence\": 0.66}, \"chunk_4\": {\"score\": 1.24, \"confidence\": 0.61}, \"chunk_5\": {\"score\": 0.81, \"confidence\": 0.62}, \"chunk_6\": {\"score\": 1.22, \"confidence\": 0.56}, \"chunk_7\": {\"score\": 1.13, \"confidence\": 0.62}, \"chunk_8\": {\"score\": 1.52, \"confidence\": 0.44}, \"chunk_9\": {\"score\": 1.36, \"confid…",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_retrieval",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"request_quote\": \"Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?\", \"query\": \"Khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?; thuế TNDN\", \"repair\": false, \"candidate_count\": 30, \"scored_count\": 30, \"ranked_ids\": [\"16a48924-ba51-4011-b2b8-e996d7e97431\", \"7e244905-f3e6-4551-99b9-93d2e12cbf48\", \"20cc2359-fe0c-4938-af23-a274213d10d9\", \"b20a0958-bd0a-4c16-9bd0-fc22c7dba567\", \"ff1fa8a6-5ceb-47b1-9fb7-0f97786ab8fd\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_retrieval_batch",
+      "duration_ms": 1188,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"concurrency\": 1, \"units\": 1, \"scored_total\": 30, \"result_order\": [\"U1\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_expand_context",
+      "duration_ms": 46,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"documents\": [\"19/VBHN-BTC\", \"20/2026/TT-BTC\"], \"policy_documents\": [\"20/2026/TT-BTC\"], \"chunk_count\": 7}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C1\", \"chunk_id\": \"16a48924-ba51-4011-b2b8-e996d7e97431\", \"document_number\": \"19/VBHN-BTC\", \"structure_path\": \"Điều 9 > Khoản 2 > Điểm i (phần 2/2)\", \"role\": \"retrieved\", \"sha256\": \"bb2c24ad736c48df20a60079fbb2c6d8646adabced177e7b64356da624286a17\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C2\", \"chunk_id\": \"7e244905-f3e6-4551-99b9-93d2e12cbf48\", \"document_number\": \"19/VBHN-BTC\", \"structure_path\": \"Điều 9 > Khoản 1 > Điểm b\", \"role\": \"retrieved\", \"sha256\": \"a2e269a0c2455fd1a6f0b57cd784cefd0e677ef8915405cdf2ea84a3f7a781c6\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C3\", \"chunk_id\": \"20cc2359-fe0c-4938-af23-a274213d10d9\", \"document_number\": \"19/VBHN-BTC\", \"structure_path\": \"Điều 9 > Khoản 2 > Điểm e, g, h\", \"role\": \"retrieved\", \"sha256\": \"f5c8a1b6a458672e555cebcee5269354f25f784b0684b50c95c2e06f4b5aafad\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C4\", \"chunk_id\": \"b20a0958-bd0a-4c16-9bd0-fc22c7dba567\", \"document_number\": \"19/VBHN-BTC\", \"structure_path\": \"Điều 10 > Khoản 1–3\", \"role\": \"retrieved\", \"sha256\": \"b44e3458ce3ae26f30e2e83e1f5403d3f2e86fd0c4c9af2dbec3bec935451042\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C5\", \"chunk_id\": \"ff1fa8a6-5ceb-47b1-9fb7-0f97786ab8fd\", \"document_number\": \"19/VBHN-BTC\", \"structure_path\": \"Điều 9 > Khoản 1 > Điểm c (phần 1/2)\", \"role\": \"retrieved\", \"sha256\": \"feb66add7a51f938207ca88104f7d2861766dc1d93aafb2847730eb6163bbdc1\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C6\", \"chunk_id\": \"d0ebacac-2b86-4e2d-b6dd-93587985e2de\", \"document_number\": \"19/VBHN-BTC\", \"structure_path\": \"Điều 9 > Khoản 1 > Điểm a\", \"role\": \"article_preamble\", \"sha256\": \"26c728febc93fb5debaf36169cc3664b08f78ea35afa41471cec7ebedffd9a28\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_context_chunk",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"label\": \"C7\", \"chunk_id\": \"147f911c-295d-4ee9-9681-de436e086c6d\", \"document_number\": \"20/2026/TT-BTC\", \"structure_path\": \"Điều 3 > Khoản 13 > Điểm a\", \"role\": \"policy\", \"sha256\": \"688a78f7aa93bdac6eb72085be422684911552a70bdee0ea19a5e812499ef776\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "unit_context_coverage",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "[{\"unit_id\": \"U1\", \"request_quote\": \"Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?\", \"query\": \"Khoản thiếu hụt hàng hóa do trộm cắp hoặc chênh lệch kiểm kê có được tính vào chi phí được trừ khi tính thuế thu nhập doanh nghiệp không?; thuế TNDN\", \"repair\": false, \"candidate_count\": 30, \"scored_count\": 30, \"ranked_ids\": [\"16a48924-ba51-4011-b2b8-e996d7e97431\", \"7e244905-f3e6-4551-99b9-93d2e12cbf48\", \"20cc2359-fe0c-4938-af23-a274213d10d9\", \"b20a0958-bd0a-4c16-9bd0-fc22c7dba567\", \"ff1fa8a6-5ceb-47b1-9fb7-0f97786ab8fd\"], \"context_labels\": [\"C1\", \"C2\", \"C3\", \"C4\", \"C5\"]}]",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_profile",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "request_profiles.v4",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"configured_answer\": \"v19\", \"actual_answer\": \"v19\", \"request_types\": [\"eligibility\"], \"schema\": \"StatementAnswerResult\", \"attempt\": 0, \"question_sha256\": \"a639251bb09b65d8b02060188af45aa24f6da31783595d3f6e21d6f076b369a5\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "generate_with_citation",
+      "duration_ms": 6599,
+      "model_name": "openai/gpt-6-luna",
+      "prompt_version": "v19",
+      "input_tokens": 9589,
+      "output_tokens": 705,
+      "estimated_cost": 0.0009634,
+      "used_fallback": false,
+      "input_excerpt": "Ngày áp dụng: 2026-10-26\nHồ sơ doanh nghiệp: Loại hình: Doanh nghiệp; Ngành nghề: Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa\nLịch sử: (không có)\n\nCác đoạn nguồn:\n[C1] 19/VBHN-BTC — Điều 9 > Khoản 2 > Điểm i (phần 2/2) (Nghị định quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thuế thu nhập doanh nghiệp (văn bản hợp nhất))\nHiệu lực từ: 2025-12-15.\n[Q1] Điều 9. Các khoản chi được trừ khi xác định thu nhập chịu thuế 2.\n[Q2] Doanh nghiệp được tính vào chi phí được trừ…",
+      "output_excerpt": "{\"case_assessments\":[{\"unit_id\":\"U1\",\"status\":\"source_missing\",\"rule_evidence\":[],\"conditions\":[],\"reason\":\"Các nguồn không xác định khoản thiếu hụt do trộm cắp hoặc chênh lệch kiểm kê có thuộc khoản tổn thất được trừ hay không.\"}],\"insufficient_context\":false,\"needs_clarification\":false,\"missing_field\":null,\"clarification\":null,\"statements\":[{\"text\":\"Doanh nghiệp chỉ được trừ khoản chi khi khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh, có đủ hóa đơn, chứng từ và đáp ứ…",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "openai/gpt-6-luna",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"generate_with_citation\", \"calls\": 1, \"input_tokens\": 9589, \"cached_input_tokens\": 5110, \"call_details\": [{\"provider\": \"OpenAI\", \"duration_ms\": 6599, \"output_tokens\": 705, \"tokens_per_s\": 106.8, \"output_chars\": {\"total\": 1434, \"unit_id\": 8, \"status\": 14, \"reason\": 120, \"text\": 664, \"label\": 14}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_generation",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"status\": \"source_missing\", \"rule_evidence\": [], \"conditions\": [], \"reason\": \"Các nguồn không xác định khoản thiếu hụt do trộm cắp hoặc chênh lệch kiểm kê có thuộc khoản tổn thất được trừ hay không.\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_answer_contract",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"needs_clarification\": false, \"missing_field\": null, \"insufficient_context\": false, \"citations\": 6, \"request_types\": [\"eligibility\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 1, \"text\": \"Doanh nghiệp chỉ được trừ khoản chi khi khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh, có đủ hóa đơn, chứng từ và đáp ứng điều kiện thanh toán không dùng tiền mặt đối với trường hợp thuộc diện áp dụng. [C6][C2][C5]\", \"citations\": [{\"citation_index\": 1, \"label\": \"C6\", \"quote_sha256\": \"8c401056c4b2f62237d981e004360df17524c1740656acae976e95419cd700b5\"}, {\"citation_index\": 2, \"label\": \"C2\", \"quote_sha256\": \"f52f6cc7c98de2365ce9bce049eb05a19ca045222a4caab549555b2dfd230ce9\"}, {\"citation_index\": 3, \"label\": \"C5\", \"quote_sha256\": \"5af27c44d3f4fabdb20e542000c2a507ca7f15002a8ca9ab1b5f7ec058fe27b9\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 2, \"text\": \"Nguồn có quy định được trừ phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác nếu không được bồi thường; [C3]\", \"citations\": [{\"citation_index\": 4, \"label\": \"C3\", \"quote_sha256\": \"40b68700a598c915b6c1ac069b03e5503b56d0e78442813c9d95181a4ab52bff\"}, {\"citation_index\": 5, \"label\": \"C3\", \"quote_sha256\": \"70e51b7be41d9953ca4de50e31c691f51111d74b805224fb11814439939757d8\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"claims\", \"item_id\": 3, \"text\": \"phần được trừ được xác định bằng tổng giá trị tổn thất trừ phần phải được bồi thường. [C3]\", \"citations\": [{\"citation_index\": 4, \"label\": \"C3\", \"quote_sha256\": \"40b68700a598c915b6c1ac069b03e5503b56d0e78442813c9d95181a4ab52bff\"}, {\"citation_index\": 5, \"label\": \"C3\", \"quote_sha256\": \"70e51b7be41d9953ca4de50e31c691f51111d74b805224fb11814439939757d8\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "answer_evidence_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"attempt\": 0, \"surface\": \"caveats\", \"item_id\": 1, \"text\": \"Các nguồn được cung cấp không xác định riêng hàng mất do trộm cắp hoặc chênh lệch kiểm kê có thuộc trường hợp tổn thất được trừ hay không, nên chưa đủ căn cứ kết luận khoản thiếu hụt này được tính vào chi phí được trừ. [C3]\", \"citations\": [{\"citation_index\": 4, \"label\": \"C3\", \"quote_sha256\": \"40b68700a598c915b6c1ac069b03e5503b56d0e78442813c9d95181a4ab52bff\"}, {\"citation_index\": 6, \"label\": \"C3\", \"quote_sha256\": \"2ac5c6e93c15596db20052ed91c87a31951feda49360b30c006c01f26ad6f8ba\"}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "verify_citation_support",
+      "duration_ms": 8135,
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "prompt_version": "v18",
+      "input_tokens": 13877,
+      "output_tokens": 918,
+      "estimated_cost": 0.0015808968,
+      "used_fallback": false,
+      "input_excerpt": "Ngày áp dụng: 2026-10-26\nHồ sơ: Loại hình: Doanh nghiệp; Ngành nghề: Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa\nLịch sử: (không có)\nCâu hỏi: Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?\n\nPhản hồi: Doanh nghiệp chỉ được trừ khoản chi khi khoản chi thực tế phát sinh liên quan đến hoạt động sản xuất, kinh doanh, có đủ hóa đơn, chứng từ và đáp ứng điều kiện thanh toán không dùng tiền mặt đối với trường hợp thuộc diện áp dụng. [C6][C2][C5]…",
+      "output_excerpt": "{\n  \"case_checks\": [\n    {\n      \"unit_id\": \"U1\",\n      \"status\": \"missing_facts\",\n      \"rule_evidence\": [],\n      \"conditions\": [\n        {\n          \"label\": \"C3\",\n          \"quote_index\": 4,\n          \"field\": \"transaction_type\",\n          \"state\": \"unknown\",\n          \"facts\": [],\n          \"reason\": \"Nguồn chỉ cho trừ tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác; cần biết nguyên nhân thiếu hụt có thuộc các trường hợp này không (trộm cắp/chênh lệch kiểm kê chưa được ngu…",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "deepseek/deepseek-v4.1-flash",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"verify_citation_support\", \"calls\": 1, \"input_tokens\": 13877, \"cached_input_tokens\": 5504, \"call_details\": [{\"provider\": \"DeepInfra\", \"duration_ms\": 8135, \"output_tokens\": 918, \"tokens_per_s\": 112.8, \"output_chars\": {\"total\": 2631, \"unit_id\": 4, \"status\": 27, \"label\": 10, \"field\": 16, \"state\": 7, \"reason\": 349, \"question\": 69, \"asked_about_quote\": 47, \"choice\": 87, \"quote\": 234, \"missing_field\": 16, \"branches\": 87}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 1, \"supported\": true, \"citation_indices\": [1, 2, 3], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 2, \"supported\": false, \"citation_indices\": [4, 5], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"claim\", \"item_id\": 3, \"supported\": true, \"citation_indices\": [4, 5], \"reason\": \"\", \"depends_on_unknown\": false, \"application_valid\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "statement_support",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v18",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"surface\": \"caveat\", \"item_id\": 1, \"supported\": true, \"citation_indices\": [4, 6], \"reason\": \"\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_verification",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v1",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"status\": \"missing_facts\", \"rule_evidence\": [], \"conditions\": [{\"label\": \"C3\", \"quote\": \"g) Phần giá trị tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác không được bồi thường.\", \"field\": \"transaction_type\", \"state\": \"unknown\", \"facts\": [], \"reason\": \"Nguồn chỉ cho trừ tổn thất do thiên tai, dịch bệnh và trường hợp bất khả kháng khác; cần biết nguyên nhân thiếu hụt có thuộc các trường hợp này không (trộm cắp/chênh lệch kiểm kê chưa được nguồn nêu rõ).\"}], \"reason\": \"Chưa xác định được nguyên nhân thiếu hụt có thuộc trường hợp bất khả kháng khác theo điểm g3 hay không nên chưa thể chốt khoản thiếu hụt được trừ.\"}",
+      "cost_known": true
+    },
+    {
+      "node_name": "case_clarification",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "checker",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"field\": \"transaction_type\", \"written\": true, \"fallback_reason\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_coverage",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "[{\"request_quote\": \"Hàng bị mất do trộm cắp hoặc chênh lệch kiểm kê. Khoản thiếu hụt có được tính vào chi phí được trừ không?\", \"status\": \"unverified\", \"claim_ids\": [], \"label\": \"\", \"quote\": \"\", \"unit_id\": \"U1\"}]",
+      "cost_known": true
+    },
+    {
+      "node_name": "jev_verify_citations",
+      "duration_ms": 670,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 6304,
+      "output_tokens": 22,
+      "estimated_cost": 0.000264768,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"claim_1\": {\"noul\": 0.74}}",
+      "cost_known": true
+    },
+    {
+      "node_name": "qa_graph_total",
+      "duration_ms": 19912,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "finished",
+      "cost_known": true
+    }
+  ]
+}

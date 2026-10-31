@@ -1,0 +1,282 @@
+{
+  "id": "004",
+  "query": "Siêu thị bán hàng giảm giá trực tiếp trên hóa đơn. Giá tính thuế GTGT là giá trước hay sau giảm?",
+  "check": "Giải thích giá tính thuế và cách thể hiện khoản giảm đúng trường hợp.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 19.2,
+  "usd": 0.004887,
+  "llm_calls": 2,
+  "context": [
+    "C1 1802/CTH-QLDN3 | Toàn văn (phần 1/2)",
+    "C2 254/2026/NĐ-CP | Phụ lục (phần 10/16)",
+    "C3 174/2025/NĐ-CP | Điều 1",
+    "C4 1802/CTH-QLDN3 | Toàn văn (phần 2/2)",
+    "C5 114/VBHN-VPQH | Điều 7",
+    "C6 18/VBHN-BTC | Điều 6",
+    "C7 18/VBHN-BTC | Điều 14"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Giá tính thuế GTGT khi giảm giá trực tiếp trên hóa đơn nhưng không phải chiết khấu thương mại hoặc khuyến mại",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C6 18/VBHN-BTC | Điều 6",
+        "C7 18/VBHN-BTC | Điều 14"
+      ],
+      "log": [
+        {
+          "seed": "0b6cf4e0-16a3-4097-be2d-4eb6273bdb80",
+          "skipped": "known"
+        },
+        {
+          "seed": "d2f8398f-4663-45dd-838e-b9b3c34058d5",
+          "added": [
+            "2f335a59-5c05-432f-8c84-92c82df9c53a"
+          ]
+        },
+        {
+          "seed": "3bf5b1ae-2ca9-42cd-8eca-5843a36a93ea",
+          "added": [
+            "1d1b09b9-4bef-413f-b036-66d7114ea31b"
+          ]
+        },
+        {
+          "seed": "94598da1-74f4-4a0f-bd9a-949f57161e09",
+          "skipped": "budget"
+        },
+        {
+          "seed": "f1a01b6a-65f4-4677-aa87-cd3b3fede1d5",
+          "skipped": "budget"
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu khoản giảm trực tiếp trên hóa đơn là chiết khấu thương mại dành cho khách hàng, giá tính thuế GTGT là giá bán sau khi trừ chiết khấu, chưa có thuế GTGT. Công văn nêu cách áp dụng trong một tình huống doanh nghiệp cụ thể; không nên suy rộng công văn thành quy tắc cho mọi dạng giảm giá.",
+          "source": {
+            "label": "C1",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu là chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, khoản đó phải được thể hiện rõ trên hóa đơn; việc xác định giá tính thuế GTGT thực hiện theo pháp luật thuế GTGT.",
+          "source": {
+            "label": "C2",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Nếu khoản giảm không phải chiết khấu thương mại hoặc khuyến mại, nguồn hiện có chỉ nêu nguyên tắc chung: giá tính thuế hàng hóa bán ra là giá bán chưa có thuế GTGT; chưa có câu nguồn xác định cụ thể giá trước hay sau khoản giảm trực tiếp đó.",
+          "source": {
+            "label": "C5",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Giá tính thuế GTGT khi giảm giá trực tiếp trên hóa đơn nhưng không phải chiết khấu thương mại hoặc khuyến mại",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu khoản giảm trực tiếp trên hóa đơn là chiết khấu thương mại dành cho khách hàng, giá tính thuế GTGT tính trên giá sau giảm, chưa có thuế GTGT.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu khoản giảm là chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, khoản giảm phải được thể hiện rõ trên hóa đơn; cách xác định giá tính thuế GTGT theo quy định pháp luật thuế GTGT.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 1
+            },
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu đây là một dạng giảm giá khác, nguồn hiện có chưa đủ để kết luận giá tính thuế là giá trước hay sau giảm; nguyên tắc nguồn nêu là giá bán chưa có thuế GTGT.",
+          "evidence": [
+            {
+              "label": "C5",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": "Khoản giảm trực tiếp trên hóa đơn của siêu thị là chiết khấu thương mại/khuyến mại theo quy định, hay là dạng giảm giá khác?",
+      "missing": [
+        "Quy định xác định giá tính thuế GTGT đối với khoản giảm giá trực tiếp không thuộc chiết khấu thương mại hoặc khuyến mại."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu khoản giảm trực tiếp trên hóa đơn là chiết khấu thương mại dành cho khách hàng, giá tính thuế GTGT là giá bán sau khi trừ chiết khấu, chưa có thuế GTGT.",
+          "source": {
+            "label": "C7",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu khoản giảm là khuyến mại bằng hình thức bán hàng với giá thấp hơn giá trước đó trong thời gian khuyến mại đã đăng ký hoặc thông báo theo quy định thương mại, giá tính thuế là giá bán đã giảm áp dụng trong thời gian khuyến mại.",
+          "source": {
+            "label": "C6",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Nếu khoản giảm là khuyến mại nhưng không thuộc hình thức giảm giá nêu trên, hàng hóa, dịch vụ dùng để khuyến mại theo quy định pháp luật thương mại có giá tính thuế bằng không (0); các hình thức khuyến mại cụ thể có cách xác định riêng theo quy định.",
+          "source": {
+            "label": "C5",
+            "quote_index": 8
+          }
+        },
+        {
+          "case": "Nếu khoản giảm không phải chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, nguồn hiện có chỉ nêu nguyên tắc chung là giá tính thuế hàng hóa bán ra là giá bán chưa có thuế GTGT; chưa xác định cụ thể giá trước hay sau khoản giảm này.",
+          "source": {
+            "label": "C5",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu khoản giảm trên hóa đơn là chiết khấu thương mại dành cho khách hàng thì tính thuế GTGT trên giá bán sau chiết khấu, chưa có thuế GTGT.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu đây là khuyến mại bằng hình thức giảm giá, tức bán thấp hơn giá trước đó trong thời gian khuyến mại đã đăng ký hoặc thông báo theo quy định thương mại, giá tính thuế là giá bán đã giảm.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Nếu khoản giảm không thuộc chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, nguồn hiện có chưa nói rõ giá tính thuế là giá trước hay sau khoản giảm; nguồn chỉ nêu nguyên tắc giá bán chưa có thuế GTGT.",
+          "evidence": [
+            {
+              "label": "C5",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu áp dụng chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, khoản chiết khấu hoặc khuyến mại phải được thể hiện rõ trên hóa đơn.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 1
+            }
+          ]
+        }
+      ],
+      "clarification": "Khoản giảm trực tiếp trên hóa đơn của siêu thị là chiết khấu thương mại, khuyến mại giảm giá đã đăng ký/thông báo, hay một dạng giảm giá khác?",
+      "missing": [
+        "Chưa có căn cứ nguồn xác định giá tính thuế đối với khoản giảm trực tiếp không phải chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu khoản giảm trên hóa đơn là chiết khấu thương mại dành cho khách hàng thì tính thuế GTGT trên giá bán sau chiết khấu, chưa có thuế GTGT.",
+      "refs": [
+        [
+          "C7",
+          4
+        ]
+      ],
+      "quotes": [
+        "2. Trường hợp cơ sở kinh doanh áp dụng hình thức chiết khấu thương mại dành cho khách hàng (nếu có) thì giá tính thuế giá trị gia tăng là giá bán đã chiết khấu thương mại dành cho khách hàng chưa có thuế giá trị gia tăng."
+      ]
+    },
+    {
+      "text": "Nếu đây là khuyến mại bằng hình thức giảm giá, tức bán thấp hơn giá trước đó trong thời gian khuyến mại đã đăng ký hoặc thông báo theo quy định thương mại, giá tính thuế là giá bán đã giảm.",
+      "refs": [
+        [
+          "C6",
+          13
+        ]
+      ],
+      "quotes": [
+        "2. Đối với hàng hóa, dịch vụ dùng để khuyến mại theo quy định của pháp luật về thương mại, giá tính thuế được xác định bằng không (0), trừ trường hợp bán hàng, cung cấp dịch vụ với giá thấp hơn giá bán hàng, cung cấp dịch vụ trước đó, được áp dụng trong thời gian khuyến mại (khuyến mại bằng hình thức giảm giá) thì giá tính thuế là giá bán đã giảm áp dụng trong thời gian khuyến mại đã đăng ký hoặc thông báo theo quy định của pháp luật thương mại về hoạt động xúc tiến thương mại."
+      ]
+    },
+    {
+      "text": "Nếu khoản giảm không thuộc chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, nguồn hiện có chưa nói rõ giá tính thuế là giá trước hay sau khoản giảm; nguồn chỉ nêu nguyên tắc giá bán chưa có thuế GTGT.",
+      "refs": [
+        [
+          "C5",
+          2
+        ]
+      ],
+      "quotes": [
+        "Giá tính thuế được quy định như sau: a) Đối với hàng hóa, dịch vụ do cơ sở kinh doanh bán ra là giá bán chưa có thuế giá trị gia tăng;"
+      ]
+    },
+    {
+      "text": "Nếu áp dụng chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, khoản chiết khấu hoặc khuyến mại phải được thể hiện rõ trên hóa đơn.",
+      "refs": [
+        [
+          "C2",
+          1
+        ]
+      ],
+      "quotes": [
+        "Phụ lục. NỘI DUNG CỦA HÓA ĐƠN đ) Trường hợp cơ sở kinh doanh áp dụng hình thức chiết khấu thương mại dành cho khách hàng hoặc khuyến mại theo quy định của pháp luật thì phải thể hiện rõ khoản chiết khấu thương mại, khuyến mại trên hóa đơn."
+      ]
+    }
+  ],
+  "answer": "Nếu khoản giảm trên hóa đơn là chiết khấu thương mại dành cho khách hàng thì tính thuế GTGT trên giá bán sau chiết khấu, chưa có thuế GTGT. [C7]\n\nNếu đây là khuyến mại bằng hình thức giảm giá, tức bán thấp hơn giá trước đó trong thời gian khuyến mại đã đăng ký hoặc thông báo theo quy định thương mại, giá tính thuế là giá bán đã giảm. [C6]\n\nNếu khoản giảm không thuộc chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, nguồn hiện có chưa nói rõ giá tính thuế là giá trước hay sau khoản giảm; nguồn chỉ nêu nguyên tắc giá bán chưa có thuế GTGT. [C5]\n\nNếu áp dụng chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật, khoản chiết khấu hoặc khuyến mại phải được thể hiện rõ trên hóa đơn. [C2]\n\nNguồn trong kho chưa có: Chưa có căn cứ nguồn xác định giá tính thuế đối với khoản giảm trực tiếp không phải chiết khấu thương mại hoặc khuyến mại theo quy định pháp luật.\n\nHỏi thêm: Khoản giảm trực tiếp trên hóa đơn của siêu thị là chiết khấu thương mại, khuyến mại giảm giá đã đăng ký/thông báo, hay một dạng giảm giá khác?\n\nNguồn: [C7] 18/VBHN-BTC Điều 14; [C6] 18/VBHN-BTC Điều 6; [C5] 114/VBHN-VPQH Điều 7; [C2] 254/2026/NĐ-CP Phụ lục (phần 10/16)"
+}

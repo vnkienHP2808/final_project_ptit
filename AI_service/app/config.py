@@ -98,6 +98,24 @@ class Settings(BaseSettings):
     tax_qa_request_units_enabled: bool = False
     tax_qa_case_resolution_enabled: bool = False
     tax_qa_latency_optimization_enabled: bool = False
+    tax_qa_contextual_clarification_enabled: bool = False  # answer v18: the case writes its own question
+    tax_qa_per_part_decision_enabled: bool = False  # answer v19/support v18: one outcome per request unit
+    # Spec 2026-10-30-case-planning: list the cases the sources treat differently before answering (answer v19).
+    tax_qa_case_planning_enabled: bool = False
+    tax_qa_case_planning_retrieval_cutoff_s: float = Field(default=20.0, gt=0)
+    # Tokens the case-plan branch passages may add beyond max_context_tokens: the context retrieved for the asked
+    # part often fills the budget (008: 5,686/6,000), leaving no room for a related tax's provision.
+    tax_qa_case_planning_extra_context_tokens: int = Field(default=2000, ge=0)
+    # spec 2026-10-31-agent-answer: one model researches and answers, a checker only gives feedback.
+    tax_qa_agent_answer_enabled: bool = False
+    tax_qa_agent_extra_context_tokens: int = Field(default=3000, ge=0)  # beyond max_context_tokens, for searches
+    # Measured spike-2 latencies; a step runs only if the turn can still finish it inside chat_deadline_seconds.
+    tax_qa_agent_call_seconds: float = Field(default=10.0, ge=0)
+    tax_qa_agent_search_seconds: float = Field(default=5.0, ge=0)
+    tax_qa_agent_check_seconds: float = Field(default=6.0, ge=0)
+    # Time kept for agent_respond and the response path: every step after the first model turn is cut at
+    # remaining - margin, so an overrun costs that step, not the whole checked answer.
+    tax_qa_agent_margin_seconds: float = Field(default=2.0, ge=0)
     tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
     enable_jev: bool = False
     jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"

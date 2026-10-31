@@ -1,0 +1,11 @@
+{
+  "id": "029",
+  "query": "Siêu thị thanh toán tiền mua hàng cho nhà cung cấp bằng tiền mặt. Có ảnh hưởng đến điều kiện tính chi phí hoặc khấu trừ thuế không?",
+  "check": "Phân biệt điều kiện VAT và TNDN, kỳ giao dịch/ngưỡng giá trị; hỏi số tiền nếu phải áp dụng cụ thể.",
+  "live_rewrite": true,
+  "latency_s": 5.6,
+  "usd": 0.004551,
+  "llm_calls": 0,
+  "stopped_at": "rewrite_query",
+  "answer": "Hiện chưa thể xác định đầy đủ ngữ cảnh câu hỏi. Anh/chị vui lòng thử lại sau."
+}

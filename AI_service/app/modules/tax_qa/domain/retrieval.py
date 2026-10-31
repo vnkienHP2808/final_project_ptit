@@ -28,6 +28,7 @@ class RetrievedChunk:
     reference_documents: list[str] = field(default_factory=list)
     reading_copy_of: str | None = None  # reviewed unchanged article; actual citation identity is retained
     unit_ids: list[str] = field(default_factory=list)
+    branch_ids: list[str] = field(default_factory=list)  # planned cases this passage was searched for
 
     def to_state(self) -> dict:
         return {
@@ -49,6 +50,8 @@ class RetrievedChunk:
             "reference_documents": self.reference_documents,
             "reading_copy_of": self.reading_copy_of,
             "unit_ids": self.unit_ids,
+            # Only when planned: the JEV judge payload is identical to before with the flag off.
+            **({"branch_ids": self.branch_ids} if self.branch_ids else {}),
         }
 
 

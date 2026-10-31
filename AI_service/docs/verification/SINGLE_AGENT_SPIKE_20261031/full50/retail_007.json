@@ -1,0 +1,556 @@
+{
+  "id": "007",
+  "query": "Khách trả lại hàng đã mua ở tháng trước. Siêu thị và nhà cung cấp cần điều chỉnh hóa đơn, kê khai ra sao?",
+  "check": "Phân biệt siêu thị nhận hàng khách trả và siêu thị trả nhà cung cấp; không ghép hai giao dịch thành một thủ tục.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": false,
+        "problem": "Câu nguồn không nêu số hiệu Thông tư 91/2026/TT-BTC; statement tự thêm căn cứ pháp lý không có trong nguồn."
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Theo quy định tại Thông tư 91/2026/TT-BTC trong nguồn, siêu thị kê khai hóa đơn điều chỉnh ở kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai ở kỳ nhận hóa đơn điều chỉnh."
+    ],
+    "revised": true
+  },
+  "live_rewrite": false,
+  "latency_s": 43.6,
+  "usd": 0.009274,
+  "llm_calls": 4,
+  "context": [
+    "C1 91/2026/TT-BTC | Điều 10 > Khoản 5 > Điểm c (phần 1/2)",
+    "C2 91/2026/TT-BTC | Điều 10 > Khoản 5 > Điểm c (phần 2/2)",
+    "C3 5763/CT-CS | Toàn văn (phần 2/3)",
+    "C4 2193/CT-CS | Toàn văn (phần 2/3)",
+    "C5 252/2026/NĐ-CP | Điều 45",
+    "C6 91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm a",
+    "C7 3514/CT-CS | Toàn văn (phần 2/2)",
+    "C8 91/2026/TT-BTC | Điều 10 > Khoản 6–7",
+    "C9 174/2025/NĐ-CP | Điều 1",
+    "C10 5763/CT-CS | Toàn văn (phần 3/3)"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Quy định kê khai thuế GTGT của bên bán và bên mua khi hàng hóa bán ra bị trả lại; kỳ kê khai điều chỉnh",
+          "tax_type": "VAT"
+        },
+        {
+          "query": "Quy định kế toán, thuế TNDN khi hàng hóa bán ra bị trả lại và hàng mua vào trả lại nhà cung cấp",
+          "tax_type": "CIT"
+        }
+      ],
+      "added": [
+        "C7 3514/CT-CS | Toàn văn (phần 2/2)",
+        "C8 91/2026/TT-BTC | Điều 10 > Khoản 6–7",
+        "C9 174/2025/NĐ-CP | Điều 1"
+      ],
+      "log": [
+        {
+          "seed": "b44b2e9e-e930-4229-9ece-e377d3e2e5af",
+          "added": [
+            "b44b2e9e-e930-4229-9ece-e377d3e2e5af",
+            "350136f4-dadf-4f09-8dbd-c60f04925b0a"
+          ]
+        },
+        {
+          "seed": "3c5331d1-0024-47fd-bab6-bf2381cf1c09",
+          "added": [
+            "2047bb18-dc7a-4956-a863-318371bfb783"
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Đối chiếu hiệu lực và phạm vi áp dụng quy định kỳ kê khai hóa đơn điều chỉnh hàng bán bị trả lại giữa Thông tư 91/2026/TT-BTC và hướng dẫn 3514/CT-CS",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C10 5763/CT-CS | Toàn văn (phần 3/3)"
+      ],
+      "log": [
+        {
+          "seed": "d76312e4-a56e-4fcc-b221-9132b43e5359",
+          "added": [
+            "d76312e4-a56e-4fcc-b221-9132b43e5359"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu khách hàng trả lại toàn bộ hoặc một phần hàng hóa đã mua của siêu thị (kể cả đổi hàng làm thay đổi giá trị hàng đã mua), người bán lập hóa đơn điều chỉnh; ngoại lệ là các bên có thỏa thuận để người mua lập hóa đơn khi trả hàng, khi đó người mua lập hóa đơn điện tử giao cho người bán.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hàng trả lại là tài sản phải đăng ký quyền sử dụng hoặc quyền sở hữu và đã đăng ký tên người mua, khi trả hàng phù hợp quy định liên quan, người mua là đối tượng sử dụng hóa đơn điện tử thì người mua lập hóa đơn trả lại hàng cho người bán.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Đối với việc khách hàng trả hàng cho siêu thị và việc siêu thị trả hàng cho nhà cung cấp, cần xử lý theo từng giao dịch mua bán riêng: bên bán của giao dịch đó lập hóa đơn điều chỉnh, trừ khi các bên thỏa thuận để bên mua lập hóa đơn trả lại hàng. Nguồn không quy định riêng một cách xử lý chỉ vì bên bán là siêu thị hoặc nhà cung cấp.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Người bán và người mua phải có đầy đủ hồ sơ, chứng từ liên quan đến việc trả lại hàng hóa và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Quy định kê khai thuế GTGT của bên bán và bên mua khi hàng hóa bán ra bị trả lại; kỳ kê khai điều chỉnh",
+          "tax_type": "VAT"
+        },
+        {
+          "query": "Quy định kế toán, thuế TNDN khi hàng hóa bán ra bị trả lại và hàng mua vào trả lại nhà cung cấp",
+          "tax_type": "CIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu khách trả lại toàn bộ hoặc một phần hàng đã mua ở siêu thị, bên bán của giao dịch đó lập hóa đơn điều chỉnh; nếu các bên thỏa thuận để bên mua lập hóa đơn khi trả hàng thì bên mua lập hóa đơn điện tử giao cho bên bán. Quy định này áp dụng riêng cho giao dịch siêu thị bán cho khách và giao dịch nhà cung cấp bán cho siêu thị.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng trả lại là tài sản phải đăng ký quyền sử dụng hoặc quyền sở hữu và đã đăng ký tên người mua, người mua thuộc đối tượng sử dụng hóa đơn điện tử thì người mua lập hóa đơn trả lại hàng cho người bán, với điều kiện việc trả lại phù hợp quy định liên quan.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Người bán và người mua phải lưu đầy đủ hồ sơ, chứng từ liên quan đến việc trả lại hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nguồn hiện có không nêu cách kê khai thuế GTGT cụ thể hoặc kỳ kê khai của siêu thị và nhà cung cấp khi hàng bán bị trả lại; cần tra cứu thêm quy định về kê khai thuế.",
+          "evidence": []
+        }
+      ],
+      "clarification": "Khách trả hàng lại cho siêu thị, hay siêu thị cũng trả hàng cho nhà cung cấp?",
+      "missing": [
+        "Cách kê khai thuế GTGT, kỳ kê khai và điều chỉnh hồ sơ khai thuế của siêu thị, nhà cung cấp khi hàng hóa bị trả lại.",
+        "Hệ quả kế toán và thuế TNDN của hàng hóa bị trả lại."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu khách hàng trả lại toàn bộ hoặc một phần hàng hóa đã mua của siêu thị (kể cả đổi hàng làm thay đổi giá trị), siêu thị là bên bán lập hóa đơn điều chỉnh; nếu các bên thỏa thuận để người mua lập hóa đơn khi trả hàng thì người mua lập hóa đơn điện tử giao cho siêu thị.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hàng trả lại là tài sản thuộc diện phải đăng ký quyền sử dụng hoặc quyền sở hữu, đã đăng ký tên người mua, và người mua thuộc đối tượng sử dụng hóa đơn điện tử, thì người mua lập hóa đơn trả lại hàng cho người bán khi việc trả hàng phù hợp quy định liên quan.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu siêu thị trả hàng đã mua cho nhà cung cấp, xử lý hóa đơn theo giao dịch mua hàng đó: nhà cung cấp là bên bán lập hóa đơn điều chỉnh, trừ khi các bên thỏa thuận để siêu thị lập hóa đơn trả lại hàng. Nguồn không quy định cách xử lý riêng chỉ vì bên bán là siêu thị hay nhà cung cấp.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Người bán và người mua phải có đầy đủ hồ sơ, chứng từ liên quan đến việc trả lại hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Đối với hóa đơn điều chỉnh thuộc trường hợp trả lại hàng theo khoản 5 Điều 10, người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh.",
+          "source": {
+            "label": "C8",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Theo nguồn hướng dẫn của cơ quan thuế, căn cứ hóa đơn điều chỉnh, bên bán và bên mua kê khai điều chỉnh doanh thu mua, bán, thuế đầu ra và đầu vào tại kỳ lập hóa đơn điều chỉnh. Nguồn này nêu cách kê khai khác với quy định tại C8 về kỳ kê khai của người mua; cần đối chiếu phạm vi và hiệu lực áp dụng trước khi xác định cách kê khai cho giao dịch cụ thể.",
+          "source": {
+            "label": "C7",
+            "quote_index": 1
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Đối chiếu hiệu lực và phạm vi áp dụng quy định kỳ kê khai hóa đơn điều chỉnh hàng bán bị trả lại giữa Thông tư 91/2026/TT-BTC và hướng dẫn 3514/CT-CS",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu khách trả lại hàng đã mua ở tháng trước, siêu thị lập hóa đơn điều chỉnh cho giao dịch bán hàng đó, trừ trường hợp các bên thỏa thuận để người mua lập hóa đơn trả lại hàng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu siêu thị trả hàng đã mua cho nhà cung cấp, nhà cung cấp lập hóa đơn điều chỉnh cho giao dịch bán hàng đó, trừ trường hợp các bên thỏa thuận để siêu thị lập hóa đơn trả lại hàng.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng trả lại là tài sản thuộc diện phải đăng ký quyền sử dụng hoặc quyền sở hữu, đã đăng ký tên người mua, và người mua thuộc đối tượng sử dụng hóa đơn điện tử, thì người mua lập hóa đơn trả lại hàng cho người bán khi việc trả hàng phù hợp quy định liên quan.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Người bán và người mua phải lưu đầy đủ hồ sơ, chứng từ liên quan đến việc trả hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Về kê khai khi có hóa đơn điều chỉnh trả hàng: theo Thông tư 91/2026/TT-BTC, người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh, còn người mua kê khai vào kỳ nhận hóa đơn điều chỉnh.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Một hướng dẫn của cơ quan thuế lại nêu bên bán và bên mua kê khai điều chỉnh doanh thu mua, bán, thuế đầu ra, đầu vào tại kỳ lập hóa đơn điều chỉnh; do đó cần đối chiếu phạm vi và hiệu lực áp dụng của hướng dẫn này với quy định tại C8 trước khi kết luận kỳ kê khai cho người mua.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 1
+            },
+            {
+              "label": "C8",
+              "quote_index": 5
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn chưa xác định rõ cách kê khai của người mua trong trường hợp hướng dẫn tại C7 và quy định tại C8 khác nhau về kỳ kê khai.",
+        "Nguồn đã tìm không nêu riêng hệ quả kế toán hoặc thuế TNDN đối với hàng bán bị trả lại và hàng mua trả lại nhà cung cấp."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu khách hàng trả lại toàn bộ hoặc một phần hàng đã mua từ siêu thị (kể cả đổi hàng làm thay đổi giá trị), siêu thị lập hóa đơn điều chỉnh; nếu hai bên thỏa thuận để người mua lập hóa đơn khi trả hàng thì người mua lập hóa đơn điện tử giao cho siêu thị.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hàng khách trả lại là tài sản phải đăng ký quyền sử dụng hoặc quyền sở hữu, đã đăng ký tên người mua, và người mua thuộc đối tượng sử dụng hóa đơn điện tử, thì người mua lập hóa đơn trả lại hàng cho người bán, với điều kiện việc trả hàng phù hợp pháp luật liên quan.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Người bán và người mua phải có đầy đủ hồ sơ, chứng từ liên quan đến việc trả lại hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Đối với hóa đơn điều chỉnh do trả lại hàng theo khoản 5 Điều 10, người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh.",
+          "source": {
+            "label": "C8",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Hướng dẫn tại công văn 3514/CT-CS nêu bên bán và bên mua kê khai điều chỉnh doanh thu mua, bán, thuế đầu ra và đầu vào tại kỳ lập hóa đơn điều chỉnh; nguồn hiện có không xác định phạm vi, thời điểm áp dụng của hướng dẫn này để đối chiếu với quy định tại C8.",
+          "source": {
+            "label": "C7",
+            "quote_index": 1
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu khách hàng trả lại toàn bộ hoặc một phần hàng hóa đã mua ở siêu thị, siêu thị lập hóa đơn điều chỉnh; nếu siêu thị và khách hàng thỏa thuận để khách hàng lập hóa đơn khi trả hàng thì khách hàng lập hóa đơn điện tử giao cho siêu thị.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng trả lại là tài sản thuộc diện phải đăng ký quyền sử dụng hoặc quyền sở hữu, đã đăng ký tên khách hàng, và khách hàng thuộc đối tượng sử dụng hóa đơn điện tử, thì khách hàng lập hóa đơn trả lại hàng cho siêu thị khi việc trả hàng phù hợp quy định liên quan.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Người bán và người mua phải lưu đầy đủ hồ sơ, chứng từ liên quan đến việc trả hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Theo quy định tại Thông tư 91/2026/TT-BTC trong nguồn, siêu thị kê khai hóa đơn điều chỉnh ở kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai ở kỳ nhận hóa đơn điều chỉnh.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu siêu thị cũng trả lại hàng đã mua cho nhà cung cấp, bên bán là nhà cung cấp lập hóa đơn điều chỉnh; nếu hai bên thỏa thuận để siêu thị lập hóa đơn trả lại hàng thì siêu thị lập hóa đơn điện tử giao cho nhà cung cấp. Quy định này áp dụng theo giao dịch mua bán và không nêu cách xử lý riêng cho ngành siêu thị.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Không có nguồn xác định phạm vi và thời điểm áp dụng của hướng dẫn kê khai tại Công văn 3514/CT-CS để đối chiếu với quy định kỳ kê khai tại Thông tư 91/2026/TT-BTC; do đó chưa thể kết luận liệu hướng dẫn công văn có áp dụng cho giao dịch này hay không.",
+        "Không có quy định nguồn về kê khai thuế TNDN hoặc bút toán kế toán cụ thể đối với hàng khách trả lại trong tình huống này."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu khách hàng trả lại toàn bộ hoặc một phần hàng hóa đã mua từ siêu thị (kể cả đổi hàng làm thay đổi giá trị), siêu thị lập hóa đơn điều chỉnh; nếu hai bên thỏa thuận để khách hàng lập hóa đơn khi trả hàng thì khách hàng lập hóa đơn điện tử giao cho siêu thị.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hàng trả lại là tài sản thuộc diện phải đăng ký quyền sử dụng hoặc quyền sở hữu, đã đăng ký tên người mua, và người mua thuộc đối tượng sử dụng hóa đơn điện tử, thì người mua lập hóa đơn trả lại hàng cho người bán, với điều kiện việc trả hàng phù hợp pháp luật liên quan.",
+          "source": {
+            "label": "C1",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Người bán và người mua phải có đầy đủ hồ sơ, chứng từ liên quan đến việc trả lại hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Đối với hóa đơn điều chỉnh do trả lại hàng theo khoản 5 Điều 10, người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh.",
+          "source": {
+            "label": "C8",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Hướng dẫn tại Công văn 3514/CT-CS nêu bên bán và bên mua kê khai điều chỉnh doanh thu mua, bán, thuế đầu ra và đầu vào tại kỳ lập hóa đơn điều chỉnh; nguồn không xác định phạm vi, thời điểm áp dụng của hướng dẫn này để đối chiếu với quy định tại C8.",
+          "source": {
+            "label": "C7",
+            "quote_index": 1
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu khách hàng trả lại toàn bộ hoặc một phần hàng hóa đã mua ở siêu thị, siêu thị lập hóa đơn điều chỉnh; nếu siêu thị và khách hàng thỏa thuận để khách hàng lập hóa đơn khi trả hàng thì khách hàng lập hóa đơn điện tử giao cho siêu thị.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng trả lại là tài sản thuộc diện phải đăng ký quyền sử dụng hoặc quyền sở hữu, đã đăng ký tên khách hàng, và khách hàng thuộc đối tượng sử dụng hóa đơn điện tử, thì khách hàng lập hóa đơn trả lại hàng cho siêu thị khi việc trả hàng phù hợp quy định liên quan.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Người bán và người mua phải lưu đầy đủ hồ sơ, chứng từ liên quan đến việc trả hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Đối với hóa đơn điều chỉnh do trả lại hàng theo khoản 5 Điều 10, người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu siêu thị cũng trả lại hàng đã mua cho nhà cung cấp, nhà cung cấp lập hóa đơn điều chỉnh; nếu hai bên thỏa thuận để siêu thị lập hóa đơn trả lại hàng thì siêu thị lập hóa đơn điện tử giao cho nhà cung cấp.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn không xác định phạm vi và thời điểm áp dụng của hướng dẫn kê khai tại Công văn 3514/CT-CS để đối chiếu với quy định kỳ kê khai tại C8.",
+        "Nguồn không nêu quy định kê khai thuế TNDN hoặc bút toán kế toán cụ thể đối với hàng khách trả lại trong tình huống này."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu khách hàng trả lại toàn bộ hoặc một phần hàng hóa đã mua ở siêu thị, siêu thị lập hóa đơn điều chỉnh; nếu siêu thị và khách hàng thỏa thuận để khách hàng lập hóa đơn khi trả hàng thì khách hàng lập hóa đơn điện tử giao cho siêu thị.",
+      "refs": [
+        [
+          "C1",
+          2
+        ]
+      ],
+      "quotes": [
+        "Xử lý hóa đơn điện tử đã lập trong một số trường hợp như sau: c) Xử lý hóa đơn điện tử trong trường hợp trả lại hàng hoá, dịch vụ: c.1) Trường hợp trả lại hàng hóa: Trường hợp người mua trả lại toàn bộ hoặc một phần hàng hóa (bao gồm cả trường hợp đổi hàng làm thay đổi giá trị của hàng hóa đã mua) thì người bán lập hóa đơn điều chỉnh, trừ trường hợp các bên có thỏa thuận về việc người mua lập hóa đơn khi trả lại hàng hóa thì người mua lập hóa đơn điện tử giao cho người bán;"
+      ]
+    },
+    {
+      "text": "Nếu hàng trả lại là tài sản thuộc diện phải đăng ký quyền sử dụng hoặc quyền sở hữu, đã đăng ký tên khách hàng, và khách hàng thuộc đối tượng sử dụng hóa đơn điện tử, thì khách hàng lập hóa đơn trả lại hàng cho siêu thị khi việc trả hàng phù hợp quy định liên quan.",
+      "refs": [
+        [
+          "C1",
+          4
+        ]
+      ],
+      "quotes": [
+        "c.2) Trường hợp hàng hoá là tài sản thuộc diện phải đăng ký quyền sử dụng, quyền sở hữu theo quy định của pháp luật và tài sản đã được đăng ký theo tên người mua thì khi trả lại hàng hoá đảm bảo phù hợp với pháp luật liên quan, nếu người mua là đối tượng sử dụng hoá đơn điện tử thì người mua thực hiện lập hoá đơn trả lại hàng cho người bán;"
+      ]
+    },
+    {
+      "text": "Người bán và người mua phải lưu đầy đủ hồ sơ, chứng từ liên quan đến việc trả hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu.",
+      "refs": [
+        [
+          "C2",
+          2
+        ]
+      ],
+      "quotes": [
+        "Xử lý hóa đơn điện tử đã lập trong một số trường hợp như sau: Đối với các trường hợp quy định tại điểm c.1, điểm c.2, điểm c.3 khoản 5 Điều này, người bán, người mua phải có đầy đủ hồ sơ, chứng từ liên quan đến việc trả lại hàng hoá, dịch vụ và phải xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu;"
+      ]
+    },
+    {
+      "text": "Đối với hóa đơn điều chỉnh do trả lại hàng theo khoản 5 Điều 10, người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh.",
+      "refs": [
+        [
+          "C8",
+          5
+        ]
+      ],
+      "quotes": [
+        "d) Hóa đơn điều chỉnh đối với trường hợp quy định tại khoản 5 Điều này thì người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh, người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh."
+      ]
+    },
+    {
+      "text": "Nếu siêu thị cũng trả lại hàng đã mua cho nhà cung cấp, nhà cung cấp lập hóa đơn điều chỉnh; nếu hai bên thỏa thuận để siêu thị lập hóa đơn trả lại hàng thì siêu thị lập hóa đơn điện tử giao cho nhà cung cấp.",
+      "refs": [
+        [
+          "C1",
+          2
+        ]
+      ],
+      "quotes": [
+        "Xử lý hóa đơn điện tử đã lập trong một số trường hợp như sau: c) Xử lý hóa đơn điện tử trong trường hợp trả lại hàng hoá, dịch vụ: c.1) Trường hợp trả lại hàng hóa: Trường hợp người mua trả lại toàn bộ hoặc một phần hàng hóa (bao gồm cả trường hợp đổi hàng làm thay đổi giá trị của hàng hóa đã mua) thì người bán lập hóa đơn điều chỉnh, trừ trường hợp các bên có thỏa thuận về việc người mua lập hóa đơn khi trả lại hàng hóa thì người mua lập hóa đơn điện tử giao cho người bán;"
+      ]
+    }
+  ],
+  "answer": "Nếu khách hàng trả lại toàn bộ hoặc một phần hàng hóa đã mua ở siêu thị, siêu thị lập hóa đơn điều chỉnh; nếu siêu thị và khách hàng thỏa thuận để khách hàng lập hóa đơn khi trả hàng thì khách hàng lập hóa đơn điện tử giao cho siêu thị. [C1]\n\nNếu hàng trả lại là tài sản thuộc diện phải đăng ký quyền sử dụng hoặc quyền sở hữu, đã đăng ký tên khách hàng, và khách hàng thuộc đối tượng sử dụng hóa đơn điện tử, thì khách hàng lập hóa đơn trả lại hàng cho siêu thị khi việc trả hàng phù hợp quy định liên quan. [C1]\n\nNgười bán và người mua phải lưu đầy đủ hồ sơ, chứng từ liên quan đến việc trả hàng và xuất trình khi cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền yêu cầu. [C2]\n\nĐối với hóa đơn điều chỉnh do trả lại hàng theo khoản 5 Điều 10, người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai vào kỳ nhận được hóa đơn điều chỉnh. [C8]\n\nNếu siêu thị cũng trả lại hàng đã mua cho nhà cung cấp, nhà cung cấp lập hóa đơn điều chỉnh; nếu hai bên thỏa thuận để siêu thị lập hóa đơn trả lại hàng thì siêu thị lập hóa đơn điện tử giao cho nhà cung cấp. [C1]\n\nNguồn trong kho chưa có: Nguồn không xác định phạm vi và thời điểm áp dụng của hướng dẫn kê khai tại Công văn 3514/CT-CS để đối chiếu với quy định kỳ kê khai tại C8.; Nguồn không nêu quy định kê khai thuế TNDN hoặc bút toán kế toán cụ thể đối với hàng khách trả lại trong tình huống này.\n\nNguồn: [C1] 91/2026/TT-BTC Điều 10 > Khoản 5 > Điểm c (phần 1/2); [C2] 91/2026/TT-BTC Điều 10 > Khoản 5 > Điểm c (phần 2/2); [C8] 91/2026/TT-BTC Điều 10 > Khoản 6–7"
+}

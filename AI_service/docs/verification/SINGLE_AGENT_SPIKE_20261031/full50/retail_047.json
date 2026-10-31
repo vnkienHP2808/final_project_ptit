@@ -1,0 +1,457 @@
+{
+  "id": "047",
+  "query": "Cơ quan thuế yêu cầu giải trình chênh lệch giữa doanh thu trên POS, hóa đơn điện tử và tiền vào tài khoản. Doanh nghiệp nên đối chiếu những gì?",
+  "check": "Phân biệt doanh thu và dòng tiền, trạng thái giao dịch/đổi trả/chiết khấu; tài liệu gợi ý không tự trở thành danh sách pháp luật bắt buộc.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 27.0,
+  "usd": 0.005308,
+  "llm_calls": 2,
+  "context": [
+    "C1 5763/CT-CS | Toàn văn (phần 3/3)",
+    "C2 99/2025/TT-BTC | Phụ lục II (phần 19/730)",
+    "C3 4962/CT-CS | Toàn văn (phần 2/3)",
+    "C4 1802/CTH-QLDN3 | Toàn văn (phần 2/2)",
+    "C5 99/2025/TT-BTC | Phụ lục II (phần 1/730)",
+    "C6 254/2026/NĐ-CP | Điều 10",
+    "C7 254/2026/NĐ-CP | Điều 4",
+    "C8 254/2026/NĐ-CP | Điều 8"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Quy định đối chiếu doanh thu dữ liệu máy tính tiền/POS với hóa đơn điện tử và kê khai thuế của doanh nghiệp bán lẻ",
+          "tax_type": "INVOICE"
+        },
+        {
+          "query": "Quy định xác định doanh thu tính thuế và giải trình chênh lệch giữa doanh thu bán hàng, hóa đơn điện tử và tiền thanh toán qua ngân hàng",
+          "tax_type": "CIT"
+        }
+      ],
+      "added": [
+        "C6 254/2026/NĐ-CP | Điều 10",
+        "C7 254/2026/NĐ-CP | Điều 4",
+        "C8 254/2026/NĐ-CP | Điều 8"
+      ],
+      "log": [
+        {
+          "seed": "89631d84-2b6e-4f38-b33d-485613691d86",
+          "added": [
+            "6d337905-6686-499c-b964-9a22c030ee3d"
+          ]
+        },
+        {
+          "seed": "c7cdd234-fb31-432a-b49b-c44d3cc2cc59",
+          "added": [
+            "67ff6884-70c7-4da6-9ae8-87ac7a5a358c"
+          ]
+        },
+        {
+          "seed": "d6d33888-d5db-4274-aa32-fdc781da08cc",
+          "added": [
+            "f56ae429-b045-43a3-bb9e-18d9b71241a9"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Người bán chịu trách nhiệm về tính chính xác của thông tin giao dịch, lưu trữ đầy đủ dữ liệu chi tiết từng giao dịch và bảo đảm khả năng truy xuất, đối chiếu, cung cấp dữ liệu, chứng từ liên quan khi cơ quan thuế yêu cầu.",
+          "source": {
+            "label": "C3",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Khi bán hàng hóa, cung cấp dịch vụ, tổ chức phải lập hóa đơn điện tử để giao cho người mua.",
+          "source": {
+            "label": "C3",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Đối chiếu tiền gửi ngân hàng: căn cứ hạch toán là giấy báo Có/Nợ hoặc sao kê ngân hàng kèm chứng từ gốc; doanh nghiệp phải kiểm tra, đối chiếu chứng từ ngân hàng với chứng từ gốc.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu số liệu sổ kế toán, chứng từ gốc và chứng từ ngân hàng chênh lệch, doanh nghiệp phải thông báo các đơn vị liên quan để đối chiếu, xác minh và xử lý. Nếu cuối tháng chưa xác định được nguyên nhân, ghi sổ theo giấy báo/sao kê; phần chênh lệch ghi vào TK 138 hoặc TK 338 tùy chiều chênh lệch, rồi tiếp tục đối chiếu tháng sau.",
+          "source": {
+            "label": "C2",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu hóa đơn đã lập không sai nhưng giá trị hoặc khối lượng thay đổi khi thanh toán thực tế hoặc quyết toán trên cơ sở kết luận của cơ quan nhà nước có thẩm quyền, người bán lập hóa đơn điện tử mới cho phần chênh lệch, ghi giảm âm hoặc tăng dương phù hợp nghiệp vụ phát sinh.",
+          "source": {
+            "label": "C1",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Nếu thuộc trường hợp phải lập hóa đơn điều chỉnh theo quy định được trích dẫn, người bán kê khai vào kỳ phát sinh hóa đơn điều chỉnh; người mua kê khai vào kỳ nhận hóa đơn điều chỉnh.",
+          "source": {
+            "label": "C1",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Quy định đối chiếu doanh thu dữ liệu máy tính tiền/POS với hóa đơn điện tử và kê khai thuế của doanh nghiệp bán lẻ",
+          "tax_type": "INVOICE"
+        },
+        {
+          "query": "Quy định xác định doanh thu tính thuế và giải trình chênh lệch giữa doanh thu bán hàng, hóa đơn điện tử và tiền thanh toán qua ngân hàng",
+          "tax_type": "CIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Doanh nghiệp nên lập bảng đối chiếu theo từng giao dịch, bảo đảm có thể truy xuất dữ liệu chi tiết và chứng từ liên quan; kiểm tra thông tin giao dịch và đối chiếu dữ liệu bán hàng với hóa đơn điện tử đã lập.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 1
+            },
+            {
+              "label": "C3",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Đối với tiền vào tài khoản, đối chiếu sao kê hoặc giấy báo Có của ngân hàng với sổ kế toán và chứng từ gốc kèm theo; khi có chênh lệch, thông báo các đơn vị liên quan để cùng xác minh, xử lý.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 5
+            }
+          ]
+        },
+        {
+          "text": "Nếu cuối tháng chưa xác định được nguyên nhân chênh lệch giữa số liệu kế toán và ngân hàng, ghi sổ theo giấy báo/sao kê; phần chênh lệch ghi vào TK 138 nếu số liệu kế toán lớn hơn số liệu ngân hàng, hoặc TK 338 nếu số liệu kế toán nhỏ hơn. Tiếp tục kiểm tra, đối chiếu để xác định nguyên nhân và điều chỉnh ở tháng sau.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 6
+            },
+            {
+              "label": "C2",
+              "quote_index": 7
+            },
+            {
+              "label": "C2",
+              "quote_index": 8
+            },
+            {
+              "label": "C2",
+              "quote_index": 9
+            },
+            {
+              "label": "C2",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nếu hóa đơn đã lập không sai nhưng giá trị hoặc khối lượng thay đổi khi thanh toán thực tế hoặc quyết toán trên cơ sở kết luận của cơ quan nhà nước có thẩm quyền, người bán lập hóa đơn điện tử mới cho phần chênh lệch, ghi âm nếu giảm hoặc ghi dương nếu tăng, phù hợp nghiệp vụ kinh tế phát sinh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 1
+            }
+          ]
+        },
+        {
+          "text": "Nếu thuộc trường hợp lập hóa đơn điều chỉnh được nêu trong nguồn, người bán kê khai hóa đơn điều chỉnh vào kỳ phát sinh hóa đơn; người mua kê khai vào kỳ nhận hóa đơn điều chỉnh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn chưa quy định cụ thể cách đối chiếu dữ liệu POS với hóa đơn điện tử và tiền vào tài khoản trong hoạt động siêu thị, hoặc cách phân loại nguyên nhân chênh lệch POS–hóa đơn–tiền ngân hàng.",
+        "Chưa có nguồn để xác định cách xử lý thuế GTGT, thuế TNDN hoặc hóa đơn đối với các khoản chênh lệch cụ thể như tiền thanh toán gộp/khấu trừ phí, lệch thời điểm nhận tiền, hoàn/đổi hàng, chiết khấu hoặc giao dịch không phải doanh thu."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Doanh nghiệp cần đối chiếu dữ liệu POS/chi tiết từng giao dịch với hóa đơn điện tử và chứng từ, đồng thời lưu dữ liệu giao dịch để có thể truy xuất, đối chiếu và cung cấp cho cơ quan thuế khi được yêu cầu.",
+          "source": {
+            "label": "C3",
+            "quote_index": 1
+          }
+        },
+        {
+          "case": "Khi bán hàng hóa, người bán phải lập hóa đơn điện tử giao cho người mua; hóa đơn phải phản ánh đầy đủ, trung thực nghiệp vụ kinh tế phát sinh.",
+          "source": {
+            "label": "C7",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hóa đơn được khởi tạo từ máy tính tiền có kết nối dữ liệu với cơ quan thuế, đối chiếu các thông tin trên hóa đơn như tên hàng hóa, đơn giá, số lượng, giá thanh toán và thời điểm lập hóa đơn; nếu doanh nghiệp nộp thuế GTGT theo phương pháp khấu trừ, đối chiếu thêm giá chưa thuế, thuế suất, tiền thuế và tổng thanh toán có thuế.",
+          "source": {
+            "label": "C6",
+            "quote_index": 17
+          }
+        },
+        {
+          "case": "Đối chiếu tiền vào tài khoản với giấy báo Có hoặc sao kê ngân hàng và chứng từ gốc đi kèm; doanh nghiệp phải kiểm tra, đối chiếu các chứng từ này.",
+          "source": {
+            "label": "C2",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu số liệu sổ kế toán, chứng từ gốc và chứng từ ngân hàng chênh lệch, doanh nghiệp phải thông báo các đơn vị liên quan để đối chiếu, xác minh, xử lý. Nếu cuối tháng chưa rõ nguyên nhân, ghi sổ theo giấy báo/sao kê; ghi phần chênh lệch vào TK 138 nếu số liệu kế toán lớn hơn ngân hàng hoặc TK 338 nếu số liệu kế toán nhỏ hơn ngân hàng, rồi tiếp tục đối chiếu tháng sau.",
+          "source": {
+            "label": "C2",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu hóa đơn đã lập không sai nhưng giá trị hoặc khối lượng thay đổi khi thanh toán thực tế hoặc quyết toán trên cơ sở kết luận của cơ quan nhà nước có thẩm quyền, người bán lập hóa đơn điện tử mới cho phần chênh lệch, phản ánh tăng hoặc giảm phù hợp nghiệp vụ phát sinh.",
+          "source": {
+            "label": "C1",
+            "quote_index": 1
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Hãy lập bảng đối chiếu theo từng giao dịch và ngày: dữ liệu chi tiết POS, hóa đơn điện tử đã lập, doanh thu ghi nhận trên sổ và khoản tiền thực nhận/ghi Có ngân hàng; lưu dữ liệu POS và chứng từ để truy xuất, đối chiếu, cung cấp cho cơ quan thuế khi yêu cầu.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 1
+            },
+            {
+              "label": "C2",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Đối chiếu nội dung giao dịch trên POS với hóa đơn: hàng hóa, đơn giá, số lượng và giá thanh toán; với hóa đơn máy tính tiền kết nối dữ liệu thuế, đối chiếu cả thời điểm lập và các trường thông tin thuế GTGT nếu thuộc trường hợp phải thể hiện.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 17
+            },
+            {
+              "label": "C6",
+              "quote_index": 18
+            },
+            {
+              "label": "C6",
+              "quote_index": 19
+            }
+          ]
+        },
+        {
+          "text": "Đối chiếu khoản tiền vào tài khoản với giấy báo Có hoặc sao kê và chứng từ gốc liên quan; xác định giao dịch ngân hàng nào tương ứng với giao dịch bán hàng và kiểm tra các khoản lệch giữa chứng từ ngân hàng, chứng từ gốc và sổ kế toán.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 2
+            },
+            {
+              "label": "C2",
+              "quote_index": 3
+            },
+            {
+              "label": "C2",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Khi phát hiện chênh lệch giữa sổ kế toán, chứng từ gốc và chứng từ ngân hàng, doanh nghiệp phải thông báo các đơn vị liên quan để cùng đối chiếu, xác minh và xử lý; nếu cuối tháng chưa xác định được nguyên nhân thì hạch toán tạm theo giấy báo/sao kê và tiếp tục đối chiếu tháng sau theo quy định được trích dẫn.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 5
+            },
+            {
+              "label": "C2",
+              "quote_index": 6
+            },
+            {
+              "label": "C2",
+              "quote_index": 10
+            }
+          ]
+        },
+        {
+          "text": "Nếu hóa đơn không sai nhưng giá trị hoặc khối lượng thay đổi khi thanh toán thực tế hoặc quyết toán trên cơ sở kết luận của cơ quan nhà nước có thẩm quyền, xử lý phần chênh lệch bằng hóa đơn điện tử mới theo chiều tăng hoặc giảm phù hợp với nghiệp vụ phát sinh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 1
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn chưa quy định cụ thể danh mục nguyên nhân và bộ chứng từ riêng để giải trình từng loại chênh lệch POS–hóa đơn–tiền vào tài khoản, cũng chưa nêu cách xử lý mọi loại chênh lệch doanh thu giữa ba nguồn này."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Hãy lập bảng đối chiếu theo từng giao dịch và ngày: dữ liệu chi tiết POS, hóa đơn điện tử đã lập, doanh thu ghi nhận trên sổ và khoản tiền thực nhận/ghi Có ngân hàng; lưu dữ liệu POS và chứng từ để truy xuất, đối chiếu, cung cấp cho cơ quan thuế khi yêu cầu.",
+      "refs": [
+        [
+          "C3",
+          1
+        ],
+        [
+          "C2",
+          2
+        ]
+      ],
+      "quotes": [
+        "Người bán chịu trách nhiệm về tính chính xác của thông tin giao dịch, lưu trữ đầy đủ dữ liệu chi tiết của từng giao dịch, bảo đảm khả năng truy xuất, đối chiếu và cung cấp dữ liệu, chứng từ liên quan theo yêu cầu của cơ quan thuế hoặc cơ quan nhà nước có thẩm quyền.” 2.",
+        "a) Căn cứ để hạch toán trên Tài khoản 112 - Tiền gửi không kỳ hạn là các giấy báo Có, báo Nợ hoặc bản sao kê của ngân hàng, tổ chức khác mà doanh nghiệp được gửi tiền không kỳ hạn theo quy định của pháp luật kèm theo các chứng từ gốc (ủy nhiệm chi, ủy nhiệm thu, séc chuyển khoản, séc bảo chi,...)."
+      ]
+    },
+    {
+      "text": "Đối chiếu nội dung giao dịch trên POS với hóa đơn: hàng hóa, đơn giá, số lượng và giá thanh toán; với hóa đơn máy tính tiền kết nối dữ liệu thuế, đối chiếu cả thời điểm lập và các trường thông tin thuế GTGT nếu thuộc trường hợp phải thể hiện.",
+      "refs": [
+        [
+          "C6",
+          17
+        ],
+        [
+          "C6",
+          18
+        ],
+        [
+          "C6",
+          19
+        ]
+      ],
+      "quotes": [
+        "c) Tên hàng hóa, dịch vụ, đơn giá, số lượng, giá thanh toán.",
+        "Trường hợp tổ chức kinh tế nộp thuế theo phương pháp khấu trừ phải ghi rõ nội dung giá bán chưa thuế giá trị gia tăng, thuế suất thuế giá trị gia tăng, tiền thuế giá trị gia tăng, tổng tiền thanh toán có thuế giá trị gia tăng;",
+        "d) Thời điểm lập hóa đơn;"
+      ]
+    },
+    {
+      "text": "Đối chiếu khoản tiền vào tài khoản với giấy báo Có hoặc sao kê và chứng từ gốc liên quan; xác định giao dịch ngân hàng nào tương ứng với giao dịch bán hàng và kiểm tra các khoản lệch giữa chứng từ ngân hàng, chứng từ gốc và sổ kế toán.",
+      "refs": [
+        [
+          "C2",
+          2
+        ],
+        [
+          "C2",
+          3
+        ],
+        [
+          "C2",
+          4
+        ]
+      ],
+      "quotes": [
+        "a) Căn cứ để hạch toán trên Tài khoản 112 - Tiền gửi không kỳ hạn là các giấy báo Có, báo Nợ hoặc bản sao kê của ngân hàng, tổ chức khác mà doanh nghiệp được gửi tiền không kỳ hạn theo quy định của pháp luật kèm theo các chứng từ gốc (ủy nhiệm chi, ủy nhiệm thu, séc chuyển khoản, séc bảo chi,...).",
+        "b) Khi nhận được chứng từ của ngân hàng, tổ chức khác nơi doanh nghiệp gửi tiền không kỳ hạn, doanh nghiệp phải kiểm tra, đối chiếu với chứng từ gốc kèm theo.",
+        "Nếu có sự chênh lệch giữa số liệu trên sổ kế toán của doanh nghiệp, số liệu ở chứng từ gốc với số liệu trên chứng từ của ngân hàng,..."
+      ]
+    },
+    {
+      "text": "Khi phát hiện chênh lệch giữa sổ kế toán, chứng từ gốc và chứng từ ngân hàng, doanh nghiệp phải thông báo các đơn vị liên quan để cùng đối chiếu, xác minh và xử lý; nếu cuối tháng chưa xác định được nguyên nhân thì hạch toán tạm theo giấy báo/sao kê và tiếp tục đối chiếu tháng sau theo quy định được trích dẫn.",
+      "refs": [
+        [
+          "C2",
+          5
+        ],
+        [
+          "C2",
+          6
+        ],
+        [
+          "C2",
+          10
+        ]
+      ],
+      "quotes": [
+        "thì doanh nghiệp phải thông báo cho các đơn vị đó để cùng đối chiếu, xác minh và xử lý kịp thời.",
+        "Cuối tháng, nếu chưa xác định được nguyên nhân chênh lệch thì doanh nghiệp ghi sổ theo số liệu trên giấy báo Nợ, báo Có hoặc bản sao kê của ngân hàng,...",
+        "Sang tháng sau, tiếp tục kiểm tra, đối chiếu, xác định nguyên nhân để điều chỉnh số liệu ghi sổ."
+      ]
+    },
+    {
+      "text": "Nếu hóa đơn không sai nhưng giá trị hoặc khối lượng thay đổi khi thanh toán thực tế hoặc quyết toán trên cơ sở kết luận của cơ quan nhà nước có thẩm quyền, xử lý phần chênh lệch bằng hóa đơn điện tử mới theo chiều tăng hoặc giảm phù hợp với nghiệp vụ phát sinh.",
+      "refs": [
+        [
+          "C1",
+          1
+        ]
+      ],
+      "quotes": [
+        "a) Đối với các hóa đơn điện tử đã lập khi bán hàng hóa, cung cấp dịch vụ không bị sai nhưng khi thanh toán thực tế hoặc khi quyết toán có sự thay đổi về giá trị, khối lượng trên cơ sở kết luận của cơ quan nhà nước có thẩm quyền theo quy định của pháp luật có liên quan thì người bán thực hiện lập hóa đơn điện tử mới đối với số chênh lệch qua quyết toán phản ánh theo đúng nghiệp vụ kinh tế phát sinh (phát sinh giảm ghi âm (-) hoặc phát sinh tăng ghi dương (+) phù hợp với thực tế)."
+      ]
+    }
+  ],
+  "answer": "Hãy lập bảng đối chiếu theo từng giao dịch và ngày: dữ liệu chi tiết POS, hóa đơn điện tử đã lập, doanh thu ghi nhận trên sổ và khoản tiền thực nhận/ghi Có ngân hàng; lưu dữ liệu POS và chứng từ để truy xuất, đối chiếu, cung cấp cho cơ quan thuế khi yêu cầu. [C3][C2]\n\nĐối chiếu nội dung giao dịch trên POS với hóa đơn: hàng hóa, đơn giá, số lượng và giá thanh toán; với hóa đơn máy tính tiền kết nối dữ liệu thuế, đối chiếu cả thời điểm lập và các trường thông tin thuế GTGT nếu thuộc trường hợp phải thể hiện. [C6]\n\nĐối chiếu khoản tiền vào tài khoản với giấy báo Có hoặc sao kê và chứng từ gốc liên quan; xác định giao dịch ngân hàng nào tương ứng với giao dịch bán hàng và kiểm tra các khoản lệch giữa chứng từ ngân hàng, chứng từ gốc và sổ kế toán. [C2]\n\nKhi phát hiện chênh lệch giữa sổ kế toán, chứng từ gốc và chứng từ ngân hàng, doanh nghiệp phải thông báo các đơn vị liên quan để cùng đối chiếu, xác minh và xử lý; nếu cuối tháng chưa xác định được nguyên nhân thì hạch toán tạm theo giấy báo/sao kê và tiếp tục đối chiếu tháng sau theo quy định được trích dẫn. [C2]\n\nNếu hóa đơn không sai nhưng giá trị hoặc khối lượng thay đổi khi thanh toán thực tế hoặc quyết toán trên cơ sở kết luận của cơ quan nhà nước có thẩm quyền, xử lý phần chênh lệch bằng hóa đơn điện tử mới theo chiều tăng hoặc giảm phù hợp với nghiệp vụ phát sinh. [C1]\n\nNguồn trong kho chưa có: Nguồn chưa quy định cụ thể danh mục nguyên nhân và bộ chứng từ riêng để giải trình từng loại chênh lệch POS–hóa đơn–tiền vào tài khoản, cũng chưa nêu cách xử lý mọi loại chênh lệch doanh thu giữa ba nguồn này.\n\nNguồn: [C3] 4962/CT-CS Toàn văn (phần 2/3); [C2] 99/2025/TT-BTC Phụ lục II (phần 19/730); [C6] 254/2026/NĐ-CP Điều 10; [C1] 5763/CT-CS Toàn văn (phần 3/3)"
+}
