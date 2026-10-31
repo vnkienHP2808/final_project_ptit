@@ -1,4 +1,4 @@
-import { Alert, Button } from 'antd'
+import { Alert, Button } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import AdminUserStats from './components/admin-user-stats'
 import AdminUserTable from './components/admin-user-table'
@@ -75,16 +75,16 @@ const AdminUsersPage = () => {
 
       {loadError ? (
         <Alert
-          type='error'
-          showIcon
-          message='Không tải được danh sách tài khoản'
-          description={loadError}
-          action={
-            <Button size='small' onClick={reload}>
+          tone='danger'
+          title='Không tải được danh sách tài khoản'
+          actions={
+            <Button size='sm' icon='reload' onClick={reload}>
               Thử lại
             </Button>
           }
-        />
+        >
+          {loadError}
+        </Alert>
       ) : (
         <AdminUserTable
           data={users}
@@ -107,6 +107,7 @@ const AdminUsersPage = () => {
               status={status}
               role={role}
               hasFilters={hasFilters}
+              showInactive={showInactive}
               onSearchChange={handleSearchChange}
               onStatusChange={handleStatusChange}
               onRoleChange={handleRoleChange}

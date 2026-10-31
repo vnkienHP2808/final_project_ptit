@@ -1,24 +1,26 @@
 import type { ReactNode } from 'react'
-import { Button, Card, Empty, Flex, Table, Tag } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
 import {
-  CheckCircleOutlined,
-  LockOutlined,
-  PhoneOutlined,
-  StopOutlined,
-  TeamOutlined,
-  UserAddOutlined
-} from '@ant-design/icons'
-import type { AdminUser, UserStatus } from '@/shared/types/admin-user.type'
-import { ROLE_COLORS, ROLE_LABELS } from '@/shared/constants/role.constant'
-import { USER_STATUS_META } from '../../admin-user.constant'
-import { formatUserDate } from '../../admin-user.util'
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  DateText,
+  Icon,
+  Pagination,
+  StateView,
+  Tag,
+  type DataColumn
+} from '@/shared/design-system'
+import type { AdminUser } from '@/shared/types/admin-user.type'
+import { ROLE_LABELS } from '@/shared/constants/role.constant'
+import { ROLE_TONES, USER_STATUS_META } from '../../admin-user.constant'
 import AdminUserIdentity from './components/admin-user-identity'
 import AdminUserActions from './components/admin-user-actions'
 
 interface AdminUserTableProps {
   data: AdminUser[]
   isLoading: boolean
+  /** Trang hiện tại đếm từ 1 (use-admin-user-list tự trừ 1 khi gọi API) */
   page: number
   pageSize: number
   total: number
@@ -32,12 +34,6 @@ interface AdminUserTableProps {
   onEdit: (user: AdminUser) => void
   onToggleLock: (user: AdminUser) => void
   onDeactivate: (user: AdminUser) => void
-}
-
-const STATUS_ICONS: Record<UserStatus, ReactNode> = {
-  ACTIVE: <CheckCircleOutlined />,
-  INACTIVE: <StopOutlined />,
-  LOCKED: <LockOutlined />
 }
 
 const AdminUserTable = ({
@@ -57,65 +53,65 @@ const AdminUserTable = ({
   onToggleLock,
   onDeactivate
 }: AdminUserTableProps) => {
-  const columns: ColumnsType<AdminUser> = [
+  const columns: DataColumn<AdminUser>[] = [
     {
-      title: 'Tài khoản',
       key: 'account',
-      render: (_, user) => <AdminUserIdentity user={user} isSelf={user.id === currentUserId} />
+      title: 'Tài khoản',
+      render: (user) => <AdminUserIdentity user={user} isSelf={user.id === currentUserId} />
     },
     {
-      title: 'Liên hệ',
       key: 'phone',
+      title: 'Liên hệ',
       width: 155,
-      render: (_, user) =>
+      render: (user) =>
         user.phone ? (
-          <Flex align='center' gap={6} className='text-sm text-slate-600'>
-            <PhoneOutlined className='text-slate-400' />
-            {user.phone}
-          </Flex>
+          <span className='text-text-body inline-flex items-center gap-1.5 text-sm'>
+            <Icon name='phone' size={13} className='text-text-muted' />
+            <span className='sb-num'>{user.phone}</span>
+          </span>
         ) : (
-          <span className='text-xs text-slate-400 italic'>Chưa cập nhật</span>
+          <span className='text-text-muted text-xs italic'>Chưa cập nhật</span>
         )
     },
     {
-      title: 'Vai trò',
       key: 'roles',
+      title: 'Vai trò',
       width: 230,
-      render: (_, user) => (
-        <Flex gap={4} wrap>
+      render: (user) => (
+        <div className='flex flex-wrap gap-1'>
           {user.roles.map((role) => (
-            <Tag key={role} color={ROLE_COLORS[role]} className='!mr-0'>
+            <Tag key={role} tone={ROLE_TONES[role]}>
               {ROLE_LABELS[role]}
             </Tag>
           ))}
-        </Flex>
+        </div>
       )
     },
     {
-      title: 'Trạng thái',
       key: 'status',
+      title: 'Trạng thái',
       width: 160,
-      render: (_, user) => {
+      render: (user) => {
         const meta = USER_STATUS_META[user.status]
         return (
-          <Tag color={meta.color} icon={STATUS_ICONS[user.status]} className='!mr-0'>
+          <Badge tone={meta.tone} icon={meta.icon}>
             {meta.label}
-          </Tag>
+          </Badge>
         )
       }
     },
     {
-      title: 'Ngày tạo',
       key: 'createdAt',
+      title: 'Ngày tạo',
       width: 120,
-      render: (_, user) => <span className='text-sm text-slate-500'>{formatUserDate(user.createdAt)}</span>
+      render: (user) => <DateText value={user.createdAt} className='text-text-secondary text-sm' />
     },
     {
-      title: 'Thao tác',
       key: 'actions',
-      width: 150,
+      title: 'Thao tác',
+      width: 130,
       align: 'right',
-      render: (_, user) => (
+      render: (user) => (
         <AdminUserActions
           user={user}
           currentUserId={currentUserId}
@@ -130,58 +126,51 @@ const AdminUserTable = ({
 
   return (
     <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
+      flush
+      icon='team'
       title={
-        <Flex align='center' gap={8}>
-          <TeamOutlined className='text-blue-600' />
-          <span>Danh sách tài khoản</span>
-          <Tag className='!mr-0' color='blue'>
-            {total}
-          </Tag>
-        </Flex>
+        <span className='inline-flex items-center gap-2'>
+          Danh sách tài khoản
+          <Tag tone='info'>{total.toLocaleString('vi-VN')}</Tag>
+        </span>
       }
     >
-      {toolbar && <div className='mb-4'>{toolbar}</div>}
+      {toolbar}
 
-      <Table<AdminUser>
+      <DataTable<AdminUser>
         rowKey='id'
         columns={columns}
-        dataSource={data}
+        rows={data}
         loading={isLoading}
-        scroll={{ x: 1120 }}
-        rowClassName={(user) => (user.id === currentUserId ? 'bg-blue-50/40' : '')}
-        locale={{
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <Flex vertical gap={10} align='center'>
-                  <span className='text-slate-500'>
-                    {hasFilters ? 'Không tìm thấy tài khoản phù hợp' : 'Chưa có tài khoản nào trong hệ thống'}
-                  </span>
-                  {hasFilters ? (
-                    <Button onClick={onClearFilters}>Xóa bộ lọc</Button>
-                  ) : (
-                    <Button type='primary' icon={<UserAddOutlined />} onClick={onCreate}>
-                      Thêm tài khoản đầu tiên
-                    </Button>
-                  )}
-                </Flex>
-              }
-            />
-          )
-        }}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 20, 50],
-          showTotal: (count, range) => `${range[0]}–${range[1]} trong ${count} tài khoản`,
-          onChange: onPageChange,
-          className: '!mt-4 !mb-0'
-        }}
+        empty={
+          <StateView
+            compact
+            kind={hasFilters ? 'no-results' : 'empty'}
+            title={hasFilters ? 'Không tìm thấy tài khoản phù hợp' : 'Chưa có tài khoản nào trong hệ thống'}
+            actions={
+              hasFilters ? (
+                <Button size='sm' onClick={onClearFilters}>
+                  Xóa bộ lọc
+                </Button>
+              ) : (
+                <Button size='sm' variant='primary' icon='user-add' onClick={onCreate}>
+                  Thêm tài khoản đầu tiên
+                </Button>
+              )
+            }
+          />
+        }
       />
+      <div className='border-border-subtle border-t px-[18px] py-3'>
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          unit='tài khoản'
+          onChange={(nextPage) => onPageChange(nextPage, pageSize)}
+          onPageSizeChange={(nextSize) => onPageChange(1, nextSize)}
+        />
+      </div>
     </Card>
   )
 }

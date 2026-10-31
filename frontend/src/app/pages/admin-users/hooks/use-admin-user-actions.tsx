@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { DeleteOutlined, ExclamationCircleOutlined, UnlockOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import adminUserService from '@/shared/services/admin-user.service'
 import type { AdminUser, CreateAdminUserRequest, UpdateAdminUserRequest } from '@/shared/types/admin-user.type'
@@ -21,7 +20,7 @@ const useAdminUserActions = ({
   onResetFilters
 }: UseAdminUserActionsOptions) => {
   const { showSuccess, showInfo, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isFormOpen, setFormOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null)
@@ -76,7 +75,7 @@ const useAdminUserActions = ({
     }
   }
 
-  const handleToggleLock = (target: AdminUser) => {
+  const handleToggleLock = async (target: AdminUser) => {
     const isLocked = target.status === 'LOCKED'
     const isInactive = target.status === 'INACTIVE'
     const isUnlocking = isLocked || isInactive
@@ -91,30 +90,29 @@ const useAdminUserActions = ({
       return
     }
 
-    modal.confirm({
+    // Hỏi xác nhận bằng hộp thoại của design system; bấm Hủy, Esc hoặc ra ngoài thì không làm gì
+    const isConfirmed = await confirm({
       title: `${actionLabel} tài khoản "${target.fullName}"?`,
-      icon: isUnlocking ? <UnlockOutlined /> : <ExclamationCircleOutlined />,
-      content: isUnlocking
+      description: isUnlocking
         ? 'Tài khoản sẽ có thể đăng nhập lại bình thường. Hệ thống sẽ gửi email thông báo cho người dùng.'
         : 'Người dùng sẽ bị đăng xuất khỏi mọi phiên đang hoạt động và không thể đăng nhập cho đến khi được mở khóa.',
-      okText: actionLabel,
+      confirmText: actionLabel,
       cancelText: 'Hủy',
-      okButtonProps: { danger: !isUnlocking },
-      onOk: async () => {
-        try {
-          const response = isUnlocking
-            ? await adminUserService.unlock(target.id)
-            : await adminUserService.lock(target.id)
-          showSuccess(response.data.message)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        }
-      }
+      // Khóa là thao tác nguy hiểm (nút đỏ như okButtonProps.danger cũ); mở khóa và kích hoạt thì không
+      tone: isUnlocking ? 'info' : 'danger'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = isUnlocking ? await adminUserService.unlock(target.id) : await adminUserService.lock(target.id)
+      showSuccess(response.data.message)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
-  const handleDeactivate = (target: AdminUser) => {
+  const handleDeactivate = async (target: AdminUser) => {
     if (!canManageUser(target, actorIsPrivileged)) {
       showError('Chỉ ADMIN/OWNER được thao tác tài khoản quản trị')
       return
@@ -125,24 +123,23 @@ const useAdminUserActions = ({
     }
     if (target.status === 'INACTIVE') return
 
-    modal.confirm({
+    const isConfirmed = await confirm({
       title: `Vô hiệu hoá tài khoản "${target.fullName}"?`,
-      icon: <DeleteOutlined />,
-      content:
+      description:
         'Tài khoản sẽ bị đăng xuất khỏi mọi phiên đang hoạt động và không thể đăng nhập. Dữ liệu vẫn được giữ lại và có thể kích hoạt lại sau.',
-      okText: 'Vô hiệu hoá',
+      confirmText: 'Vô hiệu hoá',
       cancelText: 'Hủy',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          const response = await adminUserService.deactivate(target.id)
-          showSuccess(response.data.message)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        }
-      }
+      tone: 'danger'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = await adminUserService.deactivate(target.id)
+      showSuccess(response.data.message)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
   return {
