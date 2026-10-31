@@ -1,0 +1,156 @@
+{
+  "kind": "custom_domain_handoff_supplement_to_ec2_public_deployment",
+  "recorded_at_utc": "2026-10-25T13:51:56.247070+00:00",
+  "previous_evidence": "EC2_PUBLIC_DEPLOYMENT_20261025.json",
+  "primary_url": "https://chat.tuannaw.id.vn",
+  "temporary_url_redirect": "https://54-206-62-8.sslip.io",
+  "dns_change": {
+    "provider": "iNET OnePortal through existing signed-in Edge window",
+    "record_added": {
+      "type": "A",
+      "host": "chat",
+      "value": "54.206.62.8",
+      "ttl_seconds": 300,
+      "mode": "DNS only"
+    },
+    "existing_root_record_unchanged": "A @ ->163.61.182.180 TTL60",
+    "nameservers_and_hosting_unchanged": true,
+    "account_authentication_or_security_changes": false
+  },
+  "dns_public_resolver": {
+    "chat.tuannaw.id.vn": {
+      "Status": 0,
+      "TC": false,
+      "RD": true,
+      "RA": true,
+      "AD": false,
+      "CD": false,
+      "Question": [
+        {
+          "name": "chat.tuannaw.id.vn.",
+          "type": 1
+        }
+      ],
+      "Answer": [
+        {
+          "name": "chat.tuannaw.id.vn.",
+          "type": 1,
+          "TTL": 300,
+          "data": "54.206.62.8"
+        }
+      ],
+      "Comment": "Response from 202.92.5.132."
+    },
+    "tuannaw.id.vn": {
+      "Status": 0,
+      "TC": false,
+      "RD": true,
+      "RA": true,
+      "AD": false,
+      "CD": false,
+      "Question": [
+        {
+          "name": "tuannaw.id.vn.",
+          "type": 1
+        }
+      ],
+      "Answer": [
+        {
+          "name": "tuannaw.id.vn.",
+          "type": 1,
+          "TTL": 60,
+          "data": "163.61.182.180"
+        }
+      ],
+      "Comment": "Response from 202.92.5.132."
+    }
+  },
+  "system_dns": "54.206.62.8",
+  "https_checks": {
+    "tls_verification_disabled": false,
+    "homepage_http": 200,
+    "health_http": 200,
+    "health": {
+      "status": "ok"
+    },
+    "temporary_http": 301,
+    "temporary_location": "https://chat.tuannaw.id.vn/healthz",
+    "config": {
+      "live_enabled": true,
+      "public_mode": true,
+      "mock_storage": "disabled",
+      "scenarios": []
+    },
+    "secure_httponly_cookie": true
+  },
+  "configuration": {
+    "PUBLIC_ORIGIN": "https://chat.tuannaw.id.vn",
+    "caddy_sha256": "977cd408bed0c7b68237cf982d533ebabd1f3d27a6106dbf8999d615452e9dc4",
+    "same_cookie_signing_secret_and_daily_counter_preserved": true,
+    "old_origin_sessions_not_migrated": true
+  },
+  "browser_live_smoke": {
+    "question": "Chào cậu",
+    "http": 200,
+    "seconds": 7.308,
+    "response": {
+      "session_id": "ui-test-b5b47cca-daf9-4d2f-9f06-25beda004e50",
+      "message_id": "65073e71-3348-43d9-be11-e0223c481a8c",
+      "answer": "Chào bạn! Mình có thể hỗ trợ tra cứu quy định thuế/kế toán Việt Nam và giải thích các bước áp dụng. Bạn đang quan tâm tới vấn đề gì cụ thể vậy?",
+      "citations": [],
+      "confidence": 1,
+      "needs_expert": false,
+      "clarification": null,
+      "caveats": [],
+      "status": "answered",
+      "error_code": null,
+      "citation_check": {
+        "mode": "conversation",
+        "generated": true,
+        "grounding": "assistant_capabilities"
+      },
+      "intent": "conversation",
+      "trace_id": "085bc3f3-7c66-4d85-b6df-4bd0565e3248"
+    },
+    "reload_history_http": 200,
+    "reload_answer_visible": true,
+    "timing_note": "seconds includes chat plus page reload/history render, not isolated chat latency"
+  },
+  "traces": [
+    {
+      "node_name": "jev_route_and_guard",
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v2",
+      "duration_ms": 1284,
+      "input_tokens": 1474,
+      "output_tokens": 339,
+      "estimated_cost": 6.1908e-05,
+      "used_fallback": false
+    },
+    {
+      "node_name": "generate_conversation",
+      "model_name": "openai/gpt-5-nano",
+      "prompt_version": "v2",
+      "duration_ms": 2399,
+      "input_tokens": 979,
+      "output_tokens": 76,
+      "estimated_cost": 7.935e-05,
+      "used_fallback": false
+    }
+  ],
+  "additional_trace_usage_cost_usd": 0.000141258,
+  "deployment_total": {
+    "successful_paid_chat_requests": 6,
+    "provider_trace_events": 13,
+    "trace_usage_cost_usd": 0.001911552,
+    "initial_failed_auth_requests": 4,
+    "model_calls_for_initial_auth_failures": 0
+  },
+  "ui_screenshot": "docs/screenshots/ec2-chat-custom-domain-20261025.png",
+  "computer_use_skill": "C:/Users/Admin/.codex/plugins/cache/openai-bundled/computer-use/26.1021.31345/skills/computer-use/SKILL.md",
+  "limitations": [
+    "Same PC-backed architecture and model quality limitations as initial deployment",
+    "Temporary-domain cookies/sessions do not transfer automatically to custom domain",
+    "No extra benchmark or load test; one final real chat validated custom origin and reload"
+  ]
+}

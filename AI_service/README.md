@@ -3,6 +3,17 @@
 FastAPI service for the thesis *"Xây dựng hệ thống hỗ trợ quản lý SME tích hợp AI hỗ trợ nghiệp vụ thuế"*.
 Architecture spec: `Kien_truc_luong_AI.md` (chương 4 + phụ lục A).
 
+Standalone [AI Test Workspace](test_ui/README.md) is available for local mock/replay testing.
+Run `.\scripts\start_test_ui.ps1` from `AI_service`, then open `http://127.0.0.1:8010`.
+Live model calls are disabled by default; the launcher always keeps them disabled.
+Build, 9 browser E2E and 13 gateway/API tests pass; these are not model-quality scores.
+
+The subsequent [UI/UX redesign](docs/AI_TEST_UI_DESIGN.md) applies Anthropic frontend-design and
+Vercel web-design-guidelines. The final UI passes16 browser tests, including axe scans on5 states,
+context cancel/apply, one-click positive feedback, stable conversation titles and long source quotes.
+See [final acceptance evidence](docs/verification/AI_TEST_UI_CLOSEOUT_20261025.json).
+See the [new desktop view](docs/screenshots/ai-test-ui-v2-desktop.png).
+
 Latest offline fixes: [reference dates, retrieval and applicability checks](tests/eval/artifacts/OFFLINE_FIXES_REPORT_20261024.md).
 554 tests pass; corpus and historical results are preserved. Two retrieval cases and saved drafts were checked locally,
 with no paid calls. Full answer-quality/JEV comparison remains unrun; CPU reranking is still slow.
