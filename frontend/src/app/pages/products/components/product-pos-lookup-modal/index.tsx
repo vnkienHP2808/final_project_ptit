@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Descriptions, Empty, Flex, Input, Modal, Spin, Tag, Typography } from 'antd'
-import { BarcodeOutlined, SearchOutlined } from '@ant-design/icons'
+import { Alert, Button, DescriptionList, Dialog, Input, Money, StateView, Tag } from '@/shared/design-system'
 import productService from '@/shared/services/product.service'
 import type { VariantPos } from '@/shared/types/product.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency } from '@/shared/utils/number.util'
 
 interface ProductPosLookupModalProps {
   open: boolean
@@ -45,79 +43,87 @@ const ProductPosLookupModal = ({ open, onCancel }: ProductPosLookupModalProps) =
   }
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
+      size='sm'
+      icon='barcode'
+      title='Tra cứu sản phẩm theo barcode'
+      onClose={onCancel}
       footer={
-        <Flex justify='flex-end'>
-          <Button onClick={onCancel}>Đóng</Button>
-        </Flex>
-      }
-      width={560}
-      title={
-        <Flex align='center' gap={8}>
-          <BarcodeOutlined className='text-orange-500' />
-          <span>Tra cứu sản phẩm theo barcode</span>
-        </Flex>
+        <Button variant='secondary' onClick={onCancel}>
+          Đóng
+        </Button>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
-        <Input.Search
-          autoFocus
-          allowClear
-          value={keyword}
-          onChange={(event) => setKeyword(event.target.value)}
-          onSearch={handleSearch}
-          enterButton={
-            <Button type='primary' icon={<SearchOutlined />}>
-              Tìm
-            </Button>
-          }
-          placeholder='Quét hoặc nhập mã vạch, VD: 8934687450012'
-          loading={isLoading}
-        />
+      <div className='flex flex-col gap-4'>
+        {/* Máy quét barcode gõ mã rồi gửi Enter, nên tìm khi submit form */}
+        <form
+          className='flex gap-2'
+          onSubmit={(event) => {
+            event.preventDefault()
+            void handleSearch(keyword)
+          }}
+        >
+          <Input
+            className='flex-1'
+            icon='barcode'
+            aria-label='Mã vạch'
+            data-autofocus
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            clearable
+            onClear={() => setKeyword('')}
+            placeholder='Quét hoặc nhập mã vạch, VD: 8934687450012'
+          />
+          <Button variant='primary' type='submit' icon='search' loading={isLoading}>
+            Tìm
+          </Button>
+        </form>
 
-        {error && <Alert type='error' showIcon message={error} />}
+        {error && <Alert tone='danger' title={error} />}
 
         {isLoading ? (
-          <Flex justify='center' className='py-10'>
-            <Spin />
-          </Flex>
+          <StateView compact kind='loading' />
         ) : result ? (
-          <div className='rounded-xl border border-slate-200 bg-slate-50/60 p-4'>
-            <Flex align='center' justify='space-between' gap={8} wrap>
-              <Typography.Title level={5} className='!mb-0'>
-                {result.variantName}
-              </Typography.Title>
-              <Tag color='orange'>POS</Tag>
-            </Flex>
-            <Descriptions column={1} size='small' className='mt-3'>
-              <Descriptions.Item label='SKU'>{result.sku}</Descriptions.Item>
-              <Descriptions.Item label='Barcode'>{result.barcode || '—'}</Descriptions.Item>
-              <Descriptions.Item label='Đơn vị'>{result.unit}</Descriptions.Item>
-              <Descriptions.Item label='Giá bán'>
-                <span className='font-semibold text-emerald-600'>{formatCurrency(Number(result.salePrice))}</span>
-              </Descriptions.Item>
-              <Descriptions.Item label='VAT'>
-                {result.taxRate === null || result.taxRate === undefined ? '—' : `${Number(result.taxRate)}%`}
-              </Descriptions.Item>
-              <Descriptions.Item label='Chiết khấu tối đa'>
-                {result.maxDiscountRate === null || result.maxDiscountRate === undefined
-                  ? 'Không giới hạn'
-                  : `${Number(result.maxDiscountRate)}%`}
-              </Descriptions.Item>
-            </Descriptions>
+          <div className='rounded-card border-border-subtle bg-surface-subtle border p-4'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h3 className='text-text-strong text-base font-semibold'>{result.variantName}</h3>
+              <Tag tone='attention'>POS</Tag>
+            </div>
+            <div className='mt-3'>
+              <DescriptionList
+                items={[
+                  { label: 'SKU', value: <span className='sb-mono'>{result.sku}</span> },
+                  { label: 'Barcode', value: result.barcode ? <span className='sb-mono'>{result.barcode}</span> : '—' },
+                  { label: 'Đơn vị', value: result.unit },
+                  { label: 'Giá bán', value: <Money value={Number(result.salePrice)} strong /> },
+                  {
+                    label: 'VAT',
+                    value: result.taxRate === null || result.taxRate === undefined ? '—' : `${Number(result.taxRate)}%`
+                  },
+                  {
+                    label: 'Chiết khấu tối đa',
+                    value:
+                      result.maxDiscountRate === null || result.maxDiscountRate === undefined
+                        ? 'Không giới hạn'
+                        : `${Number(result.maxDiscountRate)}%`
+                  }
+                ]}
+              />
+            </div>
           </div>
         ) : (
           !error && (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description='Quét barcode để xem nhanh giá bán, VAT và trần chiết khấu'
+            <StateView
+              compact
+              kind='empty'
+              icon='barcode'
+              title='Quét barcode để xem nhanh giá bán, VAT và trần chiết khấu'
             />
           )
         )}
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

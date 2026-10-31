@@ -106,6 +106,15 @@
   width: 36px;
   padding-right: 0 !important;
 }
+/* Ô nhập sửa trực tiếp trong bảng: rộng đúng bằng ô, <input> bỏ chiều rộng mặc định (~20 ký tự)
+   để cột giữ đúng `width` đã đặt thay vì bị đẩy rộng ra, làm bảng tràn ngang */
+.sb-table td > .sb-input {
+  width: 100%;
+  min-width: 0;
+}
+.sb-table td .sb-input__control {
+  width: 0;
+}
 .sb-table__primary {
   font-weight: var(--weight-medium);
   color: var(--text-strong);

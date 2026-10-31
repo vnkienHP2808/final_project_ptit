@@ -4,6 +4,7 @@ import { DayPicker } from 'react-day-picker'
 import { vi } from 'react-day-picker/locale'
 import { IconButton } from '../core/IconButton'
 import { Input } from '../forms/Input'
+import { useOnResetKey } from '../internal/useOnResetKey'
 import { disabledDays, inRange } from './date-range'
 import { Popover } from './Popover'
 import { formatVnDate, parseVnDate, VN_DATE_FORMAT } from './vn-format'
@@ -18,12 +19,22 @@ export interface DateRangePickerProps {
   maxDate?: Dayjs
   disabled?: boolean
   error?: boolean
+  /** Đổi giá trị này để hai ô hiển thị lại từ `value`, xóa chữ gõ sai (vd. khi bấm "Xóa lọc") */
+  resetKey?: unknown
 }
 
 const sameRange = (a: DateRange, b: DateRange) =>
   a.every((d, i) => (d === null ? b[i] === null : b[i] !== null && d.isSame(b[i], 'day')))
 
-export function DateRangePicker({ value, onChange, minDate, maxDate, disabled, error }: DateRangePickerProps) {
+export function DateRangePicker({
+  value,
+  onChange,
+  minDate,
+  maxDate,
+  disabled,
+  error,
+  resetKey
+}: DateRangePickerProps) {
   const [texts, setTexts] = useState<[string, string]>([formatVnDate(value[0]), formatVnDate(value[1])])
   const [invalid, setInvalid] = useState<[boolean, boolean]>([false, false])
   const [open, setOpen] = useState(false)
@@ -31,6 +42,12 @@ export function DateRangePicker({ value, onChange, minDate, maxDate, disabled, e
   // không nối vào khoảng cũ (addToRange của DayPicker sẽ biến 01/10–31/10 + 05/11 thành 01/10–05/11)
   const [pickStart, setPickStart] = useState<Date | null>(null)
   const lastEmitted = useRef<DateRange>(value)
+
+  useOnResetKey(resetKey, () => {
+    lastEmitted.current = value
+    setTexts([formatVnDate(value[0]), formatVnDate(value[1])])
+    setInvalid([false, false])
+  })
 
   useEffect(() => {
     if (!sameRange(value, lastEmitted.current)) {

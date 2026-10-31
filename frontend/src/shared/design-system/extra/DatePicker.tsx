@@ -4,6 +4,7 @@ import { DayPicker } from 'react-day-picker'
 import { vi } from 'react-day-picker/locale'
 import { IconButton } from '../core/IconButton'
 import { Input } from '../forms/Input'
+import { useOnResetKey } from '../internal/useOnResetKey'
 import { disabledDays, inRange } from './date-range'
 import { Popover } from './Popover'
 import { formatVnDate, parseVnDate, VN_DATE_FORMAT } from './vn-format'
@@ -19,6 +20,8 @@ export interface DatePickerProps {
   error?: boolean
   'aria-label'?: string
   id?: string
+  /** Đổi giá trị này để ô hiển thị lại từ `value`, xóa chữ gõ sai (vd. khi bấm "Xóa lọc") */
+  resetKey?: unknown
 }
 
 export function DatePicker({
@@ -30,12 +33,19 @@ export function DatePicker({
   disabled,
   error,
   'aria-label': ariaLabel,
-  id
+  id,
+  resetKey
 }: DatePickerProps) {
   const [text, setText] = useState(formatVnDate(value))
   const [invalid, setInvalid] = useState(false)
   const [open, setOpen] = useState(false)
   const lastEmitted = useRef<Dayjs | null>(value)
+
+  useOnResetKey(resetKey, () => {
+    lastEmitted.current = value
+    setText(formatVnDate(value))
+    setInvalid(false)
+  })
 
   useEffect(() => {
     const same =

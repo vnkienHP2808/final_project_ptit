@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react'
-import useThemeMode, { DARK_MODE_ENABLED, THEME_STORAGE_KEY } from './useThemeMode'
+import useThemeMode, { __resetThemeModeForTests, DARK_MODE_ENABLED, THEME_STORAGE_KEY } from './useThemeMode'
 
 beforeEach(() => {
   localStorage.clear()
   delete document.documentElement.dataset.theme
+  __resetThemeModeForTests()
 })
 
 it('defaults to light, toggles data-theme on <html> and persists it', () => {
@@ -53,4 +54,19 @@ it('while dark mode is switched off app-wide, a saved dark choice is ignored and
   act(() => result.current.toggle())
   expect(result.current.mode).toBe('light')
   expect(document.documentElement.dataset.theme).toBeUndefined()
+})
+
+it('toggle still works for the session when the browser blocks storage (Đợt 1 minor #8)', () => {
+  const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  const { result } = renderHook(() => useThemeMode({ enabled: true }))
+  act(() => result.current.toggle())
+  expect(result.current.mode).toBe('dark')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  get.mockRestore()
+  set.mockRestore()
 })

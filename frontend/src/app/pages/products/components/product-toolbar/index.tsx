@@ -1,5 +1,4 @@
-import { Button, Flex, Input, Select, Tag, Typography } from 'antd'
-import { SearchOutlined, UndoOutlined } from '@ant-design/icons'
+import { Combobox, Field, FilterBar, SearchInput, type FilterChip } from '@/shared/design-system'
 import type { Category } from '@/shared/types/category.type'
 
 interface ProductToolbarProps {
@@ -22,43 +21,45 @@ const ProductToolbar = ({
   onSearchChange,
   onCategoryChange,
   onReset
-}: ProductToolbarProps) => (
-  <div className='flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'>
-    <Flex gap={12} wrap className='min-w-0 flex-1'>
-      <div className='min-w-[240px] flex-1'>
-        <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Tìm sản phẩm</Typography.Text>
-        <Input
-          allowClear
+}: ProductToolbarProps) => {
+  const selectedCategory = categories.find((category) => category.id === categoryId) ?? null
+
+  // Mỗi bộ lọc đang bật hiện thành một thẻ; có thẻ thì nút "Xóa lọc" mới bấm được
+  const chips: FilterChip[] = []
+  if (search) chips.push({ key: 'search', label: `Từ khóa: ${search}`, onRemove: () => onSearchChange('') })
+  if (categoryId !== undefined) {
+    chips.push({
+      key: 'category',
+      label: `Nhóm: ${selectedCategory?.name ?? categoryId}`,
+      onRemove: () => onCategoryChange(undefined)
+    })
+  }
+
+  return (
+    <FilterBar resultLabel={`${total.toLocaleString('vi-VN')} sản phẩm`} chips={chips} onReset={onReset}>
+      <Field label='Tìm sản phẩm' htmlFor='product-search' style={{ flex: '1 1 280px', maxWidth: 360 }}>
+        <SearchInput
+          id='product-search'
           value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-          prefix={<SearchOutlined className='text-slate-400' />}
+          onChange={onSearchChange}
           placeholder='Tìm theo tên sản phẩm...'
         />
-      </div>
-
-      <div className='w-full sm:w-60'>
-        <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Nhóm sản phẩm</Typography.Text>
-        <Select<number | undefined>
-          allowClear
-          value={categoryId}
-          onChange={onCategoryChange}
+      </Field>
+      <Field label='Nhóm sản phẩm' style={{ width: 240 }}>
+        <Combobox<Category>
+          aria-label='Nhóm sản phẩm'
+          value={selectedCategory}
+          onChange={(category) => onCategoryChange(category?.id)}
+          options={categories}
+          getKey={(category) => category.id}
+          getLabel={(category) => category.name}
           loading={isCategoryLoading}
           placeholder='Tất cả nhóm'
-          className='w-full'
-          options={categories.map((category) => ({ value: category.id, label: category.name }))}
+          emptyText='Không có nhóm phù hợp'
         />
-      </div>
-    </Flex>
-
-    <Flex align='center' gap={8}>
-      <Tag className='!mr-0' color='orange'>
-        {total} sản phẩm
-      </Tag>
-      <Button icon={<UndoOutlined />} onClick={onReset} disabled={!search && !categoryId}>
-        Xóa lọc
-      </Button>
-    </Flex>
-  </div>
-)
+      </Field>
+    </FilterBar>
+  )
+}
 
 export default ProductToolbar

@@ -11,6 +11,8 @@ export interface FileUploadProps {
   onChange: (files: File[]) => void
   disabled?: boolean
   hint?: ReactNode
+  /** Ẩn danh sách tệp đã chọn (khi nơi dùng tự hiển thị, vd. lưới ảnh) */
+  hideList?: boolean
 }
 
 /** File có khớp accept không (đuôi tệp, kiểu MIME, hoặc nhóm "image/*") */
@@ -32,7 +34,16 @@ const formatSize = (bytes: number) =>
     ? (bytes / 1024 / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MB'
     : Math.max(1, Math.round(bytes / 1024)).toLocaleString('vi-VN') + ' KB'
 
-export function FileUpload({ accept, multiple = false, maxSizeMb, files, onChange, disabled, hint }: FileUploadProps) {
+export function FileUpload({
+  accept,
+  multiple = false,
+  maxSizeMb,
+  files,
+  onChange,
+  disabled,
+  hint,
+  hideList = false
+}: FileUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [dragging, setDragging] = useState(false)
@@ -111,7 +122,7 @@ export function FileUpload({ accept, multiple = false, maxSizeMb, files, onChang
           ))}
         </div>
       )}
-      {files.length > 0 && (
+      {!hideList && files.length > 0 && (
         <ul className='sb-upload__list'>
           {files.map((f, i) => (
             <li key={f.name + i} className='sb-upload__file'>
