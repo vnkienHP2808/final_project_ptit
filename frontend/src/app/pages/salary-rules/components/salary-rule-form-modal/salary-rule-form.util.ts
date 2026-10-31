@@ -38,10 +38,13 @@ const validateRuleValue = (value: number | null, unit: SalaryRuleUnit) => {
   }
 }
 
-const getValueInputConfig = (unit: SalaryRuleUnit) => ({
-  max: unit === 'RATE' ? 100 : unit === 'DAYS' ? 31 : unit === 'HOURS' ? 24 : unit === 'MULTIPLIER' ? 100 : 99999999999,
-  step: unit === 'MULTIPLIER' ? 0.1 : unit === 'HOURS' ? 0.5 : 1,
-  precision: unit === 'DAYS' || unit === 'VND' ? 0 : undefined
-})
+// Số chữ số thập phân được gõ theo đơn vị (tỷ lệ nhập theo %, ví dụ 10,5)
+const VALUE_DECIMALS: Record<SalaryRuleUnit, number> = {
+  VND: 0,
+  RATE: 4,
+  MULTIPLIER: 4,
+  DAYS: 0,
+  HOURS: 2
+}
 
-export { toFormValues, VALUE_HINTS, validateRuleValue, getValueInputConfig }
+export { toFormValues, VALUE_HINTS, VALUE_DECIMALS, validateRuleValue }
