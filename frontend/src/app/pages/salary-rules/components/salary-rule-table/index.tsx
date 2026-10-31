@@ -1,7 +1,15 @@
-import { Button, Card, Empty, Flex, Table, Tag, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, EditOutlined, PlusOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import type { ReactNode } from 'react'
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  IconButton,
+  Pagination,
+  StateView,
+  Tag,
+  type DataColumn
+} from '@/shared/design-system'
 import type { SalaryRule } from '@/shared/types/salary-rule.type'
 import { SALARY_RULE_TYPE_META } from '../../salary-rule.constant'
 import { formatRuleDate, formatRuleValue, getSalaryRuleStatus, SALARY_RULE_STATUS_META } from '../../salary-rule.util'
@@ -9,6 +17,7 @@ import { formatRuleDate, formatRuleValue, getSalaryRuleStatus, SALARY_RULE_STATU
 interface SalaryRuleTableProps {
   data: SalaryRule[]
   isLoading: boolean
+  /** Trang hiện tại của hook, đếm từ 1 */
   page: number
   pageSize: number
   total: number
@@ -31,143 +40,124 @@ const SalaryRuleTable = ({
   onEdit,
   onDelete
 }: SalaryRuleTableProps) => {
-  const columns: ColumnsType<SalaryRule> = [
+  const columns: DataColumn<SalaryRule>[] = [
     {
-      title: 'Quy tắc',
       key: 'rule',
-      render: (_, rule) => (
+      title: 'Quy tắc',
+      render: (rule) => (
         <div className='min-w-0'>
-          <Typography.Text strong className='text-slate-800'>
-            {rule.label}
-          </Typography.Text>
-          {rule.description && (
-            <div className='mt-1 line-clamp-2 max-w-[360px] text-xs text-slate-500'>{rule.description}</div>
-          )}
+          <div className='sb-table__primary'>{rule.label}</div>
+          {rule.description && <div className='sb-table__secondary line-clamp-2 max-w-[360px]'>{rule.description}</div>}
         </div>
       )
     },
     {
-      title: 'Nhóm',
-      dataIndex: 'ruleType',
       key: 'ruleType',
+      title: 'Nhóm',
       width: 170,
-      render: (type: SalaryRule['ruleType']) => {
-        const meta = SALARY_RULE_TYPE_META[type]
-        return <Tag color={meta.color}>{meta.label}</Tag>
+      render: (rule) => {
+        const meta = SALARY_RULE_TYPE_META[rule.ruleType]
+        return <Tag tone={meta.tone}>{meta.label}</Tag>
       }
     },
     {
-      title: 'Giá trị',
       key: 'value',
+      title: 'Giá trị',
       width: 160,
-      align: 'right',
-      render: (_, rule) => (
-        <span className='text-base font-semibold whitespace-nowrap text-slate-800'>
+      align: 'num',
+      render: (rule) => (
+        <span className='text-text-strong font-semibold whitespace-nowrap'>
           {formatRuleValue(rule.ruleValue, rule.unit)}
         </span>
       )
     },
     {
-      title: 'Hiệu lực',
       key: 'effective',
-      width: 220,
-      render: (_, rule) => (
-        <Flex vertical gap={2} className='text-sm'>
-          <span className='text-slate-700'>
-            Từ <span className='font-medium'>{formatRuleDate(rule.effectiveFrom)}</span>
+      title: 'Hiệu lực',
+      width: 200,
+      render: (rule) => (
+        <div className='flex flex-col gap-0.5 text-sm'>
+          <span className='text-text-body'>
+            Từ <span className='sb-num font-medium'>{formatRuleDate(rule.effectiveFrom)}</span>
           </span>
-          <span className='text-xs text-slate-500'>
+          <span className='text-text-muted text-xs'>
             {rule.effectiveTo ? (
               <>
-                đến <span className='font-medium text-slate-600'>{formatRuleDate(rule.effectiveTo)}</span>
+                đến <span className='sb-num font-medium'>{formatRuleDate(rule.effectiveTo)}</span>
               </>
             ) : (
               'Không giới hạn'
             )}
           </span>
-        </Flex>
+        </div>
       )
     },
     {
-      title: 'Trạng thái',
       key: 'status',
+      title: 'Trạng thái',
       width: 150,
-      render: (_, rule) => {
-        const status = getSalaryRuleStatus(rule)
-        return <Tag color={SALARY_RULE_STATUS_META[status].color}>{SALARY_RULE_STATUS_META[status].label}</Tag>
+      render: (rule) => {
+        const status = SALARY_RULE_STATUS_META[getSalaryRuleStatus(rule)]
+        return <Badge tone={status.tone}>{status.label}</Badge>
       }
     },
     {
-      title: 'Thao tác',
       key: 'actions',
-      width: 110,
+      title: 'Thao tác',
+      width: 100,
       align: 'right',
-      render: (_, rule) => (
-        <Flex justify='flex-end' gap={2}>
-          <Button
-            type='text'
-            icon={<EditOutlined />}
-            onClick={() => onEdit(rule)}
-            aria-label={`Sửa quy tắc ${rule.label}`}
-          />
-          <Button
-            type='text'
-            danger
-            icon={<DeleteOutlined />}
+      render: (rule) => (
+        <div className='flex justify-end gap-0.5'>
+          <IconButton icon='edit' label={`Sửa quy tắc ${rule.label}`} size='sm' onClick={() => onEdit(rule)} />
+          <IconButton
+            icon='delete'
+            label={`Xóa quy tắc ${rule.label}`}
+            size='sm'
+            variant='danger-ghost'
             onClick={() => onDelete(rule)}
-            aria-label={`Xóa quy tắc ${rule.label}`}
           />
-        </Flex>
+        </div>
       )
     }
   ]
 
   return (
     <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
+      flush
+      icon='unordered-list'
       title={
-        <Flex align='center' gap={8}>
-          <UnorderedListOutlined className='text-blue-600' />
-          <span>Danh mục quy tắc</span>
-          <Tag className='!mr-0' color='blue'>
-            {total}
-          </Tag>
-        </Flex>
+        <>
+          Danh mục quy tắc
+          <Tag tone='info'>{total.toLocaleString('vi-VN')}</Tag>
+        </>
       }
     >
-      {toolbar && <div className='mb-4'>{toolbar}</div>}
+      {toolbar}
 
-      <Table<SalaryRule>
+      <DataTable<SalaryRule>
         rowKey='id'
         columns={columns}
-        dataSource={data}
+        rows={data}
         loading={isLoading}
-        scroll={{ x: 980 }}
-        locale={{
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <Flex vertical gap={8} align='center'>
-                  <span className='text-slate-500'>Không có quy tắc nào phù hợp</span>
-                  <Button type='primary' ghost icon={<PlusOutlined />} onClick={onCreate}>
-                    Thêm quy tắc mới
-                  </Button>
-                </Flex>
-              }
-            />
-          )
-        }}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          showSizeChanger: false,
-          showTotal: (count, range) => `${range[0]}–${range[1]} trong ${count} quy tắc`,
-          onChange: onPageChange,
-          className: '!mt-4 !mb-0'
-        }}
+        empty={
+          <StateView
+            kind='no-results'
+            compact
+            title='Không có quy tắc nào phù hợp'
+            actions={
+              <Button variant='secondary' icon='plus' onClick={onCreate}>
+                Thêm quy tắc mới
+              </Button>
+            }
+          />
+        }
       />
+
+      {!isLoading && total > 0 && (
+        <div className='border-border-subtle border-t px-[18px] py-3'>
+          <Pagination page={page} pageSize={pageSize} total={total} unit='quy tắc' onChange={onPageChange} />
+        </div>
+      )}
     </Card>
   )
 }

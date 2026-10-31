@@ -1,14 +1,13 @@
-import { Flex, Select, Tag } from 'antd'
 import { Controller, type Control, type FieldErrors } from 'react-hook-form'
-import type { SalaryRule, SalaryRuleKey, SalaryRuleUnit } from '@/shared/types/salary-rule.type'
+import { Combobox, Field, Tag } from '@/shared/design-system'
+import type { SalaryRule, SalaryRuleUnit } from '@/shared/types/salary-rule.type'
 import {
   SALARY_RULE_KEY_OPTIONS,
   SALARY_RULE_TYPE_META,
   SALARY_RULE_UNIT_LABELS
 } from '../../../../salary-rule.constant'
-import type { SalaryRuleKeyMeta, SalaryRuleTypeMeta } from '../../../../salary-rule.constant'
+import type { SalaryRuleKeyMeta, SalaryRuleKeyOption, SalaryRuleTypeMeta } from '../../../../salary-rule.constant'
 import type { SalaryRuleFormValues } from '../../salary-rule-form.type'
-import FormField from '../form-layout'
 
 interface SalaryRuleSelectionProps {
   control: Control<SalaryRuleFormValues>
@@ -33,19 +32,19 @@ const SalaryRuleSelection = ({
 }: SalaryRuleSelectionProps) => {
   if (isEditing && rule) {
     return (
-      <div className='rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5'>
-        <div className='text-xs text-slate-500'>Quy tắc đang cập nhật</div>
-        <Flex align='center' gap={8} wrap className='mt-1'>
-          <Tag color={SALARY_RULE_TYPE_META[rule.ruleType].color}>{SALARY_RULE_TYPE_META[rule.ruleType].label}</Tag>
-          <span className='text-sm font-medium text-slate-800'>{rule.label}</span>
-        </Flex>
+      <div className='border-border-default bg-surface-subtle rounded-control border px-3 py-2.5'>
+        <div className='text-text-muted text-xs'>Quy tắc đang cập nhật</div>
+        <div className='mt-1 flex flex-wrap items-center gap-2'>
+          <Tag tone={SALARY_RULE_TYPE_META[rule.ruleType].tone}>{SALARY_RULE_TYPE_META[rule.ruleType].label}</Tag>
+          <span className='text-text-strong text-sm font-medium'>{rule.label}</span>
+        </div>
       </div>
     )
   }
 
   return (
     <>
-      <FormField
+      <Field
         label='Mã quy tắc'
         required
         error={errors.ruleKey?.message}
@@ -56,31 +55,30 @@ const SalaryRuleSelection = ({
           name='ruleKey'
           rules={{ required: 'Vui lòng chọn mã quy tắc' }}
           render={({ field }) => (
-            <Select
-              {...field}
-              value={field.value ?? undefined}
-              onChange={(value: SalaryRuleKey) => {
-                field.onChange(value)
+            <Combobox<SalaryRuleKeyOption>
+              aria-label='Mã quy tắc'
+              value={SALARY_RULE_KEY_OPTIONS.find((option) => option.value === field.value) ?? null}
+              onChange={(option) => {
+                const nextKey = option?.value ?? null
+                if (nextKey === field.value) return
+                field.onChange(nextKey)
                 // Đổi mã thì đơn vị đổi theo, xóa giá trị cũ để tránh nhập sai đơn vị
                 onRuleKeyChange()
               }}
               options={SALARY_RULE_KEY_OPTIONS}
-              showSearch
-              optionFilterProp='label'
+              getLabel={(option) => option.label}
+              getKey={(option) => option.value}
               placeholder='Chọn quy tắc cần cấu hình'
-              size='large'
-              status={errors.ruleKey ? 'error' : undefined}
+              error={Boolean(errors.ruleKey)}
             />
           )}
         />
-      </FormField>
+      </Field>
 
       {selectedMeta && typeMeta && (
-        <div className='flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2.5 text-xs'>
-          <Tag color={typeMeta.color} className='!mr-0'>
-            {typeMeta.label}
-          </Tag>
-          <span className='text-slate-600'>
+        <div className='bg-status-info-bg border-status-info-border rounded-control flex flex-wrap items-center gap-2 border px-3 py-2.5 text-xs'>
+          <Tag tone={typeMeta.tone}>{typeMeta.label}</Tag>
+          <span className='text-text-secondary'>
             Đơn vị: <strong>{SALARY_RULE_UNIT_LABELS[unit]}</strong>
           </span>
         </div>
