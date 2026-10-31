@@ -1,43 +1,35 @@
-import {
-  Alert,
-  Button,
-  Card,
-  DatePicker,
-  Flex,
-  Input,
-  InputNumber,
-  Segmented,
-  Space,
-  Spin,
-  Table,
-  Tag,
-  Tooltip,
-  Typography
-} from 'antd'
-import type { TableColumnsType } from 'antd'
-import {
-  CalendarOutlined,
-  ClockCircleOutlined,
-  LeftOutlined,
-  ReloadOutlined,
-  RightOutlined,
-  SettingOutlined,
-  TeamOutlined,
-  UploadOutlined
-} from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  ATTENDANCE_LEGEND_ITEMS,
+  buildFieldKey,
+  describeFieldError,
+  type AttendanceField,
+  type AttendanceFieldErrors
+} from '@/app/pages/attendances/attendance-page.util'
 import AttendanceCalendar from '@/app/pages/attendances/components/attendance-calendar'
+import AttendanceTableView from '@/app/pages/attendances/components/attendance-table'
 import HolidayModal from '@/app/pages/attendances/components/holiday-modal'
 import ImportModal from '@/app/pages/attendances/components/import-modal'
 import WeeklyRestModal from '@/app/pages/attendances/components/weekly-rest-modal'
 import {
-  OT_DAILY_LIMIT_HOURS,
-  OT_NON_WORKING_DAY_LIMIT_HOURS,
-  WEEKDAY_CODES_BY_JS_DAY,
-  WEEKDAY_SHORT_LABELS,
-  dayOfWeekLabel
-} from '@/shared/constants/attendance.constant'
+  Alert,
+  Button,
+  Card,
+  Field,
+  Icon,
+  IconButton,
+  MonthPicker,
+  NumberInput,
+  PageHeader,
+  SearchInput,
+  SegmentedControl,
+  StatCard,
+  StateView,
+  Tag,
+  Tooltip
+} from '@/shared/design-system'
+import { dayOfWeekLabel } from '@/shared/constants/attendance.constant'
 import useLoadingHook from '@/shared/hook/useLoadingHook'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import attendanceService from '@/shared/services/attendance.service'
@@ -51,13 +43,7 @@ import type {
   AttendanceUpsertItem,
   DayOfWeekCode
 } from '@/shared/types/attendance.type'
-import {
-  ATTENDANCE_LEGEND,
-  buildCellKey,
-  formatAttendanceNumber,
-  normalizeSearchText,
-  resolveAttendanceCellDisplay
-} from '@/shared/utils/attendance.util'
+import { buildCellKey, formatAttendanceNumber, normalizeSearchText } from '@/shared/utils/attendance.util'
 import { getErrorMessage } from '@/shared/utils/error.util'
 
 type AttendanceView = 'calendar' | 'table'
@@ -67,16 +53,29 @@ const EMPTY_WEEKLY_REST_DAYS: DayOfWeekCode[] = []
 const EMPTY_HOLIDAYS: AttendanceHoliday[] = []
 const EMPTY_ROWS: AttendanceRow[] = []
 
+const VIEW_OPTIONS: { value: AttendanceView; label: string }[] = [
+  { value: 'calendar', label: 'Lịch tháng' },
+  { value: 'table', label: 'Bảng công' }
+]
+
 const AttendancePage = () => {
   const { showSuccess, showError } = useNotificationHook()
   const { start, finish } = useLoadingHook()
   const [view, setView] = useState<AttendanceView>('calendar')
-  const [month, setMonth] = useState<Dayjs>(dayjs())
+  const [month, setMonth] = useState<Dayjs>(() => dayjs().startOf('month'))
+  // Ô tháng gõ sai thì hiện lại tháng đang xem (như DatePicker cũ không cho xóa), câu lỗi giữ dưới ô
+  const [monthError, setMonthError] = useState<string | null>(null)
+  const [monthResetKey, setMonthResetKey] = useState(0)
   const [table, setTable] = useState<AttendanceTable | null>(null)
   const [edits, setEdits] = useState<Record<string, AttendanceEdit>>({})
+  // Ô công/OT gõ sai: NumberInput trả null nên phải giữ câu lỗi riêng để chặn lưu
+  const [fieldErrors, setFieldErrors] = useState<AttendanceFieldErrors>({})
+  const [cellResetKey, setCellResetKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [standardDaysDraft, setStandardDaysDraft] = useState<number | null>(null)
+  const [standardDaysError, setStandardDaysError] = useState<string | null>(null)
+  const [standardResetKey, setStandardResetKey] = useState(0)
   const [weeklyRestOpen, setWeeklyRestOpen] = useState(false)
   const [holidayOpen, setHolidayOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
@@ -86,6 +85,7 @@ const AttendancePage = () => {
   const monthStr = month.format('YYYY-MM')
   const locked = table?.locked ?? false
   const dirtyCount = Object.keys(edits).length
+  const fieldErrorList = Object.values(fieldErrors)
 
   // Lọc nhanh theo mã/tên không phân biệt dấu để tra cứu khi nhân viên khiếu nại
   const normalizedKeyword = normalizeSearchText(keyword)
@@ -103,6 +103,19 @@ const AttendancePage = () => {
     }
   }, [table])
 
+  // Bỏ mọi ô chưa lưu và chữ gõ dở trong các ô số
+  const clearDrafts = () => {
+    setEdits({})
+    setFieldErrors({})
+    setCellResetKey((key) => key + 1)
+  }
+
+  const applyStandardDays = (value: number) => {
+    setStandardDaysDraft(value)
+    setStandardDaysError(null)
+    setStandardResetKey((key) => key + 1)
+  }
+
   useEffect(() => {
     let ignore = false
     const load = async () => {
@@ -111,8 +124,13 @@ const AttendancePage = () => {
         const response = await attendanceService.getTable(monthStr)
         if (ignore) return
         setTable(response.data.data)
+        // như clearDrafts + applyStandardDays, viết thẳng để effect chỉ phụ thuộc hàm set state
         setEdits({})
+        setFieldErrors({})
+        setCellResetKey((key) => key + 1)
         setStandardDaysDraft(response.data.data.standardDays)
+        setStandardDaysError(null)
+        setStandardResetKey((key) => key + 1)
       } catch (error) {
         if (ignore) return
         setTable(null)
@@ -145,15 +163,38 @@ const AttendancePage = () => {
 
   const applyTable = (nextTable: AttendanceTable) => {
     setTable(nextTable)
-    setStandardDaysDraft(nextTable.standardDays)
-    setEdits({})
+    applyStandardDays(nextTable.standardDays)
+    clearDrafts()
   }
 
-  const shiftMonth = (offset: number) => setMonth((current) => current.add(offset, 'month'))
+  const changeMonth = (next: Dayjs) => {
+    setMonthError(null)
+    setMonth(next.startOf('month'))
+  }
+
+  const shiftMonth = (offset: number) => changeMonth(month.add(offset, 'month'))
+
+  const handleMonthPicked = (value: Dayjs | null) => {
+    if (value) {
+      changeMonth(value)
+      return
+    }
+    setMonthResetKey((key) => key + 1)
+  }
 
   const handleCellChange = (row: AttendanceRow, cell: AttendanceCell, patch: AttendanceCellPatch) => {
+    const key = buildCellKey(row.employeeCode, cell.date)
+    // Giá trị mới của ô (bấm nút nhanh, đổi loại ngày, gõ số hợp lệ) thay cho chữ gõ sai trước đó;
+    // gõ sai thì NumberInput báo lại lỗi ngay sau lần đổi này
+    if ('workAmount' in patch || 'otHours' in patch) {
+      setFieldErrors((prev) => {
+        const next = { ...prev }
+        if ('workAmount' in patch) delete next[buildFieldKey(key, 'work')]
+        if ('otHours' in patch) delete next[buildFieldKey(key, 'ot')]
+        return next
+      })
+    }
     setEdits((prev) => {
-      const key = buildCellKey(row.employeeCode, cell.date)
       const current = prev[key] ?? {
         employeeCode: row.employeeCode,
         workDate: cell.date,
@@ -171,7 +212,27 @@ const AttendancePage = () => {
     })
   }
 
+  const handleFieldInvalid = (
+    row: AttendanceRow,
+    cell: AttendanceCell,
+    field: AttendanceField,
+    message: string | null
+  ) => {
+    const fieldKey = buildFieldKey(buildCellKey(row.employeeCode, cell.date), field)
+    setFieldErrors((prev) => {
+      if (message === null) {
+        if (!(fieldKey in prev)) return prev
+        const next = { ...prev }
+        delete next[fieldKey]
+        return next
+      }
+      return { ...prev, [fieldKey]: { employeeCode: row.employeeCode, workDate: cell.date, field, message } }
+    })
+  }
+
   const handleSaveManual = async () => {
+    // Ô đang gõ sai: không lưu thành ô trống
+    if (fieldErrorList.length > 0) return
     // Tra cứu nhanh ô chấm công theo nhân viên + ngày để biết loại ngày (thường/nghỉ tuần/lễ)
     const cellByKey = new Map<string, AttendanceCell>()
     for (const row of allRows) {
@@ -227,6 +288,7 @@ const AttendancePage = () => {
   }
 
   const handleSaveStandardDays = async () => {
+    if (standardDaysError) return
     if (standardDaysDraft === null || standardDaysDraft < 1 || standardDaysDraft > 31) {
       showError('Ngày công chuẩn phải trong khoảng 1..31')
       return
@@ -256,440 +318,309 @@ const AttendancePage = () => {
     }
   }
 
-  const todayStr = dayjs().format('YYYY-MM-DD')
-  const daysInMonth = table?.daysInMonth ?? 0
   const monthlyHolidayDates = useMemo(
     () => new Set((table?.holidays ?? EMPTY_HOLIDAYS).map((holiday) => holiday.date)),
     [table]
   )
   const weeklyRestDays = table?.weeklyRestDays ?? EMPTY_WEEKLY_REST_DAYS
   const pendingHolidaySuggestions = holidaySuggestions.filter((suggestion) => !monthlyHolidayDates.has(suggestion.date))
+  const writeDisabled = !table || locked
 
-  const renderDayCell = (row: AttendanceRow, cell: AttendanceCell) => {
-    const key = buildCellKey(row.employeeCode, cell.date)
-    const edit = edits[key]
-    const workAmount = edit ? edit.workAmount : cell.workAmount
-    const otHours = edit ? edit.otHours : cell.otHours
-    const status = edit ? edit.status : cell.status
-    const display = resolveAttendanceCellDisplay(cell, workAmount, status)
-    const note = display.label === 'Nghỉ hằng tuần' ? '' : display.label
-    const isHolidayType = cell.dayType === 'HOLIDAY'
-    const otLimit = cell.dayType === 'NORMAL' ? OT_DAILY_LIMIT_HOURS : OT_NON_WORKING_DAY_LIMIT_HOURS
+  const saveDisabledReason = locked
+    ? 'Tháng đã khoá, không sửa được chấm công'
+    : dirtyCount === 0
+      ? 'Chưa có thay đổi — sửa ô công/OT trước khi lưu'
+      : undefined
+  const saveButton = (
+    <Button
+      variant='primary'
+      disabled={dirtyCount === 0 || locked || fieldErrorList.length > 0}
+      onClick={handleSaveManual}
+    >
+      Lưu chấm công
+    </Button>
+  )
 
-    return (
-      <div className={`flex flex-col gap-1 rounded p-0.5 ${display.bgClass} ${edit ? 'ring-1 ring-amber-400' : ''}`}>
-        <InputNumber
-          size='small'
-          min={0}
-          max={1}
-          step={0.5}
-          controls={false}
-          placeholder={isHolidayType && workAmount === null ? '—' : 'Công'}
-          value={workAmount}
-          // ngày lễ luôn 1 công hưởng nguyên lương, không sửa tay
-          disabled={locked || isHolidayType}
-          className='w-full'
-          onChange={(value) => handleCellChange(row, cell, { workAmount: value })}
-        />
-        <InputNumber
-          size='small'
-          min={0}
-          max={otLimit}
-          step={0.5}
-          controls={false}
-          placeholder='OT'
-          value={otHours === 0 ? null : otHours}
-          disabled={locked}
-          className='w-full'
-          onChange={(value) => handleCellChange(row, cell, { otHours: value })}
-        />
-        {note && <span className={`text-center text-[10px] leading-none ${display.labelClass}`}>{note}</span>}
-      </div>
+  // Tải lần đầu thì hiện trạng thái đang tải; tải lại khi đã có bảng thì giữ lịch (và nhân viên đang chọn) như Spin cũ
+  let mainContent: ReactNode
+  if (loading && !table) {
+    mainContent = <StateView kind='loading' compact />
+  } else if (!table) {
+    mainContent = (
+      <StateView
+        kind='error'
+        compact
+        description='Không tải được bảng chấm công của tháng này.'
+        actions={
+          <Button icon='reload' onClick={() => setReloadKey((key) => key + 1)}>
+            Thử lại
+          </Button>
+        }
+      />
+    )
+  } else if (view === 'calendar') {
+    mainContent = (
+      <AttendanceCalendar
+        monthStr={monthStr}
+        rows={allRows}
+        locked={locked}
+        edits={edits}
+        onCellChange={handleCellChange}
+        fieldErrors={fieldErrors}
+        onFieldInvalid={handleFieldInvalid}
+        resetKey={cellResetKey}
+      />
+    )
+  } else {
+    mainContent = (
+      <AttendanceTableView
+        monthStr={monthStr}
+        daysInMonth={table.daysInMonth}
+        rows={visibleRows}
+        locked={locked}
+        edits={edits}
+        holidayDates={monthlyHolidayDates}
+        weeklyRestDays={weeklyRestDays}
+        emptyText={
+          normalizedKeyword
+            ? 'Không tìm thấy nhân viên phù hợp'
+            : 'Chưa có nhân viên nào — thêm nhân viên trước khi chấm công'
+        }
+        fieldErrors={fieldErrors}
+        resetKey={cellResetKey}
+        onCellChange={handleCellChange}
+        onFieldInvalid={handleFieldInvalid}
+      />
     )
   }
 
-  const dayColumns: TableColumnsType<AttendanceRow> = Array.from({ length: daysInMonth }, (_, index) => {
-    const dayNumber = index + 1
-    const date = dayjs(`${monthStr}-${String(dayNumber).padStart(2, '0')}`)
-    const dateStr = date.format('YYYY-MM-DD')
-    const weekdayCode = WEEKDAY_CODES_BY_JS_DAY[date.day()]
-    const isHoliday = monthlyHolidayDates.has(dateStr)
-    const isWeeklyRest = !isHoliday && weeklyRestDays.includes(weekdayCode)
-    const isToday = dateStr === todayStr
-
-    return {
-      title: (
-        <div className='text-center leading-tight'>
-          <div
-            className={`text-[10px] font-normal ${
-              isHoliday ? 'text-violet-500' : isWeeklyRest ? 'text-slate-400' : 'text-slate-500'
-            }`}
-          >
-            {WEEKDAY_SHORT_LABELS[date.day()]}
-          </div>
-          <div
-            className={`${
-              isHoliday
-                ? 'font-bold text-violet-600'
-                : isWeeklyRest
-                  ? 'font-medium text-slate-400'
-                  : 'font-semibold text-slate-700'
-            } ${isToday ? 'mx-auto w-6 rounded bg-blue-100 text-blue-700' : ''}`}
-          >
-            {dayNumber}
-          </div>
-        </div>
-      ),
-      key: dateStr,
-      width: 82,
-      render: (_: unknown, row: AttendanceRow) => {
-        const cell = row.cells.find((item) => item.date === dateStr)
-        return cell ? renderDayCell(row, cell) : null
-      }
-    }
-  })
-
-  const columns: TableColumnsType<AttendanceRow> = [
-    {
-      title: 'Nhân viên',
-      key: 'employee',
-      fixed: 'left',
-      width: 160,
-      render: (_: unknown, row: AttendanceRow) => (
-        <div>
-          <div className='font-medium'>{row.employeeCode}</div>
-          <div className='text-xs text-slate-500'>{row.fullName}</div>
-        </div>
-      )
-    },
-    ...dayColumns,
-    {
-      title: 'Tổng công',
-      key: 'totalWork',
-      width: 84,
-      align: 'center',
-      fixed: 'right',
-      render: (_: unknown, row: AttendanceRow) => row.totalWork
-    },
-    {
-      title: 'Tổng OT',
-      key: 'totalOt',
-      width: 74,
-      align: 'center',
-      fixed: 'right',
-      render: (_: unknown, row: AttendanceRow) => row.totalOt
-    },
-    {
-      title: 'Phép',
-      key: 'leaveDays',
-      width: 64,
-      align: 'center',
-      fixed: 'right',
-      render: (_: unknown, row: AttendanceRow) => row.leaveDays
-    },
-    {
-      title: 'Không phép',
-      key: 'absentDays',
-      width: 88,
-      align: 'center',
-      fixed: 'right',
-      render: (_: unknown, row: AttendanceRow) => row.absentDays
-    }
-  ]
-
   return (
     <div className='mx-auto flex max-w-7xl flex-col gap-5'>
-      <Flex align='flex-start' justify='space-between' gap={16} wrap='wrap'>
-        <div>
-          <Flex align='center' gap={10}>
-            <Flex align='center' justify='center' className='size-10 rounded-xl bg-amber-50 text-amber-600'>
-              <CalendarOutlined className='text-lg' />
-            </Flex>
-            <div>
-              <Typography.Title level={3} className='!mb-0'>
-                Chấm công
-              </Typography.Title>
-              <Typography.Text type='secondary'>
-                Quản lý công theo tháng, nghỉ hằng tuần, ngày lễ và nhập Excel/CSV.
-              </Typography.Text>
+      <PageHeader
+        title='Chấm công'
+        description='Quản lý công theo tháng, nghỉ hằng tuần, ngày lễ và nhập Excel/CSV.'
+        actions={
+          <>
+            <div className='flex items-start gap-1'>
+              <IconButton icon='left' label='Tháng trước' variant='secondary' onClick={() => shiftMonth(-1)} />
+              <Field htmlFor='attendance-month' error={monthError} className='w-36'>
+                <MonthPicker
+                  id='attendance-month'
+                  aria-label='Chọn tháng chấm công'
+                  value={month}
+                  onChange={handleMonthPicked}
+                  resetKey={monthResetKey}
+                  // Lần reset gọi lại với null: bỏ qua để câu lỗi vừa báo không bị xóa
+                  onInvalidChange={(message) => {
+                    if (message) setMonthError(message)
+                  }}
+                />
+              </Field>
+              <IconButton icon='right' label='Tháng sau' variant='secondary' onClick={() => shiftMonth(1)} />
             </div>
-          </Flex>
-        </div>
-
-        <Space wrap>
-          <Space.Compact>
-            <Button icon={<LeftOutlined />} onClick={() => shiftMonth(-1)} aria-label='Tháng trước' />
-            <DatePicker
-              picker='month'
-              value={month}
-              format='MM/YYYY'
-              allowClear={false}
-              onChange={(value) => value && setMonth(value)}
-              style={{ width: 120 }}
+            <IconButton
+              icon='reload'
+              label='Tải lại'
+              variant='secondary'
+              loading={loading}
+              onClick={() => setReloadKey((key) => key + 1)}
             />
-            <Button icon={<RightOutlined />} onClick={() => shiftMonth(1)} aria-label='Tháng sau' />
-          </Space.Compact>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => setReloadKey((key) => key + 1)}
-            loading={loading}
-            aria-label='Tải lại'
-          />
-          <Button icon={<SettingOutlined />} onClick={() => setWeeklyRestOpen(true)} disabled={!table || locked}>
-            Nghỉ hằng tuần
-          </Button>
-          <Button icon={<CalendarOutlined />} onClick={() => setHolidayOpen(true)} disabled={!table || locked}>
-            Ngày lễ
-          </Button>
-          {pendingHolidaySuggestions.length > 0 && (
-            <Tag color='gold' className='!m-0'>
-              {pendingHolidaySuggestions.length} gợi ý lễ
-            </Tag>
-          )}
-          <Button
-            type='primary'
-            icon={<UploadOutlined />}
-            onClick={() => setImportOpen(true)}
-            disabled={!table || locked}
-          >
-            Nhập Excel/CSV
-          </Button>
-        </Space>
-      </Flex>
+            <Button icon='setting' onClick={() => setWeeklyRestOpen(true)} disabled={writeDisabled}>
+              Nghỉ hằng tuần
+            </Button>
+            <Button icon='calendar' onClick={() => setHolidayOpen(true)} disabled={writeDisabled}>
+              Ngày lễ
+            </Button>
+            {pendingHolidaySuggestions.length > 0 && (
+              <Tag tone='warning'>{pendingHolidaySuggestions.length} gợi ý lễ</Tag>
+            )}
+            <Button variant='primary' icon='upload' onClick={() => setImportOpen(true)} disabled={writeDisabled}>
+              Nhập Excel/CSV
+            </Button>
+          </>
+        }
+      />
 
       {locked && (
-        <Alert
-          type='warning'
-          showIcon
-          message='Tháng này đã chốt lương'
-          description='Bảng chấm công đang bị khóa, không thể sửa cho đến khi bảng lương được mở lại.'
-        />
+        <Alert tone='warning' title='Tháng này đã chốt lương'>
+          Bảng chấm công đang bị khóa, không thể sửa cho đến khi bảng lương được mở lại.
+        </Alert>
       )}
 
       <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
-        <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
-          <Flex align='center' justify='space-between'>
-            <div>
-              <div className='text-xs font-medium tracking-wide text-slate-500 uppercase'>Nhân viên</div>
-              <div className='mt-1 text-2xl font-semibold text-slate-800'>{loading ? '—' : stats.employees}</div>
-              <div className='mt-1 text-xs text-slate-400'>{month.format('[Tháng] MM/YYYY')}</div>
-            </div>
-            <Flex align='center' justify='center' className='size-10 rounded-xl bg-blue-50 text-blue-600'>
-              <TeamOutlined />
-            </Flex>
-          </Flex>
-        </Card>
-        <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
-          <div className='text-xs font-medium tracking-wide text-slate-500 uppercase'>Tổng công</div>
-          <div className='mt-1 text-2xl font-semibold text-emerald-600'>
-            {loading ? '—' : formatAttendanceNumber(stats.totalWork)}
+        <StatCard
+          label='Nhân viên'
+          icon='team'
+          value={loading ? '—' : stats.employees}
+          footer={<span className='text-text-muted text-xs'>{month.format('[Tháng] MM/YYYY')}</span>}
+        />
+        <StatCard
+          label='Tổng công'
+          icon='check-circle'
+          value={
+            <span className='text-status-success-fg'>{loading ? '—' : formatAttendanceNumber(stats.totalWork)}</span>
+          }
+          footer={<span className='text-text-muted text-xs'>Cộng toàn bộ nhân viên</span>}
+        />
+        <StatCard
+          label='Giờ làm thêm'
+          icon='field-time'
+          value={<span className='text-blue-700'>{loading ? '—' : formatAttendanceNumber(stats.totalOt)}</span>}
+          footer={<span className='text-text-muted text-xs'>Tổng OT trong tháng</span>}
+        />
+        <div className='sb-stat'>
+          <span className='sb-stat__label'>
+            <Icon name='clock-circle' size={13} />
+            <label htmlFor='attendance-standard-days'>Ngày công chuẩn</label>
+          </span>
+          <div className='flex flex-wrap items-center gap-2'>
+            <NumberInput
+              id='attendance-standard-days'
+              className='w-20'
+              min={1}
+              max={31}
+              value={standardDaysDraft}
+              disabled={writeDisabled}
+              error={Boolean(standardDaysError)}
+              resetKey={standardResetKey}
+              onChange={setStandardDaysDraft}
+              onInvalidChange={setStandardDaysError}
+            />
+            <Button
+              size='sm'
+              aria-label='Lưu ngày công chuẩn'
+              onClick={handleSaveStandardDays}
+              disabled={writeDisabled || Boolean(standardDaysError)}
+            >
+              Lưu
+            </Button>
+            <Button size='sm' variant='link' onClick={handleRecalculateStandardDays} disabled={writeDisabled}>
+              Tính lại
+            </Button>
           </div>
-          <div className='mt-1 text-xs text-slate-400'>Cộng toàn bộ nhân viên</div>
-        </Card>
-        <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
-          <div className='text-xs font-medium tracking-wide text-slate-500 uppercase'>Giờ làm thêm</div>
-          <div className='mt-1 text-2xl font-semibold text-violet-600'>
-            {loading ? '—' : formatAttendanceNumber(stats.totalOt)}
-          </div>
-          <div className='mt-1 text-xs text-slate-400'>Tổng OT trong tháng</div>
-        </Card>
-        <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
-          <Flex align='center' justify='space-between'>
-            <div>
-              <div className='text-xs font-medium tracking-wide text-slate-500 uppercase'>Ngày công chuẩn</div>
-              <div className='mt-1 flex items-center gap-2'>
-                <InputNumber
-                  min={1}
-                  max={31}
-                  value={standardDaysDraft ?? undefined}
-                  onChange={(value) => setStandardDaysDraft(value)}
-                  disabled={locked || !table}
-                  style={{ width: 72 }}
-                />
-                <Button size='small' onClick={handleSaveStandardDays} disabled={locked || !table}>
-                  Lưu
-                </Button>
-                <Button size='small' type='link' onClick={handleRecalculateStandardDays} disabled={locked || !table}>
-                  Tính lại
-                </Button>
-              </div>
-              <div className='mt-1 text-xs text-slate-400'>Dùng để tính lương</div>
-            </div>
-            <Flex align='center' justify='center' className='size-10 rounded-xl bg-amber-50 text-amber-600'>
-              <ClockCircleOutlined />
-            </Flex>
-          </Flex>
-        </Card>
+          {standardDaysError ? (
+            <span className='text-status-danger-fg text-xs' role='alert'>
+              {standardDaysError}
+            </span>
+          ) : (
+            <span className='text-text-muted text-xs'>Dùng để tính lương</span>
+          )}
+        </div>
       </div>
 
       <div className='grid gap-3 lg:grid-cols-2'>
-        <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
-          <Flex align='flex-start' justify='space-between' gap={12} wrap='wrap'>
-            <div>
-              <div className='text-sm font-semibold text-slate-700'>Nghỉ hằng tuần</div>
-              <div className='mt-1 text-xs text-slate-400'>
-                Ngày nghỉ không tính công, không tính vắng; làm thêm sẽ được tính OT.
-              </div>
-            </div>
-            <Button
-              size='small'
-              icon={<SettingOutlined />}
-              onClick={() => setWeeklyRestOpen(true)}
-              disabled={!table || locked}
-            >
+        <Card
+          title='Nghỉ hằng tuần'
+          subtitle='Ngày nghỉ không tính công, không tính vắng; làm thêm sẽ được tính OT.'
+          actions={
+            <Button size='sm' icon='setting' onClick={() => setWeeklyRestOpen(true)} disabled={writeDisabled}>
               Cấu hình
             </Button>
-          </Flex>
-          <div className='mt-3 flex flex-wrap gap-2'>
+          }
+        >
+          <div className='flex flex-wrap gap-2'>
             {weeklyRestDays.length ? (
-              weeklyRestDays.map((code) => (
-                <Tag key={code} className='!m-0 !rounded-full !px-3 !py-1'>
-                  {dayOfWeekLabel(code)}
-                </Tag>
-              ))
+              weeklyRestDays.map((code) => <Tag key={code}>{dayOfWeekLabel(code)}</Tag>)
             ) : (
-              <span className='text-sm text-slate-400'>Chưa cấu hình ngày nghỉ hằng tuần.</span>
+              <span className='text-text-muted text-sm'>Chưa cấu hình ngày nghỉ hằng tuần.</span>
             )}
           </div>
         </Card>
 
-        <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
-          <Flex align='flex-start' justify='space-between' gap={12} wrap='wrap'>
-            <div>
-              <Flex align='center' gap={8}>
-                <span className='text-sm font-semibold text-slate-700'>Ngày lễ trong tháng</span>
-                <Tag color='blue' className='!m-0 !rounded-full'>
-                  {table?.holidays?.length ?? 0}
-                </Tag>
-              </Flex>
-              <div className='mt-1 text-xs text-slate-400'>
-                Ngày lễ được tính công hưởng nguyên lương và không bị tính là vắng.
-              </div>
-            </div>
-            <Button
-              size='small'
-              icon={<CalendarOutlined />}
-              onClick={() => setHolidayOpen(true)}
-              disabled={!table || locked}
-            >
+        <Card
+          title={
+            <>
+              Ngày lễ trong tháng
+              <Tag tone='info'>{table?.holidays?.length ?? 0}</Tag>
+            </>
+          }
+          subtitle='Ngày lễ được tính công hưởng nguyên lương và không bị tính là vắng.'
+          actions={
+            <Button size='sm' icon='calendar' onClick={() => setHolidayOpen(true)} disabled={writeDisabled}>
               Quản lý
             </Button>
-          </Flex>
-          <div className='mt-3 flex flex-wrap gap-2'>
+          }
+        >
+          <div className='flex flex-wrap gap-2'>
             {table?.holidays?.length ? (
               table.holidays.map((holiday) => (
-                <Tag key={holiday.date} color='blue' className='!m-0 !rounded-full !px-3 !py-1'>
+                <Tag key={holiday.date} tone='info'>
                   {dayjs(holiday.date).format('DD/MM')} · {holiday.name}
                 </Tag>
               ))
             ) : (
-              <span className='text-sm text-slate-400'>Chưa có ngày lễ nào trong tháng này.</span>
+              <span className='text-text-muted text-sm'>Chưa có ngày lễ nào trong tháng này.</span>
             )}
           </div>
         </Card>
       </div>
 
-      <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 16 } }}>
-        <Flex align='center' justify='space-between' gap={12} wrap='wrap'>
+      <Card>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex flex-wrap items-center gap-3'>
-            <Segmented
+            <SegmentedControl
+              ariaLabel='Cách xem'
               value={view}
-              options={[
-                { label: 'Lịch tháng', value: 'calendar' },
-                { label: 'Bảng công', value: 'table' }
-              ]}
+              options={VIEW_OPTIONS}
               onChange={(value) => setView(value as AttendanceView)}
             />
             {view === 'table' && (
               <>
-                <Input
-                  allowClear
+                <SearchInput
                   className='w-64'
                   placeholder='Tìm theo mã hoặc tên nhân viên'
                   value={keyword}
-                  onChange={(event) => setKeyword(event.target.value)}
+                  onChange={setKeyword}
                 />
                 {normalizedKeyword && (
-                  <span className='text-xs text-slate-500'>
+                  <span className='text-text-muted text-xs'>
                     Hiển thị {visibleRows.length}/{allRows.length} nhân viên
                   </span>
                 )}
               </>
             )}
           </div>
-          <div className='flex flex-wrap items-center gap-3 text-xs text-slate-600'>
-            {ATTENDANCE_LEGEND.map((item) => (
+          <div className='text-text-secondary flex flex-wrap items-center gap-3 text-xs'>
+            {ATTENDANCE_LEGEND_ITEMS.map((item) => (
               <span key={item.label} className='flex items-center gap-1.5'>
-                <span className={`inline-block h-3.5 w-5 rounded border ${item.swatchClass}`} />
+                <span className={`rounded-tag inline-block h-3.5 w-5 border ${item.swatchClass}`} />
                 {item.label}
               </span>
             ))}
           </div>
-        </Flex>
+        </div>
       </Card>
 
-      <Card
-        className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-        styles={{ body: { padding: view === 'table' ? 0 : 16 } }}
-      >
-        {view === 'calendar' ? (
-          <Spin spinning={loading}>
-            <AttendanceCalendar
-              monthStr={monthStr}
-              rows={allRows}
-              locked={locked}
-              edits={edits}
-              onCellChange={handleCellChange}
-            />
-          </Spin>
-        ) : (
-          <Table<AttendanceRow>
-            rowKey='employeeCode'
-            size='small'
-            bordered
-            loading={loading}
-            columns={columns}
-            dataSource={visibleRows}
-            pagination={false}
-            scroll={{ x: 'max-content', y: 520 }}
-            locale={{
-              emptyText: normalizedKeyword
-                ? 'Không tìm thấy nhân viên phù hợp'
-                : 'Chưa có nhân viên nào — thêm nhân viên trước khi chấm công'
-            }}
-          />
-        )}
+      <Card flush={view === 'table'}>
+        <div aria-busy={loading} className={loading && table ? 'pointer-events-none opacity-60' : undefined}>
+          {mainContent}
+        </div>
       </Card>
 
       <div className='sticky bottom-3 z-10 flex justify-end'>
         <div
-          className={`flex items-center gap-3 rounded-lg border bg-white/95 px-3 py-2 shadow-md ${
-            dirtyCount > 0 ? 'border-amber-300' : 'border-slate-200'
+          className={`rounded-card bg-surface-card/95 flex flex-wrap items-center justify-end gap-3 border px-3 py-2 shadow-md ${
+            fieldErrorList.length > 0
+              ? 'border-status-danger-border'
+              : dirtyCount > 0
+                ? 'border-status-warning-border'
+                : 'border-border-default'
           }`}
         >
-          <span className='text-sm text-slate-600'>
+          {fieldErrorList.length > 0 && (
+            <span className='text-status-danger-fg text-sm' role='alert'>
+              Có {fieldErrorList.length} ô nhập sai, sửa trước khi lưu: {describeFieldError(fieldErrorList[0])}
+            </span>
+          )}
+          <span className='text-text-secondary text-sm'>
             {dirtyCount > 0 ? `Có ${dirtyCount} ô chưa lưu` : 'Chưa có thay đổi cần lưu'}
           </span>
-          {dirtyCount > 0 && (
-            <Button size='small' onClick={() => setEdits({})}>
+          {(dirtyCount > 0 || fieldErrorList.length > 0) && (
+            <Button size='sm' onClick={clearDrafts}>
               Hủy thay đổi
             </Button>
           )}
-          <Tooltip
-            title={
-              locked
-                ? 'Tháng đã khoá, không sửa được chấm công'
-                : dirtyCount === 0
-                  ? 'Chưa có thay đổi — sửa ô công/OT trước khi lưu'
-                  : undefined
-            }
-          >
-            <span className='inline-flex'>
-              <Button type='primary' disabled={dirtyCount === 0 || locked} onClick={handleSaveManual}>
-                Lưu chấm công
-              </Button>
-            </span>
-          </Tooltip>
+          {saveDisabledReason ? <Tooltip content={saveDisabledReason}>{saveButton}</Tooltip> : saveButton}
         </div>
       </div>
 

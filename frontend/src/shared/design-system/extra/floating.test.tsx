@@ -213,3 +213,20 @@ it('Combobox drops a half-typed query when focus leaves and reopens on click', a
   await userEvent.click(input)
   expect(screen.getByRole('listbox')).toBeInTheDocument()
 })
+
+it('closing a popover with Escape lets an input inside report its invalid text first (review Đợt 5 #1)', async () => {
+  const { NumberInput } = await import('@/shared/design-system')
+  const invalid = vi.fn()
+  render(
+    <Popover trigger={<Button>Mở ô</Button>}>
+      <NumberInput value={1} onChange={() => {}} max={1} onInvalidChange={invalid} aria-label='Công' />
+    </Popover>
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Mở ô' }))
+  const input = screen.getByLabelText('Công')
+  await userEvent.clear(input)
+  await userEvent.type(input, '2')
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByLabelText('Công')).toBeNull())
+  expect(invalid).toHaveBeenLastCalledWith('Giá trị tối đa là 1')
+})
