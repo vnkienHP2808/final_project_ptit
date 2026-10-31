@@ -1,0 +1,31 @@
+<!-- @dsCard group="Components" viewport="1000x720" name="AI assistant" subtitle="Panel, context, answers, clarification, calculation, citations" -->
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{background:var(--surface-card);padding:20px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.col{display:flex;flex-direction:column;gap:14px}.lbl{font:600 11px/1 var(--font-sans);color:var(--text-muted);width:84px;flex-shrink:0}</style>
+</head><body><div id="root"></div><script type="text/babel">
+const NS = window.SmallBizManagerDesignSystem_43da45;
+const { AIPanel, AIMessage, ContextChip, CitationRef, ClarificationCard, CalculationCard, LimitationNote, AISuggestion, Composer, TypingIndicator, StarterPrompts, Button } = NS;
+function Demo(){const [opt,setOpt]=React.useState();
+return <div style={{display:'grid',gridTemplateColumns:'400px 1fr',gap:16,height:680}}>
+<AIPanel onClose={()=>{}} onExpand={()=>{}} style={{border:'1px solid var(--border-default)',borderRadius:12,overflow:'hidden'}}
+ context={<ContextChip kind="product" title="Sữa tươi Vinamilk 1L" meta="SKU VNM-ST-1L · VAT 8% · Sữa & chế phẩm" onRemove={()=>{}} />}
+ composer={<Composer placeholder="Hỏi về thuế của sản phẩm này…" />}>
+<AIMessage role="user" time="09:42">Sản phẩm này đang để VAT 8% có đúng không?</AIMessage>
+<AIMessage status="answered" time="09:42" citations={[{n:1,document:'Nghị định 174/2025/NĐ-CP',location:'Điều 1, khoản 1',validity:'Còn hiệu lực'},{n:2,document:'Luật Thuế GTGT 48/2024/QH15',location:'Điều 9, khoản 2'}]}
+ extra={<LimitationNote items={['Mức giảm áp dụng đến hết 31/12/2026.']} />}>
+<p>Đúng. Sữa tươi thuộc nhóm hàng được <strong>giảm thuế GTGT từ 10% xuống 8%</strong> <CitationRef n={1} />. Mức thuế đang gắn với sản phẩm khớp quy định hiện hành <CitationRef n={2} />.</p>
+</AIMessage>
+<TypingIndicator />
+</AIPanel>
+<div className="col" style={{overflow:'auto'}}>
+<ContextChip kind="business" title="Hộ kinh doanh · Bán lẻ tạp hóa" meta="Kê khai theo quý · Áp dụng ngày 28/10/2026" onChange={()=>{}} />
+<ClarificationCard question="Doanh nghiệp của anh/chị nộp thuế GTGT theo phương pháp nào?" options={['Khấu trừ','Trực tiếp trên doanh thu','Chưa rõ']} value={opt} onSelect={setOpt} />
+<CalculationCard basis="Ước tính" rows={[{label:'Doanh thu tính thuế',note:'Quý 3/2026',value:1840000000},{op:'−',label:'Chi phí được trừ',value:1512000000},{op:'=',label:'Thu nhập tính thuế',value:328000000},{op:'×',label:'Thuế suất TNDN',value:'15%'}]} result={{label:'Thuế TNDN tạm tính',value:49200000}} note="Giả định không có thu nhập miễn thuế và lỗ được chuyển." />
+<AISuggestion actions={<><Button size="sm" variant="ai">Mở form sửa VAT</Button><Button size="sm" variant="ghost">Bỏ qua</Button></>}>3 sản phẩm trong nhóm <strong>Gia vị</strong> đang để VAT 10% nhưng có thể thuộc nhóm giảm còn 8%.</AISuggestion>
+<LimitationNote kind="expert" />
+<StarterPrompts items={[{title:'Thuế GTGT của sản phẩm',hint:'Kiểm tra mức thuế đang gắn',icon:'percentage'},{title:'Ước tính thuế TNDN',hint:'Dựa trên doanh thu và chi phí kỳ này',icon:'calculator'}]} />
+</div></div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<Demo />);</script></body></html>

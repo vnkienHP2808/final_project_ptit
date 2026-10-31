@@ -1,0 +1,294 @@
+/* Component bổ sung cho app (không có trong bản design system gốc). Chỉ dùng biến token để theme tối đổi được màu. */
+
+/* Lớp nổi: popover, menu, danh sách gợi ý. Nằm trên dialog, dưới toast. */
+.sb-float {
+  z-index: calc(var(--z-dialog) + 5);
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  color: var(--text-body);
+  font-size: var(--text-base);
+  outline: none;
+  animation: sb-fade-up var(--duration-fast) var(--ease-out);
+}
+
+.sb-menu {
+  min-width: 200px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+.sb-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--control-h-md);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-body);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.sb-menu__item .sb-icon {
+  color: var(--text-muted);
+}
+.sb-menu__item:hover,
+.sb-menu__item:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+.sb-menu__item--danger {
+  color: var(--status-danger-fg);
+}
+.sb-menu__item--danger .sb-icon {
+  color: currentColor;
+}
+.sb-menu__item[aria-disabled='true'] {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+  background: none;
+}
+.sb-menu__divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border-subtle);
+}
+
+.sb-listbox {
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.sb-listbox__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--control-h-md);
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.sb-listbox__option .sb-icon {
+  color: var(--action-primary);
+}
+.sb-listbox__option--active,
+.sb-listbox__option:hover {
+  background: var(--surface-hover);
+}
+.sb-listbox__option[aria-selected='true'] {
+  background: var(--surface-selected);
+  font-weight: var(--weight-medium);
+}
+.sb-listbox__empty {
+  padding: 12px 10px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Lịch (react-day-picker) theo token design system */
+.sb-calendar {
+  padding: 8px;
+}
+.sb-calendar .rdp-root {
+  --rdp-accent-color: var(--action-primary);
+  --rdp-accent-background-color: var(--surface-selected);
+  --rdp-day-height: 34px;
+  --rdp-day-width: 34px;
+  --rdp-day_button-height: 32px;
+  --rdp-day_button-width: 32px;
+  --rdp-day_button-border-radius: var(--radius-sm);
+  --rdp-selected-border: 2px solid var(--action-primary);
+  --rdp-today-color: var(--action-primary);
+  --rdp-range_middle-background-color: var(--surface-selected);
+  --rdp-range_middle-color: var(--text-strong);
+  --rdp-range_start-color: var(--text-inverse);
+  --rdp-range_end-color: var(--text-inverse);
+  --rdp-range_start-date-background-color: var(--action-primary);
+  --rdp-range_end-date-background-color: var(--action-primary);
+  --rdp-disabled-opacity: 0.35;
+  font-size: var(--text-sm);
+  color: var(--text-body);
+}
+.sb-calendar .rdp-caption_label {
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+  text-transform: capitalize;
+}
+.sb-calendar .rdp-weekday {
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+  font-size: var(--text-xs);
+}
+.sb-calendar .rdp-chevron {
+  fill: var(--text-secondary);
+}
+.sb-calendar .rdp-selected .rdp-day_button {
+  background: var(--action-primary);
+  color: var(--text-inverse);
+  border-color: var(--action-primary);
+}
+
+.sb-daterange {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-daterange__sep {
+  color: var(--text-muted);
+}
+
+/* Nút hiện/ẩn mật khẩu nằm trong ô nhập */
+.sb-input__toggle {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: none;
+  padding: 2px;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+}
+.sb-input__toggle:hover {
+  color: var(--text-body);
+}
+.sb-input__toggle:focus-visible {
+  outline: 2px solid var(--border-focus);
+}
+
+/* Tải tệp */
+.sb-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sb-upload__zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast);
+}
+.sb-upload__zone .sb-icon {
+  color: var(--action-primary);
+}
+.sb-upload__zone strong {
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
+}
+.sb-upload__zone:hover,
+.sb-upload__zone--drag {
+  border-color: var(--action-primary);
+  background: var(--surface-selected);
+}
+.sb-upload__zone[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.sb-upload__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.sb-upload__errors {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-xs);
+  color: var(--status-danger-fg);
+}
+.sb-upload__errors span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sb-upload__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sb-upload__file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+}
+.sb-upload__file > .sb-icon {
+  color: var(--text-muted);
+}
+.sb-upload__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-body);
+}
+.sb-upload__size {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* Thanh tiến độ */
+.sb-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sb-progress__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.sb-progress__track {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.sb-progress__bar {
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--duration-base) var(--ease-standard);
+}
+
+/* Đường kẻ phân cách */
+.sb-divider {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 12px 0;
+}
+.sb-divider--label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.sb-divider--label::before,
+.sb-divider--label::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border-subtle);
+}

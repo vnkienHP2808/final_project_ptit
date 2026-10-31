@@ -1,0 +1,30 @@
+<!-- @dsCard group="Components" viewport="1000x560" name="Feedback" subtitle="Alerts, dialogs, side panels, toasts, states" -->
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{background:var(--surface-card);padding:20px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.col{display:flex;flex-direction:column;gap:14px}.lbl{font:600 11px/1 var(--font-sans);color:var(--text-muted);width:84px;flex-shrink:0}</style>
+</head><body><div id="root"></div><script type="text/babel">
+const NS = window.SmallBizManagerDesignSystem_43da45;
+const { Alert, Dialog, SidePanel, Toast, ToastStack, StateView, Button, DescriptionList, Money } = NS;
+function Demo(){return <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16}}>
+<div className="col">
+<Alert tone="warning" title="Có 6 giao dịch chờ đối soát" actions={<Button size="sm">Xem giao dịch</Button>}>Tiền đã về tài khoản nhưng chưa gắn với hóa đơn.</Alert>
+<Alert tone="success" title="Đã duyệt phiếu kiểm kê KK-0031" />
+<Alert tone="danger" title="Không kết nối được ngân hàng">Kiểm tra cấu hình webhook SePay.</Alert>
+<ToastStack inline><Toast tone="success" title="Đã lưu sản phẩm" description="Sữa tươi Vinamilk 1L" onClose={()=>{}} /><Toast tone="info" title="Tiền đã về: +245.000 đ" description="HD-0412 đã được thanh toán qua QR." /></ToastStack>
+</div>
+<div style={{position:'relative',border:'1px solid var(--border-default)',borderRadius:12,minHeight:300,overflow:'hidden',background:'var(--surface-app)'}}>
+<Dialog inline size="sm" tone="danger" icon="delete" title="Xóa sản phẩm này?" description="Sữa tươi Vinamilk 1L và 3 biến thể sẽ bị xóa. Không thể hoàn tác." onClose={()=>{}} footer={<><Button>Hủy</Button><Button variant="danger">Xóa sản phẩm</Button></>} />
+</div>
+<div style={{border:'1px solid var(--border-default)',borderRadius:12,overflow:'hidden',display:'grid',gridTemplateRows:'1fr 1fr'}}>
+<StateView compact kind="empty" title="Chưa có sản phẩm nào" description="Thêm sản phẩm đầu tiên để bắt đầu bán hàng." actions={<Button size="sm" variant="primary" icon="plus">Thêm sản phẩm</Button>} />
+<div style={{borderTop:'1px solid var(--border-subtle)'}}><StateView compact kind="permission" description="Trang này dành cho Kế toán và Chủ doanh nghiệp." /></div>
+</div>
+<div style={{gridColumn:'1 / -1',display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:16}}>
+<div style={{height:210,border:'1px solid var(--border-default)',borderRadius:12,overflow:'hidden'}}><SidePanel inline width="100%" eyebrow="Giao dịch ngân hàng" title="+1.250.000 đ · Vietcombank" onClose={()=>{}}><DescriptionList items={[{label:'Thời gian',value:'28/10/2026 09:41'},{label:'Nội dung',value:'HD0412 THANH TOAN'}]} /></SidePanel></div>
+<div style={{border:'1px solid var(--border-default)',borderRadius:12}}><StateView compact kind="error" code="ERR_TIMEOUT" actions={<Button size="sm" icon="reload">Thử lại</Button>} /></div>
+<div style={{border:'1px solid var(--border-default)',borderRadius:12}}><StateView compact kind="loading" /></div>
+</div></div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<Demo />);</script></body></html>

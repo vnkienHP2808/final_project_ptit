@@ -1,0 +1,126 @@
+import dayjs, { type Dayjs } from 'dayjs'
+import { useEffect, useRef, useState } from 'react'
+import { DayPicker } from 'react-day-picker'
+import { vi } from 'react-day-picker/locale'
+import { IconButton } from '../core/IconButton'
+import { Input } from '../forms/Input'
+import { disabledDays, inRange } from './date-range'
+import { Popover } from './Popover'
+import { formatVnDate, parseVnDate, VN_DATE_FORMAT } from './vn-format'
+
+export type DateRange = [Dayjs | null, Dayjs | null]
+
+export interface DateRangePickerProps {
+  value: DateRange
+  /** Ngày đầu luôn ≤ ngày cuối (nhập ngược sẽ tự đảo); ô trống hoặc sai → null ở vị trí đó */
+  onChange: (value: DateRange) => void
+  minDate?: Dayjs
+  maxDate?: Dayjs
+  disabled?: boolean
+  error?: boolean
+}
+
+const sameRange = (a: DateRange, b: DateRange) =>
+  a.every((d, i) => (d === null ? b[i] === null : b[i] !== null && d.isSame(b[i], 'day')))
+
+export function DateRangePicker({ value, onChange, minDate, maxDate, disabled, error }: DateRangePickerProps) {
+  const [texts, setTexts] = useState<[string, string]>([formatVnDate(value[0]), formatVnDate(value[1])])
+  const [invalid, setInvalid] = useState<[boolean, boolean]>([false, false])
+  const [open, setOpen] = useState(false)
+  // Ngày đầu vừa bấm trên lịch, chờ ngày cuối. Mỗi lần mở lịch là chọn khoảng mới từ đầu,
+  // không nối vào khoảng cũ (addToRange của DayPicker sẽ biến 01/10–31/10 + 05/11 thành 01/10–05/11)
+  const [pickStart, setPickStart] = useState<Date | null>(null)
+  const lastEmitted = useRef<DateRange>(value)
+
+  useEffect(() => {
+    if (!sameRange(value, lastEmitted.current)) {
+      lastEmitted.current = value
+      setTexts([formatVnDate(value[0]), formatVnDate(value[1])])
+      setInvalid([false, false])
+    }
+  }, [value])
+
+  const emit = (range: DateRange) => {
+    lastEmitted.current = range
+    setTexts([formatVnDate(range[0]), formatVnDate(range[1])])
+    onChange(range)
+  }
+
+  const commit = () => {
+    const parsed = texts.map((t) => {
+      if (!t.trim()) return { d: null, bad: false }
+      const d = parseVnDate(t)
+      const ok = d !== null && inRange(d, minDate, maxDate)
+      return { d: ok ? d : null, bad: !ok }
+    })
+    setInvalid([parsed[0].bad, parsed[1].bad])
+    let [a, b] = [parsed[0].d, parsed[1].d]
+    if (a && b && a.isAfter(b, 'day')) [a, b] = [b, a]
+    // Giữ nguyên chữ người dùng gõ ở ô sai để họ sửa; ô hợp lệ thì chuẩn hóa
+    lastEmitted.current = [a, b]
+    setTexts([parsed[0].bad ? texts[0] : formatVnDate(a), parsed[1].bad ? texts[1] : formatVnDate(b)])
+    onChange([a, b])
+  }
+
+  const field = (i: 0 | 1, label: string) => (
+    <Input
+      value={texts[i]}
+      placeholder={VN_DATE_FORMAT}
+      aria-label={label}
+      disabled={disabled}
+      error={error || invalid[i]}
+      inputMode='numeric'
+      style={{ flex: 1, minWidth: 0 }}
+      onChange={(e) => setTexts((t) => (i === 0 ? [e.target.value, t[1]] : [t[0], e.target.value]))}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commit()
+      }}
+    />
+  )
+
+  return (
+    <div className='sb-daterange'>
+      {field(0, 'Từ ngày')}
+      <span className='sb-daterange__sep' aria-hidden='true'>
+        –
+      </span>
+      {field(1, 'Đến ngày')}
+      <Popover
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o)
+          setPickStart(null)
+        }}
+        placement='bottom-end'
+        className='sb-calendar'
+        trigger={<IconButton icon='calendar' label='Chọn khoảng ngày' size='sm' tooltip={false} disabled={disabled} />}
+      >
+        <DayPicker
+          mode='range'
+          locale={vi}
+          weekStartsOn={1}
+          numberOfMonths={2}
+          selected={
+            pickStart ? { from: pickStart, to: undefined } : { from: value[0]?.toDate(), to: value[1]?.toDate() }
+          }
+          defaultMonth={value[0]?.toDate() ?? minDate?.toDate()}
+          disabled={disabledDays(minDate, maxDate)}
+          onSelect={(_range, day) => {
+            if (!pickStart) {
+              setPickStart(day)
+              return
+            }
+            const [a, b] = dayjs(day).isBefore(pickStart, 'day')
+              ? [dayjs(day), dayjs(pickStart)]
+              : [dayjs(pickStart), dayjs(day)]
+            setPickStart(null)
+            setInvalid([false, false])
+            emit([a, b])
+            setOpen(false)
+          }}
+        />
+      </Popover>
+    </div>
+  )
+}
