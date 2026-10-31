@@ -1,13 +1,16 @@
-import { Button, Card, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { BankOutlined, EyeOutlined } from '@ant-design/icons'
-import type { BankTransactionSummary } from '@/shared/types/bank-transaction.type'
-import { formatCurrency } from '@/shared/utils/number.util'
 import {
-  BANK_TRANSACTION_STATUS_META,
-  formatBankTransactionTime,
-  isResolvableStatus
-} from '../../bank-transaction.util'
+  DataTable,
+  DateText,
+  IconButton,
+  Money,
+  Pagination,
+  StateView,
+  StatusBadge,
+  Tag,
+  type DataColumn
+} from '@/shared/design-system'
+import type { BankTransactionSummary } from '@/shared/types/bank-transaction.type'
+import { isResolvableStatus, transactionLabel } from '../../bank-transaction.util'
 
 interface BankTransactionTableProps {
   data: BankTransactionSummary[]
@@ -30,139 +33,111 @@ const BankTransactionTable = ({
   onPageChange,
   onDetail
 }: BankTransactionTableProps) => {
-  const columns: ColumnsType<BankTransactionSummary> = [
+  const columns: DataColumn<BankTransactionSummary>[] = [
     {
-      title: 'Mã giao dịch',
       key: 'referenceCode',
+      title: 'Mã giao dịch',
       width: 170,
-      render: (_, transaction) => (
+      render: (transaction) => (
         <div className='min-w-0'>
-          <Typography.Text strong className='block truncate text-slate-800'>
-            {transaction.referenceCode || `#${transaction.id}`}
-          </Typography.Text>
-          <div className='mt-0.5 truncate text-xs text-slate-400'>
+          <div className='sb-mono text-text-strong truncate font-semibold'>{transactionLabel(transaction)}</div>
+          <div className='text-text-muted mt-0.5 truncate text-xs'>
             {transaction.accountNumber || 'Chưa rõ tài khoản'}
           </div>
         </div>
       )
     },
     {
-      title: 'Thời gian',
-      dataIndex: 'bankTime',
       key: 'bankTime',
-      width: 145,
-      render: (value: string | null) => (
-        <span className='text-sm text-slate-600'>{formatBankTransactionTime(value)}</span>
-      )
+      title: 'Thời gian',
+      width: 150,
+      render: (transaction) => <DateText value={transaction.bankTime} mode='datetime' className='text-text-secondary' />
     },
     {
-      title: 'Số tiền',
-      dataIndex: 'amount',
       key: 'amount',
+      title: 'Số tiền',
       width: 145,
-      align: 'right',
-      render: (value: number) => <span className='font-semibold text-emerald-700'>{formatCurrency(Number(value))}</span>
+      align: 'num',
+      render: (transaction) => <Money value={Number(transaction.amount)} tone='auto' strong />
     },
     {
-      title: 'Nội dung chuyển khoản',
       key: 'content',
-      render: (_, transaction) => (
+      title: 'Nội dung chuyển khoản',
+      render: (transaction) => (
         <div className='min-w-0'>
-          <Tooltip title={transaction.content || 'Không có nội dung'}>
-            <div className='max-w-[280px] truncate text-sm text-slate-600'>{transaction.content || '—'}</div>
-          </Tooltip>
-          <div className='mt-0.5 text-xs text-slate-400'>Mã thanh toán: {transaction.paymentCode || '—'}</div>
+          <div
+            className='text-text-secondary max-w-[280px] truncate text-sm'
+            title={transaction.content || 'Không có nội dung'}
+          >
+            {transaction.content || '—'}
+          </div>
+          <div className='text-text-muted mt-0.5 text-xs'>
+            Mã thanh toán: <span className='sb-mono'>{transaction.paymentCode || '—'}</span>
+          </div>
         </div>
       )
     },
     {
-      title: 'Hóa đơn',
       key: 'invoice',
+      title: 'Hóa đơn',
       width: 110,
-      render: (_, transaction) =>
+      render: (transaction) =>
         transaction.invoiceId ? (
-          <Tag color='cyan' className='!mr-0'>
-            HĐ #{transaction.invoiceId}
-          </Tag>
+          <Tag tone='info'>HĐ #{transaction.invoiceId}</Tag>
         ) : (
-          <span className='text-xs text-slate-400'>Chưa gán</span>
+          <span className='text-text-muted text-xs'>Chưa gán</span>
         )
     },
     {
-      title: 'Trạng thái',
       key: 'status',
+      title: 'Trạng thái',
       width: 145,
-      render: (_, transaction) => (
-        <Tag color={BANK_TRANSACTION_STATUS_META[transaction.status].color}>
-          {BANK_TRANSACTION_STATUS_META[transaction.status].label}
-        </Tag>
-      )
+      render: (transaction) => <StatusBadge kind='bank' status={transaction.status} />
     },
     {
-      title: 'Thao tác',
       key: 'actions',
-      width: 100,
+      title: 'Thao tác',
+      width: 90,
       align: 'right',
-      render: (_, transaction) => (
-        <Tooltip title={isResolvableStatus(transaction.status) ? 'Xem chi tiết và xử lý' : 'Xem chi tiết'}>
-          <Button
-            type='text'
-            icon={<EyeOutlined />}
-            loading={loadingTransactionId === transaction.id}
-            onClick={() => onDetail(transaction)}
-            aria-label='Xem chi tiết giao dịch'
-          />
-        </Tooltip>
+      render: (transaction) => (
+        <IconButton
+          icon='eye'
+          label={isResolvableStatus(transaction.status) ? 'Xem chi tiết và xử lý' : 'Xem chi tiết'}
+          size='sm'
+          loading={loadingTransactionId === transaction.id}
+          onClick={() => onDetail(transaction)}
+        />
       )
     }
   ]
 
   return (
-    <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={8}>
-          <BankOutlined className='text-emerald-500' />
-          <span>Lịch sử giao dịch ngân hàng</span>
-          <Tag className='!mr-0' color='blue'>
-            {total}
-          </Tag>
-        </Flex>
-      }
-    >
-      <Table<BankTransactionSummary>
+    <>
+      <DataTable<BankTransactionSummary>
         rowKey='id'
         columns={columns}
-        dataSource={data}
+        rows={data}
         loading={isLoading}
-        scroll={{ x: 1080 }}
-        locale={{
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <div className='flex flex-col gap-1'>
-                  <span className='text-slate-500'>Chưa có giao dịch nào phù hợp bộ lọc</span>
-                  <span className='text-xs text-slate-400'>
-                    Giao dịch sẽ xuất hiện khi SePay gửi webhook hoặc khi nạp dữ liệu mẫu.
-                  </span>
-                </div>
-              }
-            />
-          )
-        }}
-        pagination={{
-          current: page + 1,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 20, 50],
-          showTotal: (count, range) => `${range[0]}-${range[1]} trong ${count} giao dịch`,
-          onChange: onPageChange,
-          className: '!mb-0 !mt-4'
-        }}
+        empty={
+          <StateView
+            kind='empty'
+            compact
+            title='Chưa có giao dịch nào phù hợp bộ lọc'
+            description='Giao dịch sẽ xuất hiện khi SePay gửi webhook hoặc khi nạp dữ liệu mẫu.'
+          />
+        }
       />
-    </Card>
+      <div className='border-border-subtle border-t px-[18px] py-3'>
+        <Pagination
+          page={page + 1}
+          pageSize={pageSize}
+          total={total}
+          unit='giao dịch'
+          onChange={(nextPage) => onPageChange(nextPage, pageSize)}
+          onPageSizeChange={(nextSize) => onPageChange(1, nextSize)}
+        />
+      </div>
+    </>
   )
 }
 
