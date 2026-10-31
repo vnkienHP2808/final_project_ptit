@@ -14,6 +14,13 @@ const AUTH_PUBLIC_PATHS = ['/auth/login', '/auth/refresh']
 
 const isPublicAuthRequest = (url?: string) => !!url && AUTH_PUBLIC_PATHS.some((path) => url.startsWith(path))
 
+// /api/ai/** là proxy sang AI service. AI trả 401 kèm body {code} khi JWT nội bộ sai
+// (secret Java ↔ AI lệch) — đó không phải token platform hết hạn, nên không được refresh.
+const isAiRequest = (url?: string) => !!url && url.startsWith('/ai')
+
+const hasErrorCode = (data: unknown) =>
+  !!data && typeof data === 'object' && typeof (data as { code?: unknown }).code === 'string'
+
 class _Http {
   private readonly instance: AxiosInstance
   private refreshTokenPromise: Promise<void> | null = null
@@ -50,7 +57,15 @@ class _Http {
       async (error) => {
         const config = error.config as (AxiosRequestConfig & { isRetryWithNewToken?: boolean }) | undefined
         const isUnauthorized = error.response?.status === HTTP_STATUS.UNAUTHORIZED
-        if (!config || !isUnauthorized || isPublicAuthRequest(config.url) || config.isRetryWithNewToken) {
+        // 401 có body {code} từ AI = lỗi JWT nội bộ, refresh token platform không giải quyết được
+        const isAiTokenError = isAiRequest(config?.url) && hasErrorCode(error.response?.data)
+        if (
+          !config ||
+          !isUnauthorized ||
+          isAiTokenError ||
+          isPublicAuthRequest(config.url) ||
+          config.isRetryWithNewToken
+        ) {
           return Promise.reject(error)
         }
         try {

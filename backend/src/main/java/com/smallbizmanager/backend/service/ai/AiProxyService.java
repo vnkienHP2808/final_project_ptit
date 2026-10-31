@@ -14,6 +14,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.MultipartBodyBuilder;
@@ -34,6 +35,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 // chuyển request /api/ai/** -> /ai/**
 // không parse body JSON: chuyển nguyên bytes để giữ đúng schema của AI
@@ -46,11 +49,24 @@ public class AiProxyService {
     static final String API_PREFIX = "/api/ai";
     static final String AI_PREFIX = "/ai";
     static final String IDEMPOTENCY_HEADER = "Idempotency-Key";
+    static final String CHAT_PATH = "/chat";
+
+    static final String CHAT_LOG = """
+            AI chat {}
+              session = {}
+              message = {}
+              status  = {}
+              error   = {}
+              code    = {}
+              trace   = {}
+              timing  = {}
+              user    = {}""";
 
     AiJwtService aiJwtService;
     AiRoutePolicy aiRoutePolicy;
     AiResponseMapper aiResponseMapper;
     AiRestClients aiRestClients;
+    ObjectMapper objectMapper;
 
     public ResponseEntity<byte[]> forward(HttpServletRequest request, CustomUserDetails user) {
         String path = resolvePath(request);
@@ -99,11 +115,17 @@ public class AiProxyService {
                 }
             }
 
-            ResponseEntity<byte[]> response = spec.exchange((clientRequest, clientResponse) ->
-                    aiResponseMapper.passthrough(
-                            clientResponse.getStatusCode(),
-                            clientResponse.getHeaders(),
-                            readAll(clientResponse.getBody())));
+            boolean chat = isChat(method, path);
+            ResponseEntity<byte[]> response = spec.exchange((clientRequest, clientResponse) -> {
+                byte[] responseBody = readAll(clientResponse.getBody());
+                if (chat) {
+                    logChat(user, clientResponse.getStatusCode(), clientResponse.getHeaders(), responseBody);
+                }
+                return aiResponseMapper.passthrough(
+                        clientResponse.getStatusCode(),
+                        clientResponse.getHeaders(),
+                        responseBody);
+            });
 
             return response;
         } catch (ResourceAccessException ex) {
@@ -157,6 +179,47 @@ public class AiProxyService {
             return aiRestClients.chatClient();
         }
         return aiRestClients.defaultClient();
+    }
+
+    private boolean isChat(String method, String path) {
+        return HttpMethod.POST.matches(method) && CHAT_PATH.equals(path);
+    }
+
+    // log để tra lỗi một câu chat
+    private void logChat(CustomUserDetails user, HttpStatusCode status, HttpHeaders headers, byte[] body) {
+        try {
+            JsonNode root = body == null || body.length == 0 ? null : objectMapper.readTree(body);
+            String chatStatus = text(root, "status");
+            Object[] args = {
+                    status.value(),
+                    text(root, "session_id"),
+                    text(root, "message_id"),
+                    chatStatus,
+                    text(root, "error_code"),
+                    text(root, "code"),
+                    text(root, "trace_id"),
+                    headers.getFirst("Server-Timing"),
+                    user == null ? null : user.getUserId()
+            };
+            if (status.isError() || status.is4xxClientError() || "error".equals(chatStatus)) {
+                log.warn(CHAT_LOG, args);
+            } else {
+                log.info(CHAT_LOG, args);
+            }
+        } catch (Exception ex) {
+            log.debug("Không đọc được response chat để log: {}", ex.getMessage());
+        }
+    }
+
+    private String text(JsonNode node, String field) {
+        if (node == null) {
+            return null;
+        }
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        return value.isString() ? value.asString() : value.toString();
     }
 
     private byte[] readAll(InputStream in) throws IOException {

@@ -8,12 +8,11 @@ import org.springframework.stereotype.Component;
 
 import com.smallbizmanager.backend.enums.Group;
 
-// Bảng policy P0.5: Java chặn sớm theo role để FE ẩn nút, nhưng AI vẫn là nơi
-// quyết định cuối. Path ở đây là phần sau /ai (ví dụ "/chat/sessions").
+// chặn sớm, nhưng AI service vẫn là quyết định cuối
 @Component
 public class AiRoutePolicy {
 
-    // Set rỗng = mọi principal đã xác thực.
+    // set rỗng = mọi principal đã xác thực
     private static final Set<String> ANY = Set.of();
     private static final Set<String> REVIEWERS = Set.of("TAX_REVIEWER", "OWNER");
     private static final Set<String> TAX_ROLES = Set.of("ACCOUNTANT", "OWNER");

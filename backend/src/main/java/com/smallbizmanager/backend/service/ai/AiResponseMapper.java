@@ -23,7 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AiResponseMapper {
 
-    static final Set<String> FORWARDED_HEADERS = Set.of("content-type", "server-timing", "cache-control");
+    static final Set<String> FORWARDED_HEADERS = Set.of("content-type", "cache-control");
 
     ObjectMapper objectMapper;
 
@@ -37,11 +37,11 @@ public class AiResponseMapper {
             });
         }
 
-        boolean empty = body == null || body.length == 0;
+        boolean empty = (body == null || body.length == 0);
         MediaType contentType = headers.getContentType();
-        boolean json = contentType == null
+        boolean json = (contentType == null
                 || contentType.isCompatibleWith(MediaType.APPLICATION_JSON)
-                || (contentType.getSubtype() != null && contentType.getSubtype().endsWith("+json"));
+                || (contentType.getSubtype() != null && contentType.getSubtype().endsWith("+json")));
 
         if (!json && status.is5xxServerError()) {
             return error(HttpStatus.BAD_GATEWAY, "ai_unavailable",
