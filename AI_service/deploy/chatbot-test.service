@@ -1,0 +1,27 @@
+[Unit]
+Description=Anonymous chatbot test gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chatbot-test
+Group=chatbot-test
+WorkingDirectory=/opt/chatbot-test
+EnvironmentFile=/etc/chatbot-test/environment
+ExecStart=/opt/chatbot-test/.venv/bin/python -m uvicorn deploy.public_gateway:create_public_app --factory --host 127.0.0.1 --port 8011 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-access-log
+Restart=always
+RestartSec=5
+StateDirectory=chatbot-test
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+MemoryMax=384M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

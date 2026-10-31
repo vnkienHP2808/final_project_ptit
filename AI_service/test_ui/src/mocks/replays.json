@@ -1,0 +1,184 @@
+{
+  "source": "tests/eval/results/baseline_closeout_dev_20261024.json",
+  "source_sha256": "e6585d09ecc5a7b3a3b7b090675996404e79029dc4349988122508dab2ccc8f8",
+  "cases": [
+    {
+      "id": "gqa_003",
+      "question": "Chào bạn, tôi đang kinh doanh một quán ăn vặt, giờ muốn mở thêm một chi nhánh nữa ở quận khác. Tôi có cần phải báo cáo gì cho cơ quan thuế không, hay cứ mở bán thôi? Nếu có thì làm thủ tục gì ạ?",
+      "date": "2026-10-16",
+      "note": "Audit đã phát hiện kết luận thiếu dữ kiện trong output cũ này.",
+      "response": {
+        "answer": "Bạn cần thông báo địa điểm kinh doanh mới với cơ quan thuế quản lý trực tiếp trụ sở của hộ kinh doanh trong thời hạn 10 ngày làm việc kể từ ngày địa điểm kinh doanh đi vào hoạt động, theo mẫu do Bộ trưởng Bộ Tài chính quy định. Thủ tục là gửi Thông báo về việc thành lập địa điểm kinh doanh đến cơ quan thuế quản lý trụ sở kinh doanh theo Mẫu số 01/TB-ĐĐKD ban hành kèm theo Thông tư 18/2026/TT-BTC.",
+        "citations": [
+          {
+            "chunk_id": "919844f0-d3ea-4c4f-a46a-504ddd5c208b",
+            "document_number": "68/2026/NĐ-CP",
+            "structure_path": "Điều 8 > Khoản 4 > Điểm c, d, đ",
+            "quote": "Hộ kinh doanh, cá nhân kinh doanh có địa điểm kinh doanh ngoài trụ sở chính thì thực hiện thông báo địa điểm kinh doanh với cơ quan thuế quản lý trực tiếp trụ sở của hộ kinh doanh, cá nhân kinh doanh trong thời hạn 10 ngày làm việc kể từ ngày địa điểm kinh doanh đi vào hoạt động theo mẫu do Bộ trưởng Bộ Tài chính quy định.",
+            "label": "C1"
+          },
+          {
+            "chunk_id": "09a2e6e9-0686-4874-af63-9d9855481bbf",
+            "document_number": "18/2026/TT-BTC",
+            "structure_path": "Điều 3",
+            "quote": "Hộ kinh doanh, cá nhân kinh doanh gửi Thông báo về việc thành lập địa điểm kinh doanh, thay đổi thông tin, tạm ngừng kinh doanh, chấm dứt hoạt động địa điểm kinh doanh đến cơ quan thuế quản lý trụ sở kinh doanh quy định tại điểm đ khoản 4 Điều 8 Nghị định số 68/2026/NĐ-CP theo Mẫu số 01/TB-ĐĐKD ban hành kèm theo Thông tư này.",
+            "label": "C3"
+          }
+        ],
+        "confidence": 1.0,
+        "status": "answered",
+        "caveats": [],
+        "citation_check": {
+          "quotes_checked": 2,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": false,
+          "caveats_removed": 0,
+          "claims_checked": 2,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0
+        },
+        "session_id": "replay-gqa_003",
+        "message_id": "17182911-75f7-561a-98d4-2f694c5dbe73",
+        "clarification": null,
+        "needs_expert": false,
+        "intent": "tax_question",
+        "trace_id": "historical-gqa_003",
+        "error_code": null
+      }
+    },
+    {
+      "id": "gqa_009",
+      "question": "Chào bạn, tôi vừa bán một mảnh đất, trên hợp đồng công chứng ghi giá bán là 2 tỷ đồng. Tôi có tham khảo thì giá đất nhà nước ở khu vực đó chỉ có 1.5 tỷ thôi. Vậy tôi phải nộp thuế thu nhập cá nhân tính trên giá nào và mức thuế là bao nhiêu phần trăm?",
+      "date": "2026-10-16",
+      "note": "Output của phiên bản trước sửa; chưa chạy model lại.",
+      "response": {
+        "answer": "Cần thêm thông tin để trả lời chính xác câu hỏi này.",
+        "citations": [],
+        "confidence": 0.3,
+        "status": "needs_clarification",
+        "caveats": [],
+        "citation_check": {
+          "quotes_checked": 1,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": true,
+          "caveats_removed": 0,
+          "claims_checked": 3,
+          "claims_failed": 1,
+          "source_conflicts": 0,
+          "unresolved_conditions": 1,
+          "dropped": 0
+        },
+        "session_id": "replay-gqa_009",
+        "message_id": "670f5487-4c5d-53c4-9924-3b66ae622920",
+        "clarification": "Anh/chị có thể bổ sung thông tin về trường hợp cần tra cứu không?",
+        "needs_expert": false,
+        "intent": "tax_question",
+        "trace_id": "historical-gqa_009",
+        "error_code": null
+      }
+    },
+    {
+      "id": "gqa_030",
+      "question": "Công ty tôi là doanh nghiệp siêu nhỏ. Cơ quan thuế vừa kiểm tra và kết luận sổ kế toán quý III năm 2026 của công ty không đầy đủ, không hợp pháp. Cơ quan thuế có thể ấn định số thuế phải nộp theo tỷ lệ trên doanh thu không?",
+      "date": "2026-10-16",
+      "note": "Output của phiên bản trước sửa; chưa chạy model lại.",
+      "response": {
+        "answer": "Chưa tìm thấy căn cứ pháp lý đủ liên quan trong kho văn bản để trả lời câu hỏi này.",
+        "citations": [],
+        "confidence": 0.3,
+        "status": "insufficient_evidence",
+        "caveats": [],
+        "citation_check": {
+          "quotes_checked": 0,
+          "quotes_failed": 0,
+          "support_checked": false,
+          "support_failed": 0,
+          "retried": false
+        },
+        "session_id": "replay-gqa_030",
+        "message_id": "63ee4275-2ad7-57ba-8ac5-98a716d808f0",
+        "clarification": null,
+        "needs_expert": false,
+        "intent": "tax_question",
+        "trace_id": "historical-gqa_030",
+        "error_code": null
+      }
+    },
+    {
+      "id": "gqa_034",
+      "question": "Công ty kế toán của tôi vừa nhận khoản tiền khách tạm ứng để bảo đảm thực hiện hợp đồng dịch vụ tư vấn thuế (đây là khoản tạm ứng theo hợp đồng, không phải tiền đặt cọc theo Bộ luật Dân sự). Tôi có phải xuất hóa đơn ngay lúc nhận khoản này không?",
+      "date": "2026-10-16",
+      "note": "Output của phiên bản trước sửa; chưa chạy model lại.",
+      "response": {
+        "answer": "Chưa tìm thấy căn cứ pháp lý đủ liên quan trong kho văn bản để trả lời câu hỏi này.",
+        "citations": [],
+        "confidence": 0.3,
+        "status": "insufficient_evidence",
+        "caveats": [],
+        "citation_check": {
+          "quotes_checked": 0,
+          "quotes_failed": 0,
+          "support_checked": false,
+          "support_failed": 0,
+          "retried": true
+        },
+        "session_id": "replay-gqa_034",
+        "message_id": "f0d1d5be-a828-5f35-ada9-0cfaded55ae4",
+        "clarification": null,
+        "needs_expert": false,
+        "intent": "tax_question",
+        "trace_id": "historical-gqa_034",
+        "error_code": null
+      }
+    },
+    {
+      "id": "gqa_045",
+      "question": "Bên công ty mình mới mua một chiếc xe 7 chỗ giá chưa thuế là 2 tỷ đồng. Kế toán hỏi mình là tiền thuế GTGT đầu vào cho xe này có được khấu trừ hết không?",
+      "date": "2026-10-16",
+      "note": "Audit đã phát hiện kết luận thiếu dữ kiện trong output cũ này.",
+      "response": {
+        "answer": "Đối với tài sản cố định là ô tô chở người từ 09 chỗ ngồi trở xuống (trừ các trường hợp sử dụng vào kinh doanh vận chuyển hàng hóa, hành khách, kinh doanh du lịch, khách sạn; ô tô làm mẫu, lái thử cho kinh doanh ô tô), nếu trị giá vượt trên 1,6 tỷ đồng (giá chưa có thuế GTGT) thì chỉ được khấu trừ thuế GTGT đầu vào tương ứng với phần trị giá đến 1,6 tỷ đồng. Như vậy, với xe 7 chỗ giá chưa thuế là 2 tỷ đồng, chỉ được khấu trừ thuế GTGT đầu vào tương ứng với 1,6 tỷ đồng, phần còn lại không được khấu trừ. [C1]",
+        "citations": [
+          {
+            "chunk_id": "ee1a91c6-b0ac-469d-9564-c222d927ab98",
+            "document_number": "18/VBHN-BTC",
+            "structure_path": "Điều 24",
+            "quote": "Đối với tài sản cố định là ô tô chở người từ 09 chỗ ngồi trở xuống (trừ ô tô sử dụng vào kinh doanh vận chuyển hàng hóa, hành khách, kinh doanh du lịch, khách sạn; ô tô dùng để làm mẫu và lái thử cho kinh doanh ô tô) có trị giá vượt trên 1,6 tỷ đồng (giá chưa có thuế giá trị gia tăng) thì số thuế giá trị gia tăng đầu vào được khấu trừ tương ứng với phần trị giá đến 1,6 tỷ đồng.",
+            "label": "C1"
+          }
+        ],
+        "confidence": 1.0,
+        "status": "answered",
+        "caveats": [
+          "Trừ trường hợp xe sử dụng vào kinh doanh vận chuyển hàng hóa, hành khách, kinh doanh du lịch, khách sạn; hoặc làm mẫu, lái thử cho kinh doanh ô tô thì không bị giới hạn mức khấu trừ."
+        ],
+        "citation_check": {
+          "quotes_checked": 1,
+          "quotes_failed": 0,
+          "support_checked": true,
+          "support_failed": 0,
+          "retried": false,
+          "caveats_removed": 0,
+          "claims_checked": 4,
+          "claims_failed": 0,
+          "source_conflicts": 0,
+          "unresolved_conditions": 0,
+          "omitted_exceptions": 0
+        },
+        "session_id": "replay-gqa_045",
+        "message_id": "ddae712e-cc91-5025-9c8e-c5a377b80822",
+        "clarification": null,
+        "needs_expert": false,
+        "intent": "tax_question",
+        "trace_id": "historical-gqa_045",
+        "error_code": null
+      }
+    }
+  ]
+}
