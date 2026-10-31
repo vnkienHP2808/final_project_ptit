@@ -46,6 +46,12 @@ EXPECTED = {
     ("GET", "/ai/suggestions/pricing"): "forecast",
     ("GET", "/ai/jobs/{job_id}"): "jobs",
     ("GET", "/ai/admin/usage"): "admin_usage",
+    ("GET", "/ai/calculators/rules"): "legal_read",
+    ("GET", "/ai/calculators/rules/{rule_id}"): "legal_read",
+    ("POST", "/ai/calculators/rules"): "legal_write",
+    ("POST", "/ai/calculators/rules/{rule_id}/confirm"): "legal_write",
+    ("POST", "/ai/calculators/rules/{rule_id}/retire"): "legal_write",
+    ("POST", "/ai/calculators/rules/{rule_id}/flag"): "legal_write",
 }
 
 

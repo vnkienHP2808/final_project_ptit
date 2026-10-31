@@ -242,6 +242,71 @@ class LegalAdminAudit(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class CalculatorRule(Base):
+    """One versioned calculator parameter with its verbatim legal basis (calculator spec 4.1)."""
+
+    __tablename__ = "calculator_rules"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["verified_version_id", "legal_document_id"],
+            ["legal_document_versions.id", "legal_document_versions.document_id"],
+            name="fk_calculator_rules_version_document",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint("tax_type IN ('CIT')", name="ck_calculator_rules_tax_type"),
+        CheckConstraint("unit IN ('rate', 'vnd', 'none')", name="ck_calculator_rules_unit"),
+        CheckConstraint(
+            "status IN ('active', 'needs_reverification', 'retired')", name="ck_calculator_rules_status"
+        ),
+        CheckConstraint("period_to IS NULL OR period_to >= period_from", name="ck_calculator_rules_period"),
+        Index("ix_calculator_rules_type_status_period", "tax_type", "status", "period_from"),
+    )
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
+    tax_type: Mapped[str] = mapped_column(String(20), default="CIT")
+    rule_key: Mapped[str] = mapped_column(String(80))
+    value: Mapped[Decimal | None] = mapped_column(Numeric(20, 6))
+    unit: Mapped[str] = mapped_column(String(10))
+    conditions: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    period_from: Mapped[int] = mapped_column(Integer)
+    period_to: Mapped[int | None] = mapped_column(Integer)
+    legal_document_id: Mapped[str] = mapped_column(ForeignKey("legal_documents.id", ondelete="RESTRICT"), index=True)
+    verified_version_id: Mapped[str] = mapped_column(UUID(as_uuid=False))
+    verified_relation_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    structure_path: Mapped[str] = mapped_column(String(512))
+    chunk_id: Mapped[str] = mapped_column(ForeignKey("legal_chunks.id", ondelete="RESTRICT"))
+    source_quote: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(30), default="active")
+    review_reason: Mapped[str | None] = mapped_column(Text)
+    verified_by: Mapped[int | None] = mapped_column(BigInteger)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=text("now()"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=text("now()")
+    )
+
+
+class CalculatorRuleAudit(Base):
+    """Append-only log of reviewer writes on calculator rules (calculator spec 4.2)."""
+
+    __tablename__ = "calculator_rule_audit"
+    __table_args__ = (
+        CheckConstraint("action IN ('create', 'confirm', 'retire', 'flag')", name="ck_calculator_rule_audit_action"),
+        Index("ix_calculator_rule_audit_rule_created", "rule_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
+    actor_id: Mapped[int] = mapped_column(BigInteger)
+    actor_roles: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    action: Mapped[str] = mapped_column(String(20))
+    rule_id: Mapped[str] = mapped_column(UUID(as_uuid=False))  # logical reference: history outlives nothing else
+    before: Mapped[dict | None] = mapped_column(JSONB)
+    after: Mapped[dict | None] = mapped_column(JSONB)
+    reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=text("now()"))
+
+
 # --------------------------------------------------------------------------- tax rules & alerts
 
 

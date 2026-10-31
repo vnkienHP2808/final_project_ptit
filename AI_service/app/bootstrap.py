@@ -16,6 +16,10 @@ from app.infrastructure.llm.typesafe import TypeSafeDecisionClient
 from app.infrastructure.messaging.job_queue import RedisJobQueue
 from app.infrastructure.messaging.legal_events import RedisLegalEventPublisher
 from app.infrastructure.messaging.redis import get_redis, redis_dependency
+from app.infrastructure.persistence.calculator_rule_repository import (
+    SqlAlchemyCalculatorRulesUnitOfWork,
+    SqlAlchemyRuleSnapshotSource,
+)
 from app.infrastructure.persistence.chat_uow import SqlAlchemyChatUnitOfWork
 from app.infrastructure.persistence.chunk_repository import PgVectorChunkRepository
 from app.infrastructure.persistence.database import get_session, get_session_factory
@@ -24,6 +28,8 @@ from app.infrastructure.persistence.idempotency_store import SqlAlchemyIdempoten
 from app.infrastructure.persistence.ingestion_uow import SqlAlchemyIngestionUnitOfWork
 from app.infrastructure.persistence.legal_admin_uow import SqlAlchemyLegalAdminUnitOfWork
 from app.infrastructure.storage.minio import MinioObjectStorage, download_object
+from app.modules.calculators.application.rules_admin import CalculatorRulesService
+from app.modules.calculators.application.service import CitCalculator
 from app.modules.ingestion.admin_service import LegalAdminService
 from app.modules.ingestion.pipeline import IngestionPipeline
 from app.modules.ingestion.service import DocumentService
@@ -107,6 +113,14 @@ def get_legal_admin_service(redis: Redis = Depends(redis_dependency)) -> LegalAd
         settings.legal_upload_max_bytes,
         stale_after=timedelta(minutes=settings.legal_ingest_stale_minutes),
     )
+
+
+def get_cit_calculator() -> CitCalculator:
+    return CitCalculator(SqlAlchemyRuleSnapshotSource(get_session_factory()))
+
+
+def get_calculator_rules_service() -> CalculatorRulesService:
+    return CalculatorRulesService(partial(SqlAlchemyCalculatorRulesUnitOfWork, get_session_factory()))
 
 
 def get_job_queue(

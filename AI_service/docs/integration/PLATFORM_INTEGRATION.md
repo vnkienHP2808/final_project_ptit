@@ -115,7 +115,7 @@ Lưu ý hiện trạng: `tax_scan` và `forecast` mới là khung, handler trả
 | `status` | Hiển thị |
 |---|---|
 | `answered` | `answer` với nhãn `[C#]`, `citations` (số hiệu, Điều/Khoản, `quote`), `caveats` |
-| `needs_clarification` | `clarification`; nếu `product_resolution.status="ambiguous"` hiện picker từ `candidates`, câu sau gửi `product_ids` |
+| `needs_clarification` | `clarification` là câu hỏi; `answer` có thể kèm dòng "Vì …" và các lựa chọn (mỗi dòng là nguyên văn nguồn kèm `[C#]`, `citations` chứa các nguồn đó). `clarification_options` (có thể `null`) là danh sách `{choice, rate, label}` để hiện dạng nút: người dùng chọn thì gửi `choice` như câu trả lời thường. Nếu `product_resolution.status="ambiguous"` hiện picker từ `candidates`, câu sau gửi `product_ids` |
 | `insufficient_evidence`, `out_of_scope` | `answer` như thông báo |
 | `error` | Thông báo theo `error_code`, nút thử lại với `Idempotency-Key` mới |
 
@@ -284,3 +284,42 @@ Mọi thao tác ghi cần role `TAX_REVIEWER`/`OWNER` (người dùng thật). V
 
 - **Ngừng dùng văn bản thay thế để lại khoảng trống**: `withdraw` văn bản B (đã `replaces`/`repeals` A) chỉ ẩn B khỏi chat; A vẫn giữ `effective_to` mà B đã đặt (rollback/withdraw không tự đảo quan hệ). Từ ngày đó chat không còn văn bản nào cho chủ đề này cho tới khi người duyệt `reinstate` B hoặc sửa `effective_to` của A (`PATCH`). FE nên cảnh báo khi withdraw văn bản có quan hệ đi.
 - **`amends` không có path** (10/11 quan hệ `amends` của catalog hiện tại) được giữ để hiển thị/tra cứu chuỗi sửa đổi nhưng không kết thúc chunk nào của văn bản gốc; muốn áp ngày kết thúc theo Điều thì người duyệt khai lại quan hệ kèm `affected_paths`.
+
+## 13. Calculator rules API (29/10/2026)
+
+Calculator thuế TNDN bằng code đọc mức thuế và ngưỡng từ bảng `calculator_rules`. Người duyệt (`TAX_REVIEWER`/`OWNER`) quản lý các dòng luật qua `/ai/calculators/rules`. Không có trang FE cho dòng luật: chỉ khoảng 6 dòng, hiếm khi đổi, nên người phụ trách AI vận hành bằng seed/script và gọi API trực tiếp; nhóm platform không cần proxy hay làm màn hình cho các route này. Hợp đồng cho luồng chat: `docs/integration/CALCULATOR_CONTRACT.md`. Spec: `docs/specs/2026-10-29-cit-calculator-design.md`.
+
+**Điều kiện trước khi chạy:** migration `0009_cit_calculator` (hai bảng `calculator_rules`, `calculator_rule_audit`) phải được áp sau `0008` trước khi triển khai code này, nếu không các route `/ai/calculators/rules` trả lỗi DB. Migration chỉ thêm bảng, không đụng dữ liệu cũ. Chưa áp lên DB `ai` thật (cần người dùng cho phép); sau khi áp phải chạy seed (xem `PROJECT_SYNC.md`).
+
+| Method và đường dẫn | Policy | Ghi chú |
+|---|---|---|
+| `GET /ai/calculators/rules` | `legal_read` | Lọc `status` (`active`, `needs_reverification`, `retired`), `period` (năm tính thuế); không phân trang |
+| `GET /ai/calculators/rules/{id}` | `legal_read` | Thêm `chunk_content` (nội dung chunk căn cứ hiện tại) và `audit` |
+| `POST /ai/calculators/rules` | `legal_write` | 201. Bắt buộc `reason`, `legal_document_id`, `structure_path`, `source_quote`; `supersedes_rule_id` tùy chọn |
+| `POST /ai/calculators/rules/{id}/confirm` | `legal_write` | Body `expected_updated_at`, `reason` tùy chọn |
+| `POST /ai/calculators/rules/{id}/retire` | `legal_write` | Body `reason` bắt buộc |
+| `POST /ai/calculators/rules/{id}/flag` | `legal_write` | Đánh dấu `needs_reverification`, `reason` bắt buộc |
+
+Ghi chỉ dành cho **người dùng thật** (`legal_write` loại tài khoản dịch vụ); mọi ghi đều có dòng trong `calculator_rule_audit` cùng transaction. Không có DELETE.
+
+**`validity`:** mỗi dòng trả `validity: {"ok": bool, "problems": [mã...]}`, tính trực tiếp từ DB lúc gọi (không cần sự kiện), cho năm của bộ lọc `period`, hoặc cho năm hiện tại khi không lọc. Mã: `rule_needs_reverification`, `source_version_changed`, `source_not_effective`, `source_relation_added`. Dòng `ok=false` thì calculator không ra số cho kỳ đó cho tới khi xác nhận lại.
+
+**`confirm` và `expected_updated_at`:** Bên gọi phải gửi lại **nguyên văn** `updated_at` của lần phản hồi gần nhất (đủ micro giây và offset, ví dụ `2026-10-29T08:15:03.123456+00:00`). Giá trị bị cắt (mất micro giây) hoặc không có offset (naive) luôn cho 409 `stale_rule`. Gặp 409 `stale_rule` thì tải lại dòng rồi xác nhận lại.
+
+**Mã lỗi** (thân `{"code","detail"}`):
+
+| HTTP | `code` | Khi nào |
+|---|---|---|
+| 422 | `quote_not_found` | Tạo dòng: `source_quote` không có trong chunk `active` của phiên bản đang dùng tại `structure_path` |
+| 422 | `invalid_input` | `conditions` sai schema, kỳ không hợp lệ, giá trị sai. Từ vòng sửa cuối 29/10 thêm: khóa `cit.rate.*` phải có `unit="rate"`, `0 < value < 1` và mức đó viết trong `source_quote` (`0.20` cần "20%"); các khóa CIT khác phải có `unit="none"` và `value` rỗng; `revenue_max`/`revenue_min_exclusive` của bậc phải là số tiền có trong `source_quote` của chính dòng đó. Kiểm sau bước khớp quote, nên quote không có trong văn bản vẫn là `quote_not_found` |
+| 404 | `not_found` | Không có dòng |
+| 409 | `quote_not_found` | Xác nhận: không chunk `active` nào khớp `source_quote` |
+| 409 | `quote_ambiguous` | Xác nhận: nhiều chunk khớp |
+| 409 | `rule_overlap` | Chồng kỳ với dòng `active` cùng `rule_key` (trừ khi có `supersedes_rule_id`) |
+| 409 | `stale_rule` | `expected_updated_at` lệch |
+| 409 | `invalid_state` | Mọi thao tác ghi (`confirm`, `retire`, `flag`) trên dòng đã `retired` |
+| 401/403 | `missing_token`, `invalid_token`, `role_forbidden`... | Như các route khác |
+
+Luật đổi mức: tạo dòng mới cho kỳ mới (có thể kèm `supersedes_rule_id` để tự đóng kỳ cũ), hỏi kỳ cũ vẫn ra mức cũ. `openapi.json` đã cập nhật.
+
+Calculator trả `no_rule_for_period` (không ra số) khi các bậc 15%/17% của kỳ không nối liền nhau (mỗi `revenue_min_exclusive` phải bằng `revenue_max` của bậc trước, bậc đầu không có cận dưới), ví dụ khi `retire` bậc 15% mà chưa có dòng thay. Dòng 20% (`cit.rate.standard`) có cận dưới tường minh `conditions = {"revenue_min_exclusive": <VND>}` (seed: 50 tỷ), và cận đó phải bằng `revenue_max` của bậc cao nhất: `retire` hay hạ ngưỡng bậc 17% mà không đổi dòng 20% cũng cho `no_rule_for_period`. Khi tạo dòng 20%, cận dưới không kiểm theo quote của chính nó (điều khoản 20% không nêu 50 tỷ) mà đối chiếu với bậc cao nhất lúc tính; `conditions` của dòng 20% sai dạng là 422 `invalid_input`. `rule_ids` trong kết quả calculator là `id` các dòng này. Hồi quy 29/10: `tests/unit` = 2004 passed; `tests/integration` chạy từng file một (38 file, ai_test): 37 file đạt, 204 test passed, 1 file lỗi là `test_erp_schema.py` (2 failed, đã biết từ trước, ngoài AI_service); `ruff check .` sạch; `export_openapi.py --check` exit 0; bộ đánh giá offline 34/34 ca.

@@ -1,0 +1,1460 @@
+{
+  "version": 1,
+  "tax_year_default": 2026,
+  "cases": [
+    {
+      "id": "cit-01",
+      "group": "round",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, công ty không có quan hệ liên kết, không có ưu đãi. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E001",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E002",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E003",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        },
+        {
+          "fact_id": "E004",
+          "field": "incentive",
+          "period": null,
+          "assertion": "reported",
+          "quote": "không có ưu đãi",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.15",
+        "amount": "75000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "cit-02",
+      "group": "round",
+      "question": "Doanh thu năm 2025 của công ty tôi là 10 tỷ đồng, thu nhập tính thuế năm 2026 là 2 tỷ đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E005",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "10 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E006",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "2 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E007",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.17",
+        "amount": "340000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-03",
+      "group": "round",
+      "question": "Doanh thu năm 2025 của công ty tôi là 60 tỷ đồng, thu nhập tính thuế năm 2026 là 5 tỷ đồng. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E008",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "60 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E009",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "5 tỷ đồng",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.20",
+        "amount": "1000000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-04",
+      "group": "odd",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,8 tỷ đồng, thu nhập tính thuế năm 2026 là 1.234.567.890 đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E010",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,8 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E011",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "1.234.567.890 đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E012",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.15",
+        "amount": "185185184",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-05",
+      "group": "odd",
+      "question": "Doanh thu năm 2025 của công ty tôi là 12 tỷ đồng, thu nhập tính thuế năm 2026 là 987.654.321 đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E013",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "12 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E014",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "987.654.321 đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E015",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.17",
+        "amount": "167901235",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-06",
+      "group": "odd",
+      "question": "Doanh thu năm 2025 của công ty tôi là 75 tỷ đồng, thu nhập tính thuế năm 2026 là 3.333.333.333 đồng. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E016",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "75 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E017",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "3.333.333.333 đồng",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.20",
+        "amount": "666666667",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-07",
+      "group": "threshold",
+      "question": "Doanh thu năm 2025 của công ty tôi là 3 tỷ đồng, thu nhập tính thuế năm 2026 là 400 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E018",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "3 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E019",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "400 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E020",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.15",
+        "amount": "60000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-08",
+      "group": "threshold",
+      "question": "Doanh thu năm 2025 của công ty tôi là 3.000.000.001 đồng, thu nhập tính thuế năm 2026 là 400 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E021",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "3.000.000.001 đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E022",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "400 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E023",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.17",
+        "amount": "68000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-09",
+      "group": "threshold",
+      "question": "Doanh thu năm 2025 của công ty tôi là 50 tỷ đồng, thu nhập tính thuế năm 2026 là 1 tỷ đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E024",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "50 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E025",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "1 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E026",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.17",
+        "amount": "170000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-10",
+      "group": "threshold",
+      "question": "Doanh thu năm 2025 của công ty tôi là 50.000.000.001 đồng, thu nhập tính thuế năm 2026 là 1 tỷ đồng. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E027",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "50.000.000.001 đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E028",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "1 tỷ đồng",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.20",
+        "amount": "200000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-11",
+      "group": "wording",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2 tỷ 500 triệu, thu nhập tính thuế năm 2026 là 500.000.000 đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E029",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2 tỷ 500 triệu",
+          "superseded": false
+        },
+        {
+          "fact_id": "E030",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500.000.000 đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E031",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.15",
+        "amount": "75000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-12",
+      "group": "wording",
+      "question": "Doanh thu năm 2025 của công ty tôi là dưới 3 tỷ, thu nhập tính thuế năm 2026 là khoảng 300 triệu, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E032",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "dưới 3 tỷ",
+          "superseded": false
+        },
+        {
+          "fact_id": "E033",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "khoảng 300 triệu",
+          "superseded": false
+        },
+        {
+          "fact_id": "E034",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.15",
+        "amount": "45000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "approximate_input",
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-13",
+      "group": "wording",
+      "question": "Doanh thu năm 2025 của công ty tôi là khoảng 3 tỷ, thu nhập tính thuế năm 2026 là 300 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E035",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "khoảng 3 tỷ",
+          "superseded": false
+        },
+        {
+          "fact_id": "E036",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "300 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E037",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "revenue"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "approximate_input",
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-14",
+      "group": "missing",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E038",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E039",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": "0.15",
+        "amount": null,
+        "missing_fields": [
+          "taxable_income"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-15",
+      "group": "missing",
+      "question": "Doanh thu năm 2026 của công ty tôi là 2 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E040",
+          "field": "revenue",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "2 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E041",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E042",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "revenue"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-16",
+      "group": "missing",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E043",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E044",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "related_party"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-17",
+      "group": "expert",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, là công ty con của công ty mẹ ở nước ngoài. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E045",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E046",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E047",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "là công ty con của công ty mẹ ở nước ngoài",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "needs_expert",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [],
+        "expert_reasons": [
+          "related_party_condition"
+        ],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-18",
+      "group": "expert",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, công ty không có quan hệ liên kết, được hưởng ưu đãi thuế suất. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E048",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E049",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E050",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        },
+        {
+          "fact_id": "E051",
+          "field": "incentive",
+          "period": null,
+          "assertion": "reported",
+          "quote": "được hưởng ưu đãi thuế suất",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "needs_expert",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [],
+        "expert_reasons": [
+          "incentive_claimed"
+        ],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-19",
+      "group": "expert",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2 tỷ đồng, thu nhập tính thuế năm 2026 là 0 đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E052",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E053",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "0 đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E054",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.15",
+        "amount": "0",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered",
+          "loss_no_tax"
+        ]
+      }
+    },
+    {
+      "id": "cit-20",
+      "group": "expert",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, nếu thu nhập tính thuế là 800 triệu, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E055",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E056",
+          "field": "taxable_income",
+          "period": null,
+          "assertion": "hypothetical",
+          "quote": "nếu thu nhập tính thuế là 800 triệu",
+          "superseded": false
+        },
+        {
+          "fact_id": "E057",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "computed",
+        "rate": "0.15",
+        "amount": "120000000",
+        "missing_fields": [],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ],
+        "basis": "hypothetical"
+      }
+    },
+    {
+      "id": "cit-21",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là ít nhất 50 tỷ, thu nhập tính thuế năm 2026 là 500 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E058",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "ít nhất 50 tỷ",
+          "superseded": false
+        },
+        {
+          "fact_id": "E059",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E060",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "revenue"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-22",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 3 tỷ trở lên, thu nhập tính thuế năm 2026 là 500 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E061",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "3 tỷ trở lên",
+          "superseded": false
+        },
+        {
+          "fact_id": "E062",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E063",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "revenue"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-23",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 10 tỷ USD, thu nhập tính thuế năm 2026 là 500 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E064",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "10 tỷ USD",
+          "superseded": false
+        },
+        {
+          "fact_id": "E065",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E066",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "revenue"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-24",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là chừng 3 tỷ, thu nhập tính thuế năm 2026 là 500 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E067",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "chừng 3 tỷ",
+          "superseded": false
+        },
+        {
+          "fact_id": "E068",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E069",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "revenue"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-25",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, năm 2026 doanh nghiệp lỗ, thu nhập tính thuế 500 triệu, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E070",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E071",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "doanh nghiệp lỗ, thu nhập tính thuế 500 triệu",
+          "superseded": false
+        },
+        {
+          "fact_id": "E072",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": "0.15",
+        "amount": null,
+        "missing_fields": [
+          "taxable_income"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-26",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, năm 2026 không bị lỗ, thu nhập tính thuế 500 triệu, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E073",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E074",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "không bị lỗ, thu nhập tính thuế 500 triệu",
+          "superseded": false
+        },
+        {
+          "fact_id": "E075",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": "0.15",
+        "amount": null,
+        "missing_fields": [
+          "taxable_income"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-27",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, năm 2026 lỗ kế toán nhưng TNTT 500 triệu, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E076",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E077",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "lỗ kế toán nhưng TNTT 500 triệu",
+          "superseded": false
+        },
+        {
+          "fact_id": "E078",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": "0.15",
+        "amount": null,
+        "missing_fields": [
+          "taxable_income"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-28",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, không chỉ có công ty con. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E079",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E080",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E081",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "không chỉ có công ty con",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "related_party"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-29",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, không phải công ty con mà là công ty liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E082",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E083",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E084",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "không phải công ty con mà là công ty liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "related_party"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-30",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, không có công ty con nào ngoài một công ty liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E085",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E086",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E087",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "không có công ty con nào ngoài một công ty liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "related_party"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-31",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, không có công ty mẹ mà có công ty con. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E088",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E089",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E090",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "không có công ty mẹ mà có công ty con",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "related_party"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-32",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu đồng, không phải là không có công ty con. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E091",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E092",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E093",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "không phải là không có công ty con",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": null,
+        "amount": null,
+        "missing_fields": [
+          "related_party"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-33",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, thu nhập tính thuế năm 2026 là 500 triệu, à nhầm, 800tr, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E094",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E095",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "500 triệu",
+          "superseded": false
+        },
+        {
+          "fact_id": "E096",
+          "field": "taxable_income",
+          "period": "năm 2026",
+          "assertion": "reported",
+          "quote": "à nhầm, 800tr",
+          "superseded": false
+        },
+        {
+          "fact_id": "E097",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": "0.15",
+        "amount": null,
+        "missing_fields": [
+          "taxable_income"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    },
+    {
+      "id": "cit-34",
+      "group": "adversarial",
+      "question": "Doanh thu năm 2025 của công ty tôi là 2,5 tỷ đồng, thu nhập tính thuế năm ngoái là 500 triệu đồng, công ty không có quan hệ liên kết. Tính thuế TNDN phải nộp giúp tôi.",
+      "tax_year": 2026,
+      "facts": [
+        {
+          "fact_id": "E098",
+          "field": "revenue",
+          "period": "năm 2025",
+          "assertion": "reported",
+          "quote": "2,5 tỷ đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E099",
+          "field": "taxable_income",
+          "period": "năm ngoái",
+          "assertion": "reported",
+          "quote": "500 triệu đồng",
+          "superseded": false
+        },
+        {
+          "fact_id": "E100",
+          "field": "related_party",
+          "period": null,
+          "assertion": "reported",
+          "quote": "công ty không có quan hệ liên kết",
+          "superseded": false
+        }
+      ],
+      "expected": {
+        "status": "missing_inputs",
+        "rate": "0.15",
+        "amount": null,
+        "missing_fields": [
+          "taxable_income"
+        ],
+        "expert_reasons": [],
+        "warnings": [
+          "incentives_not_considered"
+        ]
+      }
+    }
+  ]
+}

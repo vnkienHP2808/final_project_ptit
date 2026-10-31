@@ -369,6 +369,601 @@
         "title": "Body_upload_version_ai_documents__document_id__versions_post",
         "type": "object"
       },
+      "CalculatorRuleAuditEntry": {
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "confirm",
+              "retire",
+              "flag"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "integer"
+          },
+          "actor_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actor Roles",
+            "type": "array"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "id",
+          "actor_id",
+          "actor_roles",
+          "action",
+          "before",
+          "after",
+          "reason",
+          "created_at"
+        ],
+        "title": "CalculatorRuleAuditEntry",
+        "type": "object"
+      },
+      "CalculatorRuleConfirm": {
+        "properties": {
+          "expected_updated_at": {
+            "description": "updated_at the reviewer saw; 409 stale_rule if it changed",
+            "format": "date-time",
+            "title": "Expected Updated At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "expected_updated_at"
+        ],
+        "title": "CalculatorRuleConfirm",
+        "type": "object"
+      },
+      "CalculatorRuleCreate": {
+        "properties": {
+          "conditions": {
+            "additionalProperties": true,
+            "title": "Conditions",
+            "type": "object"
+          },
+          "legal_document_id": {
+            "format": "uuid",
+            "title": "Legal Document Id",
+            "type": "string"
+          },
+          "period_from": {
+            "maximum": 2100.0,
+            "minimum": 2000.0,
+            "title": "Period From",
+            "type": "integer"
+          },
+          "period_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period To"
+          },
+          "reason": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "rule_key": {
+            "maxLength": 80,
+            "pattern": "^cit\\.[a-z0-9_.]+$",
+            "title": "Rule Key",
+            "type": "string"
+          },
+          "source_quote": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source Quote",
+            "type": "string"
+          },
+          "structure_path": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Structure Path",
+            "type": "string"
+          },
+          "supersedes_rule_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Rule Id"
+          },
+          "unit": {
+            "enum": [
+              "rate",
+              "vnd",
+              "none"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "rule_key",
+          "value",
+          "unit",
+          "period_from",
+          "legal_document_id",
+          "structure_path",
+          "source_quote",
+          "reason"
+        ],
+        "title": "CalculatorRuleCreate",
+        "type": "object"
+      },
+      "CalculatorRuleDetail": {
+        "properties": {
+          "audit": {
+            "items": {
+              "$ref": "#/components/schemas/CalculatorRuleAuditEntry"
+            },
+            "title": "Audit",
+            "type": "array"
+          },
+          "chunk_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Content"
+          },
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "conditions": {
+            "additionalProperties": true,
+            "title": "Conditions",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "document_number": {
+            "title": "Document Number",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "legal_document_id": {
+            "title": "Legal Document Id",
+            "type": "string"
+          },
+          "period_from": {
+            "title": "Period From",
+            "type": "integer"
+          },
+          "period_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period To"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
+          },
+          "rule_key": {
+            "title": "Rule Key",
+            "type": "string"
+          },
+          "source_quote": {
+            "title": "Source Quote",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "needs_reverification",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "structure_path": {
+            "title": "Structure Path",
+            "type": "string"
+          },
+          "tax_type": {
+            "title": "Tax Type",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "rate",
+              "vnd",
+              "none"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/RuleValidity"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Decimal as a string",
+            "title": "Value"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "verified_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified By"
+          },
+          "verified_version_id": {
+            "title": "Verified Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tax_type",
+          "rule_key",
+          "value",
+          "unit",
+          "conditions",
+          "period_from",
+          "period_to",
+          "legal_document_id",
+          "document_number",
+          "structure_path",
+          "chunk_id",
+          "source_quote",
+          "status",
+          "review_reason",
+          "verified_version_id",
+          "verified_by",
+          "verified_at",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "validity",
+          "chunk_content",
+          "audit"
+        ],
+        "title": "CalculatorRuleDetail",
+        "type": "object"
+      },
+      "CalculatorRuleList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CalculatorRuleOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CalculatorRuleList",
+        "type": "object"
+      },
+      "CalculatorRuleOut": {
+        "properties": {
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "conditions": {
+            "additionalProperties": true,
+            "title": "Conditions",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "document_number": {
+            "title": "Document Number",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "legal_document_id": {
+            "title": "Legal Document Id",
+            "type": "string"
+          },
+          "period_from": {
+            "title": "Period From",
+            "type": "integer"
+          },
+          "period_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period To"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
+          },
+          "rule_key": {
+            "title": "Rule Key",
+            "type": "string"
+          },
+          "source_quote": {
+            "title": "Source Quote",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "needs_reverification",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "structure_path": {
+            "title": "Structure Path",
+            "type": "string"
+          },
+          "tax_type": {
+            "title": "Tax Type",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "rate",
+              "vnd",
+              "none"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/RuleValidity"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Decimal as a string",
+            "title": "Value"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "verified_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified By"
+          },
+          "verified_version_id": {
+            "title": "Verified Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tax_type",
+          "rule_key",
+          "value",
+          "unit",
+          "conditions",
+          "period_from",
+          "period_to",
+          "legal_document_id",
+          "document_number",
+          "structure_path",
+          "chunk_id",
+          "source_quote",
+          "status",
+          "review_reason",
+          "verified_version_id",
+          "verified_by",
+          "verified_at",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "validity"
+        ],
+        "title": "CalculatorRuleOut",
+        "type": "object"
+      },
       "ChatFeedbackRequest": {
         "properties": {
           "is_correct": {
@@ -483,6 +1078,21 @@
               }
             ],
             "title": "Clarification"
+          },
+          "clarification_options": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification Options"
           },
           "confidence": {
             "title": "Confidence",
@@ -2360,6 +2970,28 @@
         "title": "ReviewQueuePage",
         "type": "object"
       },
+      "RuleValidity": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "problems": {
+            "description": "Layer-a codes for the period asked (or the current year)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "problems"
+        ],
+        "title": "RuleValidity",
+        "type": "object"
+      },
       "TaxCheckRequest": {
         "properties": {
           "product": {
@@ -2871,6 +3503,321 @@
         "summary": "Alert Feedback",
         "tags": [
           "tax"
+        ]
+      }
+    },
+    "/ai/calculators/rules": {
+      "get": {
+        "operationId": "list_rules_ai_calculators_rules_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "needs_reverification",
+                    "retired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "description": "Tax year the rule must cover",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tax year the rule must cover",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorRuleList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Rules",
+        "tags": [
+          "calculators"
+        ]
+      },
+      "post": {
+        "operationId": "create_rule_ai_calculators_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculatorRuleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rule",
+        "tags": [
+          "calculators"
+        ]
+      }
+    },
+    "/ai/calculators/rules/{rule_id}": {
+      "get": {
+        "operationId": "rule_detail_ai_calculators_rules__rule_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorRuleDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rule Detail",
+        "tags": [
+          "calculators"
+        ]
+      }
+    },
+    "/ai/calculators/rules/{rule_id}/confirm": {
+      "post": {
+        "operationId": "confirm_rule_ai_calculators_rules__rule_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculatorRuleConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Rule",
+        "tags": [
+          "calculators"
+        ]
+      }
+    },
+    "/ai/calculators/rules/{rule_id}/flag": {
+      "post": {
+        "operationId": "flag_rule_ai_calculators_rules__rule_id__flag_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flag Rule",
+        "tags": [
+          "calculators"
+        ]
+      }
+    },
+    "/ai/calculators/rules/{rule_id}/retire": {
+      "post": {
+        "operationId": "retire_rule_ai_calculators_rules__rule_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculatorRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retire Rule",
+        "tags": [
+          "calculators"
         ]
       }
     },
