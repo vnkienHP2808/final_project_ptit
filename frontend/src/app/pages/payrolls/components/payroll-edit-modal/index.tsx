@@ -1,14 +1,17 @@
-import { Alert, Descriptions, Form, InputNumber, Modal, Typography } from 'antd'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { Alert, Button, DescriptionList, Dialog, Field, Money, MoneyInput } from '@/shared/design-system'
 import type { PayrollRow, PayrollUpdateRequest } from '@/shared/types/payroll.type'
 import { formatCurrency } from '@/shared/utils/number.util'
 import { getPayrollDeductions } from '../../payroll.util'
 
 interface PayrollEditFormValues {
-  allowance: number
-  bonus: number
-  otherDeduction: number
+  allowance: number | null
+  bonus: number | null
+  otherDeduction: number | null
 }
+
+type PayrollEditField = keyof PayrollEditFormValues
 
 interface PayrollEditModalProps {
   row: PayrollRow | null
@@ -17,124 +20,150 @@ interface PayrollEditModalProps {
   onSubmit: (payload: PayrollUpdateRequest) => Promise<boolean>
 }
 
+const EMPTY_FORM: PayrollEditFormValues = { allowance: null, bonus: null, otherDeduction: null }
+
+// Ba ô tiền và câu lỗi bắt buộc giữ nguyên như Form.Item cũ
+const MONEY_FIELDS: { name: PayrollEditField; label: string; requiredMessage: string }[] = [
+  { name: 'allowance', label: 'Phụ cấp', requiredMessage: 'Nhập phụ cấp' },
+  { name: 'bonus', label: 'Thưởng', requiredMessage: 'Nhập thưởng' },
+  { name: 'otherDeduction', label: 'Khấu trừ khác', requiredMessage: 'Nhập khấu trừ khác' }
+]
+
+const FORM_ID = 'payroll-edit-form'
+
 const PayrollEditModal = ({ row, isSaving, onCancel, onSubmit }: PayrollEditModalProps) => {
-  const [form] = Form.useForm<PayrollEditFormValues>()
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors }
+  } = useForm<PayrollEditFormValues>({ defaultValues: EMPTY_FORM })
+  // MoneyInput trả null cho cả ô trống lẫn chữ gõ sai: giữ câu lỗi gõ sai riêng để khóa nút lưu
+  const [invalidFields, setInvalidFields] = useState<Partial<Record<PayrollEditField, string>>>({})
 
   useEffect(() => {
+    setInvalidFields({})
     if (!row) {
-      form.resetFields()
+      reset(EMPTY_FORM)
       return
     }
-
-    form.setFieldsValue({
+    reset({
       allowance: Number(row.allowance),
       bonus: Number(row.bonus),
       otherDeduction: Number(row.otherDeduction)
     })
-  }, [row, form])
+  }, [row, reset])
 
+  const setInvalidField = (name: PayrollEditField, message: string | null) => {
+    setInvalidFields((current) => {
+      if ((current[name] ?? null) === message) return current
+      const next = { ...current }
+      if (message === null) delete next[name]
+      else next[name] = message
+      return next
+    })
+  }
+
+  const hasInvalidInput = Object.keys(invalidFields).length > 0
   const deductions = row ? getPayrollDeductions(row) : null
 
-  const handleSubmit = async () => {
-    const values = await form.validateFields().catch(() => null)
-    if (!values) return
-
+  const handleSave = handleSubmit(async (values) => {
+    if (hasInvalidInput) return
     const saved = await onSubmit({
       allowance: Number(values.allowance ?? 0),
       bonus: Number(values.bonus ?? 0),
       otherDeduction: Number(values.otherDeduction ?? 0)
     })
-    if (saved) form.resetFields()
-  }
+    if (saved) reset(EMPTY_FORM)
+  })
 
   return (
-    <Modal
-      title={`Sửa lương · ${row?.fullName ?? ''}`}
+    <Dialog
       open={Boolean(row)}
-      onOk={handleSubmit}
-      confirmLoading={isSaving}
-      onCancel={onCancel}
-      okText='Lưu thay đổi'
-      cancelText='Hủy'
-      width={640}
-      destroyOnClose
+      size='md'
+      icon='edit'
+      title={`Sửa lương · ${row?.fullName ?? ''}`}
+      // Đang lưu thì không cho đóng bằng Esc, nền hay nút X
+      onClose={isSaving ? undefined : onCancel}
+      footer={
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSaving}>
+            Hủy
+          </Button>
+          <Button variant='primary' type='submit' form={FORM_ID} loading={isSaving} disabled={hasInvalidInput}>
+            Lưu thay đổi
+          </Button>
+        </>
+      }
     >
       {row && (
-        <div className='mt-3 space-y-4'>
-          <div className='rounded-xl border border-slate-200 bg-slate-50 px-4 py-3'>
-            <Typography.Text strong className='block text-slate-800'>
-              {row.fullName}
-            </Typography.Text>
-            <div className='mt-0.5 text-xs text-slate-500'>
-              {row.employeeCode} · {row.standardDays} ngày công chuẩn · {Number(row.workDays)} công thực tế
+        <div className='flex flex-col gap-4'>
+          <div className='rounded-card border-border-subtle bg-surface-subtle border px-4 py-3'>
+            <div className='text-text-strong font-semibold'>{row.fullName}</div>
+            <div className='text-text-secondary mt-0.5 text-xs'>
+              <span className='sb-mono'>{row.employeeCode}</span> · {row.standardDays} ngày công chuẩn ·{' '}
+              {Number(row.workDays)} công thực tế
             </div>
           </div>
 
-          <Descriptions
-            bordered
-            size='small'
-            column={2}
+          <DescriptionList
+            layout='stacked'
             items={[
-              { key: 'totalIncome', label: 'Tổng thu nhập', children: formatCurrency(Number(row.totalIncome)) },
+              { label: 'Tổng thu nhập', value: <Money value={Number(row.totalIncome)} /> },
+              { label: 'Bảo hiểm', value: <Money value={-(deductions?.insurance ?? 0)} /> },
+              { label: 'Thuế TNCN', value: <Money value={-(deductions?.tax ?? 0)} /> },
+              { label: 'Khấu trừ khác', value: <Money value={-(deductions?.other ?? 0)} /> },
               {
-                key: 'insuranceDeduction',
-                label: 'Bảo hiểm',
-                children: `−${formatCurrency(deductions?.insurance ?? 0)}`
-              },
-              { key: 'pitAmount', label: 'Thuế TNCN', children: `−${formatCurrency(deductions?.tax ?? 0)}` },
-              {
-                key: 'otherDeduction',
-                label: 'Khấu trừ khác',
-                children: `−${formatCurrency(deductions?.other ?? 0)}`
-              },
-              {
-                key: 'totalDeduction',
                 label: 'Tổng khấu trừ',
-                children: <span className='font-semibold text-rose-600'>−{formatCurrency(deductions?.total ?? 0)}</span>
+                value: <Money value={-(deductions?.total ?? 0)} tone='negative' strong />
               },
               {
-                key: 'netSalary',
                 label: 'Thực nhận hiện tại',
-                children: (
-                  <span className='font-semibold text-emerald-600'>{formatCurrency(Number(row.netSalary))}</span>
-                )
+                value: <Money value={Number(row.netSalary)} tone='positive' strong />
               }
             ]}
           />
 
-          <div className='rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600'>
-            <span className='font-medium text-slate-700'>Cách tính: </span>
+          <div className='rounded-card border-border-subtle bg-surface-subtle text-text-secondary border px-4 py-3 text-sm'>
+            <span className='text-text-body font-medium'>Cách tính: </span>
             {formatCurrency(Number(row.totalIncome))} − {formatCurrency(deductions?.total ?? 0)} ={' '}
-            <span className='font-semibold text-emerald-600'>{formatCurrency(Number(row.netSalary))}</span>
+            <span className='text-status-success-fg font-semibold'>{formatCurrency(Number(row.netSalary))}</span>
           </div>
 
-          <Form form={form} layout='vertical'>
-            <div className='grid gap-4 sm:grid-cols-3'>
-              <Form.Item name='allowance' label='Phụ cấp' rules={[{ required: true, message: 'Nhập phụ cấp' }]}>
-                <InputNumber min={0} step={100000} className='!w-full' addonAfter='đ' />
-              </Form.Item>
-              <Form.Item name='bonus' label='Thưởng' rules={[{ required: true, message: 'Nhập thưởng' }]}>
-                <InputNumber min={0} step={100000} className='!w-full' addonAfter='đ' />
-              </Form.Item>
-              <Form.Item
-                name='otherDeduction'
-                label='Khấu trừ khác'
-                rules={[{ required: true, message: 'Nhập khấu trừ khác' }]}
-              >
-                <InputNumber min={0} step={100000} className='!w-full' addonAfter='đ' />
-              </Form.Item>
-            </div>
-          </Form>
+          <form id={FORM_ID} onSubmit={handleSave} noValidate className='grid gap-4 sm:grid-cols-3'>
+            {MONEY_FIELDS.map((field) => {
+              const id = `payroll-edit-${field.name}`
+              const message = invalidFields[field.name] ?? errors[field.name]?.message
+              return (
+                <Field key={field.name} label={field.label} htmlFor={id} required error={message}>
+                  <Controller
+                    control={control}
+                    name={field.name}
+                    rules={{ required: field.requiredMessage }}
+                    render={({ field: { value, onChange, onBlur, ref } }) => (
+                      <MoneyInput
+                        ref={ref}
+                        id={id}
+                        value={value}
+                        onChange={onChange}
+                        onBlur={onBlur}
+                        onInvalidChange={(invalid) => setInvalidField(field.name, invalid)}
+                        error={Boolean(message)}
+                      />
+                    )}
+                  />
+                </Field>
+              )
+            })}
+          </form>
 
-          <Alert
-            type='info'
-            showIcon
-            message='Các khoản khấu trừ được tính lại ngay sau khi lưu'
-            description='Thực nhận = Tổng thu nhập − Bảo hiểm − Thuế TNCN − Khấu trừ khác. Khấu trừ khác không được vượt quá giới hạn theo quy tắc lương đang hiệu lực (tối đa 30% phần lương còn lại sau bảo hiểm và thuế).'
-          />
+          <Alert tone='info' title='Các khoản khấu trừ được tính lại ngay sau khi lưu'>
+            Thực nhận = Tổng thu nhập − Bảo hiểm − Thuế TNCN − Khấu trừ khác. Khấu trừ khác không được vượt quá giới hạn
+            theo quy tắc lương đang hiệu lực (tối đa 30% phần lương còn lại sau bảo hiểm và thuế).
+          </Alert>
         </div>
       )}
-    </Modal>
+    </Dialog>
   )
 }
 

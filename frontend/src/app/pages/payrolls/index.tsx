@@ -1,4 +1,4 @@
-import { Alert, Button } from 'antd'
+import { Alert, Button } from '@/shared/design-system'
 import PayrollEditModal from './components/payroll-edit-modal'
 import PayrollHeader from './components/payroll-header'
 import PayrollStats from './components/payroll-stats'
@@ -24,16 +24,16 @@ const PayrollsPage = () => {
 
       {payrollTable.loadError ? (
         <Alert
-          type='error'
-          showIcon
-          message='Không tải được bảng lương'
-          description={payrollTable.loadError}
-          action={
-            <Button size='small' onClick={payrollTable.reload}>
+          tone='danger'
+          title='Không tải được bảng lương'
+          actions={
+            <Button size='sm' icon='reload' onClick={payrollTable.reload}>
               Thử lại
             </Button>
           }
-        />
+        >
+          {payrollTable.loadError}
+        </Alert>
       ) : (
         <>
           <PayrollToolbar
@@ -49,18 +49,13 @@ const PayrollsPage = () => {
           />
 
           {notes.length > 0 && (
-            <Alert
-              type='warning'
-              showIcon
-              message='Lưu ý khi tính lương'
-              description={
-                <ul className='!mb-0 list-disc space-y-1 pl-4 text-sm'>
-                  {notes.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                </ul>
-              }
-            />
+            <Alert tone='warning' title='Lưu ý khi tính lương'>
+              <ul className='list-disc space-y-1 pl-4 text-sm'>
+                {notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </Alert>
           )}
 
           <PayrollTable data={rows} isLoading={payrollTable.isLoading} onEdit={payrollActions.openEdit} />
