@@ -1,8 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Card, Flex, Input, InputNumber, Modal, Radio, Select, Table, Tag, Typography } from 'antd'
-import type { InputRef } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { BarcodeOutlined, DeleteOutlined, SearchOutlined, ShoppingCartOutlined, UserOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  Button,
+  Card,
+  Combobox,
+  DataTable,
+  Dialog,
+  Field,
+  Icon,
+  IconButton,
+  Input,
+  Money,
+  NumberInput,
+  parseVnNumber,
+  SegmentedControl,
+  Select,
+  StateView,
+  Tag,
+  TransactionSummary,
+  type DataColumn
+} from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import useWarehouseOptions from '@/shared/hook/useWarehouseOptions'
 import customerService from '@/shared/services/customer.service'
@@ -17,7 +34,8 @@ import type {
 } from '@/shared/types/invoice.type'
 import type { VariantPos } from '@/shared/types/product.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
+import { formatNumber } from '@/shared/utils/number.util'
+import useCustomerOptions from '../../hooks/use-customer-options'
 
 interface InvoicePosModalProps {
   open: boolean
@@ -33,11 +51,26 @@ interface CartLine {
   discountRate: number | null
 }
 
+// Phần chung giữa Customer (gợi ý tìm kiếm) và CustomerPos (khách đã tra cứu) để ô chọn hiển thị được cả hai
+interface CustomerOption {
+  id: number
+  name: string
+  phone: string | null
+}
+
 const CUSTOMER_GROUP_LABELS: Record<CustomerPos['customerGroup'], string> = {
   RETAIL: 'Khách lẻ',
   WHOLESALE: 'Khách buôn',
   VIP: 'Khách VIP'
 }
+
+const PAYMENT_OPTIONS: { value: InvoicePaymentMethod; label: string }[] = [
+  { value: 'CASH', label: 'Tiền mặt' },
+  { value: 'TRANSFER', label: 'Chuyển khoản QR' }
+]
+
+const customerLabel = (customer: CustomerOption) =>
+  customer.phone ? `${customer.name} · ${customer.phone}` : customer.name
 
 const calculateLine = (line: CartLine, defaultDiscountRate: number | null) => {
   const quantity = Number(line.quantity)
@@ -58,6 +91,34 @@ const calculateLine = (line: CartLine, defaultDiscountRate: number | null) => {
   }
 }
 
+interface PosCustomerPickerProps {
+  value: CustomerOption | null
+  loading: boolean
+  onPick: (customer: CustomerOption | null) => void
+}
+
+// Tách riêng để chỉ nạp danh sách khách khi POS đang mở (Dialog đóng thì không render thân), không gọi API ngay lúc vào trang
+const PosCustomerPicker = ({ value, loading, onPick }: PosCustomerPickerProps) => {
+  const { customers, isLoading, searchCustomers } = useCustomerOptions()
+  // Tra cứu POS theo số điện thoại nên chỉ gợi ý khách đã có SĐT
+  const options: CustomerOption[] = customers.filter((customer) => Boolean(customer.phone))
+
+  return (
+    <Combobox<CustomerOption>
+      aria-label='Khách hàng'
+      value={value}
+      onChange={onPick}
+      options={options}
+      getLabel={customerLabel}
+      getKey={(customer) => customer.id}
+      onSearch={searchCustomers}
+      loading={isLoading || loading}
+      placeholder='Tìm theo tên hoặc số điện thoại'
+      disabled={loading}
+    />
+  )
+}
+
 const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: InvoicePosModalProps) => {
   const { showError, showSuccess } = useNotificationHook()
   const {
@@ -71,33 +132,42 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
   const [barcode, setBarcode] = useState('')
   const [isScanning, setIsScanning] = useState(false)
   const [cart, setCart] = useState<CartLine[]>([])
-  const [customerPhone, setCustomerPhone] = useState('')
+  // Khách đang chọn trong ô tìm kiếm; `customer` chỉ có sau khi tra cứu POS thành công
+  const [customerOption, setCustomerOption] = useState<CustomerOption | null>(null)
   const [customer, setCustomer] = useState<CustomerPos | null>(null)
   const [isCustomerLoading, setIsCustomerLoading] = useState(false)
   const [customerError, setCustomerError] = useState<string | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<InvoicePaymentMethod>('CASH')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Tăng để các ô số lượng hiển thị lại từ giỏ, bỏ chữ gõ sai sau khi đã quy về 1
+  const [quantityResetKey, setQuantityResetKey] = useState(0)
+  // Câu lỗi của ô CK theo từng dòng (variant id) khi chữ gõ không hợp lệ; còn lỗi thì khóa nút thu tiền
+  const [discountErrors, setDiscountErrors] = useState<Record<number, string>>({})
 
-  const barcodeInputRef = useRef<InputRef>(null)
+  const barcodeInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open) return
     setBarcode('')
     setCart([])
-    setCustomerPhone('')
+    setDiscountErrors({})
+    setCustomerOption(null)
     setCustomer(null)
     setCustomerError(null)
     setPaymentMethod('CASH')
     setWarehouseId(undefined)
-
-    const timer = window.setTimeout(() => barcodeInputRef.current?.focus(), 150)
-    return () => window.clearTimeout(timer)
   }, [open])
 
   // Kho mặc định chỉ được nạp sau khi danh sách kho tải xong; không ghi đè kho người dùng đã chọn
   useEffect(() => {
     if (open && defaultWarehouse) setWarehouseId((current) => current ?? defaultWarehouse.id)
   }, [open, defaultWarehouse])
+
+  // Focus ô barcode khi mở POS và sau mỗi lần quét. Ô bị khóa trong lúc tra cứu nên phải đợi mở khóa mới focus được.
+  // (Bỏ hẹn giờ 150 ms của bản Ant Design: Dialog không có hiệu ứng mở, hẹn giờ còn cướp focus nếu người dùng bấm ô khác ngay)
+  useEffect(() => {
+    if (open && !isScanning) barcodeInputRef.current?.focus()
+  }, [open, isScanning])
 
   const handleScan = async () => {
     const keyword = barcode.trim()
@@ -121,12 +191,11 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
       showError(getErrorMessage(error))
     } finally {
       setIsScanning(false)
-      barcodeInputRef.current?.focus()
     }
   }
 
-  const handleLookupCustomer = async () => {
-    const phone = customerPhone.trim()
+  const handleLookupCustomer = async (phoneInput: string) => {
+    const phone = phoneInput.trim()
     if (!phone) {
       setCustomerError('Vui lòng nhập số điện thoại khách hàng')
       return
@@ -137,9 +206,9 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
     try {
       const response = await customerService.getPos(phone)
       setCustomer(response.data.data)
-      setCustomerPhone(response.data.data.phone ?? phone)
     } catch (error) {
       setCustomer(null)
+      setCustomerOption(null)
       setCustomerError(getErrorMessage(error))
     } finally {
       setIsCustomerLoading(false)
@@ -148,8 +217,17 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
 
   const clearCustomer = () => {
     setCustomer(null)
-    setCustomerPhone('')
+    setCustomerOption(null)
     setCustomerError(null)
+  }
+
+  const handlePickCustomer = (option: CustomerOption | null) => {
+    if (!option) {
+      clearCustomer()
+      return
+    }
+    setCustomerOption(option)
+    void handleLookupCustomer(option.phone ?? '')
   }
 
   const updateQuantity = (variantId: number, value: number | null) => {
@@ -163,13 +241,33 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
   const updateDiscountRate = (variantId: number, value: number | null) => {
     setCart((current) =>
       current.map((line) =>
-        line.variant.id === variantId ? { ...line, discountRate: value === null ? null : Number(value) } : line
+        line.variant.id === variantId
+          ? {
+              ...line,
+              // Gõ vượt trần thì hạ về trần (như ô cũ của Ant Design), không để dòng âm thầm dùng chiết khấu mặc định
+              discountRate:
+                value === null
+                  ? null
+                  : Math.min(Math.max(0, Number(value)), Math.min(50, line.variant.maxDiscountRate ?? 50))
+            }
+          : line
       )
     )
   }
 
+  const setDiscountError = (variantId: number, message: string | null) => {
+    setDiscountErrors((current) => {
+      if ((current[variantId] ?? null) === message) return current
+      const next = { ...current }
+      if (message === null) delete next[variantId]
+      else next[variantId] = message
+      return next
+    })
+  }
+
   const removeLine = (variantId: number) => {
     setCart((current) => current.filter((line) => line.variant.id !== variantId))
+    setDiscountError(variantId, null)
   }
 
   const defaultDiscountRate = customer?.defaultDiscountRate ?? null
@@ -195,17 +293,17 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
     defaultDiscountRate !== null &&
     cart.some((line) => defaultDiscountRate > Math.min(50, line.variant.maxDiscountRate ?? 50))
 
-  const columns: ColumnsType<CartLine> = [
+  const columns: DataColumn<CartLine>[] = [
     {
-      title: 'Sản phẩm',
       key: 'variant',
-      render: (_, line) => (
-        <div className='min-w-0'>
-          <div className='font-medium text-slate-800'>{line.variant.variantName}</div>
-          <div className='text-xs text-slate-500'>
-            {line.variant.sku} · {line.variant.unit}
+      title: 'Sản phẩm',
+      render: (line) => (
+        <div className='min-w-0 py-1'>
+          <div className='text-text-strong font-medium'>{line.variant.variantName}</div>
+          <div className='text-text-secondary text-xs'>
+            <span className='sb-mono'>{line.variant.sku}</span> · {line.variant.unit}
           </div>
-          <div className='text-xs text-slate-400'>
+          <div className='text-text-muted text-xs'>
             Trần chiết khấu {Math.min(50, line.variant.maxDiscountRate ?? 50)}%
             {Number(line.variant.taxRate ?? 0) > 0 && ` · VAT ${Number(line.variant.taxRate)}%`}
           </div>
@@ -213,74 +311,94 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
       )
     },
     {
-      title: 'Đơn giá',
       key: 'salePrice',
+      title: 'Đơn giá',
       width: 110,
-      align: 'right',
-      render: (_, line) => formatCurrency(Number(line.variant.salePrice))
+      align: 'num',
+      render: (line) => <Money value={Number(line.variant.salePrice)} />
     },
     {
-      title: 'SL',
       key: 'quantity',
-      width: 90,
-      render: (_, line) => (
-        <InputNumber
+      title: 'SL',
+      width: 88,
+      render: (line) => (
+        <NumberInput
+          size='sm'
           min={1}
-          precision={0}
           value={line.quantity}
-          onChange={(value) => updateQuantity(line.variant.id, value)}
-          className='w-full'
+          resetKey={quantityResetKey}
+          // Ô trống/gõ sai giữa chừng thì chưa đổi giỏ, để người dùng xóa đi gõ lại không bị nhảy về 1
+          onChange={(value) => {
+            if (value !== null) updateQuantity(line.variant.id, value)
+          }}
+          // Rời ô mà vẫn trống, sai hoặc bằng 0 thì quy về 1 như logic cũ của updateQuantity
+          onBlur={(event) => {
+            const typed = parseVnNumber(event.target.value)
+            if (typed === null || typed < 1) {
+              updateQuantity(line.variant.id, null)
+              setQuantityResetKey((key) => key + 1)
+            }
+          }}
           aria-label='Số lượng'
         />
       )
     },
     {
-      title: 'CK (%)',
       key: 'discountRate',
-      width: 100,
-      render: (_, line) => (
-        <InputNumber
+      title: 'CK (%)',
+      // Đủ cho "12,25 %" (2 chữ số thập phân) mà không cắt chữ
+      width: 104,
+      render: (line) => (
+        <NumberInput
+          size='sm'
           min={0}
-          max={Math.min(50, line.variant.maxDiscountRate ?? 50)}
-          precision={2}
-          value={line.discountRate ?? undefined}
+          decimals={2}
+          value={line.discountRate}
           placeholder={defaultDiscountRate !== null ? String(defaultDiscountRate) : '0'}
-          onChange={(value) => updateDiscountRate(line.variant.id, value)}
-          className='w-full'
-          addonAfter='%'
+          // Gõ dở hoặc gõ sai (null) thì dòng giữ chiết khấu hợp lệ trước đó, không về mức mặc định
+          onChange={(value) => {
+            if (value !== null) updateDiscountRate(line.variant.id, value)
+          }}
+          onInvalidChange={(message) => setDiscountError(line.variant.id, message)}
+          // Chỉ khi rời ô mà ô trống thì dòng mới quay về chiết khấu mặc định
+          onBlur={(event) => {
+            if (!event.target.value.trim()) updateDiscountRate(line.variant.id, null)
+          }}
+          suffix='%'
           aria-label='Chiết khấu phần trăm'
         />
       )
     },
     {
-      title: 'Thành tiền',
       key: 'lineTotal',
+      title: 'Thành tiền',
       width: 120,
-      align: 'right',
-      render: (_, line) => (
-        <span className='font-semibold text-slate-800'>
-          {formatCurrency(calculateLine(line, defaultDiscountRate).lineTotal)}
-        </span>
-      )
+      align: 'num',
+      render: (line) => <Money value={calculateLine(line, defaultDiscountRate).lineTotal} strong />
     },
     {
-      title: '',
       key: 'remove',
-      width: 48,
+      title: '',
+      width: 44,
       align: 'right',
-      render: (_, line) => (
-        <Button
-          type='text'
-          danger
-          icon={<DeleteOutlined />}
+      render: (line) => (
+        <IconButton
+          icon='delete'
+          label='Xóa dòng hàng'
+          size='sm'
+          variant='danger-ghost'
+          tooltip={false}
           onClick={() => removeLine(line.variant.id)}
-          aria-label='Xóa dòng hàng'
         />
       )
     }
   ]
 
+  const discountErrorLines = cart.filter((line) => discountErrors[line.variant.id])
+  const hasDiscountError = discountErrorLines.length > 0
+
   const handleSubmit = async () => {
+    if (hasDiscountError) return
     if (!warehouseId) {
       showError('Vui lòng chọn kho bán hàng')
       return
@@ -321,222 +439,190 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
   const submitLabel = paymentMethod === 'CASH' ? 'Thu tiền mặt' : 'Tạo QR chuyển khoản'
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={1120}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-sky-50 text-sky-600'>
-            <ShoppingCartOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Bán hàng tại quầy</div>
-            <div className='text-xs font-normal text-slate-500'>Quét barcode, chọn khách hàng và thu tiền</div>
-          </div>
-        </Flex>
-      }
+      onClose={onCancel}
+      size='xl'
+      icon='shopping-cart'
+      title='Bán hàng tại quầy'
+      description='Quét barcode, chọn khách hàng và thu tiền'
       footer={
-        <Flex justify='space-between' align='center' gap={12} wrap>
-          <div>
-            <div className='text-xs text-slate-500'>Tổng thanh toán</div>
-            <div className='text-xl font-semibold text-sky-600'>{formatCurrency(totals.total)}</div>
+        <>
+          <div className='mr-auto'>
+            <div className='text-text-muted text-xs'>Tổng thanh toán</div>
+            <Money value={totals.total} strong className='text-text-link text-xl' />
           </div>
-          <Flex gap={8}>
-            <Button onClick={onCancel} disabled={isSubmitting}>
-              Đóng
-            </Button>
-            <Button
-              type='primary'
-              icon={<ShoppingCartOutlined />}
-              loading={isSubmitting}
-              disabled={cart.length === 0}
-              onClick={handleSubmit}
-            >
-              {submitLabel}
-            </Button>
-          </Flex>
-        </Flex>
+          <Button onClick={onCancel} disabled={isSubmitting}>
+            Đóng
+          </Button>
+          <Button
+            variant='primary'
+            icon='shopping-cart'
+            loading={isSubmitting}
+            disabled={cart.length === 0 || hasDiscountError}
+            onClick={() => void handleSubmit()}
+          >
+            {submitLabel}
+          </Button>
+        </>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         {warehouseError && (
-          <Alert type='warning' showIcon message='Không tải được danh sách kho' description={warehouseError} />
+          <Alert tone='warning' title='Không tải được danh sách kho'>
+            {warehouseError}
+          </Alert>
         )}
 
         <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]'>
           <div className='flex min-w-0 flex-col gap-4'>
-            <Card size='small' className='!rounded-xl !border-slate-200' title='Quét sản phẩm'>
-              <Input
-                ref={barcodeInputRef}
-                allowClear
-                value={barcode}
-                onChange={(event) => setBarcode(event.target.value)}
-                onPressEnter={() => void handleScan()}
-                prefix={<BarcodeOutlined className='text-slate-400' />}
-                placeholder='Quét hoặc nhập barcode / SKU rồi nhấn Enter'
-                disabled={isScanning}
-                suffix={
-                  <Button
-                    type='text'
-                    size='small'
-                    icon={<SearchOutlined />}
-                    loading={isScanning}
-                    onClick={() => void handleScan()}
-                    aria-label='Thêm sản phẩm vào giỏ'
-                  />
-                }
-              />
+            <Card title='Quét sản phẩm'>
+              <div className='flex gap-2'>
+                <Input
+                  ref={barcodeInputRef}
+                  data-autofocus
+                  className='flex-1'
+                  icon='barcode'
+                  aria-label='Barcode hoặc SKU'
+                  value={barcode}
+                  onChange={(event) => setBarcode(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') void handleScan()
+                  }}
+                  clearable
+                  onClear={() => setBarcode('')}
+                  placeholder='Quét hoặc nhập barcode / SKU rồi nhấn Enter'
+                  disabled={isScanning}
+                />
+                <IconButton
+                  icon='search'
+                  label='Thêm sản phẩm vào giỏ'
+                  variant='secondary'
+                  loading={isScanning}
+                  onClick={() => void handleScan()}
+                />
+              </div>
             </Card>
 
             <Card
-              size='small'
-              className='!rounded-xl !border-slate-200'
-              title={
-                <Flex align='center' gap={8}>
-                  <span>Giỏ hàng</span>
-                  <Tag className='!mr-0' color='blue'>
-                    {cart.length} dòng · {formatNumber(totalQuantity)} SP
-                  </Tag>
-                </Flex>
+              flush
+              title='Giỏ hàng'
+              actions={
+                <Tag tone='info'>
+                  {cart.length} dòng · {formatNumber(totalQuantity)} SP
+                </Tag>
               }
             >
-              <Table<CartLine>
+              <DataTable<CartLine>
                 rowKey={(line) => line.variant.id}
                 columns={columns}
-                dataSource={cart}
-                pagination={false}
-                size='small'
-                locale={{ emptyText: 'Chưa có sản phẩm nào. Hãy quét barcode để thêm.' }}
+                rows={cart}
+                compact
+                stickyHeader={false}
+                empty={
+                  <StateView
+                    kind='empty'
+                    compact
+                    icon='barcode'
+                    title='Chưa có sản phẩm nào. Hãy quét barcode để thêm.'
+                  />
+                }
               />
+              {hasDiscountError && (
+                <div className='border-border-subtle flex flex-col gap-1 border-t px-[18px] py-2' role='alert'>
+                  {discountErrorLines.map((line) => (
+                    <span key={line.variant.id} className='sb-field__error'>
+                      <Icon name='exclamation-circle' size={12} />
+                      Chiết khấu dòng {line.variant.variantName}: {discountErrors[line.variant.id]}
+                    </span>
+                  ))}
+                </div>
+              )}
             </Card>
           </div>
 
           <div className='flex flex-col gap-4'>
-            <Card size='small' className='!rounded-xl !border-slate-200' title='Khách hàng'>
-              {customer ? (
-                <div className='flex flex-col gap-2'>
-                  <Flex align='center' justify='space-between' gap={8}>
-                    <Flex align='center' gap={8} className='min-w-0'>
-                      <UserOutlined className='text-sky-500' />
-                      <Typography.Text strong className='truncate'>
-                        {customer.name}
-                      </Typography.Text>
-                    </Flex>
-                    <Button size='small' type='link' onClick={clearCustomer}>
-                      Bỏ chọn
-                    </Button>
-                  </Flex>
-                  <div className='text-sm text-slate-600'>{customer.phone || 'Chưa có SĐT'}</div>
-                  <Flex gap={8} wrap>
-                    <Tag color='blue'>{CUSTOMER_GROUP_LABELS[customer.customerGroup]}</Tag>
-                    <Tag color='gold'>{formatNumber(customer.point)} điểm</Tag>
-                    <Tag color='purple'>
-                      CK mặc định {customer.defaultDiscountRate === null ? 0 : Number(customer.defaultDiscountRate)}%
-                    </Tag>
-                  </Flex>
-                  {hasDiscountConflict && (
-                    <Alert
-                      type='warning'
-                      showIcon
-                      message='Chiết khấu nhóm vượt trần sản phẩm'
-                      description='Một số sản phẩm có trần chiết khấu thấp hơn mức mặc định của nhóm. Hãy nhập chiết khấu thủ công cho các dòng đó.'
-                    />
-                  )}
-                </div>
-              ) : (
-                <Flex vertical gap={8}>
-                  <Input.Search
-                    allowClear
-                    value={customerPhone}
-                    onChange={(event) => setCustomerPhone(event.target.value)}
-                    onSearch={() => void handleLookupCustomer()}
-                    placeholder='Số điện thoại khách hàng'
-                    enterButton={
-                      <Button type='primary' icon={<SearchOutlined />} loading={isCustomerLoading}>
-                        Tìm
+            <Card title='Khách hàng'>
+              <div className='flex flex-col gap-2'>
+                <PosCustomerPicker value={customerOption} loading={isCustomerLoading} onPick={handlePickCustomer} />
+                {customer ? (
+                  <>
+                    <div className='flex items-center justify-between gap-2'>
+                      <span className='text-text-strong truncate font-semibold'>{customer.name}</span>
+                      <Button size='sm' variant='link' onClick={clearCustomer}>
+                        Bỏ chọn
                       </Button>
-                    }
-                    loading={isCustomerLoading}
-                  />
-                  <Typography.Text className='text-xs text-slate-500'>
-                    Bỏ trống nếu bán cho khách lẻ không tích điểm.
-                  </Typography.Text>
-                  {customerError && <Alert type='error' showIcon message={customerError} />}
-                </Flex>
-              )}
+                    </div>
+                    <div className='text-text-secondary text-sm'>{customer.phone || 'Chưa có SĐT'}</div>
+                    <div className='flex flex-wrap gap-2'>
+                      <Tag tone='info'>{CUSTOMER_GROUP_LABELS[customer.customerGroup]}</Tag>
+                      <Tag tone='warning'>{formatNumber(customer.point)} điểm</Tag>
+                      <Tag tone='ai'>
+                        CK mặc định {customer.defaultDiscountRate === null ? 0 : Number(customer.defaultDiscountRate)}%
+                      </Tag>
+                    </div>
+                    {hasDiscountConflict && (
+                      <Alert tone='warning' title='Chiết khấu nhóm vượt trần sản phẩm'>
+                        Một số sản phẩm có trần chiết khấu thấp hơn mức mặc định của nhóm. Hãy nhập chiết khấu thủ công
+                        cho các dòng đó.
+                      </Alert>
+                    )}
+                  </>
+                ) : (
+                  <span className='text-text-muted text-xs'>Bỏ trống nếu bán cho khách lẻ không tích điểm.</span>
+                )}
+                {customerError && <Alert tone='danger' title={customerError} />}
+              </div>
             </Card>
 
-            <Card size='small' className='!rounded-xl !border-slate-200' title='Thông tin bán hàng'>
-              <Flex vertical gap={12}>
-                <div>
-                  <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Kho bán</Typography.Text>
-                  <Select<number>
-                    value={warehouseId}
-                    onChange={setWarehouseId}
-                    loading={isWarehouseLoading}
+            <Card title='Thông tin bán hàng'>
+              <div className='flex flex-col gap-3'>
+                <Field label='Kho bán' htmlFor='pos-warehouse'>
+                  <Select
+                    id='pos-warehouse'
+                    value={warehouseId ?? ''}
+                    onChange={(event) => setWarehouseId(event.target.value ? Number(event.target.value) : undefined)}
+                    disabled={isWarehouseLoading}
                     placeholder='Chọn kho bán'
-                    className='w-full'
                     options={warehouses.map((warehouse) => ({
                       value: warehouse.id,
                       label: warehouse.isDefault ? `${warehouse.name} (mặc định)` : warehouse.name
                     }))}
                   />
-                </div>
+                </Field>
 
-                <div>
-                  <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>
-                    Hình thức thanh toán
-                  </Typography.Text>
-                  <Radio.Group
+                <Field label='Hình thức thanh toán'>
+                  <SegmentedControl
+                    ariaLabel='Hình thức thanh toán'
                     value={paymentMethod}
-                    onChange={(event) => setPaymentMethod(event.target.value as InvoicePaymentMethod)}
-                    className='w-full'
-                  >
-                    <Flex vertical gap={8}>
-                      <Radio value='CASH'>
-                        <span className='font-medium text-slate-700'>Tiền mặt</span>
-                      </Radio>
-                      <Radio value='TRANSFER'>
-                        <span className='font-medium text-slate-700'>Chuyển khoản QR</span>
-                      </Radio>
-                    </Flex>
-                  </Radio.Group>
-                </div>
-              </Flex>
+                    onChange={(value) => setPaymentMethod(value as InvoicePaymentMethod)}
+                    options={PAYMENT_OPTIONS}
+                  />
+                </Field>
+              </div>
             </Card>
 
-            <Card size='small' className='!rounded-xl !border-slate-200' title='Tổng kết'>
-              <Flex vertical gap={6}>
-                <Flex justify='space-between' className='text-sm text-slate-600'>
-                  <span>Tiền hàng</span>
-                  <span>{formatCurrency(totals.subtotal)}</span>
-                </Flex>
-                <Flex justify='space-between' className='text-sm text-slate-600'>
-                  <span>Chiết khấu</span>
-                  <span>-{formatCurrency(totals.discount)}</span>
-                </Flex>
-                <Flex justify='space-between' className='text-sm text-slate-600'>
-                  <span>Thuế GTGT</span>
-                  <span>{formatCurrency(totals.tax)}</span>
-                </Flex>
-                <Flex justify='space-between' className='mt-2 border-t border-slate-200 pt-2'>
-                  <Typography.Text strong>Khách phải trả</Typography.Text>
-                  <Typography.Text strong className='text-sky-600'>
-                    {formatCurrency(totals.total)}
-                  </Typography.Text>
-                </Flex>
-                {customer && (
-                  <Typography.Text className='text-xs text-emerald-600'>
-                    Khách sẽ được cộng {formatNumber(earnedPoints)} điểm tích lũy.
-                  </Typography.Text>
-                )}
-              </Flex>
+            <Card title='Tổng kết'>
+              <TransactionSummary
+                lines={[
+                  { label: 'Tiền hàng', value: totals.subtotal },
+                  { label: 'Chiết khấu', value: -totals.discount },
+                  { label: 'Thuế GTGT', value: totals.tax }
+                ]}
+                total={{ label: 'Khách phải trả', value: totals.total }}
+                meta={
+                  customer ? (
+                    <span className='text-[color:var(--money-positive)]'>
+                      Khách sẽ được cộng {formatNumber(earnedPoints)} điểm tích lũy.
+                    </span>
+                  ) : undefined
+                }
+              />
             </Card>
           </div>
         </div>
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

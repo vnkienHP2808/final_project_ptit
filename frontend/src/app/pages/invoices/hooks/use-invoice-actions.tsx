@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { App } from 'antd'
-import { CheckCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import invoiceService from '@/shared/services/invoice.service'
 import type { InitTransferResponse, InvoiceDetail, InvoiceSummary } from '@/shared/types/invoice.type'
@@ -12,7 +11,7 @@ interface UseInvoiceActionsOptions {
 
 const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isPosOpen, setPosOpen] = useState(false)
   const [detailInvoice, setDetailInvoice] = useState<InvoiceDetail | null>(null)
@@ -77,53 +76,51 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
     return () => clearInterval(timer)
   }, [transferInfo, onReload, showSuccess])
 
-  const handleConfirmTransfer = (id: number) => {
-    modal.confirm({
+  const handleConfirmTransfer = async (id: number) => {
+    const ok = await confirm({
       title: 'Xác nhận đã nhận đủ tiền chuyển khoản?',
-      icon: <CheckCircleOutlined className='text-emerald-500' />,
-      content: 'Hóa đơn sẽ chuyển sang Hoàn tất, trừ tồn kho và cộng điểm cho khách hàng.',
-      okText: 'Xác nhận đã nhận tiền',
-      cancelText: 'Chưa nhận được',
-      onOk: async () => {
-        setLoadingInvoiceId(id)
-        try {
-          const response = await invoiceService.confirmTransfer(id)
-          showSuccess(response.data.message)
-          setTransferInfo(null)
-          setDetailInvoice(response.data.data)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        } finally {
-          setLoadingInvoiceId(null)
-        }
-      }
+      description: 'Hóa đơn sẽ chuyển sang Hoàn tất, trừ tồn kho và cộng điểm cho khách hàng.',
+      confirmText: 'Xác nhận đã nhận tiền',
+      cancelText: 'Chưa nhận được'
     })
+    if (!ok) return
+
+    setLoadingInvoiceId(id)
+    try {
+      const response = await invoiceService.confirmTransfer(id)
+      showSuccess(response.data.message)
+      setTransferInfo(null)
+      setDetailInvoice(response.data.data)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    } finally {
+      setLoadingInvoiceId(null)
+    }
   }
 
-  const handleCancelTransfer = (id: number) => {
-    modal.confirm({
+  const handleCancelTransfer = async (id: number) => {
+    const ok = await confirm({
       title: 'Hủy hóa đơn chờ chuyển khoản?',
-      icon: <ExclamationCircleOutlined className='text-rose-500' />,
-      content: 'Tồn kho không bị trừ. Nếu tiền đã về trước đó, giao dịch ngân hàng sẽ được đánh dấu cần hoàn tiền.',
-      okText: 'Hủy hóa đơn',
+      description: 'Tồn kho không bị trừ. Nếu tiền đã về trước đó, giao dịch ngân hàng sẽ được đánh dấu cần hoàn tiền.',
+      confirmText: 'Hủy hóa đơn',
       cancelText: 'Giữ lại',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        setLoadingInvoiceId(id)
-        try {
-          const response = await invoiceService.cancelTransfer(id)
-          showSuccess(response.data.message)
-          setTransferInfo(null)
-          setDetailInvoice(null)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        } finally {
-          setLoadingInvoiceId(null)
-        }
-      }
+      tone: 'danger'
     })
+    if (!ok) return
+
+    setLoadingInvoiceId(id)
+    try {
+      const response = await invoiceService.cancelTransfer(id)
+      showSuccess(response.data.message)
+      setTransferInfo(null)
+      setDetailInvoice(null)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    } finally {
+      setLoadingInvoiceId(null)
+    }
   }
 
   return {
