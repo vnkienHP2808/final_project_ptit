@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { ExclamationCircleOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import taxCategoryService from '@/shared/services/tax-category.service'
 import type { CreateTaxCategoryRequest, TaxCategory } from '@/shared/types/tax-category.type'
@@ -13,7 +12,7 @@ interface UseTaxCategoryActionsOptions {
 
 const useTaxCategoryActions = ({ onReload, onGoToFirstPage }: UseTaxCategoryActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isFormOpen, setFormOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<TaxCategory | null>(null)
@@ -57,25 +56,25 @@ const useTaxCategoryActions = ({ onReload, onGoToFirstPage }: UseTaxCategoryActi
     }
   }
 
-  const handleDelete = (category: TaxCategory) => {
-    modal.confirm({
+  // Hỏi xác nhận bằng hộp thoại của design system; bấm Hủy, Esc hoặc ra ngoài thì không xóa
+  const handleDelete = async (category: TaxCategory) => {
+    const isConfirmed = await confirm({
       title: `Xóa mức thuế "${category.name}"?`,
-      icon: <ExclamationCircleOutlined />,
-      content:
+      description:
         'Nếu mức thuế đã được dùng cho sản phẩm hoặc hóa đơn, hệ thống sẽ chuyển sang ngừng hiệu lực từ hôm nay thay vì xóa cứng.',
-      okText: 'Xóa',
+      confirmText: 'Xóa',
       cancelText: 'Hủy',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          const response = await taxCategoryService.remove(category.id)
-          showSuccess(response.data.message)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        }
-      }
+      tone: 'danger'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = await taxCategoryService.remove(category.id)
+      showSuccess(response.data.message)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
   return {
