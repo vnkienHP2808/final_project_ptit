@@ -1,6 +1,6 @@
 # AI database contract
 
-The AI database has 21 application tables at Alembic revision `0008`.
+The AI database has 23 application tables at Alembic revision `0009` (21 at `0008`).
 The standalone bootstrap SQL is `../db/ai_schema.sql`; it is for empty databases only.
 `erp` and `ai` are separate databases. Each deployment serves one company.
 User/product/variant/supplier IDs are BIGINT logical references to ERP, not physical
@@ -90,6 +90,26 @@ never deleted; only `staged` chunks of a rejected or deleted draft are.
 `legal_admin_audit` is append-only (`actor_id`, `actor_roles`, `action`, `document_id`, `version_id`, `before`,
 `after`, `reason`, `created_at`). Document/version ids are logical references so the log survives deleting a
 draft. Downgrading 0008 drops the log and the review columns; restore a backup instead on a populated database.
+
+## Calculator rules (revision 0009, added 29/10/2026)
+
+Revision `0009_cit_calculator` adds two tables (23 application tables at `0009`); it only adds tables and does
+not touch existing data. It is NOT applied to the real `ai` database yet; the user must approve it.
+
+`calculator_rules` holds one versioned calculator parameter per row: `tax_type` (CHECK `CIT`), `rule_key`
+(e.g. `cit.rate.standard`, `cit.rate.tier_15`), `value` NUMERIC(20,6) (null for exclusion/formula rows), `unit`
+(`rate|vnd|none`), `conditions` JSONB (validated on write), `period_from`/`period_to` (tax years, `period_to`
+nullable and >= `period_from`), `legal_document_id` (FK RESTRICT), `verified_version_id` (composite FK
+`(verified_version_id, legal_document_id)` to `legal_document_versions(id, document_id)`),
+`verified_relation_ids` JSONB, `structure_path`, `chunk_id` (FK RESTRICT), `source_quote` (verbatim text that must
+exist in the cited chunk), `status` (`active|needs_reverification|retired`), `review_reason`, `verified_by/at`,
+`created_by/at`, `updated_at`. Two active rows of the same `rule_key` may not overlap in period; this is checked in
+the writing transaction under an advisory lock on `hashtext(rule_key)` (no `btree_gist`). Rows are never deleted,
+because saved answers keep `rule_ids`.
+
+`calculator_rule_audit` is append-only (`actor_id`, `actor_roles`, `action` `create|confirm|retire|flag`, `rule_id`
+as a logical reference, `before`, `after`, `reason`, `created_at`). It is separate from `legal_admin_audit`, whose
+`document_id` is NOT NULL. Downgrading 0009 drops both tables.
 
 ## Review and tax workflows
 

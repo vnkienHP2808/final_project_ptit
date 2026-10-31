@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "tax_type": "CIT",
+  "rules": [
+    {"rule_key": "cit.rate.standard", "value": "0.20", "unit": "rate",
+     "conditions": {"revenue_min_exclusive": "50000000000"}, "period_from": 2025,
+     "document_number": "113/VBHN-VPQH", "structure_path": "Điều 10",
+     "source_quote": "Thuế suất thuế thu nhập doanh nghiệp là 20%"},
+    {"rule_key": "cit.rate.tier_15", "value": "0.15", "unit": "rate",
+     "conditions": {"revenue_max": "3000000000", "revenue_period": "prior_year", "not_for": ["related_party"]},
+     "period_from": 2025, "document_number": "113/VBHN-VPQH", "structure_path": "Điều 10",
+     "source_quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng"},
+    {"rule_key": "cit.rate.tier_17", "value": "0.17", "unit": "rate",
+     "conditions": {"revenue_min_exclusive": "3000000000", "revenue_max": "50000000000",
+                    "revenue_period": "prior_year", "not_for": ["related_party"]},
+     "period_from": 2025, "document_number": "113/VBHN-VPQH", "structure_path": "Điều 10",
+     "source_quote": "Thuế suất 17% áp dụng đối với doanh nghiệp có tổng doanh thu năm từ trên 03 tỷ đồng đến không quá 50 tỷ đồng"},
+    {"rule_key": "cit.revenue_basis.prior_year", "value": null, "unit": "none", "conditions": {}, "period_from": 2025,
+     "document_number": "113/VBHN-VPQH", "structure_path": "Điều 10",
+     "source_quote": "là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề"},
+    {"rule_key": "cit.exclusion.related_party", "value": null, "unit": "none", "conditions": {}, "period_from": 2025,
+     "document_number": "19/VBHN-BTC", "structure_path": "Điều 11 > Khoản 4",
+     "source_quote": "Thuế suất 15% và 17% quy định tại Điều này không áp dụng đối với doanh nghiệp được thành lập theo quy định của pháp luật Việt Nam là công ty con hoặc công ty có quan hệ liên kết"},
+    {"rule_key": "cit.formula.taxable_income_times_rate", "value": null, "unit": "none", "conditions": {},
+     "period_from": 2025, "document_number": "113/VBHN-VPQH", "structure_path": "Điều 11",
+     "source_quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất"}
+  ]
+}

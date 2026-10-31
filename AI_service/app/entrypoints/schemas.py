@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -38,6 +39,8 @@ class ChatResponse(BaseModel):
     confidence: float
     needs_expert: bool
     clarification: str | None = None
+    # Choices of a case-written clarification: a short name, a rate read from its source sentence, its [C#].
+    clarification_options: list[dict[str, Any]] | None = None
     caveats: list[str] = Field(default_factory=list)
     status: Literal["answered", "needs_clarification", "insufficient_evidence", "out_of_scope", "error"] = "answered"
     error_code: str | None = None
@@ -388,3 +391,79 @@ class AuditPage(BaseModel):
     page: int
     size: int
     total: int
+
+
+# ------------------------------------------------------------------ calculator rules (calculator spec 9)
+
+RuleStatus = Literal["active", "needs_reverification", "retired"]
+RuleUnit = Literal["rate", "vnd", "none"]
+RuleAuditAction = Literal["create", "confirm", "retire", "flag"]
+
+
+class RuleValidity(BaseModel):
+    ok: bool
+    problems: list[str] = Field(description="Layer-a codes for the period asked (or the current year)")
+
+
+class CalculatorRuleOut(BaseModel):
+    id: str
+    tax_type: str
+    rule_key: str
+    value: str | None = Field(description="Decimal as a string")
+    unit: RuleUnit
+    conditions: dict[str, Any]
+    period_from: int
+    period_to: int | None
+    legal_document_id: str
+    document_number: str
+    structure_path: str
+    chunk_id: str
+    source_quote: str
+    status: RuleStatus
+    review_reason: str | None
+    verified_version_id: str
+    verified_by: int | None
+    verified_at: datetime | None
+    created_by: int | None
+    created_at: datetime
+    updated_at: datetime
+    validity: RuleValidity
+
+
+class CalculatorRuleList(BaseModel):
+    items: list[CalculatorRuleOut]
+
+
+class CalculatorRuleAuditEntry(BaseModel):
+    id: str
+    actor_id: int
+    actor_roles: list[str]
+    action: RuleAuditAction
+    before: dict[str, Any] | None
+    after: dict[str, Any] | None
+    reason: str | None
+    created_at: datetime
+
+
+class CalculatorRuleDetail(CalculatorRuleOut):
+    chunk_content: str | None
+    audit: list[CalculatorRuleAuditEntry]
+
+
+class CalculatorRuleCreate(BaseModel):
+    rule_key: str = Field(pattern=r"^cit\.[a-z0-9_.]+$", max_length=80)
+    value: Decimal | None
+    unit: RuleUnit
+    conditions: dict[str, Any] = Field(default_factory=dict)
+    period_from: int = Field(ge=2000, le=2100)
+    period_to: int | None = None
+    legal_document_id: UUID
+    structure_path: str = Field(min_length=1, max_length=512)
+    source_quote: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=4000)
+    supersedes_rule_id: UUID | None = None
+
+
+class CalculatorRuleConfirm(BaseModel):
+    expected_updated_at: datetime = Field(description="updated_at the reviewer saw; 409 stale_rule if it changed")
+    reason: str | None = Field(default=None, max_length=4000)
