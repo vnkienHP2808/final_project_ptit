@@ -1,0 +1,58 @@
+export const scenarios = [
+  {
+    id: "answered",
+    title: "Trả lời có nguồn",
+    hint: "Xem câu trả lời, trích dẫn và lưu phản hồi.",
+    question: "Cho tôi xem một câu trả lời có trích dẫn.",
+    icon: "source",
+  },
+  {
+    id: "clarification",
+    title: "Hỏi thêm dữ kiện",
+    hint: "Thử một cuộc hội thoại có câu hỏi bổ sung.",
+    question: "Công ty mua xe thì áp dụng quy định như thế nào?",
+    icon: "chat",
+  },
+  {
+    id: "expert",
+    title: "Cần chuyên gia",
+    hint: "Xem cách đánh dấu trường hợp cần được rà soát.",
+    question: "Tôi muốn thử luồng chuyển chuyên gia kiểm tra.",
+    icon: "shield",
+  },
+  {
+    id: "out_of_scope",
+    title: "Ngoài phạm vi",
+    hint: "Kiểm tra trợ lý từ chối một yêu cầu khác lĩnh vực.",
+    question: "Hãy tư vấn một chủ đề ngoài thuế và kế toán.",
+    icon: "compass",
+  },
+  {
+    id: "insufficient",
+    title: "Chưa đủ nguồn",
+    hint: "Không có đủ căn cứ để kết luận.",
+    question: "Tôi muốn thử trường hợp chưa đủ căn cứ.",
+    icon: "source",
+  },
+  {
+    id: "error",
+    title: "Lỗi hết thời gian",
+    hint: "Hiển thị error_code, không tự gửi lại.",
+    question: "Kiểm tra cách hiển thị lỗi hết thời gian.",
+    icon: "clock",
+  },
+  {
+    id: "slow",
+    title: "Phản hồi chậm",
+    hint: "Đợi khoảng 2,5 giây trong kịch bản mẫu.",
+    question: "Kiểm tra trạng thái đang xử lý.",
+    icon: "clock",
+  },
+  {
+    id: "unauthorized",
+    title: "Token hết hạn",
+    hint: "Thử lỗi HTTP 401 từ gateway giả lập.",
+    question: "Kiểm tra phiên xác thực hết hạn.",
+    icon: "shield",
+  },
+];

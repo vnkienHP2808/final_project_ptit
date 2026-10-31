@@ -1,0 +1,99 @@
+{
+  "kind": "manual_chat_nano_profile_not_model_quality",
+  "date": "2026-10-25",
+  "recorded_at_utc": "2026-10-25T09:03:53.272715+00:00",
+  "model": "openai/gpt-5-nano",
+  "catalog_source": "https://openrouter.ai/api/v1/models",
+  "model_page": "https://openrouter.ai/openai/gpt-5-nano",
+  "catalog_pricing": {
+    "prompt": "0.00000005",
+    "completion": "0.0000004",
+    "web_search": "0.01",
+    "input_cache_read": "0.000000005"
+  },
+  "supported_parameters": [
+    "include_reasoning",
+    "max_completion_tokens",
+    "max_tokens",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+    "seed",
+    "structured_outputs",
+    "tool_choice",
+    "tools",
+    "verbosity"
+  ],
+  "selection_scope": "Commercial numbered GPT text-chat models, synchronous use; excludes GPT-OSS and Batch variants",
+  "profile_routes": {
+    "intent": {
+      "primary": "openai/gpt-5-nano",
+      "fallback": null
+    },
+    "rewrite": {
+      "primary": "openai/gpt-5-nano",
+      "fallback": null
+    },
+    "clarify": {
+      "primary": "openai/gpt-5-nano",
+      "fallback": null
+    },
+    "answer": {
+      "primary": "openai/gpt-5-nano",
+      "fallback": null
+    },
+    "verify": {
+      "primary": "openai/gpt-5-nano",
+      "fallback": null
+    },
+    "missing_info": {
+      "primary": "openai/gpt-5-nano",
+      "fallback": null
+    }
+  },
+  "jev": {
+    "enabled": true,
+    "model": "jev-1.14"
+  },
+  "parameter_adaptation": {
+    "temperature": "omitted only for openai/gpt-5-nano",
+    "reasoning": {
+      "effort": "minimal",
+      "exclude": true
+    }
+  },
+  "checks": {
+    "unit_passed": 82,
+    "failed": 0,
+    "skipped": 0,
+    "console_seconds": 9.64,
+    "ruff": "passed",
+    "diff_check": "passed",
+    "backend_health": "ok",
+    "ui_live_enabled": true
+  },
+  "initial_test_run": {
+    "passed": 81,
+    "failed": 1,
+    "cause": "Runner injected a nonempty dummy API key; existing missing-key holdout test requires an empty key. Re-ran with empty process env; assertions unchanged."
+  },
+  "paid_model_calls": 0,
+  "model_quality_measured": false,
+  "manual_cases": "docs/CHAT_BASIC_SMOKE_TESTS.md",
+  "known_gap": "No dedicated greeting/smalltalk/capabilities intent; greetings may be refused. Not fixed by model switch.",
+  "protocol_source_files_changed": [
+    "app/infrastructure/llm/gateway.py"
+  ],
+  "old_protocol_requires_new_freeze_before_paid_comparison": true,
+  "preservation": {
+    "other_env_values_unchanged": true,
+    "default_model_routes_unchanged": true,
+    "corpus_writes": 0,
+    "historical_results_overwritten": false
+  },
+  "implementation_sha256": {
+    "app/infrastructure/llm/gateway.py": "63f728fce55d79e17339ffcc9a25fa6209b0a32a860e8565bc62c4279184edec",
+    "tests/unit/test_llm_gateway.py": "b26dde89a4936399aae18d17f978200fae841aa51b6669f28386004460f6d574",
+    "docs/CHAT_BASIC_SMOKE_TESTS.md": "d9e55e35412803507557f21888e1bc9ec721740bb75a242782933c769e80c39b"
+  }
+}

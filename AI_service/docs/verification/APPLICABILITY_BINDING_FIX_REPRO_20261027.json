@@ -1,0 +1,90 @@
+{
+  "method": "read_only_database_and_offline_minimal_reproduction_not_full_model_replay",
+  "provider_calls": 0,
+  "guard_reproduction": {
+    "corporate_quote": "Trên hóa đơn phải thể hiện tên, địa chỉ, mã số thuế của người bán theo đúng tên, địa chỉ, mã số thuế ghi tại giấy chứng nhận đăng ký doanh nghiệp, giấy chứng nhận đăng ký hoạt động chi nhánh, giấy chứng nhận đăng ký hộ kinh doanh, giấy chứng nhận đăng ký thuế, thông báo mã số thuế, giấy chứng nhận đăng ký đầu tư, giấy chứng nhận đăng ký hợp tác xã.",
+    "household_quote": "Trường hợp hộ kinh doanh, cá nhân kinh doanh thuộc đối tượng sử dụng hóa đơn điện tử và sử dụng mã số thuế của hộ kinh doanh, cá nhân kinh doanh cho tất cả các cửa hàng thì phải thể hiện rõ tên, mã, địa chỉ địa điểm kinh doanh trên hóa đơn;",
+    "only_bound_corporate_quote": [],
+    "same_bound_quote_with_unbound_household_last": [],
+    "same_bound_quote_citation_order_reversed": [],
+    "actually_bound_household_but_corporate_last": [
+      {
+        "claim_id": 1,
+        "label": "C4",
+        "quote": "Trường hợp hộ kinh doanh, cá nhân kinh doanh thuộc đối tượng sử dụng hóa đơn điện tử và sử dụng mã số thuế của hộ kinh doanh, cá nhân kinh doanh cho tất cả các cửa hàng thì phải thể hiện rõ tên, mã, địa chỉ địa điểm kinh doanh trên hóa đơn;",
+        "field": "business_type",
+        "mismatch": true
+      }
+    ]
+  },
+  "source_metadata": [
+    {
+      "id": "24f06081-2f1f-452c-9a84-2b1301203f96",
+      "document": "254/2026/NĐ-CP",
+      "title": "Nghị định quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Quản lý thuế số 108/2025/QH15 về hóa đơn điện tử, chứng từ điện tử",
+      "structure_path": "Phụ lục (phần 2/16)",
+      "chunk_status": "active",
+      "document_status": "active",
+      "tax_types": [
+        "INVOICE",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-07-01",
+      "effective_to": null,
+      "document_from": "2026-07-01",
+      "document_to": null,
+      "sha256": "0f3074ebe6f289077834a1d78575c9dc44c100a6e1306a4969d289930e494c3e"
+    },
+    {
+      "id": "919844f0-d3ea-4c4f-a46a-504ddd5c208b",
+      "document": "68/2026/NĐ-CP",
+      "title": "Nghị định quy định về chính sách thuế và quản lý thuế đối với hộ kinh doanh, cá nhân kinh doanh",
+      "structure_path": "Điều 8 > Khoản 4 > Điểm c, d, đ",
+      "chunk_status": "active",
+      "document_status": "active",
+      "tax_types": [
+        "HKD",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-03-05",
+      "effective_to": null,
+      "document_from": "2026-03-05",
+      "document_to": null,
+      "sha256": "c689b852941844b51cc7d10b4453f98bc9a919e17f025cd0973f413bc20f3692"
+    },
+    {
+      "id": "450e3ede-0107-4a46-9fea-23ae308225ab",
+      "document": "68/2026/NĐ-CP",
+      "title": "Nghị định quy định về chính sách thuế và quản lý thuế đối với hộ kinh doanh, cá nhân kinh doanh",
+      "structure_path": "Điều 8 > Khoản 4 > Điểm a–b",
+      "chunk_status": "active",
+      "document_status": "active",
+      "tax_types": [
+        "HKD",
+        "TAX_ADMIN"
+      ],
+      "effective_from": "2026-03-05",
+      "effective_to": null,
+      "document_from": "2026-03-05",
+      "document_to": null,
+      "sha256": "7360df0270d1356b4922722b1d6e55815e7994efe284ba2a4b331ba6a0444c35"
+    },
+    {
+      "id": "0170fe78-b61c-41b0-9829-bd303bc016d2",
+      "document": "26/2015/TT-BTC",
+      "title": "Hướng dẫn thi hành NĐ 12/2015/NĐ-CP và Luật sửa đổi các luật về thuế; sửa đổi một số điều của TT 39/2014/TT-BTC",
+      "structure_path": "Điều 3 > Khoản 5 (phần 2/2)",
+      "chunk_status": "active",
+      "document_status": "active",
+      "tax_types": [
+        "OTHER"
+      ],
+      "effective_from": "2015-01-01",
+      "effective_to": null,
+      "document_from": "2015-01-01",
+      "document_to": null,
+      "sha256": "d7e970187542e7ab52a8c45f38c6db4f88c920da381f86200489c84f0d532fe8"
+    }
+  ],
+  "source_q7": "Trên hóa đơn phải thể hiện tên, địa chỉ, mã số thuế của người bán theo đúng tên, địa chỉ, mã số thuế ghi tại giấy chứng nhận đăng ký doanh nghiệp, giấy chứng nhận đăng ký hoạt động chi nhánh, giấy chứng nhận đăng ký hộ kinh doanh, giấy chứng nhận đăng ký thuế, thông báo mã số thuế, giấy chứng nhận đăng ký đầu tư, giấy chứng nhận đăng ký hợp tác xã."
+}

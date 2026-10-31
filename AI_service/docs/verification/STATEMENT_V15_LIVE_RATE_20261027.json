@@ -1,0 +1,55 @@
+{
+  "created_at_utc": "2026-10-27T01:38:54.359044+00:00",
+  "status": "completed",
+  "paid_mode": true,
+  "cases_sha256": "06df580a91103cdb1ce606778284d2ccac4e988b3a96844298a38a98603318db",
+  "cases": [
+    {
+      "id": "cit25_rate_30bn",
+      "request": {
+        "session_id": "spotcheck-cit25_rate_30bn-ad5a82c0-288f-4fdb-a963-46e6a3dfec6c",
+        "question": "Theo Luật Thuế TNDN số 67/2025/QH15, doanh nghiệp có doanh thu 30 tỷ đồng/năm thì áp dụng thuế suất thuế TNDN là bao nhiêu?",
+        "company_context": {},
+        "as_of_date": "2026-10-27"
+      },
+      "question_sha256": "6c6974397082a44e3abe52409868e143875a86aa923bfcdb65883ce68b23aa68",
+      "expected_points": [
+        "17%",
+        "trên 03 tỷ đồng đến không quá 50 tỷ đồng",
+        "Khoản 3 Điều 10"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "cit25_rate_30bn",
+      "session_id": "spotcheck-cit25_rate_30bn-ad5a82c0-288f-4fdb-a963-46e6a3dfec6c",
+      "http_status": 200,
+      "response": {
+        "session_id": "spotcheck-cit25_rate_30bn-ad5a82c0-288f-4fdb-a963-46e6a3dfec6c",
+        "message_id": "714a0346-6d6c-4f13-80ec-3b096f448e4a",
+        "answer": "Chưa thể hoàn tất do bước kiểm chứng phản hồi gặp lỗi kỹ thuật. Vui lòng thử lại sau.",
+        "citations": [],
+        "confidence": 0.0,
+        "needs_expert": false,
+        "clarification": null,
+        "caveats": [],
+        "status": "error",
+        "error_code": "verification_unavailable",
+        "citation_check": {
+          "quotes_checked": 4,
+          "quotes_failed": 0,
+          "support_checked": false,
+          "support_failed": 0,
+          "retried": true,
+          "support_error": true,
+          "support_contract_error": "verdict viện dẫn nguồn không thuộc nhận định",
+          "dropped": 0
+        },
+        "intent": "tax_question",
+        "trace_id": "ccb1d699-f7f1-4d13-b5ea-2bc0a3cf65a0"
+      },
+      "elapsed_seconds": 16.355
+    }
+  ]
+}

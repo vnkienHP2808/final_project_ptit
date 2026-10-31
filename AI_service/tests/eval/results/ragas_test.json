@@ -1,0 +1,333 @@
+{
+ "run_at": "2026-10-17",
+ "judge": "google/gemini-2.5-pro",
+ "judged": [
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_002",
+   "n_claims": 3,
+   "n_supported": 1,
+   "faithfulness": 0.3333333333333333,
+   "unsupported": [
+    "Phần tiền thuê đất tăng thêm do khai bổ sung thuộc kỳ đã được gia hạn sẽ được áp dụng thời gian gia hạn.",
+    "Phần tiền thuê đất tăng thêm do khai bổ sung thuộc kỳ đã được gia hạn sẽ không bị tính tiền chậm nộp trong thời gian gia hạn."
+   ],
+   "noncommittal": false,
+   "generated_questions": [
+    "Nếu tôi khai bổ sung tiền thuê đất cho kỳ đã được gia hạn, phần tiền tăng thêm có được gia hạn nộp và miễn tính tiền chậm nộp không?",
+    "Trường hợp doanh nghiệp khai bổ sung hồ sơ khai thuế làm tăng số tiền thuê đất phải nộp của kỳ đã được gia hạn thì thời hạn nộp phần chênh lệch này được xử lý như thế nào?",
+    "Trong thời gian được gia hạn nộp tiền thuê đất, nếu tôi khai bổ sung làm tăng số tiền phải nộp thì có bị phạt chậm nộp đối với khoản chênh lệch đó không?"
+   ],
+   "answer_relevancy": 0.8598123973888866,
+   "cost_usd": 0.04442
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_004",
+   "n_claims": 4,
+   "n_supported": 4,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Doanh nghiệp có những trách nhiệm gì khi sử dụng chứng từ khấu trừ thuế thu nhập cá nhân điện tử?",
+    "Ngoài việc lưu trữ, công ty còn có những nghĩa vụ nào khác đối với chứng từ khấu trừ thuế thu nhập cá nhân điện tử?",
+    "Khi phát hành và quản lý chứng từ khấu trừ thuế thu nhập cá nhân điện tử, doanh nghiệp cần tuân thủ những yêu cầu nào của cơ quan có thẩm quyền?"
+   ],
+   "answer_relevancy": 0.7751911011137974,
+   "cost_usd": 0.03208
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_006",
+   "n_claims": 3,
+   "n_supported": 1,
+   "faithfulness": 0.3333333333333333,
+   "unsupported": [
+    "Đối với chuyên gia người Pháp là cá nhân không cư trú, thời điểm xác định thu nhập tính thuế thu nhập cá nhân là thời điểm công ty tại Việt Nam trả thu nhập cho ông ấy hoặc thời điểm ông ấy nhận được thu nhập, tùy theo thời điểm nào đến trước.",
+    "Thời điểm xác định thu nhập tính thuế là thời điểm tổ chức tại Việt Nam trả thu nhập cho cá nhân không cư trú."
+   ],
+   "noncommittal": false,
+   "generated_questions": [
+    "Công ty tôi có thuê một chuyên gia người Pháp không cư trú để tư vấn và chuyển khoản thanh toán vào ngày 30 tháng 6. Vậy thời điểm nào được dùng để xác định thu nhập tính thuế thu nhập cá nhân của chuyên gia này?",
+    "Đối với chuyên gia nước ngoài là cá nhân không cư trú cung cấp dịch vụ tư vấn tại Việt Nam, thời điểm xác định thu nhập tính thuế thu nhập cá nhân là khi nào?",
+    "Thời điểm tính thuế thu nhập cá nhân cho một chuyên gia người Pháp không cư trú được xác định dựa trên ngày công ty Việt Nam trả thu nhập hay ngày chuyên gia đó thực nhận được thu nhập?"
+   ],
+   "answer_relevancy": 0.8315296265321307,
+   "cost_usd": 0.06723
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_011",
+   "n_claims": 4,
+   "n_supported": 4,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Công ty tôi mua lại một xưởng mộc đang hoạt động để mở rộng sản xuất thì có được hưởng ưu đãi thuế thu nhập doanh nghiệp không?",
+    "Việc đầu tư mở rộng bằng cách mua lại một doanh nghiệp đang hoạt động có được hưởng ưu đãi thuế thu nhập doanh nghiệp không?",
+    "Theo quy định, trường hợp nào thì dự án đầu tư mở rộng không được hưởng ưu đãi thuế thu nhập doanh nghiệp?"
+   ],
+   "answer_relevancy": 0.770352480849552,
+   "cost_usd": 0.03634
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_012",
+   "n_claims": 4,
+   "n_supported": 4,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": true,
+   "generated_questions": [
+    "Mức thuế suất thuế thu nhập doanh nghiệp ưu đãi đối với hoạt động khai thác khoáng sản tại địa bàn có điều kiện kinh tế - xã hội đặc biệt khó khăn là bao nhiêu?",
+    "Doanh nghiệp khai thác khoáng sản tại khu vực kinh tế - xã hội đặc biệt khó khăn được áp dụng mức thuế suất thuế thu nhập doanh nghiệp ưu đãi nào?",
+    "Hãy cho biết thông tin về mức thuế suất thuế thu nhập doanh nghiệp ưu đãi dành cho ngành khai thác khoáng sản tại các địa bàn đặc biệt khó khăn."
+   ],
+   "answer_relevancy": 0.0,
+   "cost_usd": 0.03963
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_013",
+   "n_claims": 3,
+   "n_supported": 3,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Làm thế nào để xác định giá vốn của một lô đất được công ty đấu giá bán để thi hành án khi không có thông tin về giá mua ban đầu?",
+    "Khi một công ty bán đấu giá tài sản bảo đảm thi hành án là một lô đất, giá vốn để tính toán các nghĩa vụ tài chính được xác định như thế nào nếu không biết giá mua ban đầu?",
+    "Trong trường hợp bán đấu giá lô đất là tài sản bảo đảm thi hành án theo yêu cầu của tòa án, giá vốn được xác định ra sao nếu không có giá mua ban đầu?"
+   ],
+   "answer_relevancy": 0.7864805925686468,
+   "cost_usd": 0.0317
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_014",
+   "n_claims": 7,
+   "n_supported": 6,
+   "faithfulness": 0.8571428571428571,
+   "unsupported": [
+    "Không có yêu cầu bắt buộc về trình độ chuyên môn hay chứng chỉ kế toán đối với người làm kế toán cho hộ kinh doanh."
+   ],
+   "noncommittal": false,
+   "generated_questions": [
+    "Vợ tôi đang phụ giúp quản lý cửa hàng thì có thể kiêm luôn việc làm kế toán cho hộ kinh doanh được không?",
+    "Hộ kinh doanh có bắt buộc phải thuê người có chứng chỉ kế toán để ghi chép sổ sách không?",
+    "Theo quy định của pháp luật, những ai được phép làm kế toán cho hộ kinh doanh?"
+   ],
+   "answer_relevancy": 0.7022503675626215,
+   "cost_usd": 0.03839
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_017",
+   "n_claims": 2,
+   "n_supported": 2,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Khi chuyển đổi báo cáo tài chính từ đô la Mỹ sang đồng Việt Nam, khoản chênh lệch tỷ giá hối đoái được xử lý như thế nào?",
+    "Khoản chênh lệch tỷ giá hối đoái phát sinh khi chuyển đổi báo cáo tài chính từ ngoại tệ sang đồng Việt Nam được ghi nhận vào đâu?",
+    "Doanh nghiệp cần phải làm gì khi có chênh lệch tỷ giá hối đoái phát sinh từ việc chuyển đổi báo cáo tài chính từ đô la Mỹ sang đồng Việt Nam?"
+   ],
+   "answer_relevancy": 0.7519262574360889,
+   "cost_usd": 0.02829
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_018",
+   "n_claims": 3,
+   "n_supported": 2,
+   "faithfulness": 0.6666666666666666,
+   "unsupported": [
+    "Khoản 15 triệu nộp dư được xác định là số tiền thuế thu nhập doanh nghiệp nộp thừa của năm quyết toán."
+   ],
+   "noncommittal": false,
+   "generated_questions": [
+    "Công ty tôi nộp thừa 15 triệu tiền thuế thu nhập doanh nghiệp, vậy số tiền này sẽ được xử lý như thế nào?",
+    "Doanh nghiệp của tôi có một khoản nộp dư thuế thu nhập doanh nghiệp 15 triệu, tôi có thể làm gì với số tiền này?",
+    "Số tiền thuế thu nhập doanh nghiệp nộp thừa có được bù trừ vào kỳ sau hoặc hoàn lại không?"
+   ],
+   "answer_relevancy": 0.7168931440044704,
+   "cost_usd": 0.03357
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_021",
+   "n_claims": 2,
+   "n_supported": 2,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Thời hạn để thông báo thay đổi số tài khoản ngân hàng cho cơ quan thuế là bao lâu?",
+    "Công ty tôi vừa mở tài khoản ngân hàng mới, tôi phải báo cho cơ quan thuế trong vòng bao nhiêu ngày?",
+    "Hạn chót để doanh nghiệp thông báo việc mở tài khoản ngân hàng mới cho cơ quan thuế là khi nào?"
+   ],
+   "answer_relevancy": 0.7421005352690163,
+   "cost_usd": 0.02195
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_024",
+   "n_claims": 4,
+   "n_supported": 1,
+   "faithfulness": 0.25,
+   "unsupported": [
+    "Các quy định mới áp dụng từ năm 2026 theo Thông tư 91/2026/TT-BTC chỉ đề cập đến hóa đơn điện tử.",
+    "Các quy định mới không nhắc đến hóa đơn tự in hoặc phần mềm hóa đơn tự in.",
+    "Sau ngày 30/6/2026, không còn quy định xử phạt đối với lỗi phần mềm hóa đơn tự in không đúng chuẩn."
+   ],
+   "noncommittal": false,
+   "generated_questions": [
+    "Sau ngày 30/6/2026, hành vi cung cấp phần mềm hóa đơn tự in không đúng chuẩn có còn bị xử phạt nữa không?",
+    "Quy định xử phạt đối với lỗi phần mềm hóa đơn tự in không đúng chuẩn sẽ thay đổi như thế nào sau ngày 30/6/2026?",
+    "Theo quy định mới áp dụng từ năm 2026, mức phạt cho việc cung cấp phần mềm hóa đơn tự in không đúng chuẩn là bao nhiêu?"
+   ],
+   "answer_relevancy": 0.8355980209182737,
+   "cost_usd": 0.03674
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_027",
+   "n_claims": 8,
+   "n_supported": 4,
+   "faithfulness": 0.5,
+   "unsupported": [
+    "Việc khai bổ sung hồ sơ khai thuế được thực hiện với điều kiện chưa có quyết định kiểm tra, thanh tra của cơ quan thuế đối với kỳ tính thuế đó.",
+    "Công ty sẽ bị xử phạt vi phạm hành chính về thuế đối với hành vi khai sai dẫn đến thiếu số thuế phải nộp.",
+    "Việc xử phạt hành vi khai sai dẫn đến thiếu thuế vẫn áp dụng dù các nghiệp vụ đã ghi đầy đủ trên sổ kế toán.",
+    "Hồ sơ khai bổ sung phải được nộp trước khi có quyết định kiểm tra, thanh tra thuế."
+   ],
+   "noncommittal": false,
+   "generated_questions": [
+    "Công ty tôi phát hiện sai sót trong hồ sơ khai thuế GTGT của 3 năm trước dẫn đến thiếu số thuế phải nộp. Chúng tôi cần làm gì trong trường hợp này và có bị phạt không?",
+    "Chúng tôi có được phép nộp bổ sung hồ sơ khai thuế GTGT cho các kỳ tính thuế của 3 năm trước không và thủ tục cần thực hiện là gì nếu việc này làm tăng số thuế phải nộp?",
+    "Nếu tự phát hiện khai thiếu thuế GTGT từ 3 năm trước, công ty tôi sẽ phải đối mặt với những khoản phạt nào và thời hạn để nộp hồ sơ khai bổ sung là khi nào?"
+   ],
+   "answer_relevancy": 0.8174972566363864,
+   "cost_usd": 0.07966
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_028",
+   "n_claims": 4,
+   "n_supported": 3,
+   "faithfulness": 0.75,
+   "unsupported": [
+    "Việc kê khai, nộp thuế được thực hiện theo quý."
+   ],
+   "noncommittal": false,
+   "generated_questions": [
+    "Hộ kinh doanh tạp hóa có doanh thu dự kiến 2 tỷ đồng trong năm 2026 thì có phải nộp thuế giá trị gia tăng không?",
+    "Mức doanh thu nào yêu cầu hộ kinh doanh tạp hóa phải nộp thuế giá trị gia tăng và hình thức kê khai thuế là gì?",
+    "Với doanh thu khoảng 2 tỷ đồng một năm, hộ kinh doanh tạp hóa cần kê khai và nộp thuế giá trị gia tăng theo kỳ nào?"
+   ],
+   "answer_relevancy": 0.7648278188999255,
+   "cost_usd": 0.05454
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_032",
+   "n_claims": 4,
+   "n_supported": 4,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Tôi đang kinh doanh tạp hóa, doanh thu năm nay ước tính 800 triệu đồng. Xin hỏi trường hợp của tôi có phải nộp thuế giá trị gia tăng không?",
+    "Xin cho biết quy định về mức doanh thu phải nộp thuế giá trị gia tăng đối với hộ kinh doanh cá thể.",
+    "Hộ kinh doanh có doanh thu trên 500 triệu đồng một năm có thuộc đối tượng chịu thuế giá trị gia tăng không?"
+   ],
+   "answer_relevancy": 0.6834618485866187,
+   "cost_usd": 0.0347
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_035",
+   "n_claims": 4,
+   "n_supported": 4,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": true,
+   "generated_questions": [
+    "Công ty tôi có được phép khai bổ sung hồ sơ thuế cho một kỳ tính thuế đã cách đây 7 năm không?",
+    "Pháp luật có quy định về thời hiệu cho việc khai bổ sung hồ sơ thuế không, ví dụ như sau 5 năm thì có còn được khai bổ sung nữa không?",
+    "Nếu doanh nghiệp phát hiện sai sót trên tờ khai thuế của 7 năm trước, liệu có còn được nộp hồ sơ khai bổ sung hay không?"
+   ],
+   "answer_relevancy": 0.0,
+   "cost_usd": 0.04445
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_036",
+   "n_claims": 5,
+   "n_supported": 5,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Công ty tôi phát hiện sai sót trong tờ khai thuế GTGT làm tăng số thuế phải nộp, nhưng đã quá 5 năm kể từ ngày hết hạn nộp tờ khai. Vậy công ty có được nộp tờ khai bổ sung không và cần làm gì?",
+    "Nếu phát hiện bỏ sót doanh thu trong hồ sơ khai thuế giá trị gia tăng đã quá thời hạn 5 năm thì doanh nghiệp phải xử lý như thế nào?",
+    "Doanh nghiệp có được khai bổ sung hồ sơ thuế khi đã hết thời hiệu 5 năm không và quy trình giải trình với cơ quan thuế ra sao?"
+   ],
+   "answer_relevancy": 0.7234525514112317,
+   "cost_usd": 0.04279
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_046",
+   "n_claims": 6,
+   "n_supported": 6,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Thời gian áp dụng thuế suất ưu đãi 17% là bao lâu?",
+    "Dự án đầu tư mới của tôi có được hưởng thuế suất 17% trong suốt thời gian hoạt động không?",
+    "Những trường hợp nào được áp dụng thuế suất 17% và thời hạn áp dụng cụ thể ra sao?"
+   ],
+   "answer_relevancy": 0.8534958784348112,
+   "cost_usd": 0.03432
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_048",
+   "n_claims": 10,
+   "n_supported": 10,
+   "faithfulness": 1.0,
+   "unsupported": [],
+   "noncommittal": false,
+   "generated_questions": [
+    "Công ty trách nhiệm hữu hạn nhỏ mới thành lập có được hưởng chính sách miễn giảm thuế thu nhập doanh nghiệp không?",
+    "Doanh nghiệp nhỏ và vừa thành lập năm 2025 sẽ được miễn thuế thu nhập doanh nghiệp trong thời gian bao lâu?",
+    "Những điều kiện để một doanh nghiệp nhỏ mới thành lập được miễn thuế thu nhập doanh nghiệp là gì?"
+   ],
+   "answer_relevancy": 0.8169329945456006,
+   "cost_usd": 0.06262
+  },
+  {
+   "model": "openai/gpt-4.1",
+   "question_id": "gqa_050",
+   "n_claims": 2,
+   "n_supported": 1,
+   "faithfulness": 0.5,
+   "unsupported": [
+    "Mẫu số 02/CNKD-TNCN-QTT được ban hành kèm theo Thông tư số 50/2026/TT-BTC."
+   ],
+   "noncommittal": false,
+   "generated_questions": [
+    "Hộ kinh doanh, cá nhân kinh doanh nộp thuế thu nhập cá nhân theo phương pháp thu nhập tính thuế nhân với thuế suất cần nộp hồ sơ gì để được hoàn thuế nộp thừa?",
+    "Mẫu tờ khai đề nghị hoàn thuế thu nhập cá nhân nộp thừa dành cho hộ kinh doanh, cá nhân kinh doanh là mẫu nào?",
+    "Theo quy định mới nhất, hồ sơ đề nghị hoàn thuế nộp thừa đối với hộ kinh doanh, cá nhân kinh doanh nộp thuế thu nhập cá nhân theo phương pháp thu nhập tính thuế nhân với thuế suất là gì?"
+   ],
+   "answer_relevancy": 0.8055057600900414,
+   "cost_usd": 0.03308
+  }
+ ]
+}

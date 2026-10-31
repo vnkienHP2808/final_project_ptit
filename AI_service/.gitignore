@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.superpowers/
+.ruff_cache/
+*.egg-info/
+dist/
+.env.test
+.run/
+docs/verification/legal_sources_20261027/*.pdf
+docs/verification/legal_sources_20261027/*.png

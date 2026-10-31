@@ -1,0 +1,334 @@
+{
+  "kind": "immutable_source_replay_of_existing_failure",
+  "provider_calls": 0,
+  "baseline_path": "docs\\verification\\TASK_CONTEXT_SINGLE_SCHEMA_FIX_RERUN_20261028.json",
+  "baseline_sha256": "8428670f18175f99f0de76531fdebeb84f04da4eb695f2e72b8b1aa40d9ab99d",
+  "state": {
+    "question": "Thế còn nhập khẩu?",
+    "current_turn_id": "case-replay-current",
+    "company_context": {
+      "business_type": "doanh nghiệp",
+      "industry": "siêu thị bán lẻ",
+      "tax_method": "khấu trừ"
+    },
+    "source_type": "legal",
+    "intent": "tax_question",
+    "conversation_memory": {
+      "version": 1,
+      "facts": [],
+      "requests": [
+        {
+          "turn_id": "f3daa3ee-36c4-4b7c-9348-230d30dc32a1",
+          "question": "Trà xanh bên anh bán trong nước thì thuế GTGT thế nào?",
+          "resolved_question": null,
+          "status": "answered",
+          "tax_type": null,
+          "on_date": "2026-10-28",
+          "date_supplied": false,
+          "clarification": null,
+          "task": {
+            "version": 1,
+            "root_turn_ids": [
+              "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+            ],
+            "entity_refs": [
+              {
+                "kind": "product",
+                "id": 2,
+                "name": "Tra xanh",
+                "skus": [
+                  "TEST-TEA-001"
+                ],
+                "source_turn_id": "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+              }
+            ],
+            "pending_field": null
+          },
+          "citation_ids": []
+        }
+      ],
+      "product_selection": {
+        "products": [
+          {
+            "id": 2,
+            "name": "Tra xanh",
+            "description": null,
+            "category_id": 1,
+            "category": "Do uong",
+            "tax_category_id": 3,
+            "updated_at": "2026-10-27 16:25:56.751988",
+            "tax_code": "LEGACY_3",
+            "rate": "8.00",
+            "tax_type": "VAT",
+            "treatment": "UNCLASSIFIED",
+            "effective_from": "2025-07-01",
+            "effective_to": "2026-12-31",
+            "variants": [
+              {
+                "id": 2,
+                "sku": "TEST-TEA-001",
+                "variant_name": "Hộp 20 túi"
+              }
+            ]
+          }
+        ],
+        "explicit_selection": true
+      }
+    },
+    "selected_products": [
+      {
+        "id": 2,
+        "name": "Tra xanh",
+        "description": null,
+        "category_id": 1,
+        "category": "Do uong",
+        "tax_category_id": 3,
+        "updated_at": "2026-10-27 16:25:56.751988",
+        "tax_code": "LEGACY_3",
+        "rate": "8.00",
+        "tax_type": "VAT",
+        "treatment": "UNCLASSIFIED",
+        "effective_from": "2025-07-01",
+        "effective_to": "2026-12-31",
+        "variants": [
+          {
+            "id": 2,
+            "sku": "TEST-TEA-001",
+            "variant_name": "Hộp 20 túi"
+          }
+        ]
+      }
+    ],
+    "context_chunks": [
+      {
+        "label": "C1",
+        "chunk_id": "a04659f2-9558-4922-91de-91792e3b7163",
+        "document_number": "114/VBHN-VPQH",
+        "structure_path": "Điều 9",
+        "role": "retrieved",
+        "sha256": "437ea55a893bbec59b22a0e21b4a3555e7da754882be25bfa102ceb53b598fae",
+        "content": "Điều 9. Thuế suất\n1. Mức thuế suất 0% áp dụng đối với hàng hóa, dịch vụ sau đây:\na) Hàng hóa xuất khẩu bao gồm: hàng hóa từ Việt Nam bán cho tổ chức, cá nhân ở nước ngoài và được tiêu dùng ở ngoài Việt Nam; hàng hóa từ nội địa Việt Nam bán cho tổ chức trong khu phi thuế quan và được tiêu dùng trong khu phi thuế quan phục vụ trực tiếp cho hoạt động sản xuất xuất khẩu; hàng hóa đã bán tại khu vực cách ly cho cá nhân (người nước ngoài hoặc người Việt Nam) đã làm thủ tục xuất cảnh; hàng hóa đã bán tại cửa hàng miễn thuế; hàng hóa xuất khẩu tại chỗ;\nb) Dịch vụ xuất khẩu bao gồm: dịch vụ cung cấp trực tiếp cho tổ chức, cá nhân ở nước ngoài và được tiêu dùng ở ngoài Việt Nam; dịch vụ cung cấp trực tiếp cho tổ chức ở trong khu phi thuế quan và được tiêu dùng trong khu phi thuế quan phục vụ trực tiếp cho hoạt động sản xuất xuất khẩu;\nc) Hàng hóa, dịch vụ xuất khẩu khác bao gồm: vận tải quốc tế; dịch vụ cho thuê phương tiện vận tải được sử dụng ngoài phạm vi lãnh thổ Việt Nam; dịch vụ của ngành hàng không, hàng hải cung cấp trực tiếp hoặc thông qua đại lý cho vận tải quốc tế; hoạt động xây dựng, lắp đặt công trình ở nước ngoài hoặc ở trong khu phi thuế quan; sản phẩm nội dung thông tin số cung cấp cho bên nước ngoài và có hồ sơ, tài liệu chứng minh tiêu dùng ở ngoài Việt Nam theo quy định của Chính phủ; phụ tùng, vật tư thay thế để sửa chữa, bảo dưỡng phương tiện, máy móc, thiết bị cho bên nước ngoài và tiêu dùng ở ngoài Việt Nam; hàng hóa gia công chuyển tiếp để xuất khẩu theo quy định của pháp luật; hàng hóa, dịch vụ thuộc đối tượng không chịu thuế giá trị gia tăng khi xuất khẩu, trừ các trường hợp không áp dụng mức thuế suất 0% quy định tại điểm d khoản này;\nd) Các trường hợp không áp dụng thuế suất 0% bao gồm: chuyển giao công nghệ, chuyển nhượng quyền sở hữu trí tuệ ra nước ngoài; dịch vụ tái bảo hiểm ra nước ngoài; dịch vụ cấp tín dụng; chuyển nhượng vốn; sản phẩm phái sinh; dịch vụ bưu chính, viễn thông; sản phẩm xuất khẩu quy định tại khoản 23 Điều 5 của Luật này; thuốc lá, rượu, bia nhập khẩu sau đó xuất khẩu; xăng, dầu mua tại nội địa bán cho cơ sở kinh doanh trong khu phi thuế quan; xe ô tô bán cho tổ chức, cá nhân trong khu phi thuế quan.\n2. Mức thuế suất 5% áp dụng đối với hàng hóa, dịch vụ sau đây:\na) Nước sạch phục vụ sản xuất và sinh hoạt không bao gồm các loại nước uống đóng chai, đóng bình và các loại nước giải khát khác;\nb) Phân bón, quặng để sản xuất phân bón, thuốc bảo vệ thực vật và chất kích thích tăng trưởng vật nuôi theo quy định của pháp luật;\nc) Dịch vụ đào đắp, nạo vét kênh, mương, ao hồ phục vụ sản xuất nông nghiệp; nuôi trồng, chăm sóc, phòng trừ sâu bệnh cho cây trồng; sơ chế, bảo quản sản phẩm nông nghiệp;\nd) Sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi, thuỷ sản nuôi trồng, đánh bắt chưa chế biến thành các sản phẩm khác hoặc chỉ qua sơ chế thông thường, trừ sản phẩm quy định tại khoản 1 Điều 5 của Luật này;\nđ) Mủ cao su dạng mủ cờ rếp, mủ tờ, mủ bún, mủ cốm; lưới, dây giềng và sợi để đan lưới đánh cá;\ne) Sản phẩm bằng đay, cói, tre, nứa, lá, rơm, vỏ dừa, sọ dừa, bèo tây và các sản phẩm thủ công khác sản xuất bằng nguyên liệu tận dụng từ nông nghiệp; xơ bông đã qua chải thô, chải kỹ; giấy in báo;\ng) Tàu khai thác thủy sản tại vùng biển; máy móc, thiết bị chuyên dùng phục vụ cho sản xuất nông nghiệp theo quy định của Chính phủ;\nh) Thiết bị y tế theo quy định của pháp luật về quản lý thiết bị y tế; thuốc phòng bệnh, chữa bệnh; dược chất, dược liệu là nguyên liệu sản xuất thuốc chữa bệnh, thuốc phòng bệnh;\ni) Thiết bị dùng để giảng dạy và học tập bao gồm: các loại mô hình, hình vẽ, bảng, phấn, thước, com-pa;\nk) Hoạt động nghệ thuật biểu diễn truyền thống, dân gian;\nl) Đồ chơi cho trẻ em; sách các loại, trừ sách quy định tại khoản 15 Điều 5 của Luật này;\nm) Dịch vụ khoa học, công nghệ theo quy định của Luật Khoa học và công nghệ;\nn) Bán, cho thuê, cho thuê mua nhà ở xã hội theo quy định của Luật Nhà ở.\n3. Mức thuế suất 10% áp dụng đối với hàng hóa, dịch vụ không quy định tại khoản 1 và khoản 2 Điều này, bao gồm cả dịch vụ được các nhà cung cấp nước ngoài không có cơ sở thường trú tại Việt Nam cung cấp cho tổ chức, cá nhân tại Việt Nam qua kênh thương mại điện tử và các nền tảng số.\n4. Cơ sở kinh doanh nhiều loại hàng hóa, dịch vụ có mức thuế suất thuế giá trị gia tăng khác nhau (bao gồm cả đối tượng không chịu thuế giá trị gia tăng) phải khai thuế giá trị gia tăng theo từng mức thuế suất quy định đối với từng loại hàng hóa, dịch vụ; nếu cơ sở kinh doanh không xác định theo từng mức thuế suất thì phải tính và nộp thuế theo mức thuế suất cao nhất của hàng hóa, dịch vụ mà cơ sở sản xuất, kinh doanh.\n5. Phế phẩm, phụ phẩm, phế liệu được thu hồi trong quá trình sản xuất thì áp dụng mức thuế suất của mặt hàng phế phẩm, phụ phẩm, phế liệu đó.\n6. Chính phủ quy định chi tiết khoản 1 và khoản 2 Điều này. Bộ trưởng Bộ Tài chính quy định hồ sơ, thủ tục áp dụng thuế suất thuế giá trị gia tăng 0% tại khoản 1 Điều này.",
+        "context_role": "retrieved",
+        "document_title": "Văn bản hợp nhất Luật Thuế giá trị gia tăng"
+      },
+      {
+        "label": "C2",
+        "chunk_id": "ebab5e89-d316-4ad5-9b8e-54c0edd6bd09",
+        "document_number": "18/VBHN-BTC",
+        "structure_path": "Điều 5",
+        "role": "retrieved",
+        "sha256": "b98c69dc719d76f7ccc886beca3006f4bf29f158d9c82e6323da44f902a16356",
+        "content": "Điều 5. Giá tính thuế đối với hàng hóa, dịch vụ bán ra và hàng hóa nhập khẩu\n1. Đối với hàng hóa, dịch vụ do cơ sở kinh doanh bán ra là giá bán chưa có thuế giá trị gia tăng; đối với hàng hóa, dịch vụ chịu thuế tiêu thụ đặc biệt là giá bán đã có thuế tiêu thụ đặc biệt nhưng chưa có thuế giá trị gia tăng; đối với hàng hóa chịu thuế bảo vệ môi trường là giá bán đã có thuế bảo vệ môi trường nhưng chưa có thuế giá trị gia tăng; đối với hàng hóa chịu thuế tiêu thụ đặc biệt và thuế bảo vệ môi trường là giá bán đã có thuế tiêu thụ đặc biệt và thuế bảo vệ môi trường nhưng chưa có thuế giá trị gia tăng.\n2. Đối với hàng hóa nhập khẩu là trị giá tính thuế nhập khẩu theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu cộng với thuế nhập khẩu, cộng với các khoản thuế là thuế nhập khẩu bổ sung theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu và pháp luật về quản lý ngoại thương (nếu có), cộng với thuế tiêu thụ đặc biệt (nếu có) và cộng với thuế bảo vệ môi trường (nếu có).\na) Trường hợp hàng hóa nhập khẩu được miễn thuế nhập khẩu thì giá tính thuế giá trị gia tăng là trị giá tính thuế nhập khẩu.\nb) Trường hợp hàng hóa nhập khẩu được giảm thuế nhập khẩu thì giá tính thuế giá trị gia tăng là trị giá tính thuế nhập khẩu cộng (+) với thuế nhập khẩu xác định theo mức thuế phải nộp sau khi đã được giảm.\nc) Trường hợp hàng hóa nhập khẩu thuộc đối tượng chịu thuế giá trị gia tăng và được miễn thuế nhập khẩu, sau đó thay đổi mục đích sử dụng dẫn đến phát sinh số thuế nhập khẩu phải nộp thì phải nộp thuế giá trị gia tăng bổ sung trên số tiền thuế nhập khẩu phải nộp.",
+        "context_role": "retrieved",
+        "document_title": "Văn bản hợp nhất Nghị định quy định chi tiết thi hành một số điều của Luật Thuế giá trị gia tăng"
+      },
+      {
+        "label": "C3",
+        "chunk_id": "6e56ec4f-496a-48ee-ba97-464d228c979d",
+        "document_number": "174/2025/NĐ-CP",
+        "structure_path": "Điều 1 > Khoản 1–2",
+        "role": "policy",
+        "sha256": "850024a1961bbb1d03b6cbe9ec54cce2f3da59ce379fb65dd741f3204a87b4d0",
+        "content": "Điều 1. Giảm thuế giá trị gia tăng\n1. Giảm thuế giá trị gia tăng đối với các nhóm hàng hóa, dịch vụ đang áp dụng mức thuế suất 10%, trừ nhóm hàng hóa, dịch vụ sau:\na) Viễn thông, hoạt động tài chính, ngân hàng, chứng khoán, bảo hiểm, kinh doanh bất động sản, sản phẩm kim loại, sản phẩm khai khoáng (trừ than). Chi tiết tại Phụ lục I ban hành kèm theo Nghị định này.\nb) Sản phẩm hàng hóa và dịch vụ chịu thuế tiêu thụ đặc biệt (trừ xăng). Chi tiết tại Phụ lục II ban hành kèm theo Nghị định này.\nc) Việc giảm thuế giá trị gia tăng cho từng loại hàng hóa, dịch vụ quy định tại khoản 1 Điều này được áp dụng thống nhất tại các khâu nhập khẩu, sản xuất, gia công, kinh doanh thương mại.\nTrường hợp hàng hóa, dịch vụ nêu tại các Phụ lục I và II ban hành kèm theo Nghị định này thuộc đối tượng không chịu thuế giá trị gia tăng hoặc đối tượng chịu thuế giá trị gia tăng 5% theo quy định của Luật Thuế giá trị gia tăng thì thực hiện theo quy định của Luật Thuế giá trị gia tăng và không được giảm thuế giá trị gia tăng.\n2. Mức giảm thuế giá trị gia tăng:\na) Cơ sở kinh doanh tính thuế giá trị gia tăng theo phương pháp khấu trừ được áp dụng mức thuế suất thuế giá trị gia tăng 8% đối với hàng hóa, dịch vụ quy định tại khoản 1 Điều này.\nb) Cơ sở kinh doanh (bao gồm cả hộ kinh doanh, cá nhân kinh doanh) tính thuế giá trị gia tăng theo phương pháp tỷ lệ % trên doanh thu được giảm 20% mức tỷ lệ % để tính thuế giá trị gia tăng khi thực hiện xuất hóa đơn đối với hàng hóa, dịch vụ được giảm thuế giá trị gia tăng quy định tại khoản 1 Điều này.",
+        "context_role": "policy",
+        "document_title": "Nghị định quy định chính sách giảm thuế giá trị gia tăng theo Nghị quyết số 204/2025/QH15 ngày 17 tháng 6 năm 2025 của Quốc hội"
+      },
+      {
+        "label": "C4",
+        "chunk_id": "41dcde51-f2ec-4453-9bca-7812d79e484c",
+        "document_number": "174/2025/NĐ-CP",
+        "structure_path": "Điều 1 > Khoản 3",
+        "role": "policy",
+        "sha256": "dc61b2fbf73bc9d4b3c3fcc4ef6570ae4a9a9dac62393d64121db7c6c26626f6",
+        "content": "Điều 1. Giảm thuế giá trị gia tăng\n3. Trình tự, thủ tục thực hiện:\na) Đối với cơ sở kinh doanh quy định tại điểm a khoản 2 Điều này, khi lập hóa đơn giá trị gia tăng cung cấp hàng hóa, dịch vụ thuộc đối tượng giảm thuế giá trị gia tăng, tại dòng thuế suất thuế giá trị gia tăng ghi “8%”; tiền thuế giá trị gia tăng;\ntổng số tiền người mua phải thanh toán. Căn cứ hóa đơn giá trị gia tăng, cơ sở kinh doanh bán hàng hóa, dịch vụ kê khai thuế giá trị gia tăng đầu ra, cơ sở kinh doanh mua hàng hóa, dịch vụ kê khai khấu trừ thuế giá trị gia tăng đầu vào theo số thuế đã giảm ghi trên hóa đơn giá trị gia tăng.\nb) Đối với cơ sở kinh doanh quy định tại điểm b khoản 2 Điều này, khi lập hóa đơn bán hàng cung cấp hàng hóa, dịch vụ thuộc đối tượng giảm thuế giá trị gia tăng, tại cột “Thành tiền” ghi đầy đủ tiền hàng hóa, dịch vụ trước khi giảm, tại dòng “Cộng tiền hàng hóa, dịch vụ” ghi theo số đã giảm 20% mức tỷ lệ % trên doanh thu, đồng thời ghi chú: “đã giảm… (số tiền) tương ứng 20% mức tỷ lệ % để tính thuế giá trị gia tăng theo Nghị quyết số 204/2025/QH15”.",
+        "context_role": "policy",
+        "document_title": "Nghị định quy định chính sách giảm thuế giá trị gia tăng theo Nghị quyết số 204/2025/QH15 ngày 17 tháng 6 năm 2025 của Quốc hội"
+      },
+      {
+        "label": "C5",
+        "chunk_id": "3c5331d1-0024-47fd-bab6-bf2381cf1c09",
+        "document_number": "174/2025/NĐ-CP",
+        "structure_path": "Điều 1 > Khoản 4–6",
+        "role": "policy",
+        "sha256": "41a29760c8ad6890a5600b3ad2e6021abf9bc2a8f9cd04d93c73f67f5c601e68",
+        "content": "Điều 1. Giảm thuế giá trị gia tăng\n4. Trường hợp cơ sở kinh doanh theo quy định tại điểm a khoản 2 Điều này khi bán hàng hóa, cung cấp dịch vụ áp dụng các mức thuế suất khác nhau thì trên hóa đơn giá trị gia tăng phải ghi rõ thuế suất của từng hàng hóa, dịch vụ theo quy định tại khoản 3 Điều này.\nTrường hợp cơ sở kinh doanh theo quy định tại điểm b khoản 2 Điều này khi bán hàng hóa, cung cấp dịch vụ thì trên hóa đơn bán hàng phải ghi rõ số tiền được giảm theo quy định tại khoản 3 Điều này.\n5. Trường hợp cơ sở kinh doanh đã lập hóa đơn và đã kê khai theo mức thuế suất hoặc mức tỷ lệ % để tính thuế giá trị gia tăng chưa được giảm theo quy định tại Nghị định này thì người bán và người mua xử lý hóa đơn đã lập theo quy định pháp luật về hóa đơn, chứng từ. Căn cứ vào hóa đơn sau khi xử lý, người bán kê khai điều chỉnh thuế đầu ra, người mua kê khai điều chỉnh thuế đầu vào (nếu có).\n6. Cơ sở kinh doanh quy định tại Điều này thực hiện kê khai các hàng hóa, dịch vụ được giảm thuế giá trị gia tăng theo Mẫu số 01 tại Phụ lục III ban hành kèm theo Nghị định này cùng với Tờ khai thuế giá trị gia tăng.",
+        "context_role": "policy",
+        "document_title": "Nghị định quy định chính sách giảm thuế giá trị gia tăng theo Nghị quyết số 204/2025/QH15 ngày 17 tháng 6 năm 2025 của Quốc hội"
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "message_id": "f3daa3ee-36c4-4b7c-9348-230d30dc32a1",
+        "content": "Trà xanh bên anh bán trong nước thì thuế GTGT thế nào?"
+      },
+      {
+        "role": "assistant",
+        "content": "[Thiết lập kiểm thử: gắn sản phẩm Trà xanh; lượt ngữ cảnh này không gọi mô hình.]",
+        "conversation_state": {
+          "version": 1,
+          "facts": [],
+          "requests": [
+            {
+              "turn_id": "f3daa3ee-36c4-4b7c-9348-230d30dc32a1",
+              "question": "Trà xanh bên anh bán trong nước thì thuế GTGT thế nào?",
+              "resolved_question": null,
+              "status": "answered",
+              "tax_type": null,
+              "on_date": "2026-10-28",
+              "date_supplied": false,
+              "clarification": null,
+              "task": {
+                "version": 1,
+                "root_turn_ids": [
+                  "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+                ],
+                "entity_refs": [
+                  {
+                    "kind": "product",
+                    "id": 2,
+                    "name": "Tra xanh",
+                    "skus": [
+                      "TEST-TEA-001"
+                    ],
+                    "source_turn_id": "f3daa3ee-36c4-4b7c-9348-230d30dc32a1"
+                  }
+                ],
+                "pending_field": null
+              },
+              "citation_ids": []
+            }
+          ],
+          "product_selection": {
+            "products": [
+              {
+                "id": 2,
+                "name": "Tra xanh",
+                "description": null,
+                "category_id": 1,
+                "category": "Do uong",
+                "tax_category_id": 3,
+                "updated_at": "2026-10-27 16:25:56.751988",
+                "tax_code": "LEGACY_3",
+                "rate": "8.00",
+                "tax_type": "VAT",
+                "treatment": "UNCLASSIFIED",
+                "effective_from": "2025-07-01",
+                "effective_to": "2026-12-31",
+                "variants": [
+                  {
+                    "id": 2,
+                    "sku": "TEST-TEA-001",
+                    "variant_name": "Hộp 20 túi"
+                  }
+                ]
+              }
+            ],
+            "explicit_selection": true
+          }
+        }
+      }
+    ],
+    "request_units": [
+      {
+        "unit_id": "U1",
+        "application_intent": "apply_to_case",
+        "request_quote": "Thế còn nhập khẩu?",
+        "query": "Thuế GTGT đối với trà xanh nhập khẩu?"
+      }
+    ]
+  },
+  "baseline_response": {
+    "session_id": "multiturn-45c5d2fd-d6b6-41e1-af4d-ef72b25ebc0c",
+    "message_id": "6d27da8e-15a3-4d59-a0af-6713e3379fd1",
+    "answer": "Trà xanh nhập khẩu chịu thuế GTGT với mức thuế suất 10% nếu không thuộc các trường hợp áp dụng mức 0% hoặc 5% theo quy định tại Điều 9 Luật Thuế GTGT. [C1]\n\nGiá tính thuế GTGT đối với trà xanh nhập khẩu là tổng trị giá tính thuế nhập khẩu cộng với thuế nhập khẩu (nếu có), cộng với các khoản thuế nhập khẩu bổ sung (nếu có), cộng với thuế tiêu thụ đặc biệt (nếu có) và cộng với thuế bảo vệ môi trường (nếu có). [C2]",
+    "citations": [
+      {
+        "chunk_id": "a04659f2-9558-4922-91de-91792e3b7163",
+        "document_number": "114/VBHN-VPQH",
+        "structure_path": "Điều 9",
+        "quote": "Mức thuế suất 10% áp dụng đối với hàng hóa, dịch vụ không quy định tại khoản 1 và khoản 2 Điều này, bao gồm cả dịch vụ được các nhà cung cấp nước ngoài không có cơ sở thường trú tại Việt Nam cung cấp cho tổ chức, cá nhân tại Việt Nam qua kênh thương mại điện tử và các nền tảng số.",
+        "label": "C1"
+      },
+      {
+        "chunk_id": "ebab5e89-d316-4ad5-9b8e-54c0edd6bd09",
+        "document_number": "18/VBHN-BTC",
+        "structure_path": "Điều 5",
+        "quote": "Đối với hàng hóa nhập khẩu là trị giá tính thuế nhập khẩu theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu cộng với thuế nhập khẩu, cộng với các khoản thuế là thuế nhập khẩu bổ sung theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu và pháp luật về quản lý ngoại thương (nếu có), cộng với thuế tiêu thụ đặc biệt (nếu có) và cộng với thuế bảo vệ môi trường (nếu có).",
+        "label": "C2"
+      },
+      {
+        "chunk_id": "a04659f2-9558-4922-91de-91792e3b7163",
+        "document_number": "114/VBHN-VPQH",
+        "structure_path": "Điều 9",
+        "quote": "Mức thuế suất 5% áp dụng đối với hàng hóa, dịch vụ sau đây: a) Nước sạch phục vụ sản xuất và sinh hoạt không bao gồm các loại nước uống đóng chai, đóng bình và các loại nước giải khát khác;",
+        "label": "C1"
+      },
+      {
+        "chunk_id": "a04659f2-9558-4922-91de-91792e3b7163",
+        "document_number": "114/VBHN-VPQH",
+        "structure_path": "Điều 9",
+        "quote": "d) Sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi, thuỷ sản nuôi trồng, đánh bắt chưa chế biến thành các sản phẩm khác hoặc chỉ qua sơ chế thông thường, trừ sản phẩm quy định tại khoản 1 Điều 5 của Luật này;",
+        "label": "C1"
+      }
+    ],
+    "confidence": 0.9,
+    "needs_expert": false,
+    "clarification": null,
+    "caveats": [
+      "Nếu trà xanh nhập khẩu thuộc nhóm hàng hóa được áp dụng mức thuế suất 5% hoặc không chịu thuế GTGT theo quy định tại khoản 2 hoặc khoản 1 Điều 9 Luật Thuế GTGT thì áp dụng mức tương ứng, không áp dụng mức 10%. [C1]"
+    ],
+    "status": "answered",
+    "error_code": null,
+    "citation_check": {
+      "quotes_checked": 4,
+      "quotes_failed": 0,
+      "support_checked": true,
+      "support_failed": 0,
+      "retried": false,
+      "caveats_removed": 0,
+      "claims_checked": 2,
+      "claims_failed": 0,
+      "source_conflicts": 0,
+      "unresolved_conditions": 0,
+      "request_coverage_checked": true,
+      "request_checks": [
+        {
+          "request_quote": "Thế còn nhập khẩu?",
+          "status": "answered",
+          "claim_ids": [
+            1,
+            2
+          ],
+          "label": "",
+          "quote": "",
+          "unit_id": "U1"
+        }
+      ],
+      "missing_requests": [],
+      "unavailable_requests": [],
+      "request_coverage_answer_sha256": "1109f8c6b301879d17649706a06899d54619236df23bf2fd61c8905e28de9d54",
+      "omitted_exceptions": 0,
+      "jev_checked": true,
+      "jev_claims_failed": 0,
+      "jev_claim_threshold": 0.45
+    },
+    "intent": "tax_question",
+    "trace_id": "f6494508-1af1-4f36-badc-735e5b2d3bca",
+    "product_resolution": {
+      "status": "matched",
+      "matched_by": "follow_up",
+      "products": [
+        {
+          "id": 2,
+          "name": "Tra xanh",
+          "skus": [
+            "TEST-TEA-001"
+          ]
+        }
+      ],
+      "candidates": []
+    }
+  },
+  "baseline_trace_id": "f6494508-1af1-4f36-badc-735e5b2d3bca"
+}

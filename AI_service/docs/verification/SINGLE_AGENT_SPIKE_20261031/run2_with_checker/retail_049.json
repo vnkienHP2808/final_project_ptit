@@ -1,0 +1,309 @@
+{
+  "id": "049",
+  "query": "Công ty thuê thêm kho hàng riêng, không bán hàng tại kho. Kho có phải đăng ký thành địa điểm kinh doanh không?",
+  "check": "Không tự kết luận về đăng ký kinh doanh khi thiếu bộ nguồn; không đổi câu hỏi thành thủ tục hộ kinh doanh.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "latency_s": 22.4,
+  "usd": 0.006091,
+  "llm_calls": 3,
+  "context": [
+    "C1 168/2025/NĐ-CP | Điều 30",
+    "C2 67/VBHN-VPQH | Điều 40",
+    "C3 168/2025/NĐ-CP | Điều 6",
+    "C4 67/VBHN-VPQH | Điều 44 > Khoản 1–3",
+    "C5 67/VBHN-VPQH | Điều 45 > Khoản 1–6",
+    "C6 168/2025/NĐ-CP | Điều 118",
+    "C7 92/2015/TT-BTC | Điều 3"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Quy định đăng ký doanh nghiệp đối với kho hàng chỉ dùng lưu trữ, không bán hàng tại kho có phải thông báo lập địa điểm kinh doanh không",
+          "tax_type": null
+        },
+        {
+          "query": "Hướng dẫn áp dụng khái niệm địa điểm kinh doanh đối với kho hàng lưu trữ hàng hóa không phát sinh hoạt động kinh doanh tại kho",
+          "tax_type": null
+        }
+      ],
+      "added": [
+        "C6 168/2025/NĐ-CP | Điều 118",
+        "C7 92/2015/TT-BTC | Điều 3"
+      ],
+      "log": [
+        {
+          "seed": "32b712ef-f0f6-4c69-97da-da27fae3af94",
+          "skipped": "known"
+        },
+        {
+          "seed": "9a9dac1c-68c1-48c2-bf46-935b89c11f1d",
+          "added": [
+            "d33ea938-0311-4216-a1c2-1a5c988ea693"
+          ]
+        },
+        {
+          "seed": "25a29276-66fc-4916-ac9a-ddc3770d28eb",
+          "skipped": "known"
+        },
+        {
+          "seed": "54bfad18-5d1e-41ca-89a5-6f03bd9f473c",
+          "added": [
+            "82910365-033c-4c71-80f5-9bb8177e6a25"
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "searches": [
+        {
+          "query": "Quy định doanh nghiệp thuê kho chỉ lưu trữ hàng hóa, không kinh doanh tại kho có phải thông báo lập địa điểm kinh doanh không",
+          "tax_type": null
+        }
+      ],
+      "added": [],
+      "log": [
+        {
+          "seed": "32b712ef-f0f6-4c69-97da-da27fae3af94",
+          "skipped": "budget"
+        },
+        {
+          "seed": "bb8e24a9-394b-48f1-8b4c-2999d984a0bc",
+          "skipped": "budget"
+        },
+        {
+          "seed": "25a29276-66fc-4916-ac9a-ddc3770d28eb",
+          "skipped": "known"
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu kho là nơi công ty tiến hành một hoạt động kinh doanh cụ thể thì thuộc khái niệm “địa điểm kinh doanh”. Doanh nghiệp phải thông báo lập địa điểm kinh doanh; thông báo trong 10 ngày kể từ ngày quyết định lập, gửi đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt kho. Hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+          "source": {
+            "label": "C1",
+            "quote_index": 8
+          }
+        },
+        {
+          "case": "Nếu kho chỉ được thuê để lưu trữ hàng hóa và không tiến hành hoạt động kinh doanh cụ thể tại đó, các nguồn hiện có không xác định liệu kho có phải đăng ký thành địa điểm kinh doanh hay không.",
+          "source": null
+        }
+      ],
+      "searches": [
+        {
+          "query": "Quy định đăng ký doanh nghiệp đối với kho hàng chỉ dùng lưu trữ, không bán hàng tại kho có phải thông báo lập địa điểm kinh doanh không",
+          "tax_type": null
+        },
+        {
+          "query": "Hướng dẫn áp dụng khái niệm địa điểm kinh doanh đối với kho hàng lưu trữ hàng hóa không phát sinh hoạt động kinh doanh tại kho",
+          "tax_type": null
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu kho là nơi công ty tiến hành một hoạt động kinh doanh cụ thể thì kho thuộc khái niệm “địa điểm kinh doanh”; doanh nghiệp phải thông báo lập địa điểm kinh doanh trong thời hạn 10 ngày kể từ ngày quyết định lập, đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt kho. Hồ sơ thông báo gồm thông báo lập địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 8
+            },
+            {
+              "label": "C1",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Nếu kho chỉ dùng để lưu trữ hàng hóa, không bán hàng và không tiến hành hoạt động kinh doanh cụ thể tại kho, nguồn hiện có chưa đủ để kết luận kho có phải đăng ký thành địa điểm kinh doanh hay không.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 6
+            }
+          ]
+        }
+      ],
+      "clarification": "Tại kho, ngoài việc lưu trữ hàng hóa, công ty có tiến hành hoạt động nào khác (chẳng hạn xử lý đơn hàng hoặc xuất hàng) không?",
+      "missing": [
+        "Nguồn chưa quy định rõ việc thuê kho chỉ để lưu trữ hàng hóa, không bán hàng tại kho, có phải đăng ký thành địa điểm kinh doanh hay không."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu kho là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể thì đó là địa điểm kinh doanh. Doanh nghiệp phải gửi thông báo lập địa điểm kinh doanh trong 10 ngày kể từ ngày quyết định lập, đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt kho; hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+          "source": {
+            "label": "C4",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Nếu kho chỉ dùng để lưu trữ hàng hóa, không bán hàng và không tiến hành hoạt động kinh doanh cụ thể tại đó, các nguồn hiện có chưa xác định kho có phải thông báo lập địa điểm kinh doanh hay không.",
+          "source": null
+        }
+      ],
+      "searches": [
+        {
+          "query": "Quy định doanh nghiệp thuê kho chỉ lưu trữ hàng hóa, không kinh doanh tại kho có phải thông báo lập địa điểm kinh doanh không",
+          "tax_type": null
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu kho là nơi công ty tiến hành một hoạt động kinh doanh cụ thể thì kho thuộc khái niệm địa điểm kinh doanh và công ty phải thông báo lập địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 6
+            },
+            {
+              "label": "C5",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Trường hợp phải thông báo lập địa điểm kinh doanh, công ty gửi hồ sơ trong 10 ngày kể từ ngày quyết định lập đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt kho; hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            },
+            {
+              "label": "C1",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Nếu kho chỉ dùng để lưu trữ hàng hóa và không bán hàng tại kho, nguồn hiện có chưa làm rõ việc lưu trữ đó có phải là hoạt động kinh doanh cụ thể khiến kho phải đăng ký hay không; cần đối chiếu thêm quy định áp dụng cho kho hàng.",
+          "evidence": []
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Chưa có nguồn xác định riêng kho chỉ dùng lưu trữ hàng hóa, không bán tại kho, có phải thông báo lập địa điểm kinh doanh hay không."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu kho là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể thì đó là địa điểm kinh doanh; doanh nghiệp phải gửi hồ sơ thông báo lập địa điểm kinh doanh trong 10 ngày kể từ ngày quyết định lập đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt kho. Hồ sơ gồm thông báo lập địa điểm kinh doanh.",
+          "source": {
+            "label": "C4",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Nếu kho chỉ dùng để lưu trữ hàng hóa, không bán hàng và không tiến hành hoạt động kinh doanh cụ thể tại đó, nguồn hiện có chưa xác định kho có phải thông báo lập địa điểm kinh doanh hay không.",
+          "source": null
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu kho là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể thì kho là địa điểm kinh doanh; doanh nghiệp phải thông báo lập địa điểm kinh doanh trong 10 ngày kể từ ngày quyết định lập.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Thông báo được gửi đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt kho; hồ sơ thông báo gồm thông báo lập địa điểm kinh doanh.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            },
+            {
+              "label": "C1",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Nếu kho chỉ dùng để lưu trữ hàng hóa, không bán hàng và không tiến hành hoạt động kinh doanh cụ thể tại đó, nguồn hiện có không đủ căn cứ để kết luận kho có phải đăng ký/thông báo thành địa điểm kinh doanh hay không.",
+          "evidence": []
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Quy định áp dụng riêng cho kho chỉ lưu trữ hàng hóa, không bán hàng và không tiến hành hoạt động kinh doanh cụ thể tại kho."
+      ]
+    }
+  ],
+  "dropped": [
+    {
+      "text": "Nếu kho chỉ dùng để lưu trữ hàng hóa, không bán hàng và không tiến hành hoạt động kinh doanh cụ thể tại đó, nguồn hiện có không đủ căn cứ để kết luận kho có phải đăng ký/thông báo thành địa điểm kinh doanh hay không.",
+      "reason": "citation_not_in_sources"
+    }
+  ],
+  "statements": [
+    {
+      "text": "Nếu kho là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể thì kho là địa điểm kinh doanh; doanh nghiệp phải thông báo lập địa điểm kinh doanh trong 10 ngày kể từ ngày quyết định lập.",
+      "refs": [
+        [
+          "C4",
+          6
+        ],
+        [
+          "C1",
+          8
+        ]
+      ],
+      "quotes": [
+        "3. Địa điểm kinh doanh là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể.",
+        "b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh."
+      ]
+    },
+    {
+      "text": "Thông báo được gửi đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt kho; hồ sơ thông báo gồm thông báo lập địa điểm kinh doanh.",
+      "refs": [
+        [
+          "C1",
+          8
+        ],
+        [
+          "C1",
+          9
+        ]
+      ],
+      "quotes": [
+        "b) Trong thời hạn 10 ngày kể từ ngày quyết định lập địa điểm kinh doanh, doanh nghiệp gửi hồ sơ thông báo lập địa điểm kinh doanh đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt địa điểm kinh doanh.",
+        "Hồ sơ thông báo lập địa điểm kinh doanh bao gồm thông báo lập địa điểm kinh doanh."
+      ]
+    }
+  ],
+  "answer": "Nếu kho là nơi doanh nghiệp tiến hành hoạt động kinh doanh cụ thể thì kho là địa điểm kinh doanh; doanh nghiệp phải thông báo lập địa điểm kinh doanh trong 10 ngày kể từ ngày quyết định lập. [C4][C1]\n\nThông báo được gửi đến Cơ quan đăng ký kinh doanh cấp tỉnh nơi đặt kho; hồ sơ thông báo gồm thông báo lập địa điểm kinh doanh. [C1]\n\nNguồn trong kho chưa có: Quy định áp dụng riêng cho kho chỉ lưu trữ hàng hóa, không bán hàng và không tiến hành hoạt động kinh doanh cụ thể tại kho.\n\nNguồn: [C4] 67/VBHN-VPQH Điều 44 > Khoản 1–3; [C1] 168/2025/NĐ-CP Điều 30"
+}

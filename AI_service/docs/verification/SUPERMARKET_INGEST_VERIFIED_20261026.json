@@ -1,0 +1,107 @@
+{
+  "paid_model_calls": 0,
+  "before": {
+    "sha256": "517fe1edfa37a90168a1bf2eef498ac326b9f2ea30cb0c4088418e3f4cc34bb0",
+    "tables": {
+      "documents": "2bc4ba0a1bd808c53ce2bce75ac1c993a6280371ab72084b3678ce8e22e74069",
+      "chunks": "36ea09fbe71b2f649bbada318ec6142fe93fa3108252bc40d30fd04aa104b698",
+      "relations": "db39591add4bb85ab55e7b7bb28f23c8b9bf290e465b291cde0a549e0ac0a88f"
+    },
+    "counts": {
+      "documents": 274,
+      "chunks": 13623,
+      "relations": 27
+    }
+  },
+  "original_records_after": {
+    "sha256": "517fe1edfa37a90168a1bf2eef498ac326b9f2ea30cb0c4088418e3f4cc34bb0",
+    "tables": {
+      "documents": "2bc4ba0a1bd808c53ce2bce75ac1c993a6280371ab72084b3678ce8e22e74069",
+      "chunks": "36ea09fbe71b2f649bbada318ec6142fe93fa3108252bc40d30fd04aa104b698",
+      "relations": "db39591add4bb85ab55e7b7bb28f23c8b9bf290e465b291cde0a549e0ac0a88f"
+    },
+    "counts": {
+      "documents": 274,
+      "chunks": 13623,
+      "relations": 27
+    }
+  },
+  "after": {
+    "sha256": "45ac1b8d74a1f71d7a16eae92d81dbaf29c48f42a33572c5342418b556218f4f",
+    "tables": {
+      "documents": "a8fff87b0788868755fcd536796671acb97a1fc24653f1148da0a5e7fec57aee",
+      "chunks": "18c0b3e950569c62826040c1cabce82e7a2785cd0502adcf9b25b310c4542870",
+      "relations": "04a650b778356557e3c8a6968ea8de22debaabbf9c66e446a3063a5c975665d6"
+    },
+    "counts": {
+      "documents": 280,
+      "chunks": 14639,
+      "relations": 28
+    }
+  },
+  "original_corpus_unchanged": true,
+  "additions": [
+    {
+      "key": "168/2025/ND-CP",
+      "document_id": "8071543d-0e28-5da9-9b1d-71eb094ebf6a",
+      "status": "active",
+      "levels": {
+        "dieu": 124,
+        "khoan": 240
+      },
+      "missing_vectors": 0
+    },
+    {
+      "key": "296/2026/ND-CP",
+      "document_id": "3687b53b-2900-5181-b538-fceb8730307d",
+      "status": "active",
+      "levels": {
+        "dieu": 22,
+        "khoan": 29
+      },
+      "missing_vectors": 0
+    },
+    {
+      "key": "67/VBHN-VPQH@2025",
+      "document_id": "2fb79526-8a50-548c-96a5-7d3e047f34d8",
+      "status": "active",
+      "levels": {
+        "dieu": 218,
+        "khoan": 291
+      },
+      "missing_vectors": 0
+    },
+    {
+      "key": "96/VBHN-VPQH@2026",
+      "document_id": "228bb69e-e015-55c0-b5e5-ad52100492db",
+      "status": "active",
+      "levels": {
+        "dieu": 22,
+        "khoan": 30
+      },
+      "missing_vectors": 0
+    },
+    {
+      "key": "16/VBHN-BTC@2022",
+      "document_id": "2bbd87ca-1347-5ce4-bbb3-30322146d07c",
+      "status": "active",
+      "levels": {
+        "dieu": 8,
+        "khoan": 28
+      },
+      "missing_vectors": 0
+    },
+    {
+      "key": "1760/QD-BTC",
+      "document_id": "df8b480c-a8b7-53ec-a9ec-404cdfd5e07f",
+      "status": "active",
+      "levels": {
+        "dieu": 2,
+        "khoan": 2
+      },
+      "missing_vectors": 0
+    }
+  ],
+  "passed": true,
+  "script_sha256": "090b37d4a74ac0ac1daf65474b28eb1725359a90ed1dfc3695862b7ab2a15912"
+}

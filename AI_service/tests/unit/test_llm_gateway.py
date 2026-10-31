@@ -1,0 +1,352 @@
+import json
+
+import httpx
+import pytest
+import respx
+from pydantic import BaseModel
+
+from app.config import Settings
+from app.services.llm_gateway import (
+    LLMGateway,
+    LLMOutputError,
+    LLMUnavailableError,
+    _strip_code_fence,
+    build_routes,
+)
+from app.tracing import TraceContext
+from tests.conftest import TEST_BASE_URL, chat_completion_json
+
+CHAT_URL = f"{TEST_BASE_URL}/chat/completions"
+
+
+class IntentOut(BaseModel):
+    intent: str
+    confidence: float
+
+
+@respx.mock
+async def test_every_route_caps_max_tokens_so_the_provider_does_not_reserve_the_model_maximum(
+    gateway: LLMGateway,
+) -> None:
+    assert all(route.max_tokens for route in gateway.routes.values())
+    route = respx.post(CHAT_URL).mock(
+        return_value=httpx.Response(200, json=chat_completion_json('{"intent": "tax_question", "confidence": 0.9}'))
+    )
+    await gateway.structured_completion("intent", "sys", "q", IntentOut)
+    assert json.loads(route.calls[0].request.read())["max_tokens"] == gateway.routes["intent"].max_tokens
+
+
+@respx.mock
+async def test_structured_completion_parses_schema_and_traces(gateway: LLMGateway) -> None:
+    route = respx.post(CHAT_URL).mock(
+        return_value=httpx.Response(200, json=chat_completion_json('{"intent": "tax_question", "confidence": 0.9}'))
+    )
+    trace = TraceContext(flow="tax_qa")
+    result = await gateway.structured_completion(
+        "intent", "sys", "Thuế suất VAT?", IntentOut, trace=trace, node_name="classify_intent"
+    )
+
+    assert result.intent == "tax_question"
+    assert route.call_count == 1
+    body = json.loads(route.calls[0].request.read())
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["response_format"]["json_schema"]["name"] == "IntentOut"
+    assert body["provider"]["require_parameters"] is True
+    assert body["provider"]["data_collection"] == "deny"
+    assert body["provider"]["allow_fallbacks"] is True
+    assert body["model"] == gateway.routes["intent"].primary
+    assert trace.events[0].model_name == gateway.routes["intent"].primary
+    assert trace.events[0].input_tokens == 10 and trace.events[0].output_tokens == 5
+    assert trace.events[0].used_fallback is False
+
+
+@respx.mock
+async def test_retries_then_succeeds_on_transient_error(gateway: LLMGateway) -> None:
+    route = respx.post(CHAT_URL).mock(
+        side_effect=[
+            httpx.Response(503, json={"error": "busy"}),
+            httpx.Response(200, json=chat_completion_json('{"intent": "x", "confidence": 1}')),
+        ]
+    )
+    result = await gateway.structured_completion("intent", "s", "u", IntentOut)
+    assert result.intent == "x"
+    assert route.call_count == 2
+
+
+@respx.mock
+async def test_falls_back_to_secondary_model_after_primary_exhausted(gateway: LLMGateway) -> None:
+    primary = gateway.routes["answer"].primary
+    fallback = gateway.routes["answer"].fallback
+
+    def responder(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.read())["model"] == primary:
+            return httpx.Response(500, json={"error": "down"})
+        return httpx.Response(200, json=chat_completion_json('{"intent": "fb", "confidence": 0.5}', model=fallback))
+
+    route = respx.post(CHAT_URL).mock(side_effect=responder)
+    trace = TraceContext()
+    result = await gateway.structured_completion("answer", "s", "u", IntentOut, trace=trace)
+
+    assert result.intent == "fb"
+    assert route.call_count == gateway.settings.llm_max_retries + 1 + 1
+    assert trace.events[0].used_fallback is True
+    assert trace.events[0].model_name == fallback
+
+
+@respx.mock
+async def test_non_retryable_error_skips_straight_to_fallback(gateway: LLMGateway) -> None:
+    route = respx.post(CHAT_URL).mock(
+        side_effect=[
+            httpx.Response(400, json={"error": "bad schema for this provider"}),
+            httpx.Response(200, json=chat_completion_json('{"intent": "ok", "confidence": 1}')),
+        ]
+    )
+    result = await gateway.structured_completion("intent", "s", "u", IntentOut)
+    assert result.intent == "ok"
+    assert route.call_count == 2
+
+
+@respx.mock
+async def test_all_models_failing_raises_unavailable(gateway: LLMGateway) -> None:
+    respx.post(CHAT_URL).mock(return_value=httpx.Response(502, json={"error": "gone"}))
+    with pytest.raises(LLMUnavailableError):
+        await gateway.structured_completion("intent", "s", "u", IntentOut)
+
+
+@respx.mock
+async def test_invalid_json_triggers_one_repair_call(gateway: LLMGateway) -> None:
+    route = respx.post(CHAT_URL).mock(
+        side_effect=[
+            httpx.Response(200, json=chat_completion_json("not json at all")),
+            httpx.Response(200, json=chat_completion_json('```json\n{"intent": "repaired", "confidence": 0.7}\n```')),
+        ]
+    )
+    result = await gateway.structured_completion("intent", "s", "u", IntentOut)
+    assert result.intent == "repaired"
+    assert route.call_count == 2
+    repair_body = route.calls[1].request.read().decode()
+    assert "không hợp lệ" in repair_body
+
+
+@respx.mock
+async def test_repair_failure_raises_output_error(gateway: LLMGateway) -> None:
+    respx.post(CHAT_URL).mock(return_value=httpx.Response(200, json=chat_completion_json("still broken")))
+    with pytest.raises(LLMOutputError):
+        await gateway.structured_completion("intent", "s", "u", IntentOut)
+
+
+def test_strip_code_fence() -> None:
+    assert _strip_code_fence('```json\n{"a": 1}\n```') == '{"a": 1}'
+    assert _strip_code_fence('{"a": 1}') == '{"a": 1}'
+
+
+def test_provider_policy_pins_open_models_and_keeps_zero_data_retention() -> None:
+    from app.services.llm_gateway import build_provider_policy
+
+    deepseek = build_provider_policy("deepseek/deepseek-v4-pro")
+    assert deepseek["order"] == ["Fireworks", "Together", "DeepInfra"]
+    assert deepseek["quantizations"] == ["bf16", "fp16", "fp8"]
+    assert build_provider_policy("anthropic/claude-sonnet-4.5")["order"][0] == "Anthropic"
+    assert build_provider_policy("openai/gpt-4.1")["order"] == ["OpenAI", "Azure"]
+    gemini = build_provider_policy("google/gemini-2.5-flash")
+    assert "order" not in gemini and "quantizations" not in gemini
+    for model in ("deepseek/x", "anthropic/x", "openai/x", "google/x"):
+        policy = build_provider_policy(model)
+        assert policy["require_parameters"] is True and policy["data_collection"] == "deny"
+        assert policy["allow_fallbacks"] is True
+
+
+@respx.mock
+async def test_plain_text_requests_also_carry_the_provider_policy(gateway: LLMGateway) -> None:
+    route = respx.post(CHAT_URL).mock(return_value=httpx.Response(200, json=chat_completion_json("xin chào")))
+    await gateway.text_completion("summary", "sys", "user")
+    body = json.loads(route.calls[0].request.read())
+    assert body["provider"]["data_collection"] == "deny"
+
+
+def test_answer_route_defaults_to_gpt41_with_a_different_vendor_fallback() -> None:
+    route = build_routes(Settings(_env_file=None))["answer"]
+    assert route.primary == "openai/gpt-4.1"
+    assert route.fallback == "anthropic/claude-sonnet-4.5"
+
+
+@respx.mock
+async def test_a_timeout_fails_over_to_the_fallback_model_without_retrying_the_primary(gateway: LLMGateway) -> None:
+    gateway.routes["intent"] = type(gateway.routes["intent"])("primary/model", "fallback/model", 5, 1000)
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.read())["model"]
+        calls.append(model)
+        if model == "primary/model":
+            raise httpx.ReadTimeout("stalled", request=request)
+        return httpx.Response(200, json=chat_completion_json('{"intent": "tax_question", "confidence": 0.9}'))
+
+    respx.post(CHAT_URL).mock(side_effect=handler)
+    result = await gateway.structured_completion("intent", "sys", "q", IntentOut)
+    assert result.intent == "tax_question"
+    assert calls == ["primary/model", "fallback/model"]  # one wait on the primary, not three
+
+
+@respx.mock
+@pytest.mark.parametrize("task", ["intent", "rewrite", "clarify", "answer", "verify", "missing_info"])
+async def test_nano_chat_profile_uses_supported_parameters_without_expensive_fallback(settings, task):
+    nano = "openai/gpt-5-nano"
+    profile = settings.model_copy(
+        update={
+            "model_intent": nano,
+            "model_rewrite": nano,
+            "model_answer": nano,
+            "model_verify": nano,
+            "model_missing_info": nano,
+            "model_answer_fallback": "",
+            "model_fallback_fast": "",
+            "model_fallback_lite": "",
+            "llm_max_retries": 0,
+        }
+    )
+    gateway = LLMGateway(profile, backoff_base=0)
+    received = []
+
+    def respond(request):
+        body = json.loads(request.read())
+        received.append(body)
+        assert body["model"] == nano
+        assert "temperature" not in body
+        assert body["reasoning"] == {"effort": "minimal", "exclude": True}
+        assert body["response_format"]["type"] == "json_schema"
+        assert body["provider"]["require_parameters"] is True
+        assert body["provider"]["data_collection"] == "deny"
+        return httpx.Response(503, json={"error": "synthetic outage"})
+
+    respx.post(CHAT_URL).mock(side_effect=respond)
+    with pytest.raises(LLMUnavailableError):
+        await gateway.structured_completion(task, "sys", "q", IntentOut)
+    assert len(received) == 1
+    assert not gateway.routes[task].fallback
+
+
+@respx.mock
+async def test_nano_fallback_rebuilds_sampling_parameters_for_gpt41(gateway):
+    gateway.routes["answer"] = type(gateway.routes["answer"])("openai/gpt-5-nano", "openai/gpt-4.1", 25, 12000)
+    requests = []
+
+    def respond(request):
+        body = json.loads(request.read())
+        requests.append(body)
+        if body["model"] == "openai/gpt-5-nano":
+            assert "temperature" not in body
+            assert body["reasoning"]["effort"] == "minimal"
+            return httpx.Response(400, json={"error": "synthetic rejection"})
+        assert body["temperature"] == 0.0
+        assert "reasoning" not in body
+        return httpx.Response(200, json=chat_completion_json('{"intent":"ok","confidence":1}'))
+
+    respx.post(CHAT_URL).mock(side_effect=respond)
+    result = await gateway.structured_completion("answer", "sys", "q", IntentOut)
+    assert result.intent == "ok" and len(requests) == 2
+
+
+@respx.mock
+@pytest.mark.parametrize("model", ["openai/gpt-6-luna", "anthropic/claude-haiku-5.5"])
+async def test_reasoning_models_omit_temperature_but_keep_provider_policy(gateway, model):
+    gateway.routes["answer"] = type(gateway.routes["answer"])(model, "", 25, 12000)
+    requests = []
+
+    def respond(request):
+        requests.append(json.loads(request.read()))
+        return httpx.Response(200, json=chat_completion_json('{"intent":"ok","confidence":1}'))
+
+    respx.post(CHAT_URL).mock(side_effect=respond)
+    await gateway.structured_completion("answer", "sys", "q", IntentOut)
+    body = requests[0]
+    assert "temperature" not in body and body["reasoning"] == {"effort": "low", "exclude": True}
+    assert body.get("seed") == (2026 if model == "openai/gpt-6-luna" else None)
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["provider"]["require_parameters"] is True and body["provider"]["data_collection"] == "deny"
+
+
+@respx.mock
+async def test_deepseek_runs_without_thinking_and_keeps_its_sampling_parameters(gateway):
+    gateway.routes["answer"] = type(gateway.routes["answer"])("deepseek/deepseek-v4.1-flash", "openai/gpt-4.1", 25,
+                                                              12000)
+    requests = []
+
+    def respond(request):
+        body = json.loads(request.read())
+        requests.append(body)
+        return httpx.Response(200, json=chat_completion_json('{"intent":"ok","confidence":1}'))
+
+    respx.post(CHAT_URL).mock(side_effect=respond)
+    await gateway.structured_completion("answer", "sys", "q", IntentOut)
+    assert requests[0]["reasoning"] == {"enabled": False} and requests[0]["temperature"] == 0.0
+    assert requests[0]["provider"]["quantizations"] == ["bf16", "fp16", "fp8"]
+
+
+@respx.mock
+async def test_a_schema_repair_is_counted_as_a_second_call_with_its_cache_reads(gateway):
+    first = chat_completion_json('{"intent": 1}', prompt_tokens=2000)
+    first["usage"]["prompt_tokens_details"] = {"cached_tokens": 0}
+    repaired = chat_completion_json('{"intent":"ok","confidence":1}', prompt_tokens=2100)
+    repaired["usage"]["prompt_tokens_details"] = {"cached_tokens": 1920}  # the resent prefix was a cache hit
+    first["provider"], repaired["provider"] = "SlowHost", "FastHost"
+    respx.post(CHAT_URL).mock(side_effect=[httpx.Response(200, json=first), httpx.Response(200, json=repaired)])
+    trace = TraceContext()
+    await gateway.structured_completion("intent", "sys", "q", IntentOut, trace=trace, node_name="classify_intent")
+    usage = json.loads(next(e for e in trace.events if e.node_name == "llm_usage").output_excerpt)
+    details = usage.pop("call_details")
+    assert usage == {"node": "classify_intent", "calls": 2, "input_tokens": 4100, "cached_input_tokens": 1920}
+    # Each HTTP call says who served it and how fast, so a slow step can be traced to its provider.
+    assert [d["provider"] for d in details] == ["SlowHost", "FastHost"]
+    assert all(d["output_tokens"] == 5 and d["duration_ms"] >= 0 for d in details)
+    # ...and how its output text splits by field, so the field the output time goes to can be found.
+    assert details[0]["output_chars"] == {"total": 13} and details[1]["output_chars"]["intent"] == 2
+
+
+def test_field_chars_sums_string_leaves_by_field_name_at_every_depth():
+    from app.infrastructure.llm.gateway import _field_chars
+
+    out = '{"checks":[{"reason":"abc","facts":[{"quote":"12"}]},{"reason":"de"}],"answer":"xyz"}'
+    assert _field_chars(out) == {"total": len(out), "reason": 5, "quote": 2, "answer": 3}
+    assert _field_chars("not json") is None
+
+
+def test_answer_and_checker_schemas_put_the_decision_before_the_content():
+    from app.infrastructure.llm.gateway import response_format_for
+    from app.modules.tax_qa.workflows.case_resolution import bound_case_answer, with_case_checks
+    from app.modules.tax_qa.workflows.statement_answer import StatementAnswerResult
+    from app.modules.tax_qa.workflows.unit_support import unit_support_schema
+
+    def keys(schema):
+        wire = response_format_for(schema)["json_schema"]["schema"]
+        assert wire["required"] == list(wire["properties"])  # strict: all required, same order
+        return list(wire["properties"])
+
+    state = {"request_units": [], "context_chunks": []}
+    assert keys(bound_case_answer(state))[:5] == ["case_assessments", "insufficient_context", "needs_clarification",
+                                                  "missing_field", "statements"]
+    assert keys(StatementAnswerResult)[:4] == ["insufficient_context", "needs_clarification", "missing_field",
+                                               "statements"]
+    assert keys(with_case_checks(unit_support_schema([], [], set()), state))[0] == "case_checks"
+    assert keys(IntentOut) == list(IntentOut.model_fields)  # schemas without an order are untouched
+
+
+def test_checker_verdicts_go_out_as_one_required_key_per_claim_and_come_back_as_the_list():
+    # Live 28/10 the checker returned claim_evidence=[] in 4 of 5 turns; a required key per claim cannot be omitted.
+    from app.infrastructure.llm.gateway import response_format_for
+    from app.modules.tax_qa.workflows.unit_support import unit_support_schema
+
+    schema = unit_support_schema([[1], [2, 3]], [], {"C1"})
+    wire = response_format_for(schema)["json_schema"]["schema"]
+    claims = wire["properties"]["claim_evidence"]
+    assert claims["required"] == ["claim_1", "claim_2"] and claims["additionalProperties"] is False
+    assert "item_id" not in wire["$defs"]["claim_evidence_body"]["properties"]
+    assert wire["properties"]["caveat_evidence"]["type"] == "array"  # nothing to key: stays an (empty) list
+    verdict = {"supported": True, "citation_indices": [1], "reason": ""}
+    body = {"claim_evidence": {"claim_1": verdict, "claim_2": {**verdict, "citation_indices": [3]}},
+            "caveat_evidence": [], "source_conflicts": [], "unresolved_conditions": [], "omitted_conditions": []}
+    assert [v.item_id for v in schema.model_validate(body).claim_evidence] == [1, 2]
+    with pytest.raises(ValueError, match="keys must be claim_<ID>"):
+        schema.model_validate({**body, "claim_evidence": {"1": verdict, "claim_2": verdict}})
+    with pytest.raises(ValueError, match=r"expected IDs \[1, 2\], got \[1\]"):
+        schema.model_validate({**body, "claim_evidence": {"claim_1": verdict}})

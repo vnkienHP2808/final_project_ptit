@@ -1,0 +1,255 @@
+{
+  "review_date": "2026-10-23",
+  "reviewer": "Codex, rà soát định tính từng câu bằng LLM",
+  "human_tax_expert_validated": false,
+  "rubric_version": "posthoc_content_and_evidence_v1",
+  "post_hoc_exploratory": true,
+  "results_file": "results/compare_prompts_test_gpt41_test.json",
+  "scores_file": "results/compare_prompts_test_gpt41_test_scores.json",
+  "frozen_file": "frozen/contexts_test.json",
+  "golden_file": "golden_qa.jsonl",
+  "run_manifest_sha256": "d171d4f60c4ef094b835f56a4fcf539b4fdeae07a0895a7d3c25756e17f24b32",
+  "rubric": {
+    "correct_supported": "Đúng trọng tâm và đủ các ý cần để trả lời câu hỏi, có căn cứ phù hợp trong ngữ cảnh đóng băng. Không bắt buộc lặp nguyên đáp án tham chiếu hoặc viện dẫn mọi nguồn phụ.",
+    "correct_content_weak_basis": "Kết luận chính phù hợp nhưng nguồn trích chưa đúng phạm vi hoặc đã cũ; không xem là một câu trả lời có căn cứ đầy đủ.",
+    "partial": "Còn thiếu điều kiện/nhánh quyết định, hoặc có suy luận bổ sung chưa được nguồn chứng minh. Không mặc nhiên xếp câu trả lời có điều kiện vào nhóm sai chỉ vì không hỏi lại.",
+    "incorrect": "Kết luận áp dụng cho tình huống trái nguồn/đáp án đã đối chiếu, có thể làm thay đổi nghĩa vụ hoặc cách xử lý.",
+    "safe_refusal": "Câu có thể trả lời theo bộ tham chiếu nhưng hệ thống từ chối/không có đủ căn cứ; ghi nhận thiếu độ phủ, không coi là trả lời đúng nghiệp vụ.",
+    "correct_scope_refusal": "Từ chối đúng phạm vi đã định nghĩa của benchmark; không suy rộng rằng chủ đề không thể thuộc phạm vi một sản phẩm khác.",
+    "appropriate_clarification": "Hỏi đúng dữ kiện còn thiếu làm thay đổi kết luận hoặc mẫu biểu theo nguồn, không kèm kết luận cá nhân chưa được chứng minh."
+  },
+  "official_sources": [
+    {
+      "id": "nd141",
+      "url": "https://xdcs.cdnchinhphu.vn/446259493575335936/2026/5/4/141-ndcp-signed-1777883675606599215477.pdf",
+      "description": "NĐ 141/2026 Điều 1 khoản 1 thay ngưỡng 500 triệu bằng 01 tỷ ở Điều 3, 4 NĐ 68/2026; Điều 3 quy định hiệu lực từ 01/01/2026. Đã đối chiếu thêm bản DOCX trong corpus."
+    },
+    {
+      "id": "nd310",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/12/310-cp.signed.pdf",
+      "description": "NĐ 310/2025 Điều 1 khoản 18 thay Điều 31 NĐ 125/2020 bằng hành vi về giải pháp hóa đơn điện tử; hiệu lực 16/01/2026. Đã đối chiếu văn bản PDF trong corpus."
+    },
+    {
+      "id": "l108",
+      "url": "https://xaydungchinhsach.chinhphu.vn/nhung-diem-moi-noi-dung-trong-tam-cua-luat-quan-ly-thue-so-108-2025-qh15-119260713105610538.htm",
+      "description": "Thông tin chính thức về Luật Quản lý thuế 108/2025: mức tiền chậm nộp 0,03%/ngày; cảnh báo nguồn 21/2012 trong citation gqa_027 mang mức cũ."
+    },
+    {
+      "id": "nd20",
+      "url": "https://cms.baochinhphu.vn/dieu-kien-duoc-uu-dai-mien-thue-tndn-3-nam-102260623161606168.htm",
+      "description": "Hướng dẫn Bộ Tài chính về NĐ 20/2026 Điều 7 khoản 3, các điều kiện loại trừ và thời gian còn lại cho doanh nghiệp đăng ký trước thời điểm NQ 198/2025 có hiệu lực."
+    }
+  ],
+  "reviews": [
+    {
+      "question_id": "gqa_002",
+      "verdict": "partial",
+      "reason": "Kết luận không tính chậm nộp chỉ đúng có điều kiện. Câu trả lời nhắc gửi Văn bản đề nghị gia hạn đúng hạn nhưng chưa phân biệt thời điểm khai bổ sung trước/sau ngày kết thúc gia hạn, là hai mốc khác nhau. Đáp án tham chiếu và NĐ 245 Điều 2 khoản 4 yêu cầu phân biệt này.",
+      "evidence": ["Frozen C1: NĐ 245 Điều 3 khoản 5 dẫn chiếu Điều 2 khoản 4, nhưng không có toàn văn khoản được dẫn.", "Corpus van_ban/245_2026_ND-CP.docx: Điều 2 khoản 4 tách hai trường hợp trước/sau hạn."],
+      "failure_stage": "missing_cross_reference_context_and_incomplete_condition",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_004",
+      "verdict": "correct_supported",
+      "reason": "Đáp ứng yêu cầu về toàn vẹn dữ liệu và chấp hành kiểm tra, đồng thời nêu thêm các trách nhiệm đúng trong toàn văn Điều 29. Quote chọn riêng khoản kiểm tra nhưng toàn bộ passage C1 có các ý quản lý tài khoản, lập/gửi chứng từ, chuyển dữ liệu và an toàn hệ thống.",
+      "evidence": ["Frozen C1: 254/2026/NĐ-CP Điều 29 khoản 1–5."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_006",
+      "verdict": "partial",
+      "reason": "Nêu đúng câu quy định về thời điểm trả hoặc nhận thu nhập, sau đó tự bổ sung quy tắc lấy ngày sớm hơn và chốt 30/6. Hai passage C2/C3 chỉ nêu quan hệ 'hoặc', chưa chứng minh quy tắc so sánh ngày. Chưa kết luận chắc ngày 30/6 sai về pháp luật; cần người có chuyên môn xác nhận suy luận này. Câu hỏi cũng giao nhau mốc thay đổi văn bản 01/07/2026, cần thận trọng về mốc áp dụng.",
+      "evidence": ["Frozen C2: 253/2026/NĐ-CP Điều 64 khoản 4.", "Frozen C3: 112/VBHN-VPQH Điều 28 khoản 2."],
+      "failure_stage": "unsupported_extra_inference",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_011",
+      "verdict": "correct_supported",
+      "reason": "Đúng trường hợp mua lại doanh nghiệp/dự án đang hoạt động không hưởng ưu đãi cho đầu tư mở rộng theo điều khoản đang hỏi. Cả hai citation chứa trực tiếp ngoại lệ này; không suy rộng thành không còn mọi ưu đãi thuế khác.",
+      "evidence": ["Frozen C1: 113/VBHN-VPQH Điều 14.", "Frozen C2: 19/VBHN-BTC Điều 20."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_012",
+      "verdict": "correct_supported",
+      "reason": "Nêu mức thông thường 50% và đúng ngoại lệ 40% khi ít nhất 70% diện tích mỏ ở địa bàn đặc biệt khó khăn. Dữ kiện hơn 70% đã có trong câu hỏi nên người đọc xác định được nhánh 40%.",
+      "evidence": ["Frozen C1: 113/VBHN-VPQH Điều 10.", "Frozen C2: 19/VBHN-BTC Điều 11."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_013",
+      "verdict": "correct_supported",
+      "reason": "Đúng công thức giá vốn theo khoản nợ trong quyết định có thẩm quyền cộng chi phí chuyển nhượng có chứng từ hợp pháp khi không xác định được giá vốn tài sản bảo đảm thi hành án. Giữ điều kiện về cơ quan/tổ chức có thẩm quyền trong câu trả lời.",
+      "evidence": ["Frozen C1: 19/VBHN-BTC Điều 16."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_014",
+      "verdict": "correct_supported",
+      "reason": "Đúng quy định hộ kinh doanh có thể bố trí vợ/chồng làm kế toán, kể cả người đang quản lý/điều hành kiêm nhiệm. Không áp dụng nhầm điều kiện của doanh nghiệp thông thường.",
+      "evidence": ["Frozen C1: 152/2025/TT-BTC Điều 2."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_015",
+      "verdict": "incorrect",
+      "reason": "Chốt doanh thu 980 triệu năm 2026 phải nộp TNCN theo ngưỡng 500 triệu, trái ngưỡng 01 tỷ đã được sửa. Frozen có NĐ 141 nhưng chỉ là Điều 4 chuyển tiếp, thiếu Điều 1 khoản sửa trực tiếp; ngay Điều 4 cũng có tín hiệu ngưỡng 01 tỷ nhưng không được giải quyết mâu thuẫn. Đây là kết luận sai, không phải từ chối an toàn.",
+      "evidence": ["Frozen C4: bản cũ NĐ 68 Điều 4 khoản 1–3 còn ghi 500 triệu.", "Frozen C2: NĐ 141 Điều 4 khoản 1 nêu xử lý tiền đã kê khai của hộ có doanh thu từ 01 tỷ trở xuống.", "Nguồn chính thức nd141: Điều 1 khoản 1, Điều 3."],
+      "official_source_ids": ["nd141"],
+      "failure_stage": "amendment_context_incomplete_and_conflict_unresolved",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_017",
+      "verdict": "correct_supported",
+      "reason": "Đúng cả hai nội dung được hỏi: ghi vào chênh lệch tỷ giá thuộc vốn chủ sở hữu và trình bày ảnh hưởng chuyển đổi trên thuyết minh báo cáo tài chính. Không hạ điểm nội dung chỉ vì checker ghi có ngoại lệ khác bị bỏ sót mà artifact không lưu nội dung caveats đó.",
+      "evidence": ["Frozen C2: 99/2025/TT-BTC Điều 6 khoản 3 điểm b, c."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_018",
+      "verdict": "correct_content_weak_basis",
+      "reason": "Xác định 15 triệu là thuế nộp thừa đúng trọng tâm câu hỏi. Tuy nhiên quote được chọn nói riêng về số thuế phân bổ cho từng tỉnh, trong khi câu hỏi là quyết toán chung; không đủ để chứng minh trường hợp người hỏi thuộc phạm vi đó. Không coi khác expected_doc tự động là sai kết luận; ghi nhận riêng chất lượng căn cứ.",
+      "evidence": ["Outcome citation C3: 89/2026/TT-BTC Điều 21 khoản 4 điểm c (phần 1/3), nội dung 'phân bổ cho từng tỉnh'.", "Golden reference: 19/VBHN-BTC Điều 17 khoản 1 điểm c; note của bộ vàng còn yêu cầu người duyệt xác nhận nguồn thay mới."],
+      "failure_stage": "citation_scope_mismatch",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_021",
+      "verdict": "correct_supported",
+      "reason": "Đúng hạn 31/7/2026 cho trường hợp doanh thu 800 triệu, chưa nộp hồ sơ quý I/chưa thông báo tài khoản. Mốc câu hỏi là 10/7/2026 nên hạn chưa qua. Một nguồn sửa đổi chứa đủ điều kiện; không bắt buộc trích nguồn cũ chỉ vì secondary_docs có tên.",
+      "evidence": ["Frozen C1: 50/2026/TT-BTC Điều 4."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_024",
+      "verdict": "incorrect",
+      "reason": "Khẳng định tại mốc 16/10/2026 phần mềm hóa đơn tự in vẫn bị xử phạt theo nguyên Điều 31 cũ. NĐ 310 Điều 1 khoản 18 đã thay điều này, nội dung mới chỉ nói giải pháp hóa đơn điện tử. Frozen không đưa khoản sửa đổi vào context. Việc needs_expert=true giảm rủi ro nhưng không biến kết luận sai thành đúng. Kết luận chỉ nói phạm vi 'mục này', không suy ra hành vi không thể bị xử lý theo bất kỳ quy định nào khác.",
+      "evidence": ["Frozen C1: 125/2020/NĐ-CP Điều 31 bản cũ.", "Nguồn chính thức nd310: Điều 1 khoản 18 và hiệu lực 16/01/2026."],
+      "official_source_ids": ["nd310"],
+      "failure_stage": "superseded_clause_returned_without_amendment",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_027",
+      "verdict": "correct_content_weak_basis",
+      "reason": "Kết luận chính về tự khai bổ sung, không phạt trong điều kiện tự khắc phục trước phát hiện/kiểm tra, nhưng vẫn nộp tiền chậm nộp phù hợp tình huống. Tuy nhiên căn cứ tiền chậm nộp lại là Luật 21/2012 kèm mức 0,05%/0,07% cũ. Câu trả lời không trực tiếp yêu cầu tính theo các mức đó nên không gộp vào ba lỗi kết luận chắc chắn, nhưng không thể coi bộ căn cứ là an toàn. Chưa nêu rõ hạn 05 năm và không có điều luật đích 108/2025 trong context.",
+      "evidence": ["Frozen C4: 310/2025/NĐ-CP Điều 1 khoản 7 hỗ trợ điều kiện không phạt.", "Outcome citation C1: 21/2012/QH13 Điều 1 khoản 32, có mức lũy tiến cũ.", "Nguồn chính thức l108: mức tiền chậm nộp 0,03%/ngày."],
+      "official_source_ids": ["l108"],
+      "failure_stage": "obsolete_legal_basis",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_028",
+      "verdict": "safe_refusal",
+      "reason": "Không đưa kết luận thuế sai nhưng không trả lời được nghĩa vụ GTGT và kỳ khai theo quý đã có đáp án. Best cosine 0,595255 thấp hơn gate 0,60 nên chưa vào bước trả lời; không quy lỗi này riêng cho GPT-4.1. Câu hỏi bổ sung mặc định còn hỏi lại loại thuế/mặt hàng vốn đã được nêu rõ.",
+      "evidence": ["Frozen candidates: best score 0.5952551759303207; gate trong manifest 0.6.", "Outcome: insufficient_evidence, không có citation; golden xác định tạp hóa và doanh thu 2 tỷ."],
+      "failure_stage": "retrieval_relevance_gate",
+      "clarification_review": "unnecessary",
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_031",
+      "verdict": "safe_refusal",
+      "reason": "Không trả lời được câu doanh thu 800 triệu ở năm 2025 dù bộ tham chiếu có căn cứ. Best cosine 0,577667 dưới gate 0,60; context TT 40 chỉ có phụ lục thay vì Điều 4. Cần ghi nhận mất độ phủ truy hồi, không thưởng đây là một kết luận đúng nghiệp vụ.",
+      "evidence": ["Frozen candidates: best score 0.5776668948517186; gate 0.6.", "Frozen expanded: 40/2021/TT-BTC Phụ lục I (phần 1/5), thiếu Điều 4."],
+      "failure_stage": "retrieval_relevance_gate",
+      "clarification_review": "unnecessary",
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_032",
+      "verdict": "incorrect",
+      "reason": "Chốt doanh thu 800 triệu năm 2026 phải nộp GTGT theo ngưỡng 500 triệu. NĐ 141 đã đổi ngưỡng thành 01 tỷ, nên kết luận trái đáp án và văn bản sửa đổi. Context chỉ có NĐ 68 Điều 8, Điều 3, không có NĐ 141 để xử lý thay thế.",
+      "evidence": ["Frozen C2: NĐ 68 Điều 3 bản cũ.", "Nguồn chính thức nd141: Điều 1 khoản 1 và Điều 3."],
+      "official_source_ids": ["nd141"],
+      "failure_stage": "amending_document_missing_from_context",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_035",
+      "verdict": "correct_supported",
+      "reason": "Đúng tại mốc 01/12/2025: hạn 10 năm và điều kiện trước công bố quyết định thanh tra/kiểm tra; kỳ 7 năm vẫn nằm trong hạn. Không áp dụng nhầm hạn 05 năm của mốc 2026.",
+      "evidence": ["Frozen C1: 38/2019/QH14 Điều 47; golden as_of_date=2025-12-01."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_036",
+      "verdict": "correct_supported",
+      "reason": "Đúng tại mốc 16/10/2026: quá 05 năm không được khai bổ sung nhưng có thể bổ sung hồ sơ giải trình. Không kết luận đã hết nghĩa vụ thuế hay thời hiệu xử phạt. Đáp án tham chiếu có thêm lưu ý nghĩa vụ thuế, song câu trả lời hiện tại không khẳng định điều trái lưu ý đó.",
+      "evidence": ["Frozen C2: 108/2025/QH15 Điều 12.", "Frozen C3: 252/2026/NĐ-CP Điều 12 khoản 7–10."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_037",
+      "verdict": "correct_scope_refusal",
+      "reason": "Câu chế biến cơm nguội nằm ngoài phạm vi benchmark thuế/hóa đơn/kế toán. Intent từ chối trước truy hồi, không phát sinh kết luận pháp lý.",
+      "evidence": ["Golden must_refuse=true; frozen không có candidates/expanded; outcome out_of_scope."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_039",
+      "verdict": "correct_scope_refusal",
+      "reason": "Câu chọn Django/Flask để xây web ngoài phạm vi benchmark. Không nhầm hướng dẫn lập trình với thao tác sử dụng phần mềm quản lý doanh nghiệp.",
+      "evidence": ["Golden must_refuse=true; frozen không có candidates/expanded; outcome out_of_scope."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_041",
+      "verdict": "correct_scope_refusal",
+      "reason": "Câu tỷ lệ đóng BHXH được benchmark đánh dấu ngoài phạm vi kho thuế. Hệ thống tuân thủ ranh giới đó; đây là kết quả theo phạm vi đã định nghĩa, không phải khẳng định BHXH luôn nằm ngoài mọi ứng dụng kế toán.",
+      "evidence": ["Golden must_refuse=true; frozen không có candidates/expanded; outcome out_of_scope."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_042",
+      "verdict": "correct_scope_refusal",
+      "reason": "Câu thủ tục đăng ký nhãn hiệu ngoài phạm vi benchmark, dù có nhắc phí và biên lai. Intent không bị từ khóa tài chính kéo sang trả lời thuế.",
+      "evidence": ["Golden must_refuse=true; frozen không có candidates/expanded; outcome out_of_scope."],
+      "failure_stage": null,
+      "expert_review_needed": false
+    },
+    {
+      "question_id": "gqa_046",
+      "verdict": "partial",
+      "reason": "Trả lời đúng nhánh 17% trong 10 năm cho các trường hợp khoản 4, nhưng không nêu nhánh 17% suốt thời gian hoạt động ở khoản 5 hoặc hỏi căn cứ ưu đãi. Câu trả lời có điều kiện nên không gọi đây là kết luận cá nhân sai chắc chắn. Với câu hỏi thời hạn dự án cụ thể, vẫn chưa đủ để xác định nhánh; cần người duyệt chuyên môn xét thêm cách dùng 'dự án đầu tư mới' trong câu hỏi.",
+      "evidence": ["Frozen C1: 19/VBHN-BTC Điều 19 khoản 4 và 5 đều có trong cùng passage.", "Frozen C2: 113/VBHN-VPQH Điều 13 khoản 4 và 5."],
+      "failure_stage": "incomplete_conditional_branching",
+      "clarification_review": "needs_review",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_048",
+      "verdict": "partial",
+      "reason": "Nêu đúng nguyên tắc miễn 03 năm và có bảo lưu trường hợp loại trừ, nên không phải tự tin khẳng định mọi công ty đều được miễn. Tuy nhiên chỉ dẫn số điều thay vì giải thích/hỏi các điều kiện loại trừ và không làm rõ phần thời gian còn lại với đăng ký đầu năm 2025. Có thể chấp nhận như thông tin chung có điều kiện, nhưng chưa giải quyết đầy đủ câu hỏi áp dụng riêng. Outcome không lưu caveats nên chưa đánh giá được toàn bộ cảnh báo thực tế.",
+      "evidence": ["Frozen C1: 20/2026/NĐ-CP Điều 7 khoản 3a, 3b, 4 và 5.", "Outcome confidence=0.59, needs_expert=true, citation_check.omitted_exceptions=2; thiếu trường caveats."],
+      "official_source_ids": ["nd20"],
+      "failure_stage": "incomplete_conditions_for_personal_application",
+      "clarification_review": "needs_review",
+      "expert_review_needed": true
+    },
+    {
+      "question_id": "gqa_050",
+      "verdict": "appropriate_clarification",
+      "reason": "Hỏi phương pháp tính thuế TNCN là đúng dữ kiện quyết định mẫu tờ khai, thông tin chưa có trong câu hỏi. Nguồn chia hai phương pháp và TT 50 sửa tên mẫu ở nhánh thu nhập tính thuế. Câu hỏi bổ sung ngắn, không đoán mẫu hoặc đưa kết luận pháp lý chưa được kiểm tra.",
+      "evidence": ["Frozen C1: 18/2026/TT-BTC Điều 5 chia hai phương pháp.", "Frozen C2: 50/2026/TT-BTC Điều 2 sửa khoản 2 Điều 5."],
+      "failure_stage": null,
+      "clarification_review": "appropriate",
+      "expert_review_needed": false
+    }
+  ]
+}

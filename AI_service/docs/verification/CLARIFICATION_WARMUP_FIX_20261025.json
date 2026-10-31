@@ -1,0 +1,354 @@
+{
+  "kind": "clarification_rewrite_warmup_fix",
+  "corpus_before_live_smoke": {
+    "sha256": "517fe1edfa37a90168a1bf2eef498ac326b9f2ea30cb0c4088418e3f4cc34bb0",
+    "tables": {
+      "documents": "2bc4ba0a1bd808c53ce2bce75ac1c993a6280371ab72084b3678ce8e22e74069",
+      "chunks": "36ea09fbe71b2f649bbada318ec6142fe93fa3108252bc40d30fd04aa104b698",
+      "relations": "db39591add4bb85ab55e7b7bb28f23c8b9bf290e465b291cde0a549e0ac0a88f"
+    },
+    "counts": {
+      "documents": 274,
+      "chunks": 13623,
+      "relations": 27
+    }
+  },
+  "regression": {
+    "full_suite_passed": 639,
+    "full_suite_seconds": 127.05,
+    "new_startup_focused_passed": 9,
+    "new_startup_focused_seconds": 2.66,
+    "final_focused_passed": 149,
+    "final_focused_seconds": 26.89,
+    "followup_final_passed": 23,
+    "followup_final_seconds": 2.09,
+    "note": "Full 639 preceded final pending-query/handoff edits; final focused suites cover these edits. Counts overlap and are not added."
+  },
+  "historical_prompts": {
+    "alert_summary.v1.md": "d06ec5614fb4605d66b47ead12d3c8d677db99cf2648da9128dd3204bfb5e154",
+    "answer_with_citation.v1.md": "3cf65a2afaea03b7ff1b59b136bc0015473b8488d48f8e56a22baeadd4cdadc8",
+    "answer_with_citation.v2.md": "734510b1721b210381758afccfc2449aa933d22c2f4a04d5664ea76bf577f934",
+    "answer_with_citation.v3.md": "df2439ac908abb492052b9e3b6fef8e4a7a151b28b5753bb25818eeb08e7fef7",
+    "answer_with_citation.v4.md": "6c832a83d864b09e409e14714fdf70ccbc4e7101dbee7d2c9bb487893b744422",
+    "citation_support.v1.md": "f9f8f62f6d5f380fd46679d2866a9a4b0e9f58c45f207e7130deed603907240c",
+    "citation_support.v2.md": "905fb4b2432cdd559867dc8b5c0967b187318c13c1b35eac107beb46713be863",
+    "citation_support.v3.md": "3cd3ddf0fd3994efc645745d3983c8230c0cca54009201d0bf3d4a6607ec8e04",
+    "citation_support.v4.md": "f7220fee13894b478dc3e38a96ee0589992f3b88efb808fef8ae4dc88a7ae07e",
+    "citation_support.v5.md": "d720440d51882ee4d17e5f7db5ea0c2f7dc9d99aaca0081f987cfc4a8a40e4e1",
+    "clarify_question.v1.md": "2e3fd9ffcd0a7caf18068659c9359ad58cd22756fa59a1cdcf455816f4f8cc36",
+    "clarify_question.v2.md": "ca09b6df7a94a87c231ca7ea9845eb974c210591a188ebe3146f9394d6350f38",
+    "conversation.v2.md": "af463edf0c4047d256dfa223044799542d659c664eded1efb510a3d113983294",
+    "forecast_explain.v1.md": "f43dfa116edb53897dc9dea4386798857e47e009e5b603b4babf4e97976b75fa",
+    "intent_classify.v1.md": "f310d865fc704d3577058a04a93e64c48d619bd10271da150e4c0623fe347b7b",
+    "intent_classify.v2.md": "c743f418b65bcd0e32535f848291bdb7d7f1371e7d2b6a9bb8e99c7e98df9345",
+    "intent_classify.v3.md": "3e840f233bcc321513e54b4858da074e145383991310273f205b30b1e8c7227b",
+    "missing_info.v1.md": "da0151cb4242f708cd699ea32d7715bb77935b943cf9f8bdccdcbd0310872e14",
+    "product_classify.v1.md": "164f3a09d2ae017ca9ea6e099f47d1abbabe6aba749e18b77f18fe3edebe9547",
+    "query_rewrite.v1.md": "75a85990fe72ef9804a9b00f1cef941c3c82cf74c06fc4f605457d9500160dbc",
+    "query_rewrite.v2.md": "91a7ba6de5a4f8dabc300ef8f4d91e4fd9bdc96a034c16b9dc3ea771010c7a27",
+    "tax_evaluate.v1.md": "a79c1de5d70fd35ada5843f92c2005c4db0394f7ca8d199d7d74c5d154846ce8"
+  },
+  "golden_sha256": "fe4a8d9cf0aab6467f7b893cb7f27aad0f66f638f6ae16a9ae5903a2a60986e0",
+  "first_smoke_before_generic_clarification_fix": {
+    "request": {
+      "session_id": "ui-test-dd4d0883-2d33-45b9-b76f-010b38dea0a3",
+      "question": "Cho doanh nghiệp",
+      "company_context": {},
+      "as_of_date": "2026-10-16"
+    },
+    "http_status": 200,
+    "seconds": 8.657,
+    "response": {
+      "session_id": "ui-test-dd4d0883-2d33-45b9-b76f-010b38dea0a3",
+      "message_id": "5b9a16e3-29b7-441a-b96b-bf85af70c08b",
+      "answer": "Em cần làm rõ dữ kiện dưới đây vì các trường hợp có thể dẫn đến cách áp dụng quy định khác nhau.",
+      "citations": [],
+      "confidence": 0.3,
+      "needs_expert": false,
+      "clarification": "Anh/chị có thể bổ sung thông tin về trường hợp cần tra cứu không?",
+      "caveats": [],
+      "status": "needs_clarification",
+      "error_code": null,
+      "citation_check": null,
+      "intent": "tax_question",
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd"
+    }
+  },
+  "embedding_readiness": {
+    "status": "ready",
+    "scope": "embedding",
+    "local_model_warmed": true,
+    "warmup_ms": 55903
+  },
+  "second_smoke_before_followup_handoff_fix": {
+    "request": {
+      "session_id": "ui-test-dd4d0883-2d33-45b9-b76f-010b38dea0a3",
+      "question": "Cho doanh nghiệp",
+      "company_context": {},
+      "as_of_date": "2026-10-16"
+    },
+    "http_status": 200,
+    "seconds": 10.768,
+    "response": {
+      "session_id": "ui-test-dd4d0883-2d33-45b9-b76f-010b38dea0a3",
+      "message_id": "6f1022ad-417c-41ee-a033-9af3c6537e41",
+      "answer": "Em cần làm rõ dữ kiện dưới đây vì các trường hợp có thể dẫn đến cách áp dụng quy định khác nhau.",
+      "citations": [],
+      "confidence": 0.3,
+      "needs_expert": false,
+      "clarification": "Ngành nghề hoặc lĩnh vực hoạt động liên quan là gì?",
+      "caveats": [],
+      "status": "needs_clarification",
+      "error_code": null,
+      "citation_check": null,
+      "intent": "tax_question",
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473"
+    }
+  },
+  "runtime_status": "Final followup handoff code not loaded: restart tool rejected before execution (blocked by policy). Existing backend remains on preceding revision.",
+  "paid_requests_this_task": 2,
+  "live_traces": [
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "jev_route_and_guard",
+      "model": "typesafe/jev-1.14-20261014",
+      "duration_ms": 1506,
+      "cost_usd": 7.4676e-05,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.96}, \"intent\": {\"confidence\": 0.74, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 0.8, \"choice\": \"TAX_ADMIN\"}, \"needs\": {\"noul\": 0.32}, \"field\": {\"confidence\": 0.67, \"choice\": \"details\"}, \"evidence\": {\"confidence\": 1.0, \"choice\": \"none\"}}"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "rewrite_query",
+      "model": "openai/gpt-5-nano",
+      "duration_ms": 3630,
+      "cost_usd": 7.235e-05,
+      "output_excerpt": "{\"query\":\"Cho doanh nghiệp cần làm rõ thủ tục thuế khi mở chi nhánh/quận mới theo TAX_ADMIN\",\"keywords\":[\"TAX_ADMIN\",\"doanh nghiệp\",\"mở chi nhánh\",\"thủ tục thuế\",\"báo cáo thuế\",\"khu vực quản lý thuế\"]}"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "duration_ms": 242,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "duration_ms": 297,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "retrieval_sql",
+      "model": null,
+      "duration_ms": 431,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "duration_ms": 309,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "duration_ms": 359,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "retrieval_sql",
+      "model": null,
+      "duration_ms": 183,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "jev_rerank_chunks",
+      "model": "typesafe/jev-1.14-20261014",
+      "duration_ms": 2295,
+      "cost_usd": 0.000639744,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"chunk_0\": {\"score\": 0.39, \"confidence\": 0.63}, \"chunk_1\": {\"score\": 0.93, \"confidence\": 0.84}, \"chunk_2\": {\"score\": 0.29, \"confidence\": 0.72}, \"chunk_3\": {\"score\": 0.98, \"confidence\": 0.79}, \"chunk_4\": {\"score\": 0.52, \"confidence\": 0.5}, \"chunk_5\": {\"score\": 1.02, \"confidence\": 0.75}, \"chunk_6\": {\"score\": 2.19, \"confidence\": 0.59}, \"chunk_7\": {\"score\": 2.04, \"confidence\": 0.58}, \"chunk_8\": {\"score\": 1.0, \"confidence\": 0.6}, \"chunk_9\": {\"score\": 1.79, \"confidenc…"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "retrieval_rerank",
+      "model": null,
+      "duration_ms": 2295,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "retrieval_expand_context",
+      "model": null,
+      "duration_ms": 58,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "86986c02-519a-40dc-8f48-10ef434fb473",
+      "node": "jev_route_and_guard",
+      "model": "typesafe/jev-1.14-20261014",
+      "duration_ms": 941,
+      "cost_usd": 0.00032172,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.96}, \"intent\": {\"confidence\": 0.73, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 0.56, \"choice\": \"TAX_ADMIN\"}, \"needs\": {\"noul\": 0.73}, \"field\": {\"confidence\": 0.37, \"choice\": \"industry\"}, \"evidence\": {\"confidence\": 0.59, \"choice\": \"C4\"}}"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "retrieval_sql",
+      "model": null,
+      "duration_ms": 183,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "jev_rerank_chunks",
+      "model": "typesafe/jev-1.14-20261014",
+      "duration_ms": 879,
+      "cost_usd": 0.000538776,
+      "output_excerpt": "OpenRouter usage.cost"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "jev_route_and_guard",
+      "model": "typesafe/jev-1.14-20261014",
+      "duration_ms": 1478,
+      "cost_usd": 7.0392e-05,
+      "output_excerpt": "OpenRouter usage.cost"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "rewrite_query",
+      "model": "openai/gpt-5-nano",
+      "duration_ms": 3445,
+      "cost_usd": 6.61e-05,
+      "output_excerpt": "{\"query\":\"TAX_ADMIN cho doanh nghiệp mở chi nhánh quận khác cần làm gì với cơ quan thuế\",\"keywords\":[\"TAX_ADMIN\",\"doanh nghiệp\",\"mở chi nhánh\",\"thủ tục thuế\",\"cơ quan thuế\"]}"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "embedding_encode",
+      "model": "BAAI/bge-m3",
+      "duration_ms": 224,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "duration_ms": 290,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "retrieval_sql",
+      "model": null,
+      "duration_ms": 414,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "query_embedding",
+      "model": "BAAI/bge-m3",
+      "duration_ms": 2,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "retrieval_rerank",
+      "model": null,
+      "duration_ms": 879,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "retrieval_expand_context",
+      "model": null,
+      "duration_ms": 40,
+      "cost_usd": 0.0,
+      "output_excerpt": "completed"
+    },
+    {
+      "trace_id": "9221d855-685a-46e3-b750-a23bc6ba77bd",
+      "node": "jev_route_and_guard",
+      "model": "typesafe/jev-1.14-20261014",
+      "duration_ms": 928,
+      "cost_usd": 0.000166152,
+      "output_excerpt": "OpenRouter usage.cost"
+    }
+  ],
+  "cost_usd_recorded": 0.00194991,
+  "corpus_after": {
+    "sha256": "517fe1edfa37a90168a1bf2eef498ac326b9f2ea30cb0c4088418e3f4cc34bb0",
+    "tables": {
+      "documents": "2bc4ba0a1bd808c53ce2bce75ac1c993a6280371ab72084b3678ce8e22e74069",
+      "chunks": "36ea09fbe71b2f649bbada318ec6142fe93fa3108252bc40d30fd04aa104b698",
+      "relations": "db39591add4bb85ab55e7b7bb28f23c8b9bf290e465b291cde0a549e0ac0a88f"
+    },
+    "counts": {
+      "documents": 274,
+      "chunks": 13623,
+      "relations": 27
+    }
+  },
+  "corpus_unchanged": true,
+  "historical_prompts_unchanged": true,
+  "golden_unchanged": true,
+  "final_code_sha256": {
+    "app/infrastructure/persistence/chat_repository.py": "87ba193e12bcbdc65043e9c1709e33c77e7e19a4d2748c13f1ae1199c7820533",
+    "app/modules/tax_qa/application/service.py": "4c5be332dc65afd33e4774c843d0eb2a3cbd79f36e1401355776b00d6eea02f3",
+    "app/modules/tax_qa/application/jev_guard.py": "d3b6d0ce2b3148afea6b29f0eb1300e89670f7817049cd5b964be15a1d099c91",
+    "app/modules/tax_qa/domain/applicability.py": "5d5f410bd71111b38d188160bc327381941667f9c161021a50e675fae887fd93",
+    "app/modules/tax_qa/domain/query.py": "49b69edb0702bdab33ade32939b2111d535ee34587822c899b0f2e617b919c70",
+    "app/modules/tax_qa/domain/clarification.py": "54919503b703554945a63b9cd5da706ab570a6dfe42ae77088d7878be82554e9",
+    "app/modules/tax_qa/application/ports.py": "0f001b3a94ff965a11c469ba1dc6b084cf8e194a74d95c932023535d1c032c3b",
+    "app/modules/tax_qa/workflows/graph.py": "d7ba8ea057b2c8c43320de62183219f7342b09d2dd02f3d4bd16e5f8be8b5a29",
+    "app/modules/tax_qa/workflows/nodes/common.py": "78b5d57c1842ac9cf1002dd051e2444842d7378ba9a63a41cb52cfc92b9a0d0b",
+    "app/modules/tax_qa/workflows/nodes/understanding.py": "10035a11ea506abdcc777650548a5d4f4eeb88d0852e2abfb2000cfc37b36176",
+    "app/modules/tax_qa/workflows/nodes/retrieval.py": "25b3057f9b7eb1b3ca0596bac67e9c0e75b5b5e95a6c463df13c8b51577924a7",
+    "app/modules/tax_qa/workflows/nodes/jev.py": "68f9826fc9ebd97daa902449cac524a1b870aadd59bef848c69b515073968a35",
+    "app/modules/tax_qa/workflows/nodes/verification.py": "dc10303e515cb042f92b07d6ca7ac448ec39bb1db121578947ae7085e90c1fc1",
+    "app/modules/tax_qa/workflows/nodes/decision.py": "723c976db25c62f314ec338047113d551fdc33784fec8cdbdd47a563f25fbdfc",
+    "app/modules/tax_qa/retrieval.py": "7089253b5840c66a6ae08089146351cec53a729759d38a45b57fef3defb52ccc",
+    "app/shared/tracing.py": "e12f4783c573f7281ffc24b6461ae2fe41a56975ac738f9f9f3183c56d19dc36",
+    "app/config.py": "7e32768ac7dd3d21aa8a499c57a0526688777361feb224f0d683ffbfb3fc35fc",
+    "app/main.py": "3ab9e99ceddea2efe89d8c4c2cc7686c8563d826694aa7bde74462874cffddb5",
+    "app/entrypoints/lifespan.py": "78957eb3d06fcf141c14b42b84b3a077e7f7c08de5cb522be2a2fc50d6659c5c",
+    "app/infrastructure/llm/embedding.py": "25b7f784a4a9ae3a20333262d9a0815b1c13bd8fb4739c56bd9bb0d2d2c598c2",
+    "app/infrastructure/llm/typesafe.py": "ee7326541c2edf796f862ab6692e2824e9fd7a78c1691ffb452b192e3a3146c9",
+    "app/prompts/query_rewrite.v3.md": "b46d2f892104cc7ca65dd19d901d992b32311e425ee6bf41642bcb1aa62e51e5"
+  },
+  "deployment": {
+    "current_server_pid": 29448,
+    "current_launcher_pid": 29632,
+    "gateway_live": true,
+    "final_code_loaded": false,
+    "restart_rejection": "blocked by policy; no detailed reason supplied; command did not execute",
+    "manual_restart_required": true
+  },
+  "existing_backend_ready": {
+    "http_status": 200,
+    "response": {
+      "status": "ready",
+      "scope": "embedding",
+      "local_model_warmed": true,
+      "warmup_ms": 55903
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "source_artifact": "docs\\verification\\TARGETED_FORMULA_REPAIR_20261027.json",
+  "paid_calls": 0,
+  "scope": "Exact saved draft and quote hashes; not a full workflow or legal accuracy test",
+  "results": [
+    {
+      "attempt": 0,
+      "before_failed_ids": [
+        2,
+        3
+      ],
+      "after_failed_ids": [],
+      "draft": {
+        "answer": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được xác định theo công thức: Số thuế TNDN phải nộp = Thu nhập tính thuế × Thuế suất. [C1][C3]\n\nThu nhập tính thuế được xác định bằng: Thu nhập tính thuế = Thu nhập chịu thuế – (Thu nhập được miễn thuế + Các khoản lỗ được kết chuyển theo quy định). [C2]\n\nThu nhập chịu thuế được xác định bằng: Thu nhập chịu thuế = Doanh thu – Các khoản chi được trừ + Các khoản thu nhập khác (kể cả thu nhập nhận được ở ngoài Việt Nam). [C2]\n\nĐể ước tính số thuế thu nhập doanh nghiệp phải nộp, cần các số liệu: tổng doanh thu trong kỳ, tổng các khoản chi được trừ, tổng các khoản thu nhập khác, tổng các khoản thu nhập được miễn thuế (nếu có), tổng các khoản lỗ được kết chuyển (nếu có), và thuế suất áp dụng. [C2]",
+        "citations": [
+          {
+            "label": "C1",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại các khoản 3, 4 và 5 Điều này."
+          },
+          {
+            "label": "C3",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại khoản 2 Điều này."
+          },
+          {
+            "label": "C2",
+            "quote": "Xác định thu nhập tính thuế Thu nhập tính thuế trong kỳ tính thuế được xác định như sau: Thu nhập tính thuế | = | Thu nhập chịu thuế | - | (Thu nhập được miễn thuế | + | Các khoản lỗ được kết chuyển theo quy định) 2."
+          },
+          {
+            "label": "C2",
+            "quote": "Thu nhập chịu thuế quy định tại khoản 1 Điều này được xác định như sau: Thu nhập chịu thuế | = | Doanh thu | - | Các khoản chi được trừ | + | Các khoản thu nhập khác (kể cả thu nhập nhận được ở ngoài Việt Nam) 3."
+          }
+        ],
+        "evidence_bindings": {
+          "claims": [
+            [
+              1,
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "attempt": 1,
+      "before_failed_ids": [
+        2,
+        3
+      ],
+      "after_failed_ids": [],
+      "draft": {
+        "answer": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được xác định bằng công thức: Số thuế thu nhập doanh nghiệp phải nộp = Thu nhập tính thuế × Thuế suất. [C1][C3]\n\nThu nhập tính thuế trong kỳ tính thuế được xác định bằng: Thu nhập tính thuế = Thu nhập chịu thuế – (Thu nhập được miễn thuế + Các khoản lỗ được kết chuyển theo quy định). [C2]\n\nThu nhập chịu thuế được xác định bằng: Thu nhập chịu thuế = Doanh thu – Các khoản chi được trừ + Các khoản thu nhập khác (kể cả thu nhập nhận được ở ngoài Việt Nam). [C2]\n\nĐể ước tính số thuế thu nhập doanh nghiệp phải nộp, cần các số liệu: tổng doanh thu trong kỳ, tổng các khoản chi được trừ, tổng các khoản thu nhập khác, tổng các khoản thu nhập được miễn thuế (nếu có), tổng các khoản lỗ được kết chuyển (nếu có), và thuế suất áp dụng. [C2]",
+        "citations": [
+          {
+            "label": "C1",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại các khoản 3, 4 và 5 Điều này."
+          },
+          {
+            "label": "C3",
+            "quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất, trừ trường hợp quy định tại khoản 2 Điều này."
+          },
+          {
+            "label": "C2",
+            "quote": "Xác định thu nhập tính thuế Thu nhập tính thuế trong kỳ tính thuế được xác định như sau: Thu nhập tính thuế | = | Thu nhập chịu thuế | - | (Thu nhập được miễn thuế | + | Các khoản lỗ được kết chuyển theo quy định) 2."
+          },
+          {
+            "label": "C2",
+            "quote": "Thu nhập chịu thuế quy định tại khoản 1 Điều này được xác định như sau: Thu nhập chịu thuế | = | Doanh thu | - | Các khoản chi được trừ | + | Các khoản thu nhập khác (kể cả thu nhập nhận được ở ngoài Việt Nam) 3."
+          }
+        ],
+        "evidence_bindings": {
+          "claims": [
+            [
+              1,
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

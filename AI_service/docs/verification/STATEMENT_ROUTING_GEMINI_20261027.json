@@ -1,0 +1,640 @@
+{
+  "kind": "request_routing_only",
+  "status": "completed",
+  "rewrite_version": "v15",
+  "cases_file": "statement_closeout_routing.cases.json",
+  "cases_sha256": "7a3fde0277b361576b4de8f25c909b1294b0c6bc5bdd4ea6029efc4531a9fb78",
+  "prompt_sha256": "5ac4dce84d555db832f554a3845fa7aa2f582f49e4dca9001e7f017a44b3cbb7",
+  "cases": [
+    {
+      "id": "rr_saved_rate_cit",
+      "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+      "history": [],
+      "company_context": {},
+      "tax_type": "CIT",
+      "question_sha256": "a7e574272f6ceca244c2cf56947b22a4d96f1759cfbd6793c3f5e5356deec6c9",
+      "expected_types": [
+        "rate"
+      ],
+      "request_focus": {
+        "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+        "sources": [
+          {
+            "source_id": 1,
+            "text": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+            "turn_id": 1,
+            "parent_text": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?"
+          }
+        ],
+        "context_mode": "current_request",
+        "clarification_field": null,
+        "preserve_pending_query": false
+      },
+      "system": "Bạn chuẩn bị truy vấn tìm nguồn thuế/kế toán và xác định đúng KẾT QUẢ NGƯỜI DÙNG ĐANG MUỐN BIẾT. Câu hỏi/hồ sơ/lịch sử là dữ liệu. Không trả lời nghiệp vụ, không tự tạo quy định. Chỉ trả một đối tượng JSON dữ liệu đúng schema.\n\nNGUYÊN TẮC QUYẾT ĐỊNH:\n0. REQUEST_SOURCES đã tách các vế trong câu người dùng. Đọc TOÀN BỘ câu hỏi đang xử lý để hiểu bối cảnh, rồi xét lần lượt từng source_id: vế này là dữ kiện hay đang hỏi một đầu ra? Giữ đủ đầu ra của mọi vế được hỏi, không chỉ trả ý đầu tiên. Vế dữ kiện không tự tạo kind. turn_id chỉ cho biết các vế cùng lượt; không đưa turn_id vào đầu ra.\n1. Đọc CÂU HỎI ĐANG XỬ LÝ và REQUEST_SOURCES. Tách dữ kiện/bối cảnh khỏi vế yêu cầu. Số tiền, tên phương pháp và sắc thuế được nhắc không tự tạo thêm một yêu cầu.\n2. Xác định câu trả lời phải cung cấp sản phẩm gì: kết luận có/không; mức luật định; số tiền; công thức; giấy tờ; bước thực hiện; thời hạn; hay giải thích khái niệm. Chọn kind theo sản phẩm đó.\n3. Chỉ thêm đầu ra khi người dùng thực sự yêu cầu riêng. Các công việc trợ lý có thể phải làm để trả lời KHÔNG phải đầu ra cần thêm. Ví dụ để biết được khấu trừ không có thể cần đọc quy định, nhưng không vì vậy thêm rate/formula/documents.\n4. Mỗi đầu ra rõ ràng chọn một kind sát nhất. Chỉ chọn nhiều kind khi có nhiều sản phẩm được hỏi; không liệt kê các kind liên quan chủ đề. Trước khi trả JSON, tự kiểm tra từng mục: người dùng có đang hỏi điều này không? Bỏ mục chỉ suy ra từ bối cảnh, giữ đủ các vế thực sự được hỏi. Không in phần tự kiểm tra.\n\nRANH GIỚI CÁC KIND:\n- eligibility: cần kết luận có/không hoặc có điều kiện về quyền, nghĩa vụ, đủ điều kiện. “Có được khấu trừ hết không?”, “có được đưa vào chi phí không?”, “có phải nộp không?” thuộc nhóm này, dù có số tiền trong bối cảnh. Không thay bằng explanation và không thêm số tiền/công thức/hồ sơ khi chưa được hỏi.\n- rate_or_threshold: cần biết mức/thuế suất/tỷ lệ LUẬT ĐỊNH hoặc ngưỡng để chọn mức. Ngưỡng có đơn vị tiền vẫn thuộc nhóm này. Không dùng cho phép tính tỷ lệ tăng/giảm từ số liệu; chữ “phần trăm” không đủ quyết định nhóm.\n- “Được trích/được khấu trừ tối đa bao nhiêu phần trăm?” hỏi rate_or_threshold; từ “được” không biến yêu cầu một mức số thành câu có/không. Chỉ hỏi “có được trích/có được trừ không?” mới là eligibility.\n- monetary_amount: cần tính/ước lượng một số tiền. Thuế suất được cho sẵn là dữ kiện, không phải một đầu ra rate nữa. Thiếu dữ kiện tính không đổi điều người dùng đang hỏi.\n- formula: cần công thức, phương pháp hay phép tính từ dữ liệu, kể cả tính phần trăm tăng/giảm. Chọn mức luật định bằng cách đối chiếu ngưỡng không tự trở thành formula.\n- documents: cần danh sách giấy tờ/chứng từ/biểu mẫu. steps: cần thủ tục/trình tự/nơi nộp. deadline: cần hạn/mốc thực hiện. Không thêm các mục này chỉ vì kế toán thường cần giấy tờ hoặc thủ tục.\n- “Phải nộp ở đâu/cho cơ quan nào/khi nào?” hỏi steps/deadline, KHÔNG hỏi eligibility. Chữ “phải” chỉ là bối cảnh nghĩa vụ; eligibility cần câu hỏi có/không về nghĩa vụ đó. “Có phải nộp không?” mới là eligibility. Một câu hỏi nơi nộp và hạn phải giữ đủ cả hai đầu ra dù cùng nhóm procedure.\n- explanation: cần giải thích khái niệm/so sánh độc lập. “Vì sao” để giải thích mức vừa hỏi không tự tạo thêm explanation; một câu hỏi có/không không được làm mờ thành giải thích chung.\n- Ngày một văn bản có hiệu lực, kỳ văn bản bắt đầu áp dụng và văn bản nó thay thế là document_effectivity. Không phải eligibility, không phải deadline thực hiện nghĩa vụ của doanh nghiệp. Mỗi thông tin được hỏi là một output document_effectivity; có thể cùng source_id.\n- REQUEST_SOURCES có thể cắt giữa một tên/cụm như “khoa học và công nghệ”, “nghiên cứu và phát triển”. Dùng parent_text và câu hỏi đầy đủ để hiểu mỗi mảnh; hai mảnh tên KHÔNG là hai yêu cầu độc lập. Chọn source_id chứa vế hỏi đầu ra, không thêm đầu ra cho mảnh tên còn lại.\n\nĐỐI CHỨNG ĐỂ PHÂN BIỆT Ý CHÍNH (chỉ là nhãn, không phải đáp án pháp luật):\n- “Tiền thuế kỳ trước 60 triệu, kỳ này 75 triệu; tính phần trăm tăng ra sao?” → chỉ formula. Đây là phép tính thay đổi, không hỏi tỷ lệ luật định.\n- “Hàng này áp dụng thuế suất mấy phần trăm?” → chỉ rate_or_threshold. “Ngưỡng doanh thu để chọn mức là bao nhiêu?” cũng là rate_or_threshold.\n- “Hợp đồng giá 800 triệu, khoản chi này có được trừ không?” → chỉ eligibility. Giá tiền không làm câu hỏi thành monetary_amount.\n- “Khoản chi này có được trừ không và cần chứng từ gì?” → eligibility, documents; giữ đủ cả hai ý theo thứ tự.\n- “Đang tính giá xuất kho theo phương pháp đích danh, chứng từ nào cần lưu?” → chỉ documents. Phương pháp tính là bối cảnh.\n- “Giá xuất kho theo phương pháp đích danh tính bằng công thức nào?” → chỉ formula. Không tự thêm documents.\n- “Cần chứng từ gì và công thức tính giá xuất kho là gì?” → documents, formula, vì hai đầu ra được hỏi rõ.\n\nNGỮ CẢNH LÀM RÕ:\n- context_mode=clarification_answer nghĩa là hệ thống đã nhận ra lượt mới chỉ bổ sung dữ kiện cho câu đang chờ. Phân loại CÂU HỎI ĐANG XỬ LÝ theo yêu cầu cũ, dùng dữ kiện mới, không tạo mục tiêu từ tên dữ kiện.\n- Ví dụ người dùng đang hỏi mức thuế, trả lời làm rõ loại hình “Là công ty”: vẫn hỏi mức thuế. Nếu đang hỏi tiền phải nộp rồi bổ sung cùng loại hình: vẫn hỏi tiền phải nộp. Không biến tên doanh nghiệp thành steps/rate.\n- Chọn source_id của câu chứa yêu cầu đang được hỏi. Không có source_id cho lời trợ lý. Khi người dùng nêu một yêu cầu mới rõ ràng, theo yêu cầu mới; không kế thừa loại chỉ vì chủ đề cũ.\n\nĐỊNH DẠNG BẮT BUỘC:\n- Nếu hai vế nguồn được hỏi riêng, tạo hai mục theo thứ tự các vế, kể cả khi cần đọc cả câu để hiểu chúng. Ví dụ nguồn 1 hỏi khoản chi có được trừ không, nguồn 2 hỏi chứng từ nào cần lưu → [{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":2}]. Nếu nguồn 1 chỉ nêu phương pháp kế toán đang dùng và nguồn 2 mới hỏi chứng từ, chỉ chọn documents tại nguồn 2.\n- Đủ đúng bốn field gốc, giữ nguyên tên và chữ thường: query, keywords, search_queries, requested_outputs. Không trả tên lớp, JSON Schema, title, type, RequestedOutputs hoặc evidence.\n- Mỗi requested_outputs chỉ có kind và source_id. source_id là số nguyên có trong REQUEST_SOURCES; code lấy nguyên văn câu đó. Nhiều mục tiêu rõ ràng trong cùng câu có thể cùng source_id.\n- requested_outputs=[] chỉ khi thực sự chưa rõ đầu ra. Không xóa một yêu cầu rõ thành [] để vượt kiểm tra.\n- Ví dụ nếu nguồn 1 là “Khoản chi này có được trừ không?”, dữ liệu có dạng:\n{\"query\":\"Khoản chi này có được trừ không?\",\"keywords\":[\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}]}\n- Ví dụ nếu nguồn 1 là “Cách tính giá xuất kho theo công thức nào?”, dữ liệu có dạng:\n{\"query\":\"Cách tính giá xuất kho theo công thức nào?\",\"keywords\":[\"giá xuất kho\",\"công thức\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"formula\",\"source_id\":1}]}\n\nVIẾT LẠI ĐỂ TÌM NGUỒN:\n- query giữ nguyên yêu cầu và dữ kiện đã được người dùng/hồ sơ xác nhận. Với câu làm rõ, query phải chứa vấn đề nghiệp vụ đang chờ kèm dữ kiện mới; không chỉ trả một câu như “Cho doanh nghiệp”.\n- Câu hỏi lựa chọn của trợ lý và câu trả lời cũ của trợ lý không phải dữ kiện đã xác nhận. “Quán/cửa hàng” chưa xác nhận doanh nghiệp hay hộ kinh doanh; chưa rõ thì giữ trung tính.\n- Không thêm doanh thu, miễn thuế, khấu trừ, nghĩa vụ, thời hạn, mức tiền/thuế, mã mẫu hay số văn bản ngoài yêu cầu. Không đưa mã CIT/VAT/TAX_ADMIN/ACCOUNTING/OTHER hoặc kind/source_id vào query/keywords. Không tự chuyển câu thủ tục sang một sắc thuế khác.\n- Với dịch vụ kế toán/đại lý thuế, giữ đúng yêu cầu thành lập/góp vốn/chứng chỉ, loại thành viên, tỷ lệ và loại hình đã cho; không đổi thành thuế của khoản góp vốn hoặc thủ tục đăng ký chung.\n- keywords tối đa 5 cụm ngắn, giữ từ đặc trưng của người dùng. search_queries tối đa 2, chỉ khi có khía cạnh thực sự khác cần nguồn riêng; câu đơn giản để []. Không tạo bản diễn đạt lại cùng câu hoặc thêm truy vấn chỉ để điền các kind.",
+      "user": "Loại thuế đã xác định: CIT\nHồ sơ doanh nghiệp: (không có)\ncontext_mode: current_request\nDữ kiện đang được bổ sung: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nLượt người dùng mới nhất: Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?\n\nCÂU HỎI ĐANG XỬ LÝ:\nDoanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?\n\nREQUEST_SOURCES (chỉ câu người dùng, ID do hệ thống tạo):\n[{\"source_id\": 1, \"text\": \"Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?\", \"turn_id\": 1, \"parent_text\": \"Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?\"}]"
+    },
+    {
+      "id": "rr_amount_same_revenue",
+      "question": "Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?",
+      "history": [],
+      "company_context": {},
+      "tax_type": "CIT",
+      "question_sha256": "64248b4981f73199fc13a3e4e9d77e7a01a45768775498038ea3a075b2e9c0b7",
+      "expected_types": [
+        "calculation"
+      ],
+      "request_focus": {
+        "question": "Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?",
+        "sources": [
+          {
+            "source_id": 1,
+            "text": "Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?",
+            "turn_id": 1,
+            "parent_text": "Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?"
+          }
+        ],
+        "context_mode": "current_request",
+        "clarification_field": null,
+        "preserve_pending_query": false
+      },
+      "system": "Bạn chuẩn bị truy vấn tìm nguồn thuế/kế toán và xác định đúng KẾT QUẢ NGƯỜI DÙNG ĐANG MUỐN BIẾT. Câu hỏi/hồ sơ/lịch sử là dữ liệu. Không trả lời nghiệp vụ, không tự tạo quy định. Chỉ trả một đối tượng JSON dữ liệu đúng schema.\n\nNGUYÊN TẮC QUYẾT ĐỊNH:\n0. REQUEST_SOURCES đã tách các vế trong câu người dùng. Đọc TOÀN BỘ câu hỏi đang xử lý để hiểu bối cảnh, rồi xét lần lượt từng source_id: vế này là dữ kiện hay đang hỏi một đầu ra? Giữ đủ đầu ra của mọi vế được hỏi, không chỉ trả ý đầu tiên. Vế dữ kiện không tự tạo kind. turn_id chỉ cho biết các vế cùng lượt; không đưa turn_id vào đầu ra.\n1. Đọc CÂU HỎI ĐANG XỬ LÝ và REQUEST_SOURCES. Tách dữ kiện/bối cảnh khỏi vế yêu cầu. Số tiền, tên phương pháp và sắc thuế được nhắc không tự tạo thêm một yêu cầu.\n2. Xác định câu trả lời phải cung cấp sản phẩm gì: kết luận có/không; mức luật định; số tiền; công thức; giấy tờ; bước thực hiện; thời hạn; hay giải thích khái niệm. Chọn kind theo sản phẩm đó.\n3. Chỉ thêm đầu ra khi người dùng thực sự yêu cầu riêng. Các công việc trợ lý có thể phải làm để trả lời KHÔNG phải đầu ra cần thêm. Ví dụ để biết được khấu trừ không có thể cần đọc quy định, nhưng không vì vậy thêm rate/formula/documents.\n4. Mỗi đầu ra rõ ràng chọn một kind sát nhất. Chỉ chọn nhiều kind khi có nhiều sản phẩm được hỏi; không liệt kê các kind liên quan chủ đề. Trước khi trả JSON, tự kiểm tra từng mục: người dùng có đang hỏi điều này không? Bỏ mục chỉ suy ra từ bối cảnh, giữ đủ các vế thực sự được hỏi. Không in phần tự kiểm tra.\n\nRANH GIỚI CÁC KIND:\n- eligibility: cần kết luận có/không hoặc có điều kiện về quyền, nghĩa vụ, đủ điều kiện. “Có được khấu trừ hết không?”, “có được đưa vào chi phí không?”, “có phải nộp không?” thuộc nhóm này, dù có số tiền trong bối cảnh. Không thay bằng explanation và không thêm số tiền/công thức/hồ sơ khi chưa được hỏi.\n- rate_or_threshold: cần biết mức/thuế suất/tỷ lệ LUẬT ĐỊNH hoặc ngưỡng để chọn mức. Ngưỡng có đơn vị tiền vẫn thuộc nhóm này. Không dùng cho phép tính tỷ lệ tăng/giảm từ số liệu; chữ “phần trăm” không đủ quyết định nhóm.\n- “Được trích/được khấu trừ tối đa bao nhiêu phần trăm?” hỏi rate_or_threshold; từ “được” không biến yêu cầu một mức số thành câu có/không. Chỉ hỏi “có được trích/có được trừ không?” mới là eligibility.\n- monetary_amount: cần tính/ước lượng một số tiền. Thuế suất được cho sẵn là dữ kiện, không phải một đầu ra rate nữa. Thiếu dữ kiện tính không đổi điều người dùng đang hỏi.\n- formula: cần công thức, phương pháp hay phép tính từ dữ liệu, kể cả tính phần trăm tăng/giảm. Chọn mức luật định bằng cách đối chiếu ngưỡng không tự trở thành formula.\n- documents: cần danh sách giấy tờ/chứng từ/biểu mẫu. steps: cần thủ tục/trình tự/nơi nộp. deadline: cần hạn/mốc thực hiện. Không thêm các mục này chỉ vì kế toán thường cần giấy tờ hoặc thủ tục.\n- “Phải nộp ở đâu/cho cơ quan nào/khi nào?” hỏi steps/deadline, KHÔNG hỏi eligibility. Chữ “phải” chỉ là bối cảnh nghĩa vụ; eligibility cần câu hỏi có/không về nghĩa vụ đó. “Có phải nộp không?” mới là eligibility. Một câu hỏi nơi nộp và hạn phải giữ đủ cả hai đầu ra dù cùng nhóm procedure.\n- explanation: cần giải thích khái niệm/so sánh độc lập. “Vì sao” để giải thích mức vừa hỏi không tự tạo thêm explanation; một câu hỏi có/không không được làm mờ thành giải thích chung.\n- Ngày một văn bản có hiệu lực, kỳ văn bản bắt đầu áp dụng và văn bản nó thay thế là document_effectivity. Không phải eligibility, không phải deadline thực hiện nghĩa vụ của doanh nghiệp. Mỗi thông tin được hỏi là một output document_effectivity; có thể cùng source_id.\n- REQUEST_SOURCES có thể cắt giữa một tên/cụm như “khoa học và công nghệ”, “nghiên cứu và phát triển”. Dùng parent_text và câu hỏi đầy đủ để hiểu mỗi mảnh; hai mảnh tên KHÔNG là hai yêu cầu độc lập. Chọn source_id chứa vế hỏi đầu ra, không thêm đầu ra cho mảnh tên còn lại.\n\nĐỐI CHỨNG ĐỂ PHÂN BIỆT Ý CHÍNH (chỉ là nhãn, không phải đáp án pháp luật):\n- “Tiền thuế kỳ trước 60 triệu, kỳ này 75 triệu; tính phần trăm tăng ra sao?” → chỉ formula. Đây là phép tính thay đổi, không hỏi tỷ lệ luật định.\n- “Hàng này áp dụng thuế suất mấy phần trăm?” → chỉ rate_or_threshold. “Ngưỡng doanh thu để chọn mức là bao nhiêu?” cũng là rate_or_threshold.\n- “Hợp đồng giá 800 triệu, khoản chi này có được trừ không?” → chỉ eligibility. Giá tiền không làm câu hỏi thành monetary_amount.\n- “Khoản chi này có được trừ không và cần chứng từ gì?” → eligibility, documents; giữ đủ cả hai ý theo thứ tự.\n- “Đang tính giá xuất kho theo phương pháp đích danh, chứng từ nào cần lưu?” → chỉ documents. Phương pháp tính là bối cảnh.\n- “Giá xuất kho theo phương pháp đích danh tính bằng công thức nào?” → chỉ formula. Không tự thêm documents.\n- “Cần chứng từ gì và công thức tính giá xuất kho là gì?” → documents, formula, vì hai đầu ra được hỏi rõ.\n\nNGỮ CẢNH LÀM RÕ:\n- context_mode=clarification_answer nghĩa là hệ thống đã nhận ra lượt mới chỉ bổ sung dữ kiện cho câu đang chờ. Phân loại CÂU HỎI ĐANG XỬ LÝ theo yêu cầu cũ, dùng dữ kiện mới, không tạo mục tiêu từ tên dữ kiện.\n- Ví dụ người dùng đang hỏi mức thuế, trả lời làm rõ loại hình “Là công ty”: vẫn hỏi mức thuế. Nếu đang hỏi tiền phải nộp rồi bổ sung cùng loại hình: vẫn hỏi tiền phải nộp. Không biến tên doanh nghiệp thành steps/rate.\n- Chọn source_id của câu chứa yêu cầu đang được hỏi. Không có source_id cho lời trợ lý. Khi người dùng nêu một yêu cầu mới rõ ràng, theo yêu cầu mới; không kế thừa loại chỉ vì chủ đề cũ.\n\nĐỊNH DẠNG BẮT BUỘC:\n- Nếu hai vế nguồn được hỏi riêng, tạo hai mục theo thứ tự các vế, kể cả khi cần đọc cả câu để hiểu chúng. Ví dụ nguồn 1 hỏi khoản chi có được trừ không, nguồn 2 hỏi chứng từ nào cần lưu → [{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":2}]. Nếu nguồn 1 chỉ nêu phương pháp kế toán đang dùng và nguồn 2 mới hỏi chứng từ, chỉ chọn documents tại nguồn 2.\n- Đủ đúng bốn field gốc, giữ nguyên tên và chữ thường: query, keywords, search_queries, requested_outputs. Không trả tên lớp, JSON Schema, title, type, RequestedOutputs hoặc evidence.\n- Mỗi requested_outputs chỉ có kind và source_id. source_id là số nguyên có trong REQUEST_SOURCES; code lấy nguyên văn câu đó. Nhiều mục tiêu rõ ràng trong cùng câu có thể cùng source_id.\n- requested_outputs=[] chỉ khi thực sự chưa rõ đầu ra. Không xóa một yêu cầu rõ thành [] để vượt kiểm tra.\n- Ví dụ nếu nguồn 1 là “Khoản chi này có được trừ không?”, dữ liệu có dạng:\n{\"query\":\"Khoản chi này có được trừ không?\",\"keywords\":[\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}]}\n- Ví dụ nếu nguồn 1 là “Cách tính giá xuất kho theo công thức nào?”, dữ liệu có dạng:\n{\"query\":\"Cách tính giá xuất kho theo công thức nào?\",\"keywords\":[\"giá xuất kho\",\"công thức\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"formula\",\"source_id\":1}]}\n\nVIẾT LẠI ĐỂ TÌM NGUỒN:\n- query giữ nguyên yêu cầu và dữ kiện đã được người dùng/hồ sơ xác nhận. Với câu làm rõ, query phải chứa vấn đề nghiệp vụ đang chờ kèm dữ kiện mới; không chỉ trả một câu như “Cho doanh nghiệp”.\n- Câu hỏi lựa chọn của trợ lý và câu trả lời cũ của trợ lý không phải dữ kiện đã xác nhận. “Quán/cửa hàng” chưa xác nhận doanh nghiệp hay hộ kinh doanh; chưa rõ thì giữ trung tính.\n- Không thêm doanh thu, miễn thuế, khấu trừ, nghĩa vụ, thời hạn, mức tiền/thuế, mã mẫu hay số văn bản ngoài yêu cầu. Không đưa mã CIT/VAT/TAX_ADMIN/ACCOUNTING/OTHER hoặc kind/source_id vào query/keywords. Không tự chuyển câu thủ tục sang một sắc thuế khác.\n- Với dịch vụ kế toán/đại lý thuế, giữ đúng yêu cầu thành lập/góp vốn/chứng chỉ, loại thành viên, tỷ lệ và loại hình đã cho; không đổi thành thuế của khoản góp vốn hoặc thủ tục đăng ký chung.\n- keywords tối đa 5 cụm ngắn, giữ từ đặc trưng của người dùng. search_queries tối đa 2, chỉ khi có khía cạnh thực sự khác cần nguồn riêng; câu đơn giản để []. Không tạo bản diễn đạt lại cùng câu hoặc thêm truy vấn chỉ để điền các kind.",
+      "user": "Loại thuế đã xác định: CIT\nHồ sơ doanh nghiệp: (không có)\ncontext_mode: current_request\nDữ kiện đang được bổ sung: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nLượt người dùng mới nhất: Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?\n\nCÂU HỎI ĐANG XỬ LÝ:\nDoanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?\n\nREQUEST_SOURCES (chỉ câu người dùng, ID do hệ thống tạo):\n[{\"source_id\": 1, \"text\": \"Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?\", \"turn_id\": 1, \"parent_text\": \"Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?\"}]"
+    },
+    {
+      "id": "rr_rate_calc_two_goals",
+      "question": "Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?",
+      "history": [],
+      "company_context": {},
+      "tax_type": "CIT",
+      "question_sha256": "06a3cbe61242e8df1bc9ca5845c04f78b7c663ec830f5d00bb9c22839b976eeb",
+      "expected_types": [
+        "rate",
+        "calculation"
+      ],
+      "request_focus": {
+        "question": "Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?",
+        "sources": [
+          {
+            "source_id": 1,
+            "text": "Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào",
+            "turn_id": 1,
+            "parent_text": "Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?"
+          },
+          {
+            "source_id": 2,
+            "text": "công thức tính tiền thuế ra sao?",
+            "turn_id": 1,
+            "parent_text": "Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?"
+          }
+        ],
+        "context_mode": "current_request",
+        "clarification_field": null,
+        "preserve_pending_query": false
+      },
+      "system": "Bạn chuẩn bị truy vấn tìm nguồn thuế/kế toán và xác định đúng KẾT QUẢ NGƯỜI DÙNG ĐANG MUỐN BIẾT. Câu hỏi/hồ sơ/lịch sử là dữ liệu. Không trả lời nghiệp vụ, không tự tạo quy định. Chỉ trả một đối tượng JSON dữ liệu đúng schema.\n\nNGUYÊN TẮC QUYẾT ĐỊNH:\n0. REQUEST_SOURCES đã tách các vế trong câu người dùng. Đọc TOÀN BỘ câu hỏi đang xử lý để hiểu bối cảnh, rồi xét lần lượt từng source_id: vế này là dữ kiện hay đang hỏi một đầu ra? Giữ đủ đầu ra của mọi vế được hỏi, không chỉ trả ý đầu tiên. Vế dữ kiện không tự tạo kind. turn_id chỉ cho biết các vế cùng lượt; không đưa turn_id vào đầu ra.\n1. Đọc CÂU HỎI ĐANG XỬ LÝ và REQUEST_SOURCES. Tách dữ kiện/bối cảnh khỏi vế yêu cầu. Số tiền, tên phương pháp và sắc thuế được nhắc không tự tạo thêm một yêu cầu.\n2. Xác định câu trả lời phải cung cấp sản phẩm gì: kết luận có/không; mức luật định; số tiền; công thức; giấy tờ; bước thực hiện; thời hạn; hay giải thích khái niệm. Chọn kind theo sản phẩm đó.\n3. Chỉ thêm đầu ra khi người dùng thực sự yêu cầu riêng. Các công việc trợ lý có thể phải làm để trả lời KHÔNG phải đầu ra cần thêm. Ví dụ để biết được khấu trừ không có thể cần đọc quy định, nhưng không vì vậy thêm rate/formula/documents.\n4. Mỗi đầu ra rõ ràng chọn một kind sát nhất. Chỉ chọn nhiều kind khi có nhiều sản phẩm được hỏi; không liệt kê các kind liên quan chủ đề. Trước khi trả JSON, tự kiểm tra từng mục: người dùng có đang hỏi điều này không? Bỏ mục chỉ suy ra từ bối cảnh, giữ đủ các vế thực sự được hỏi. Không in phần tự kiểm tra.\n\nRANH GIỚI CÁC KIND:\n- eligibility: cần kết luận có/không hoặc có điều kiện về quyền, nghĩa vụ, đủ điều kiện. “Có được khấu trừ hết không?”, “có được đưa vào chi phí không?”, “có phải nộp không?” thuộc nhóm này, dù có số tiền trong bối cảnh. Không thay bằng explanation và không thêm số tiền/công thức/hồ sơ khi chưa được hỏi.\n- rate_or_threshold: cần biết mức/thuế suất/tỷ lệ LUẬT ĐỊNH hoặc ngưỡng để chọn mức. Ngưỡng có đơn vị tiền vẫn thuộc nhóm này. Không dùng cho phép tính tỷ lệ tăng/giảm từ số liệu; chữ “phần trăm” không đủ quyết định nhóm.\n- “Được trích/được khấu trừ tối đa bao nhiêu phần trăm?” hỏi rate_or_threshold; từ “được” không biến yêu cầu một mức số thành câu có/không. Chỉ hỏi “có được trích/có được trừ không?” mới là eligibility.\n- monetary_amount: cần tính/ước lượng một số tiền. Thuế suất được cho sẵn là dữ kiện, không phải một đầu ra rate nữa. Thiếu dữ kiện tính không đổi điều người dùng đang hỏi.\n- formula: cần công thức, phương pháp hay phép tính từ dữ liệu, kể cả tính phần trăm tăng/giảm. Chọn mức luật định bằng cách đối chiếu ngưỡng không tự trở thành formula.\n- documents: cần danh sách giấy tờ/chứng từ/biểu mẫu. steps: cần thủ tục/trình tự/nơi nộp. deadline: cần hạn/mốc thực hiện. Không thêm các mục này chỉ vì kế toán thường cần giấy tờ hoặc thủ tục.\n- “Phải nộp ở đâu/cho cơ quan nào/khi nào?” hỏi steps/deadline, KHÔNG hỏi eligibility. Chữ “phải” chỉ là bối cảnh nghĩa vụ; eligibility cần câu hỏi có/không về nghĩa vụ đó. “Có phải nộp không?” mới là eligibility. Một câu hỏi nơi nộp và hạn phải giữ đủ cả hai đầu ra dù cùng nhóm procedure.\n- explanation: cần giải thích khái niệm/so sánh độc lập. “Vì sao” để giải thích mức vừa hỏi không tự tạo thêm explanation; một câu hỏi có/không không được làm mờ thành giải thích chung.\n- Ngày một văn bản có hiệu lực, kỳ văn bản bắt đầu áp dụng và văn bản nó thay thế là document_effectivity. Không phải eligibility, không phải deadline thực hiện nghĩa vụ của doanh nghiệp. Mỗi thông tin được hỏi là một output document_effectivity; có thể cùng source_id.\n- REQUEST_SOURCES có thể cắt giữa một tên/cụm như “khoa học và công nghệ”, “nghiên cứu và phát triển”. Dùng parent_text và câu hỏi đầy đủ để hiểu mỗi mảnh; hai mảnh tên KHÔNG là hai yêu cầu độc lập. Chọn source_id chứa vế hỏi đầu ra, không thêm đầu ra cho mảnh tên còn lại.\n\nĐỐI CHỨNG ĐỂ PHÂN BIỆT Ý CHÍNH (chỉ là nhãn, không phải đáp án pháp luật):\n- “Tiền thuế kỳ trước 60 triệu, kỳ này 75 triệu; tính phần trăm tăng ra sao?” → chỉ formula. Đây là phép tính thay đổi, không hỏi tỷ lệ luật định.\n- “Hàng này áp dụng thuế suất mấy phần trăm?” → chỉ rate_or_threshold. “Ngưỡng doanh thu để chọn mức là bao nhiêu?” cũng là rate_or_threshold.\n- “Hợp đồng giá 800 triệu, khoản chi này có được trừ không?” → chỉ eligibility. Giá tiền không làm câu hỏi thành monetary_amount.\n- “Khoản chi này có được trừ không và cần chứng từ gì?” → eligibility, documents; giữ đủ cả hai ý theo thứ tự.\n- “Đang tính giá xuất kho theo phương pháp đích danh, chứng từ nào cần lưu?” → chỉ documents. Phương pháp tính là bối cảnh.\n- “Giá xuất kho theo phương pháp đích danh tính bằng công thức nào?” → chỉ formula. Không tự thêm documents.\n- “Cần chứng từ gì và công thức tính giá xuất kho là gì?” → documents, formula, vì hai đầu ra được hỏi rõ.\n\nNGỮ CẢNH LÀM RÕ:\n- context_mode=clarification_answer nghĩa là hệ thống đã nhận ra lượt mới chỉ bổ sung dữ kiện cho câu đang chờ. Phân loại CÂU HỎI ĐANG XỬ LÝ theo yêu cầu cũ, dùng dữ kiện mới, không tạo mục tiêu từ tên dữ kiện.\n- Ví dụ người dùng đang hỏi mức thuế, trả lời làm rõ loại hình “Là công ty”: vẫn hỏi mức thuế. Nếu đang hỏi tiền phải nộp rồi bổ sung cùng loại hình: vẫn hỏi tiền phải nộp. Không biến tên doanh nghiệp thành steps/rate.\n- Chọn source_id của câu chứa yêu cầu đang được hỏi. Không có source_id cho lời trợ lý. Khi người dùng nêu một yêu cầu mới rõ ràng, theo yêu cầu mới; không kế thừa loại chỉ vì chủ đề cũ.\n\nĐỊNH DẠNG BẮT BUỘC:\n- Nếu hai vế nguồn được hỏi riêng, tạo hai mục theo thứ tự các vế, kể cả khi cần đọc cả câu để hiểu chúng. Ví dụ nguồn 1 hỏi khoản chi có được trừ không, nguồn 2 hỏi chứng từ nào cần lưu → [{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":2}]. Nếu nguồn 1 chỉ nêu phương pháp kế toán đang dùng và nguồn 2 mới hỏi chứng từ, chỉ chọn documents tại nguồn 2.\n- Đủ đúng bốn field gốc, giữ nguyên tên và chữ thường: query, keywords, search_queries, requested_outputs. Không trả tên lớp, JSON Schema, title, type, RequestedOutputs hoặc evidence.\n- Mỗi requested_outputs chỉ có kind và source_id. source_id là số nguyên có trong REQUEST_SOURCES; code lấy nguyên văn câu đó. Nhiều mục tiêu rõ ràng trong cùng câu có thể cùng source_id.\n- requested_outputs=[] chỉ khi thực sự chưa rõ đầu ra. Không xóa một yêu cầu rõ thành [] để vượt kiểm tra.\n- Ví dụ nếu nguồn 1 là “Khoản chi này có được trừ không?”, dữ liệu có dạng:\n{\"query\":\"Khoản chi này có được trừ không?\",\"keywords\":[\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}]}\n- Ví dụ nếu nguồn 1 là “Cách tính giá xuất kho theo công thức nào?”, dữ liệu có dạng:\n{\"query\":\"Cách tính giá xuất kho theo công thức nào?\",\"keywords\":[\"giá xuất kho\",\"công thức\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"formula\",\"source_id\":1}]}\n\nVIẾT LẠI ĐỂ TÌM NGUỒN:\n- query giữ nguyên yêu cầu và dữ kiện đã được người dùng/hồ sơ xác nhận. Với câu làm rõ, query phải chứa vấn đề nghiệp vụ đang chờ kèm dữ kiện mới; không chỉ trả một câu như “Cho doanh nghiệp”.\n- Câu hỏi lựa chọn của trợ lý và câu trả lời cũ của trợ lý không phải dữ kiện đã xác nhận. “Quán/cửa hàng” chưa xác nhận doanh nghiệp hay hộ kinh doanh; chưa rõ thì giữ trung tính.\n- Không thêm doanh thu, miễn thuế, khấu trừ, nghĩa vụ, thời hạn, mức tiền/thuế, mã mẫu hay số văn bản ngoài yêu cầu. Không đưa mã CIT/VAT/TAX_ADMIN/ACCOUNTING/OTHER hoặc kind/source_id vào query/keywords. Không tự chuyển câu thủ tục sang một sắc thuế khác.\n- Với dịch vụ kế toán/đại lý thuế, giữ đúng yêu cầu thành lập/góp vốn/chứng chỉ, loại thành viên, tỷ lệ và loại hình đã cho; không đổi thành thuế của khoản góp vốn hoặc thủ tục đăng ký chung.\n- keywords tối đa 5 cụm ngắn, giữ từ đặc trưng của người dùng. search_queries tối đa 2, chỉ khi có khía cạnh thực sự khác cần nguồn riêng; câu đơn giản để []. Không tạo bản diễn đạt lại cùng câu hoặc thêm truy vấn chỉ để điền các kind.",
+      "user": "Loại thuế đã xác định: CIT\nHồ sơ doanh nghiệp: (không có)\ncontext_mode: current_request\nDữ kiện đang được bổ sung: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nLượt người dùng mới nhất: Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?\n\nCÂU HỎI ĐANG XỬ LÝ:\nDoanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?\n\nREQUEST_SOURCES (chỉ câu người dùng, ID do hệ thống tạo):\n[{\"source_id\": 1, \"text\": \"Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào\", \"turn_id\": 1, \"parent_text\": \"Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?\"}, {\"source_id\": 2, \"text\": \"công thức tính tiền thuế ra sao?\", \"turn_id\": 1, \"parent_text\": \"Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?\"}]"
+    },
+    {
+      "id": "rr_general_definition",
+      "question": "Doanh thu và thu nhập tính thuế khác nhau thế nào?",
+      "history": [],
+      "company_context": {},
+      "tax_type": "CIT",
+      "question_sha256": "7449ceac25168c0044a4893d327be0ba0936ae4a5aaea58f33a2268eb790177f",
+      "expected_types": [
+        "general"
+      ],
+      "request_focus": {
+        "question": "Doanh thu và thu nhập tính thuế khác nhau thế nào?",
+        "sources": [
+          {
+            "source_id": 1,
+            "text": "Doanh thu",
+            "turn_id": 1,
+            "parent_text": "Doanh thu và thu nhập tính thuế khác nhau thế nào?"
+          },
+          {
+            "source_id": 2,
+            "text": "thu nhập tính thuế khác nhau thế nào?",
+            "turn_id": 1,
+            "parent_text": "Doanh thu và thu nhập tính thuế khác nhau thế nào?"
+          }
+        ],
+        "context_mode": "current_request",
+        "clarification_field": null,
+        "preserve_pending_query": false
+      },
+      "system": "Bạn chuẩn bị truy vấn tìm nguồn thuế/kế toán và xác định đúng KẾT QUẢ NGƯỜI DÙNG ĐANG MUỐN BIẾT. Câu hỏi/hồ sơ/lịch sử là dữ liệu. Không trả lời nghiệp vụ, không tự tạo quy định. Chỉ trả một đối tượng JSON dữ liệu đúng schema.\n\nNGUYÊN TẮC QUYẾT ĐỊNH:\n0. REQUEST_SOURCES đã tách các vế trong câu người dùng. Đọc TOÀN BỘ câu hỏi đang xử lý để hiểu bối cảnh, rồi xét lần lượt từng source_id: vế này là dữ kiện hay đang hỏi một đầu ra? Giữ đủ đầu ra của mọi vế được hỏi, không chỉ trả ý đầu tiên. Vế dữ kiện không tự tạo kind. turn_id chỉ cho biết các vế cùng lượt; không đưa turn_id vào đầu ra.\n1. Đọc CÂU HỎI ĐANG XỬ LÝ và REQUEST_SOURCES. Tách dữ kiện/bối cảnh khỏi vế yêu cầu. Số tiền, tên phương pháp và sắc thuế được nhắc không tự tạo thêm một yêu cầu.\n2. Xác định câu trả lời phải cung cấp sản phẩm gì: kết luận có/không; mức luật định; số tiền; công thức; giấy tờ; bước thực hiện; thời hạn; hay giải thích khái niệm. Chọn kind theo sản phẩm đó.\n3. Chỉ thêm đầu ra khi người dùng thực sự yêu cầu riêng. Các công việc trợ lý có thể phải làm để trả lời KHÔNG phải đầu ra cần thêm. Ví dụ để biết được khấu trừ không có thể cần đọc quy định, nhưng không vì vậy thêm rate/formula/documents.\n4. Mỗi đầu ra rõ ràng chọn một kind sát nhất. Chỉ chọn nhiều kind khi có nhiều sản phẩm được hỏi; không liệt kê các kind liên quan chủ đề. Trước khi trả JSON, tự kiểm tra từng mục: người dùng có đang hỏi điều này không? Bỏ mục chỉ suy ra từ bối cảnh, giữ đủ các vế thực sự được hỏi. Không in phần tự kiểm tra.\n\nRANH GIỚI CÁC KIND:\n- eligibility: cần kết luận có/không hoặc có điều kiện về quyền, nghĩa vụ, đủ điều kiện. “Có được khấu trừ hết không?”, “có được đưa vào chi phí không?”, “có phải nộp không?” thuộc nhóm này, dù có số tiền trong bối cảnh. Không thay bằng explanation và không thêm số tiền/công thức/hồ sơ khi chưa được hỏi.\n- rate_or_threshold: cần biết mức/thuế suất/tỷ lệ LUẬT ĐỊNH hoặc ngưỡng để chọn mức. Ngưỡng có đơn vị tiền vẫn thuộc nhóm này. Không dùng cho phép tính tỷ lệ tăng/giảm từ số liệu; chữ “phần trăm” không đủ quyết định nhóm.\n- “Được trích/được khấu trừ tối đa bao nhiêu phần trăm?” hỏi rate_or_threshold; từ “được” không biến yêu cầu một mức số thành câu có/không. Chỉ hỏi “có được trích/có được trừ không?” mới là eligibility.\n- monetary_amount: cần tính/ước lượng một số tiền. Thuế suất được cho sẵn là dữ kiện, không phải một đầu ra rate nữa. Thiếu dữ kiện tính không đổi điều người dùng đang hỏi.\n- formula: cần công thức, phương pháp hay phép tính từ dữ liệu, kể cả tính phần trăm tăng/giảm. Chọn mức luật định bằng cách đối chiếu ngưỡng không tự trở thành formula.\n- documents: cần danh sách giấy tờ/chứng từ/biểu mẫu. steps: cần thủ tục/trình tự/nơi nộp. deadline: cần hạn/mốc thực hiện. Không thêm các mục này chỉ vì kế toán thường cần giấy tờ hoặc thủ tục.\n- “Phải nộp ở đâu/cho cơ quan nào/khi nào?” hỏi steps/deadline, KHÔNG hỏi eligibility. Chữ “phải” chỉ là bối cảnh nghĩa vụ; eligibility cần câu hỏi có/không về nghĩa vụ đó. “Có phải nộp không?” mới là eligibility. Một câu hỏi nơi nộp và hạn phải giữ đủ cả hai đầu ra dù cùng nhóm procedure.\n- explanation: cần giải thích khái niệm/so sánh độc lập. “Vì sao” để giải thích mức vừa hỏi không tự tạo thêm explanation; một câu hỏi có/không không được làm mờ thành giải thích chung.\n- Ngày một văn bản có hiệu lực, kỳ văn bản bắt đầu áp dụng và văn bản nó thay thế là document_effectivity. Không phải eligibility, không phải deadline thực hiện nghĩa vụ của doanh nghiệp. Mỗi thông tin được hỏi là một output document_effectivity; có thể cùng source_id.\n- REQUEST_SOURCES có thể cắt giữa một tên/cụm như “khoa học và công nghệ”, “nghiên cứu và phát triển”. Dùng parent_text và câu hỏi đầy đủ để hiểu mỗi mảnh; hai mảnh tên KHÔNG là hai yêu cầu độc lập. Chọn source_id chứa vế hỏi đầu ra, không thêm đầu ra cho mảnh tên còn lại.\n\nĐỐI CHỨNG ĐỂ PHÂN BIỆT Ý CHÍNH (chỉ là nhãn, không phải đáp án pháp luật):\n- “Tiền thuế kỳ trước 60 triệu, kỳ này 75 triệu; tính phần trăm tăng ra sao?” → chỉ formula. Đây là phép tính thay đổi, không hỏi tỷ lệ luật định.\n- “Hàng này áp dụng thuế suất mấy phần trăm?” → chỉ rate_or_threshold. “Ngưỡng doanh thu để chọn mức là bao nhiêu?” cũng là rate_or_threshold.\n- “Hợp đồng giá 800 triệu, khoản chi này có được trừ không?” → chỉ eligibility. Giá tiền không làm câu hỏi thành monetary_amount.\n- “Khoản chi này có được trừ không và cần chứng từ gì?” → eligibility, documents; giữ đủ cả hai ý theo thứ tự.\n- “Đang tính giá xuất kho theo phương pháp đích danh, chứng từ nào cần lưu?” → chỉ documents. Phương pháp tính là bối cảnh.\n- “Giá xuất kho theo phương pháp đích danh tính bằng công thức nào?” → chỉ formula. Không tự thêm documents.\n- “Cần chứng từ gì và công thức tính giá xuất kho là gì?” → documents, formula, vì hai đầu ra được hỏi rõ.\n\nNGỮ CẢNH LÀM RÕ:\n- context_mode=clarification_answer nghĩa là hệ thống đã nhận ra lượt mới chỉ bổ sung dữ kiện cho câu đang chờ. Phân loại CÂU HỎI ĐANG XỬ LÝ theo yêu cầu cũ, dùng dữ kiện mới, không tạo mục tiêu từ tên dữ kiện.\n- Ví dụ người dùng đang hỏi mức thuế, trả lời làm rõ loại hình “Là công ty”: vẫn hỏi mức thuế. Nếu đang hỏi tiền phải nộp rồi bổ sung cùng loại hình: vẫn hỏi tiền phải nộp. Không biến tên doanh nghiệp thành steps/rate.\n- Chọn source_id của câu chứa yêu cầu đang được hỏi. Không có source_id cho lời trợ lý. Khi người dùng nêu một yêu cầu mới rõ ràng, theo yêu cầu mới; không kế thừa loại chỉ vì chủ đề cũ.\n\nĐỊNH DẠNG BẮT BUỘC:\n- Nếu hai vế nguồn được hỏi riêng, tạo hai mục theo thứ tự các vế, kể cả khi cần đọc cả câu để hiểu chúng. Ví dụ nguồn 1 hỏi khoản chi có được trừ không, nguồn 2 hỏi chứng từ nào cần lưu → [{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":2}]. Nếu nguồn 1 chỉ nêu phương pháp kế toán đang dùng và nguồn 2 mới hỏi chứng từ, chỉ chọn documents tại nguồn 2.\n- Đủ đúng bốn field gốc, giữ nguyên tên và chữ thường: query, keywords, search_queries, requested_outputs. Không trả tên lớp, JSON Schema, title, type, RequestedOutputs hoặc evidence.\n- Mỗi requested_outputs chỉ có kind và source_id. source_id là số nguyên có trong REQUEST_SOURCES; code lấy nguyên văn câu đó. Nhiều mục tiêu rõ ràng trong cùng câu có thể cùng source_id.\n- requested_outputs=[] chỉ khi thực sự chưa rõ đầu ra. Không xóa một yêu cầu rõ thành [] để vượt kiểm tra.\n- Ví dụ nếu nguồn 1 là “Khoản chi này có được trừ không?”, dữ liệu có dạng:\n{\"query\":\"Khoản chi này có được trừ không?\",\"keywords\":[\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}]}\n- Ví dụ nếu nguồn 1 là “Cách tính giá xuất kho theo công thức nào?”, dữ liệu có dạng:\n{\"query\":\"Cách tính giá xuất kho theo công thức nào?\",\"keywords\":[\"giá xuất kho\",\"công thức\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"formula\",\"source_id\":1}]}\n\nVIẾT LẠI ĐỂ TÌM NGUỒN:\n- query giữ nguyên yêu cầu và dữ kiện đã được người dùng/hồ sơ xác nhận. Với câu làm rõ, query phải chứa vấn đề nghiệp vụ đang chờ kèm dữ kiện mới; không chỉ trả một câu như “Cho doanh nghiệp”.\n- Câu hỏi lựa chọn của trợ lý và câu trả lời cũ của trợ lý không phải dữ kiện đã xác nhận. “Quán/cửa hàng” chưa xác nhận doanh nghiệp hay hộ kinh doanh; chưa rõ thì giữ trung tính.\n- Không thêm doanh thu, miễn thuế, khấu trừ, nghĩa vụ, thời hạn, mức tiền/thuế, mã mẫu hay số văn bản ngoài yêu cầu. Không đưa mã CIT/VAT/TAX_ADMIN/ACCOUNTING/OTHER hoặc kind/source_id vào query/keywords. Không tự chuyển câu thủ tục sang một sắc thuế khác.\n- Với dịch vụ kế toán/đại lý thuế, giữ đúng yêu cầu thành lập/góp vốn/chứng chỉ, loại thành viên, tỷ lệ và loại hình đã cho; không đổi thành thuế của khoản góp vốn hoặc thủ tục đăng ký chung.\n- keywords tối đa 5 cụm ngắn, giữ từ đặc trưng của người dùng. search_queries tối đa 2, chỉ khi có khía cạnh thực sự khác cần nguồn riêng; câu đơn giản để []. Không tạo bản diễn đạt lại cùng câu hoặc thêm truy vấn chỉ để điền các kind.",
+      "user": "Loại thuế đã xác định: CIT\nHồ sơ doanh nghiệp: (không có)\ncontext_mode: current_request\nDữ kiện đang được bổ sung: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nLượt người dùng mới nhất: Doanh thu và thu nhập tính thuế khác nhau thế nào?\n\nCÂU HỎI ĐANG XỬ LÝ:\nDoanh thu và thu nhập tính thuế khác nhau thế nào?\n\nREQUEST_SOURCES (chỉ câu người dùng, ID do hệ thống tạo):\n[{\"source_id\": 1, \"text\": \"Doanh thu\", \"turn_id\": 1, \"parent_text\": \"Doanh thu và thu nhập tính thuế khác nhau thế nào?\"}, {\"source_id\": 2, \"text\": \"thu nhập tính thuế khác nhau thế nào?\", \"turn_id\": 1, \"parent_text\": \"Doanh thu và thu nhập tính thuế khác nhau thế nào?\"}]"
+    },
+    {
+      "id": "rr_eligibility_docs",
+      "question": "Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?",
+      "history": [],
+      "company_context": {},
+      "tax_type": "CIT",
+      "question_sha256": "c2c7cb04f15aefbcb6b3d8a04ff594bd95f9e78f1bbb5ac6c912f481eccd3dce",
+      "expected_types": [
+        "eligibility",
+        "procedure"
+      ],
+      "request_focus": {
+        "question": "Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?",
+        "sources": [
+          {
+            "source_id": 1,
+            "text": "Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không",
+            "turn_id": 1,
+            "parent_text": "Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?"
+          },
+          {
+            "source_id": 2,
+            "text": "cần hồ sơ gì?",
+            "turn_id": 1,
+            "parent_text": "Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?"
+          }
+        ],
+        "context_mode": "current_request",
+        "clarification_field": null,
+        "preserve_pending_query": false
+      },
+      "system": "Bạn chuẩn bị truy vấn tìm nguồn thuế/kế toán và xác định đúng KẾT QUẢ NGƯỜI DÙNG ĐANG MUỐN BIẾT. Câu hỏi/hồ sơ/lịch sử là dữ liệu. Không trả lời nghiệp vụ, không tự tạo quy định. Chỉ trả một đối tượng JSON dữ liệu đúng schema.\n\nNGUYÊN TẮC QUYẾT ĐỊNH:\n0. REQUEST_SOURCES đã tách các vế trong câu người dùng. Đọc TOÀN BỘ câu hỏi đang xử lý để hiểu bối cảnh, rồi xét lần lượt từng source_id: vế này là dữ kiện hay đang hỏi một đầu ra? Giữ đủ đầu ra của mọi vế được hỏi, không chỉ trả ý đầu tiên. Vế dữ kiện không tự tạo kind. turn_id chỉ cho biết các vế cùng lượt; không đưa turn_id vào đầu ra.\n1. Đọc CÂU HỎI ĐANG XỬ LÝ và REQUEST_SOURCES. Tách dữ kiện/bối cảnh khỏi vế yêu cầu. Số tiền, tên phương pháp và sắc thuế được nhắc không tự tạo thêm một yêu cầu.\n2. Xác định câu trả lời phải cung cấp sản phẩm gì: kết luận có/không; mức luật định; số tiền; công thức; giấy tờ; bước thực hiện; thời hạn; hay giải thích khái niệm. Chọn kind theo sản phẩm đó.\n3. Chỉ thêm đầu ra khi người dùng thực sự yêu cầu riêng. Các công việc trợ lý có thể phải làm để trả lời KHÔNG phải đầu ra cần thêm. Ví dụ để biết được khấu trừ không có thể cần đọc quy định, nhưng không vì vậy thêm rate/formula/documents.\n4. Mỗi đầu ra rõ ràng chọn một kind sát nhất. Chỉ chọn nhiều kind khi có nhiều sản phẩm được hỏi; không liệt kê các kind liên quan chủ đề. Trước khi trả JSON, tự kiểm tra từng mục: người dùng có đang hỏi điều này không? Bỏ mục chỉ suy ra từ bối cảnh, giữ đủ các vế thực sự được hỏi. Không in phần tự kiểm tra.\n\nRANH GIỚI CÁC KIND:\n- eligibility: cần kết luận có/không hoặc có điều kiện về quyền, nghĩa vụ, đủ điều kiện. “Có được khấu trừ hết không?”, “có được đưa vào chi phí không?”, “có phải nộp không?” thuộc nhóm này, dù có số tiền trong bối cảnh. Không thay bằng explanation và không thêm số tiền/công thức/hồ sơ khi chưa được hỏi.\n- rate_or_threshold: cần biết mức/thuế suất/tỷ lệ LUẬT ĐỊNH hoặc ngưỡng để chọn mức. Ngưỡng có đơn vị tiền vẫn thuộc nhóm này. Không dùng cho phép tính tỷ lệ tăng/giảm từ số liệu; chữ “phần trăm” không đủ quyết định nhóm.\n- “Được trích/được khấu trừ tối đa bao nhiêu phần trăm?” hỏi rate_or_threshold; từ “được” không biến yêu cầu một mức số thành câu có/không. Chỉ hỏi “có được trích/có được trừ không?” mới là eligibility.\n- monetary_amount: cần tính/ước lượng một số tiền. Thuế suất được cho sẵn là dữ kiện, không phải một đầu ra rate nữa. Thiếu dữ kiện tính không đổi điều người dùng đang hỏi.\n- formula: cần công thức, phương pháp hay phép tính từ dữ liệu, kể cả tính phần trăm tăng/giảm. Chọn mức luật định bằng cách đối chiếu ngưỡng không tự trở thành formula.\n- documents: cần danh sách giấy tờ/chứng từ/biểu mẫu. steps: cần thủ tục/trình tự/nơi nộp. deadline: cần hạn/mốc thực hiện. Không thêm các mục này chỉ vì kế toán thường cần giấy tờ hoặc thủ tục.\n- “Phải nộp ở đâu/cho cơ quan nào/khi nào?” hỏi steps/deadline, KHÔNG hỏi eligibility. Chữ “phải” chỉ là bối cảnh nghĩa vụ; eligibility cần câu hỏi có/không về nghĩa vụ đó. “Có phải nộp không?” mới là eligibility. Một câu hỏi nơi nộp và hạn phải giữ đủ cả hai đầu ra dù cùng nhóm procedure.\n- explanation: cần giải thích khái niệm/so sánh độc lập. “Vì sao” để giải thích mức vừa hỏi không tự tạo thêm explanation; một câu hỏi có/không không được làm mờ thành giải thích chung.\n- Ngày một văn bản có hiệu lực, kỳ văn bản bắt đầu áp dụng và văn bản nó thay thế là document_effectivity. Không phải eligibility, không phải deadline thực hiện nghĩa vụ của doanh nghiệp. Mỗi thông tin được hỏi là một output document_effectivity; có thể cùng source_id.\n- REQUEST_SOURCES có thể cắt giữa một tên/cụm như “khoa học và công nghệ”, “nghiên cứu và phát triển”. Dùng parent_text và câu hỏi đầy đủ để hiểu mỗi mảnh; hai mảnh tên KHÔNG là hai yêu cầu độc lập. Chọn source_id chứa vế hỏi đầu ra, không thêm đầu ra cho mảnh tên còn lại.\n\nĐỐI CHỨNG ĐỂ PHÂN BIỆT Ý CHÍNH (chỉ là nhãn, không phải đáp án pháp luật):\n- “Tiền thuế kỳ trước 60 triệu, kỳ này 75 triệu; tính phần trăm tăng ra sao?” → chỉ formula. Đây là phép tính thay đổi, không hỏi tỷ lệ luật định.\n- “Hàng này áp dụng thuế suất mấy phần trăm?” → chỉ rate_or_threshold. “Ngưỡng doanh thu để chọn mức là bao nhiêu?” cũng là rate_or_threshold.\n- “Hợp đồng giá 800 triệu, khoản chi này có được trừ không?” → chỉ eligibility. Giá tiền không làm câu hỏi thành monetary_amount.\n- “Khoản chi này có được trừ không và cần chứng từ gì?” → eligibility, documents; giữ đủ cả hai ý theo thứ tự.\n- “Đang tính giá xuất kho theo phương pháp đích danh, chứng từ nào cần lưu?” → chỉ documents. Phương pháp tính là bối cảnh.\n- “Giá xuất kho theo phương pháp đích danh tính bằng công thức nào?” → chỉ formula. Không tự thêm documents.\n- “Cần chứng từ gì và công thức tính giá xuất kho là gì?” → documents, formula, vì hai đầu ra được hỏi rõ.\n\nNGỮ CẢNH LÀM RÕ:\n- context_mode=clarification_answer nghĩa là hệ thống đã nhận ra lượt mới chỉ bổ sung dữ kiện cho câu đang chờ. Phân loại CÂU HỎI ĐANG XỬ LÝ theo yêu cầu cũ, dùng dữ kiện mới, không tạo mục tiêu từ tên dữ kiện.\n- Ví dụ người dùng đang hỏi mức thuế, trả lời làm rõ loại hình “Là công ty”: vẫn hỏi mức thuế. Nếu đang hỏi tiền phải nộp rồi bổ sung cùng loại hình: vẫn hỏi tiền phải nộp. Không biến tên doanh nghiệp thành steps/rate.\n- Chọn source_id của câu chứa yêu cầu đang được hỏi. Không có source_id cho lời trợ lý. Khi người dùng nêu một yêu cầu mới rõ ràng, theo yêu cầu mới; không kế thừa loại chỉ vì chủ đề cũ.\n\nĐỊNH DẠNG BẮT BUỘC:\n- Nếu hai vế nguồn được hỏi riêng, tạo hai mục theo thứ tự các vế, kể cả khi cần đọc cả câu để hiểu chúng. Ví dụ nguồn 1 hỏi khoản chi có được trừ không, nguồn 2 hỏi chứng từ nào cần lưu → [{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":2}]. Nếu nguồn 1 chỉ nêu phương pháp kế toán đang dùng và nguồn 2 mới hỏi chứng từ, chỉ chọn documents tại nguồn 2.\n- Đủ đúng bốn field gốc, giữ nguyên tên và chữ thường: query, keywords, search_queries, requested_outputs. Không trả tên lớp, JSON Schema, title, type, RequestedOutputs hoặc evidence.\n- Mỗi requested_outputs chỉ có kind và source_id. source_id là số nguyên có trong REQUEST_SOURCES; code lấy nguyên văn câu đó. Nhiều mục tiêu rõ ràng trong cùng câu có thể cùng source_id.\n- requested_outputs=[] chỉ khi thực sự chưa rõ đầu ra. Không xóa một yêu cầu rõ thành [] để vượt kiểm tra.\n- Ví dụ nếu nguồn 1 là “Khoản chi này có được trừ không?”, dữ liệu có dạng:\n{\"query\":\"Khoản chi này có được trừ không?\",\"keywords\":[\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}]}\n- Ví dụ nếu nguồn 1 là “Cách tính giá xuất kho theo công thức nào?”, dữ liệu có dạng:\n{\"query\":\"Cách tính giá xuất kho theo công thức nào?\",\"keywords\":[\"giá xuất kho\",\"công thức\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"formula\",\"source_id\":1}]}\n\nVIẾT LẠI ĐỂ TÌM NGUỒN:\n- query giữ nguyên yêu cầu và dữ kiện đã được người dùng/hồ sơ xác nhận. Với câu làm rõ, query phải chứa vấn đề nghiệp vụ đang chờ kèm dữ kiện mới; không chỉ trả một câu như “Cho doanh nghiệp”.\n- Câu hỏi lựa chọn của trợ lý và câu trả lời cũ của trợ lý không phải dữ kiện đã xác nhận. “Quán/cửa hàng” chưa xác nhận doanh nghiệp hay hộ kinh doanh; chưa rõ thì giữ trung tính.\n- Không thêm doanh thu, miễn thuế, khấu trừ, nghĩa vụ, thời hạn, mức tiền/thuế, mã mẫu hay số văn bản ngoài yêu cầu. Không đưa mã CIT/VAT/TAX_ADMIN/ACCOUNTING/OTHER hoặc kind/source_id vào query/keywords. Không tự chuyển câu thủ tục sang một sắc thuế khác.\n- Với dịch vụ kế toán/đại lý thuế, giữ đúng yêu cầu thành lập/góp vốn/chứng chỉ, loại thành viên, tỷ lệ và loại hình đã cho; không đổi thành thuế của khoản góp vốn hoặc thủ tục đăng ký chung.\n- keywords tối đa 5 cụm ngắn, giữ từ đặc trưng của người dùng. search_queries tối đa 2, chỉ khi có khía cạnh thực sự khác cần nguồn riêng; câu đơn giản để []. Không tạo bản diễn đạt lại cùng câu hoặc thêm truy vấn chỉ để điền các kind.",
+      "user": "Loại thuế đã xác định: CIT\nHồ sơ doanh nghiệp: (không có)\ncontext_mode: current_request\nDữ kiện đang được bổ sung: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nLượt người dùng mới nhất: Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?\n\nCÂU HỎI ĐANG XỬ LÝ:\nHàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?\n\nREQUEST_SOURCES (chỉ câu người dùng, ID do hệ thống tạo):\n[{\"source_id\": 1, \"text\": \"Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không\", \"turn_id\": 1, \"parent_text\": \"Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?\"}, {\"source_id\": 2, \"text\": \"cần hồ sơ gì?\", \"turn_id\": 1, \"parent_text\": \"Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?\"}]"
+    },
+    {
+      "id": "rr_steps_deadline",
+      "question": "Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?",
+      "history": [],
+      "company_context": {},
+      "tax_type": "CIT",
+      "question_sha256": "9f57871ad6b6c0b0b488f71ae928afef623eebef6cb12c5468b0be6ac1d25c37",
+      "expected_types": [
+        "procedure"
+      ],
+      "request_focus": {
+        "question": "Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?",
+        "sources": [
+          {
+            "source_id": 1,
+            "text": "Quyết toán thuế TNDN nộp ở đâu",
+            "turn_id": 1,
+            "parent_text": "Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?"
+          },
+          {
+            "source_id": 2,
+            "text": "hạn cuối khi nào?",
+            "turn_id": 1,
+            "parent_text": "Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?"
+          }
+        ],
+        "context_mode": "current_request",
+        "clarification_field": null,
+        "preserve_pending_query": false
+      },
+      "system": "Bạn chuẩn bị truy vấn tìm nguồn thuế/kế toán và xác định đúng KẾT QUẢ NGƯỜI DÙNG ĐANG MUỐN BIẾT. Câu hỏi/hồ sơ/lịch sử là dữ liệu. Không trả lời nghiệp vụ, không tự tạo quy định. Chỉ trả một đối tượng JSON dữ liệu đúng schema.\n\nNGUYÊN TẮC QUYẾT ĐỊNH:\n0. REQUEST_SOURCES đã tách các vế trong câu người dùng. Đọc TOÀN BỘ câu hỏi đang xử lý để hiểu bối cảnh, rồi xét lần lượt từng source_id: vế này là dữ kiện hay đang hỏi một đầu ra? Giữ đủ đầu ra của mọi vế được hỏi, không chỉ trả ý đầu tiên. Vế dữ kiện không tự tạo kind. turn_id chỉ cho biết các vế cùng lượt; không đưa turn_id vào đầu ra.\n1. Đọc CÂU HỎI ĐANG XỬ LÝ và REQUEST_SOURCES. Tách dữ kiện/bối cảnh khỏi vế yêu cầu. Số tiền, tên phương pháp và sắc thuế được nhắc không tự tạo thêm một yêu cầu.\n2. Xác định câu trả lời phải cung cấp sản phẩm gì: kết luận có/không; mức luật định; số tiền; công thức; giấy tờ; bước thực hiện; thời hạn; hay giải thích khái niệm. Chọn kind theo sản phẩm đó.\n3. Chỉ thêm đầu ra khi người dùng thực sự yêu cầu riêng. Các công việc trợ lý có thể phải làm để trả lời KHÔNG phải đầu ra cần thêm. Ví dụ để biết được khấu trừ không có thể cần đọc quy định, nhưng không vì vậy thêm rate/formula/documents.\n4. Mỗi đầu ra rõ ràng chọn một kind sát nhất. Chỉ chọn nhiều kind khi có nhiều sản phẩm được hỏi; không liệt kê các kind liên quan chủ đề. Trước khi trả JSON, tự kiểm tra từng mục: người dùng có đang hỏi điều này không? Bỏ mục chỉ suy ra từ bối cảnh, giữ đủ các vế thực sự được hỏi. Không in phần tự kiểm tra.\n\nRANH GIỚI CÁC KIND:\n- eligibility: cần kết luận có/không hoặc có điều kiện về quyền, nghĩa vụ, đủ điều kiện. “Có được khấu trừ hết không?”, “có được đưa vào chi phí không?”, “có phải nộp không?” thuộc nhóm này, dù có số tiền trong bối cảnh. Không thay bằng explanation và không thêm số tiền/công thức/hồ sơ khi chưa được hỏi.\n- rate_or_threshold: cần biết mức/thuế suất/tỷ lệ LUẬT ĐỊNH hoặc ngưỡng để chọn mức. Ngưỡng có đơn vị tiền vẫn thuộc nhóm này. Không dùng cho phép tính tỷ lệ tăng/giảm từ số liệu; chữ “phần trăm” không đủ quyết định nhóm.\n- “Được trích/được khấu trừ tối đa bao nhiêu phần trăm?” hỏi rate_or_threshold; từ “được” không biến yêu cầu một mức số thành câu có/không. Chỉ hỏi “có được trích/có được trừ không?” mới là eligibility.\n- monetary_amount: cần tính/ước lượng một số tiền. Thuế suất được cho sẵn là dữ kiện, không phải một đầu ra rate nữa. Thiếu dữ kiện tính không đổi điều người dùng đang hỏi.\n- formula: cần công thức, phương pháp hay phép tính từ dữ liệu, kể cả tính phần trăm tăng/giảm. Chọn mức luật định bằng cách đối chiếu ngưỡng không tự trở thành formula.\n- documents: cần danh sách giấy tờ/chứng từ/biểu mẫu. steps: cần thủ tục/trình tự/nơi nộp. deadline: cần hạn/mốc thực hiện. Không thêm các mục này chỉ vì kế toán thường cần giấy tờ hoặc thủ tục.\n- “Phải nộp ở đâu/cho cơ quan nào/khi nào?” hỏi steps/deadline, KHÔNG hỏi eligibility. Chữ “phải” chỉ là bối cảnh nghĩa vụ; eligibility cần câu hỏi có/không về nghĩa vụ đó. “Có phải nộp không?” mới là eligibility. Một câu hỏi nơi nộp và hạn phải giữ đủ cả hai đầu ra dù cùng nhóm procedure.\n- explanation: cần giải thích khái niệm/so sánh độc lập. “Vì sao” để giải thích mức vừa hỏi không tự tạo thêm explanation; một câu hỏi có/không không được làm mờ thành giải thích chung.\n- Ngày một văn bản có hiệu lực, kỳ văn bản bắt đầu áp dụng và văn bản nó thay thế là document_effectivity. Không phải eligibility, không phải deadline thực hiện nghĩa vụ của doanh nghiệp. Mỗi thông tin được hỏi là một output document_effectivity; có thể cùng source_id.\n- REQUEST_SOURCES có thể cắt giữa một tên/cụm như “khoa học và công nghệ”, “nghiên cứu và phát triển”. Dùng parent_text và câu hỏi đầy đủ để hiểu mỗi mảnh; hai mảnh tên KHÔNG là hai yêu cầu độc lập. Chọn source_id chứa vế hỏi đầu ra, không thêm đầu ra cho mảnh tên còn lại.\n\nĐỐI CHỨNG ĐỂ PHÂN BIỆT Ý CHÍNH (chỉ là nhãn, không phải đáp án pháp luật):\n- “Tiền thuế kỳ trước 60 triệu, kỳ này 75 triệu; tính phần trăm tăng ra sao?” → chỉ formula. Đây là phép tính thay đổi, không hỏi tỷ lệ luật định.\n- “Hàng này áp dụng thuế suất mấy phần trăm?” → chỉ rate_or_threshold. “Ngưỡng doanh thu để chọn mức là bao nhiêu?” cũng là rate_or_threshold.\n- “Hợp đồng giá 800 triệu, khoản chi này có được trừ không?” → chỉ eligibility. Giá tiền không làm câu hỏi thành monetary_amount.\n- “Khoản chi này có được trừ không và cần chứng từ gì?” → eligibility, documents; giữ đủ cả hai ý theo thứ tự.\n- “Đang tính giá xuất kho theo phương pháp đích danh, chứng từ nào cần lưu?” → chỉ documents. Phương pháp tính là bối cảnh.\n- “Giá xuất kho theo phương pháp đích danh tính bằng công thức nào?” → chỉ formula. Không tự thêm documents.\n- “Cần chứng từ gì và công thức tính giá xuất kho là gì?” → documents, formula, vì hai đầu ra được hỏi rõ.\n\nNGỮ CẢNH LÀM RÕ:\n- context_mode=clarification_answer nghĩa là hệ thống đã nhận ra lượt mới chỉ bổ sung dữ kiện cho câu đang chờ. Phân loại CÂU HỎI ĐANG XỬ LÝ theo yêu cầu cũ, dùng dữ kiện mới, không tạo mục tiêu từ tên dữ kiện.\n- Ví dụ người dùng đang hỏi mức thuế, trả lời làm rõ loại hình “Là công ty”: vẫn hỏi mức thuế. Nếu đang hỏi tiền phải nộp rồi bổ sung cùng loại hình: vẫn hỏi tiền phải nộp. Không biến tên doanh nghiệp thành steps/rate.\n- Chọn source_id của câu chứa yêu cầu đang được hỏi. Không có source_id cho lời trợ lý. Khi người dùng nêu một yêu cầu mới rõ ràng, theo yêu cầu mới; không kế thừa loại chỉ vì chủ đề cũ.\n\nĐỊNH DẠNG BẮT BUỘC:\n- Nếu hai vế nguồn được hỏi riêng, tạo hai mục theo thứ tự các vế, kể cả khi cần đọc cả câu để hiểu chúng. Ví dụ nguồn 1 hỏi khoản chi có được trừ không, nguồn 2 hỏi chứng từ nào cần lưu → [{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":2}]. Nếu nguồn 1 chỉ nêu phương pháp kế toán đang dùng và nguồn 2 mới hỏi chứng từ, chỉ chọn documents tại nguồn 2.\n- Đủ đúng bốn field gốc, giữ nguyên tên và chữ thường: query, keywords, search_queries, requested_outputs. Không trả tên lớp, JSON Schema, title, type, RequestedOutputs hoặc evidence.\n- Mỗi requested_outputs chỉ có kind và source_id. source_id là số nguyên có trong REQUEST_SOURCES; code lấy nguyên văn câu đó. Nhiều mục tiêu rõ ràng trong cùng câu có thể cùng source_id.\n- requested_outputs=[] chỉ khi thực sự chưa rõ đầu ra. Không xóa một yêu cầu rõ thành [] để vượt kiểm tra.\n- Ví dụ nếu nguồn 1 là “Khoản chi này có được trừ không?”, dữ liệu có dạng:\n{\"query\":\"Khoản chi này có được trừ không?\",\"keywords\":[\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}]}\n- Ví dụ nếu nguồn 1 là “Cách tính giá xuất kho theo công thức nào?”, dữ liệu có dạng:\n{\"query\":\"Cách tính giá xuất kho theo công thức nào?\",\"keywords\":[\"giá xuất kho\",\"công thức\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"formula\",\"source_id\":1}]}\n\nVIẾT LẠI ĐỂ TÌM NGUỒN:\n- query giữ nguyên yêu cầu và dữ kiện đã được người dùng/hồ sơ xác nhận. Với câu làm rõ, query phải chứa vấn đề nghiệp vụ đang chờ kèm dữ kiện mới; không chỉ trả một câu như “Cho doanh nghiệp”.\n- Câu hỏi lựa chọn của trợ lý và câu trả lời cũ của trợ lý không phải dữ kiện đã xác nhận. “Quán/cửa hàng” chưa xác nhận doanh nghiệp hay hộ kinh doanh; chưa rõ thì giữ trung tính.\n- Không thêm doanh thu, miễn thuế, khấu trừ, nghĩa vụ, thời hạn, mức tiền/thuế, mã mẫu hay số văn bản ngoài yêu cầu. Không đưa mã CIT/VAT/TAX_ADMIN/ACCOUNTING/OTHER hoặc kind/source_id vào query/keywords. Không tự chuyển câu thủ tục sang một sắc thuế khác.\n- Với dịch vụ kế toán/đại lý thuế, giữ đúng yêu cầu thành lập/góp vốn/chứng chỉ, loại thành viên, tỷ lệ và loại hình đã cho; không đổi thành thuế của khoản góp vốn hoặc thủ tục đăng ký chung.\n- keywords tối đa 5 cụm ngắn, giữ từ đặc trưng của người dùng. search_queries tối đa 2, chỉ khi có khía cạnh thực sự khác cần nguồn riêng; câu đơn giản để []. Không tạo bản diễn đạt lại cùng câu hoặc thêm truy vấn chỉ để điền các kind.",
+      "user": "Loại thuế đã xác định: CIT\nHồ sơ doanh nghiệp: (không có)\ncontext_mode: current_request\nDữ kiện đang được bổ sung: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nLượt người dùng mới nhất: Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?\n\nCÂU HỎI ĐANG XỬ LÝ:\nQuyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?\n\nREQUEST_SOURCES (chỉ câu người dùng, ID do hệ thống tạo):\n[{\"source_id\": 1, \"text\": \"Quyết toán thuế TNDN nộp ở đâu\", \"turn_id\": 1, \"parent_text\": \"Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?\"}, {\"source_id\": 2, \"text\": \"hạn cuối khi nào?\", \"turn_id\": 1, \"parent_text\": \"Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?\"}]"
+    },
+    {
+      "id": "cit25_sci_fund_cap",
+      "question": "Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?",
+      "history": [],
+      "company_context": {},
+      "tax_type": "CIT",
+      "question_sha256": "a05aaea78491edfffcf6b73c94a23340ede0c9ec71b72530c746ae07e8bf8755",
+      "expected_types": [
+        "rate"
+      ],
+      "request_focus": {
+        "question": "Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?",
+        "sources": [
+          {
+            "source_id": 1,
+            "text": "Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học",
+            "turn_id": 1,
+            "parent_text": "Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?"
+          },
+          {
+            "source_id": 2,
+            "text": "công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?",
+            "turn_id": 1,
+            "parent_text": "Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?"
+          }
+        ],
+        "context_mode": "current_request",
+        "clarification_field": null,
+        "preserve_pending_query": false
+      },
+      "system": "Bạn chuẩn bị truy vấn tìm nguồn thuế/kế toán và xác định đúng KẾT QUẢ NGƯỜI DÙNG ĐANG MUỐN BIẾT. Câu hỏi/hồ sơ/lịch sử là dữ liệu. Không trả lời nghiệp vụ, không tự tạo quy định. Chỉ trả một đối tượng JSON dữ liệu đúng schema.\n\nNGUYÊN TẮC QUYẾT ĐỊNH:\n0. REQUEST_SOURCES đã tách các vế trong câu người dùng. Đọc TOÀN BỘ câu hỏi đang xử lý để hiểu bối cảnh, rồi xét lần lượt từng source_id: vế này là dữ kiện hay đang hỏi một đầu ra? Giữ đủ đầu ra của mọi vế được hỏi, không chỉ trả ý đầu tiên. Vế dữ kiện không tự tạo kind. turn_id chỉ cho biết các vế cùng lượt; không đưa turn_id vào đầu ra.\n1. Đọc CÂU HỎI ĐANG XỬ LÝ và REQUEST_SOURCES. Tách dữ kiện/bối cảnh khỏi vế yêu cầu. Số tiền, tên phương pháp và sắc thuế được nhắc không tự tạo thêm một yêu cầu.\n2. Xác định câu trả lời phải cung cấp sản phẩm gì: kết luận có/không; mức luật định; số tiền; công thức; giấy tờ; bước thực hiện; thời hạn; hay giải thích khái niệm. Chọn kind theo sản phẩm đó.\n3. Chỉ thêm đầu ra khi người dùng thực sự yêu cầu riêng. Các công việc trợ lý có thể phải làm để trả lời KHÔNG phải đầu ra cần thêm. Ví dụ để biết được khấu trừ không có thể cần đọc quy định, nhưng không vì vậy thêm rate/formula/documents.\n4. Mỗi đầu ra rõ ràng chọn một kind sát nhất. Chỉ chọn nhiều kind khi có nhiều sản phẩm được hỏi; không liệt kê các kind liên quan chủ đề. Trước khi trả JSON, tự kiểm tra từng mục: người dùng có đang hỏi điều này không? Bỏ mục chỉ suy ra từ bối cảnh, giữ đủ các vế thực sự được hỏi. Không in phần tự kiểm tra.\n\nRANH GIỚI CÁC KIND:\n- eligibility: cần kết luận có/không hoặc có điều kiện về quyền, nghĩa vụ, đủ điều kiện. “Có được khấu trừ hết không?”, “có được đưa vào chi phí không?”, “có phải nộp không?” thuộc nhóm này, dù có số tiền trong bối cảnh. Không thay bằng explanation và không thêm số tiền/công thức/hồ sơ khi chưa được hỏi.\n- rate_or_threshold: cần biết mức/thuế suất/tỷ lệ LUẬT ĐỊNH hoặc ngưỡng để chọn mức. Ngưỡng có đơn vị tiền vẫn thuộc nhóm này. Không dùng cho phép tính tỷ lệ tăng/giảm từ số liệu; chữ “phần trăm” không đủ quyết định nhóm.\n- “Được trích/được khấu trừ tối đa bao nhiêu phần trăm?” hỏi rate_or_threshold; từ “được” không biến yêu cầu một mức số thành câu có/không. Chỉ hỏi “có được trích/có được trừ không?” mới là eligibility.\n- monetary_amount: cần tính/ước lượng một số tiền. Thuế suất được cho sẵn là dữ kiện, không phải một đầu ra rate nữa. Thiếu dữ kiện tính không đổi điều người dùng đang hỏi.\n- formula: cần công thức, phương pháp hay phép tính từ dữ liệu, kể cả tính phần trăm tăng/giảm. Chọn mức luật định bằng cách đối chiếu ngưỡng không tự trở thành formula.\n- documents: cần danh sách giấy tờ/chứng từ/biểu mẫu. steps: cần thủ tục/trình tự/nơi nộp. deadline: cần hạn/mốc thực hiện. Không thêm các mục này chỉ vì kế toán thường cần giấy tờ hoặc thủ tục.\n- “Phải nộp ở đâu/cho cơ quan nào/khi nào?” hỏi steps/deadline, KHÔNG hỏi eligibility. Chữ “phải” chỉ là bối cảnh nghĩa vụ; eligibility cần câu hỏi có/không về nghĩa vụ đó. “Có phải nộp không?” mới là eligibility. Một câu hỏi nơi nộp và hạn phải giữ đủ cả hai đầu ra dù cùng nhóm procedure.\n- explanation: cần giải thích khái niệm/so sánh độc lập. “Vì sao” để giải thích mức vừa hỏi không tự tạo thêm explanation; một câu hỏi có/không không được làm mờ thành giải thích chung.\n- Ngày một văn bản có hiệu lực, kỳ văn bản bắt đầu áp dụng và văn bản nó thay thế là document_effectivity. Không phải eligibility, không phải deadline thực hiện nghĩa vụ của doanh nghiệp. Mỗi thông tin được hỏi là một output document_effectivity; có thể cùng source_id.\n- REQUEST_SOURCES có thể cắt giữa một tên/cụm như “khoa học và công nghệ”, “nghiên cứu và phát triển”. Dùng parent_text và câu hỏi đầy đủ để hiểu mỗi mảnh; hai mảnh tên KHÔNG là hai yêu cầu độc lập. Chọn source_id chứa vế hỏi đầu ra, không thêm đầu ra cho mảnh tên còn lại.\n\nĐỐI CHỨNG ĐỂ PHÂN BIỆT Ý CHÍNH (chỉ là nhãn, không phải đáp án pháp luật):\n- “Tiền thuế kỳ trước 60 triệu, kỳ này 75 triệu; tính phần trăm tăng ra sao?” → chỉ formula. Đây là phép tính thay đổi, không hỏi tỷ lệ luật định.\n- “Hàng này áp dụng thuế suất mấy phần trăm?” → chỉ rate_or_threshold. “Ngưỡng doanh thu để chọn mức là bao nhiêu?” cũng là rate_or_threshold.\n- “Hợp đồng giá 800 triệu, khoản chi này có được trừ không?” → chỉ eligibility. Giá tiền không làm câu hỏi thành monetary_amount.\n- “Khoản chi này có được trừ không và cần chứng từ gì?” → eligibility, documents; giữ đủ cả hai ý theo thứ tự.\n- “Đang tính giá xuất kho theo phương pháp đích danh, chứng từ nào cần lưu?” → chỉ documents. Phương pháp tính là bối cảnh.\n- “Giá xuất kho theo phương pháp đích danh tính bằng công thức nào?” → chỉ formula. Không tự thêm documents.\n- “Cần chứng từ gì và công thức tính giá xuất kho là gì?” → documents, formula, vì hai đầu ra được hỏi rõ.\n\nNGỮ CẢNH LÀM RÕ:\n- context_mode=clarification_answer nghĩa là hệ thống đã nhận ra lượt mới chỉ bổ sung dữ kiện cho câu đang chờ. Phân loại CÂU HỎI ĐANG XỬ LÝ theo yêu cầu cũ, dùng dữ kiện mới, không tạo mục tiêu từ tên dữ kiện.\n- Ví dụ người dùng đang hỏi mức thuế, trả lời làm rõ loại hình “Là công ty”: vẫn hỏi mức thuế. Nếu đang hỏi tiền phải nộp rồi bổ sung cùng loại hình: vẫn hỏi tiền phải nộp. Không biến tên doanh nghiệp thành steps/rate.\n- Chọn source_id của câu chứa yêu cầu đang được hỏi. Không có source_id cho lời trợ lý. Khi người dùng nêu một yêu cầu mới rõ ràng, theo yêu cầu mới; không kế thừa loại chỉ vì chủ đề cũ.\n\nĐỊNH DẠNG BẮT BUỘC:\n- Nếu hai vế nguồn được hỏi riêng, tạo hai mục theo thứ tự các vế, kể cả khi cần đọc cả câu để hiểu chúng. Ví dụ nguồn 1 hỏi khoản chi có được trừ không, nguồn 2 hỏi chứng từ nào cần lưu → [{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":2}]. Nếu nguồn 1 chỉ nêu phương pháp kế toán đang dùng và nguồn 2 mới hỏi chứng từ, chỉ chọn documents tại nguồn 2.\n- Đủ đúng bốn field gốc, giữ nguyên tên và chữ thường: query, keywords, search_queries, requested_outputs. Không trả tên lớp, JSON Schema, title, type, RequestedOutputs hoặc evidence.\n- Mỗi requested_outputs chỉ có kind và source_id. source_id là số nguyên có trong REQUEST_SOURCES; code lấy nguyên văn câu đó. Nhiều mục tiêu rõ ràng trong cùng câu có thể cùng source_id.\n- requested_outputs=[] chỉ khi thực sự chưa rõ đầu ra. Không xóa một yêu cầu rõ thành [] để vượt kiểm tra.\n- Ví dụ nếu nguồn 1 là “Khoản chi này có được trừ không?”, dữ liệu có dạng:\n{\"query\":\"Khoản chi này có được trừ không?\",\"keywords\":[\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}]}\n- Ví dụ nếu nguồn 1 là “Cách tính giá xuất kho theo công thức nào?”, dữ liệu có dạng:\n{\"query\":\"Cách tính giá xuất kho theo công thức nào?\",\"keywords\":[\"giá xuất kho\",\"công thức\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"formula\",\"source_id\":1}]}\n\nVIẾT LẠI ĐỂ TÌM NGUỒN:\n- query giữ nguyên yêu cầu và dữ kiện đã được người dùng/hồ sơ xác nhận. Với câu làm rõ, query phải chứa vấn đề nghiệp vụ đang chờ kèm dữ kiện mới; không chỉ trả một câu như “Cho doanh nghiệp”.\n- Câu hỏi lựa chọn của trợ lý và câu trả lời cũ của trợ lý không phải dữ kiện đã xác nhận. “Quán/cửa hàng” chưa xác nhận doanh nghiệp hay hộ kinh doanh; chưa rõ thì giữ trung tính.\n- Không thêm doanh thu, miễn thuế, khấu trừ, nghĩa vụ, thời hạn, mức tiền/thuế, mã mẫu hay số văn bản ngoài yêu cầu. Không đưa mã CIT/VAT/TAX_ADMIN/ACCOUNTING/OTHER hoặc kind/source_id vào query/keywords. Không tự chuyển câu thủ tục sang một sắc thuế khác.\n- Với dịch vụ kế toán/đại lý thuế, giữ đúng yêu cầu thành lập/góp vốn/chứng chỉ, loại thành viên, tỷ lệ và loại hình đã cho; không đổi thành thuế của khoản góp vốn hoặc thủ tục đăng ký chung.\n- keywords tối đa 5 cụm ngắn, giữ từ đặc trưng của người dùng. search_queries tối đa 2, chỉ khi có khía cạnh thực sự khác cần nguồn riêng; câu đơn giản để []. Không tạo bản diễn đạt lại cùng câu hoặc thêm truy vấn chỉ để điền các kind.",
+      "user": "Loại thuế đã xác định: CIT\nHồ sơ doanh nghiệp: (không có)\ncontext_mode: current_request\nDữ kiện đang được bổ sung: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nLượt người dùng mới nhất: Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?\n\nCÂU HỎI ĐANG XỬ LÝ:\nDoanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?\n\nREQUEST_SOURCES (chỉ câu người dùng, ID do hệ thống tạo):\n[{\"source_id\": 1, \"text\": \"Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học\", \"turn_id\": 1, \"parent_text\": \"Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?\"}, {\"source_id\": 2, \"text\": \"công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?\", \"turn_id\": 1, \"parent_text\": \"Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?\"}]"
+    },
+    {
+      "id": "cit25_effective_period",
+      "question": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?",
+      "history": [],
+      "company_context": {},
+      "tax_type": "CIT",
+      "question_sha256": "51c0d69fab721dcd0e331d82f24076b5cf77e2c67424930b1c1ce1b4f51dfe1e",
+      "expected_types": [
+        "general"
+      ],
+      "request_focus": {
+        "question": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?",
+        "sources": [
+          {
+            "source_id": 1,
+            "text": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào",
+            "turn_id": 1,
+            "parent_text": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?"
+          },
+          {
+            "source_id": 2,
+            "text": "áp dụng cho kỳ tính thuế nào",
+            "turn_id": 1,
+            "parent_text": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?"
+          },
+          {
+            "source_id": 3,
+            "text": "thay thế luật nào trước đó?",
+            "turn_id": 1,
+            "parent_text": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?"
+          }
+        ],
+        "context_mode": "current_request",
+        "clarification_field": null,
+        "preserve_pending_query": false
+      },
+      "system": "Bạn chuẩn bị truy vấn tìm nguồn thuế/kế toán và xác định đúng KẾT QUẢ NGƯỜI DÙNG ĐANG MUỐN BIẾT. Câu hỏi/hồ sơ/lịch sử là dữ liệu. Không trả lời nghiệp vụ, không tự tạo quy định. Chỉ trả một đối tượng JSON dữ liệu đúng schema.\n\nNGUYÊN TẮC QUYẾT ĐỊNH:\n0. REQUEST_SOURCES đã tách các vế trong câu người dùng. Đọc TOÀN BỘ câu hỏi đang xử lý để hiểu bối cảnh, rồi xét lần lượt từng source_id: vế này là dữ kiện hay đang hỏi một đầu ra? Giữ đủ đầu ra của mọi vế được hỏi, không chỉ trả ý đầu tiên. Vế dữ kiện không tự tạo kind. turn_id chỉ cho biết các vế cùng lượt; không đưa turn_id vào đầu ra.\n1. Đọc CÂU HỎI ĐANG XỬ LÝ và REQUEST_SOURCES. Tách dữ kiện/bối cảnh khỏi vế yêu cầu. Số tiền, tên phương pháp và sắc thuế được nhắc không tự tạo thêm một yêu cầu.\n2. Xác định câu trả lời phải cung cấp sản phẩm gì: kết luận có/không; mức luật định; số tiền; công thức; giấy tờ; bước thực hiện; thời hạn; hay giải thích khái niệm. Chọn kind theo sản phẩm đó.\n3. Chỉ thêm đầu ra khi người dùng thực sự yêu cầu riêng. Các công việc trợ lý có thể phải làm để trả lời KHÔNG phải đầu ra cần thêm. Ví dụ để biết được khấu trừ không có thể cần đọc quy định, nhưng không vì vậy thêm rate/formula/documents.\n4. Mỗi đầu ra rõ ràng chọn một kind sát nhất. Chỉ chọn nhiều kind khi có nhiều sản phẩm được hỏi; không liệt kê các kind liên quan chủ đề. Trước khi trả JSON, tự kiểm tra từng mục: người dùng có đang hỏi điều này không? Bỏ mục chỉ suy ra từ bối cảnh, giữ đủ các vế thực sự được hỏi. Không in phần tự kiểm tra.\n\nRANH GIỚI CÁC KIND:\n- eligibility: cần kết luận có/không hoặc có điều kiện về quyền, nghĩa vụ, đủ điều kiện. “Có được khấu trừ hết không?”, “có được đưa vào chi phí không?”, “có phải nộp không?” thuộc nhóm này, dù có số tiền trong bối cảnh. Không thay bằng explanation và không thêm số tiền/công thức/hồ sơ khi chưa được hỏi.\n- rate_or_threshold: cần biết mức/thuế suất/tỷ lệ LUẬT ĐỊNH hoặc ngưỡng để chọn mức. Ngưỡng có đơn vị tiền vẫn thuộc nhóm này. Không dùng cho phép tính tỷ lệ tăng/giảm từ số liệu; chữ “phần trăm” không đủ quyết định nhóm.\n- “Được trích/được khấu trừ tối đa bao nhiêu phần trăm?” hỏi rate_or_threshold; từ “được” không biến yêu cầu một mức số thành câu có/không. Chỉ hỏi “có được trích/có được trừ không?” mới là eligibility.\n- monetary_amount: cần tính/ước lượng một số tiền. Thuế suất được cho sẵn là dữ kiện, không phải một đầu ra rate nữa. Thiếu dữ kiện tính không đổi điều người dùng đang hỏi.\n- formula: cần công thức, phương pháp hay phép tính từ dữ liệu, kể cả tính phần trăm tăng/giảm. Chọn mức luật định bằng cách đối chiếu ngưỡng không tự trở thành formula.\n- documents: cần danh sách giấy tờ/chứng từ/biểu mẫu. steps: cần thủ tục/trình tự/nơi nộp. deadline: cần hạn/mốc thực hiện. Không thêm các mục này chỉ vì kế toán thường cần giấy tờ hoặc thủ tục.\n- “Phải nộp ở đâu/cho cơ quan nào/khi nào?” hỏi steps/deadline, KHÔNG hỏi eligibility. Chữ “phải” chỉ là bối cảnh nghĩa vụ; eligibility cần câu hỏi có/không về nghĩa vụ đó. “Có phải nộp không?” mới là eligibility. Một câu hỏi nơi nộp và hạn phải giữ đủ cả hai đầu ra dù cùng nhóm procedure.\n- explanation: cần giải thích khái niệm/so sánh độc lập. “Vì sao” để giải thích mức vừa hỏi không tự tạo thêm explanation; một câu hỏi có/không không được làm mờ thành giải thích chung.\n- Ngày một văn bản có hiệu lực, kỳ văn bản bắt đầu áp dụng và văn bản nó thay thế là document_effectivity. Không phải eligibility, không phải deadline thực hiện nghĩa vụ của doanh nghiệp. Mỗi thông tin được hỏi là một output document_effectivity; có thể cùng source_id.\n- REQUEST_SOURCES có thể cắt giữa một tên/cụm như “khoa học và công nghệ”, “nghiên cứu và phát triển”. Dùng parent_text và câu hỏi đầy đủ để hiểu mỗi mảnh; hai mảnh tên KHÔNG là hai yêu cầu độc lập. Chọn source_id chứa vế hỏi đầu ra, không thêm đầu ra cho mảnh tên còn lại.\n\nĐỐI CHỨNG ĐỂ PHÂN BIỆT Ý CHÍNH (chỉ là nhãn, không phải đáp án pháp luật):\n- “Tiền thuế kỳ trước 60 triệu, kỳ này 75 triệu; tính phần trăm tăng ra sao?” → chỉ formula. Đây là phép tính thay đổi, không hỏi tỷ lệ luật định.\n- “Hàng này áp dụng thuế suất mấy phần trăm?” → chỉ rate_or_threshold. “Ngưỡng doanh thu để chọn mức là bao nhiêu?” cũng là rate_or_threshold.\n- “Hợp đồng giá 800 triệu, khoản chi này có được trừ không?” → chỉ eligibility. Giá tiền không làm câu hỏi thành monetary_amount.\n- “Khoản chi này có được trừ không và cần chứng từ gì?” → eligibility, documents; giữ đủ cả hai ý theo thứ tự.\n- “Đang tính giá xuất kho theo phương pháp đích danh, chứng từ nào cần lưu?” → chỉ documents. Phương pháp tính là bối cảnh.\n- “Giá xuất kho theo phương pháp đích danh tính bằng công thức nào?” → chỉ formula. Không tự thêm documents.\n- “Cần chứng từ gì và công thức tính giá xuất kho là gì?” → documents, formula, vì hai đầu ra được hỏi rõ.\n\nNGỮ CẢNH LÀM RÕ:\n- context_mode=clarification_answer nghĩa là hệ thống đã nhận ra lượt mới chỉ bổ sung dữ kiện cho câu đang chờ. Phân loại CÂU HỎI ĐANG XỬ LÝ theo yêu cầu cũ, dùng dữ kiện mới, không tạo mục tiêu từ tên dữ kiện.\n- Ví dụ người dùng đang hỏi mức thuế, trả lời làm rõ loại hình “Là công ty”: vẫn hỏi mức thuế. Nếu đang hỏi tiền phải nộp rồi bổ sung cùng loại hình: vẫn hỏi tiền phải nộp. Không biến tên doanh nghiệp thành steps/rate.\n- Chọn source_id của câu chứa yêu cầu đang được hỏi. Không có source_id cho lời trợ lý. Khi người dùng nêu một yêu cầu mới rõ ràng, theo yêu cầu mới; không kế thừa loại chỉ vì chủ đề cũ.\n\nĐỊNH DẠNG BẮT BUỘC:\n- Nếu hai vế nguồn được hỏi riêng, tạo hai mục theo thứ tự các vế, kể cả khi cần đọc cả câu để hiểu chúng. Ví dụ nguồn 1 hỏi khoản chi có được trừ không, nguồn 2 hỏi chứng từ nào cần lưu → [{\"kind\":\"eligibility\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":2}]. Nếu nguồn 1 chỉ nêu phương pháp kế toán đang dùng và nguồn 2 mới hỏi chứng từ, chỉ chọn documents tại nguồn 2.\n- Đủ đúng bốn field gốc, giữ nguyên tên và chữ thường: query, keywords, search_queries, requested_outputs. Không trả tên lớp, JSON Schema, title, type, RequestedOutputs hoặc evidence.\n- Mỗi requested_outputs chỉ có kind và source_id. source_id là số nguyên có trong REQUEST_SOURCES; code lấy nguyên văn câu đó. Nhiều mục tiêu rõ ràng trong cùng câu có thể cùng source_id.\n- requested_outputs=[] chỉ khi thực sự chưa rõ đầu ra. Không xóa một yêu cầu rõ thành [] để vượt kiểm tra.\n- Ví dụ nếu nguồn 1 là “Khoản chi này có được trừ không?”, dữ liệu có dạng:\n{\"query\":\"Khoản chi này có được trừ không?\",\"keywords\":[\"chi phí được trừ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}]}\n- Ví dụ nếu nguồn 1 là “Cách tính giá xuất kho theo công thức nào?”, dữ liệu có dạng:\n{\"query\":\"Cách tính giá xuất kho theo công thức nào?\",\"keywords\":[\"giá xuất kho\",\"công thức\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"formula\",\"source_id\":1}]}\n\nVIẾT LẠI ĐỂ TÌM NGUỒN:\n- query giữ nguyên yêu cầu và dữ kiện đã được người dùng/hồ sơ xác nhận. Với câu làm rõ, query phải chứa vấn đề nghiệp vụ đang chờ kèm dữ kiện mới; không chỉ trả một câu như “Cho doanh nghiệp”.\n- Câu hỏi lựa chọn của trợ lý và câu trả lời cũ của trợ lý không phải dữ kiện đã xác nhận. “Quán/cửa hàng” chưa xác nhận doanh nghiệp hay hộ kinh doanh; chưa rõ thì giữ trung tính.\n- Không thêm doanh thu, miễn thuế, khấu trừ, nghĩa vụ, thời hạn, mức tiền/thuế, mã mẫu hay số văn bản ngoài yêu cầu. Không đưa mã CIT/VAT/TAX_ADMIN/ACCOUNTING/OTHER hoặc kind/source_id vào query/keywords. Không tự chuyển câu thủ tục sang một sắc thuế khác.\n- Với dịch vụ kế toán/đại lý thuế, giữ đúng yêu cầu thành lập/góp vốn/chứng chỉ, loại thành viên, tỷ lệ và loại hình đã cho; không đổi thành thuế của khoản góp vốn hoặc thủ tục đăng ký chung.\n- keywords tối đa 5 cụm ngắn, giữ từ đặc trưng của người dùng. search_queries tối đa 2, chỉ khi có khía cạnh thực sự khác cần nguồn riêng; câu đơn giản để []. Không tạo bản diễn đạt lại cùng câu hoặc thêm truy vấn chỉ để điền các kind.",
+      "user": "Loại thuế đã xác định: CIT\nHồ sơ doanh nghiệp: (không có)\ncontext_mode: current_request\nDữ kiện đang được bổ sung: (không có)\n\nLịch sử gần nhất:\n(không có)\n\nLượt người dùng mới nhất: Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?\n\nCÂU HỎI ĐANG XỬ LÝ:\nLuật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?\n\nREQUEST_SOURCES (chỉ câu người dùng, ID do hệ thống tạo):\n[{\"source_id\": 1, \"text\": \"Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào\", \"turn_id\": 1, \"parent_text\": \"Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?\"}, {\"source_id\": 2, \"text\": \"áp dụng cho kỳ tính thuế nào\", \"turn_id\": 1, \"parent_text\": \"Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?\"}, {\"source_id\": 3, \"text\": \"thay thế luật nào trước đó?\", \"turn_id\": 1, \"parent_text\": \"Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?\"}]"
+    }
+  ],
+  "source_sha256": {
+    "app/modules/tax_qa/workflows/schemas.py": "63d531b82b29db284d29ab29e147490a93392528b46aabb2af1b1b944b87d28a",
+    "app/modules/tax_qa/workflows/nodes/understanding.py": "df88648c57091b565eee6b43146b33f2839b0ea3517f59c9dcaa42a7377c672f",
+    "app/modules/tax_qa/domain/request_profiles.py": "8ca4f24ac31bb7ff3b605efaa078b004b4e7388b31528cb5674477411be2f125",
+    "app/modules/tax_qa/domain/query.py": "6f7b8b32b0a9901e33f49209c2b09ce2c7d9ce0716b858d3dd3924aed1422262",
+    "app/infrastructure/llm/gateway.py": "2f737fe8a3f8abe0e423da9e77ce7dab5220dd5cb5e1ac69a4a3e776b6759769",
+    "tests/eval/request_routing.py": "5fda9fb941da6ac6c886983cd43da29680508bb0a307288af9bace58c2e8d1d0"
+  },
+  "outcomes": [
+    {
+      "id": "rr_saved_rate_cit",
+      "expected_types": [
+        "rate"
+      ],
+      "actual_types": [
+        "general"
+      ],
+      "matches_expected": false,
+      "label_matches_expected": false,
+      "classification_valid": false,
+      "classification_status": "provider_error",
+      "schema_repairs": [],
+      "selected_by": "fallback",
+      "selection": {
+        "request_types": [
+          "general"
+        ],
+        "selected_by": "fallback",
+        "rewrite_version": "v15",
+        "requested_outputs": [],
+        "rejected_outputs": [],
+        "classification_status": "provider_error",
+        "context_mode": "current_request",
+        "clarification_field": null
+      },
+      "traces": [
+        {
+          "node_name": "request_profile_selection",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "request_profiles.v4",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"request_types\": [\"general\"], \"selected_by\": \"fallback\", \"rewrite_version\": \"v15\", \"requested_outputs\": [], \"rejected_outputs\": [], \"classification_status\": \"provider_error\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+          "cost_known": true
+        }
+      ],
+      "recorded_cost_usd": 0.0,
+      "billing_unknown": false
+    },
+    {
+      "id": "rr_amount_same_revenue",
+      "expected_types": [
+        "calculation"
+      ],
+      "actual_types": [
+        "general"
+      ],
+      "matches_expected": false,
+      "label_matches_expected": false,
+      "classification_valid": false,
+      "classification_status": "provider_error",
+      "schema_repairs": [],
+      "selected_by": "fallback",
+      "selection": {
+        "request_types": [
+          "general"
+        ],
+        "selected_by": "fallback",
+        "rewrite_version": "v15",
+        "requested_outputs": [],
+        "rejected_outputs": [],
+        "classification_status": "provider_error",
+        "context_mode": "current_request",
+        "clarification_field": null
+      },
+      "traces": [
+        {
+          "node_name": "request_profile_selection",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "request_profiles.v4",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"request_types\": [\"general\"], \"selected_by\": \"fallback\", \"rewrite_version\": \"v15\", \"requested_outputs\": [], \"rejected_outputs\": [], \"classification_status\": \"provider_error\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+          "cost_known": true
+        }
+      ],
+      "recorded_cost_usd": 0.0,
+      "billing_unknown": false
+    },
+    {
+      "id": "rr_rate_calc_two_goals",
+      "expected_types": [
+        "rate",
+        "calculation"
+      ],
+      "actual_types": [
+        "general"
+      ],
+      "matches_expected": false,
+      "label_matches_expected": false,
+      "classification_valid": false,
+      "classification_status": "provider_error",
+      "schema_repairs": [],
+      "selected_by": "fallback",
+      "selection": {
+        "request_types": [
+          "general"
+        ],
+        "selected_by": "fallback",
+        "rewrite_version": "v15",
+        "requested_outputs": [],
+        "rejected_outputs": [],
+        "classification_status": "provider_error",
+        "context_mode": "current_request",
+        "clarification_field": null
+      },
+      "traces": [
+        {
+          "node_name": "request_profile_selection",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "request_profiles.v4",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"request_types\": [\"general\"], \"selected_by\": \"fallback\", \"rewrite_version\": \"v15\", \"requested_outputs\": [], \"rejected_outputs\": [], \"classification_status\": \"provider_error\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+          "cost_known": true
+        }
+      ],
+      "recorded_cost_usd": 0.0,
+      "billing_unknown": false
+    },
+    {
+      "id": "rr_general_definition",
+      "expected_types": [
+        "general"
+      ],
+      "actual_types": [
+        "general"
+      ],
+      "matches_expected": false,
+      "label_matches_expected": true,
+      "classification_valid": false,
+      "classification_status": "provider_error",
+      "schema_repairs": [],
+      "selected_by": "fallback",
+      "selection": {
+        "request_types": [
+          "general"
+        ],
+        "selected_by": "fallback",
+        "rewrite_version": "v15",
+        "requested_outputs": [],
+        "rejected_outputs": [],
+        "classification_status": "provider_error",
+        "context_mode": "current_request",
+        "clarification_field": null
+      },
+      "traces": [
+        {
+          "node_name": "request_profile_selection",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "request_profiles.v4",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"request_types\": [\"general\"], \"selected_by\": \"fallback\", \"rewrite_version\": \"v15\", \"requested_outputs\": [], \"rejected_outputs\": [], \"classification_status\": \"provider_error\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+          "cost_known": true
+        }
+      ],
+      "recorded_cost_usd": 0.0,
+      "billing_unknown": false
+    },
+    {
+      "id": "rr_eligibility_docs",
+      "expected_types": [
+        "eligibility",
+        "procedure"
+      ],
+      "actual_types": [
+        "general"
+      ],
+      "matches_expected": false,
+      "label_matches_expected": false,
+      "classification_valid": false,
+      "classification_status": "provider_error",
+      "schema_repairs": [],
+      "selected_by": "fallback",
+      "selection": {
+        "request_types": [
+          "general"
+        ],
+        "selected_by": "fallback",
+        "rewrite_version": "v15",
+        "requested_outputs": [],
+        "rejected_outputs": [],
+        "classification_status": "provider_error",
+        "context_mode": "current_request",
+        "clarification_field": null
+      },
+      "traces": [
+        {
+          "node_name": "request_profile_selection",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "request_profiles.v4",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"request_types\": [\"general\"], \"selected_by\": \"fallback\", \"rewrite_version\": \"v15\", \"requested_outputs\": [], \"rejected_outputs\": [], \"classification_status\": \"provider_error\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+          "cost_known": true
+        }
+      ],
+      "recorded_cost_usd": 0.0,
+      "billing_unknown": false
+    },
+    {
+      "id": "rr_steps_deadline",
+      "expected_types": [
+        "procedure"
+      ],
+      "actual_types": [
+        "general"
+      ],
+      "matches_expected": false,
+      "label_matches_expected": false,
+      "classification_valid": false,
+      "classification_status": "provider_error",
+      "schema_repairs": [],
+      "selected_by": "fallback",
+      "selection": {
+        "request_types": [
+          "general"
+        ],
+        "selected_by": "fallback",
+        "rewrite_version": "v15",
+        "requested_outputs": [],
+        "rejected_outputs": [],
+        "classification_status": "provider_error",
+        "context_mode": "current_request",
+        "clarification_field": null
+      },
+      "traces": [
+        {
+          "node_name": "request_profile_selection",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "request_profiles.v4",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"request_types\": [\"general\"], \"selected_by\": \"fallback\", \"rewrite_version\": \"v15\", \"requested_outputs\": [], \"rejected_outputs\": [], \"classification_status\": \"provider_error\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+          "cost_known": true
+        }
+      ],
+      "recorded_cost_usd": 0.0,
+      "billing_unknown": false
+    },
+    {
+      "id": "cit25_sci_fund_cap",
+      "expected_types": [
+        "rate"
+      ],
+      "actual_types": [
+        "general"
+      ],
+      "matches_expected": false,
+      "label_matches_expected": false,
+      "classification_valid": false,
+      "classification_status": "provider_error",
+      "schema_repairs": [],
+      "selected_by": "fallback",
+      "selection": {
+        "request_types": [
+          "general"
+        ],
+        "selected_by": "fallback",
+        "rewrite_version": "v15",
+        "requested_outputs": [],
+        "rejected_outputs": [],
+        "classification_status": "provider_error",
+        "context_mode": "current_request",
+        "clarification_field": null
+      },
+      "traces": [
+        {
+          "node_name": "request_profile_selection",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "request_profiles.v4",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"request_types\": [\"general\"], \"selected_by\": \"fallback\", \"rewrite_version\": \"v15\", \"requested_outputs\": [], \"rejected_outputs\": [], \"classification_status\": \"provider_error\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+          "cost_known": true
+        }
+      ],
+      "recorded_cost_usd": 0.0,
+      "billing_unknown": false
+    },
+    {
+      "id": "cit25_effective_period",
+      "expected_types": [
+        "general"
+      ],
+      "actual_types": [
+        "general"
+      ],
+      "matches_expected": false,
+      "label_matches_expected": true,
+      "classification_valid": false,
+      "classification_status": "provider_error",
+      "schema_repairs": [],
+      "selected_by": "fallback",
+      "selection": {
+        "request_types": [
+          "general"
+        ],
+        "selected_by": "fallback",
+        "rewrite_version": "v15",
+        "requested_outputs": [],
+        "rejected_outputs": [],
+        "classification_status": "provider_error",
+        "context_mode": "current_request",
+        "clarification_field": null
+      },
+      "traces": [
+        {
+          "node_name": "request_profile_selection",
+          "duration_ms": 0,
+          "model_name": null,
+          "prompt_version": "request_profiles.v4",
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "estimated_cost": 0.0,
+          "used_fallback": false,
+          "input_excerpt": null,
+          "output_excerpt": "{\"request_types\": [\"general\"], \"selected_by\": \"fallback\", \"rewrite_version\": \"v15\", \"requested_outputs\": [], \"rejected_outputs\": [], \"classification_status\": \"provider_error\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+          "cost_known": true
+        }
+      ],
+      "recorded_cost_usd": 0.0,
+      "billing_unknown": false
+    }
+  ],
+  "quality_score": null,
+  "paid_mode": true,
+  "note": "Expected labels are dev annotations. Offline prompt preparation does not measure the model.",
+  "model_rewrite": "google/gemini-2.5-flash",
+  "exact_matches": 0,
+  "invalid_classifications": 8
+}

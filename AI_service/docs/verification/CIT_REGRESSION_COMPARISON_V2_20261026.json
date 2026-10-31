@@ -1,0 +1,263 @@
+{
+  "kind": "saved_trace_comparison_not_new_model_evaluation",
+  "paid_calls": 0,
+  "identical_business_inputs": true,
+  "runs": [
+    {
+      "artifact": "CIT_RATE_SINGLE_RETRY_20261026_180337.json",
+      "artifact_sha256": "29f196b5230e8c3f31b585269806d82c9bce7e9c644634bc9803c759e63e57f1",
+      "request": {
+        "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+        "company_context": {},
+        "as_of_date": "2026-10-26"
+      },
+      "business_input_sha256": "9c26505115585fb2b29613e7c5cb08a939b7e491582749149a1efe0bed898d83",
+      "model_answer": "openai/gpt-4.1",
+      "enable_jev": true,
+      "prompts": {
+        "rewrite_query": "v6",
+        "generate_with_citation": "v7",
+        "verify_citation_support": "v7"
+      },
+      "status": "answered",
+      "citation_check": {
+        "quotes_checked": 3,
+        "quotes_failed": 0,
+        "support_checked": true,
+        "support_failed": 0,
+        "retried": true,
+        "caveats_removed": 0,
+        "claims_checked": 2,
+        "claims_failed": 0,
+        "source_conflicts": 0,
+        "unresolved_conditions": 0,
+        "omitted_exceptions": 0,
+        "jev_checked": true,
+        "jev_claims_failed": 0,
+        "jev_claim_threshold": 0.45
+      },
+      "context_summary": [
+        {
+          "documents": [
+            "113/VBHN-VPQH",
+            "19/VBHN-BTC"
+          ],
+          "policy_documents": [],
+          "chunk_count": 3
+        }
+      ],
+      "recorded_cost_usd": 0.023842266,
+      "latency_s": 20.655,
+      "context_chunks": [
+        {
+          "label": "C1",
+          "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+          "document_number": "113/VBHN-VPQH",
+          "structure_path": "Điều 10",
+          "role": "retrieved",
+          "sha256": "563172547d09cccfb7c35804e55df70a8509312cd12bf58b5f2de9a21081f113"
+        },
+        {
+          "label": "C2",
+          "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+          "document_number": "19/VBHN-BTC",
+          "structure_path": "Điều 11",
+          "role": "retrieved",
+          "sha256": "c7a69b68c767e7064e3c74ed36deb8f7f53e3f8bfa3183f9055b6949df2c52cd"
+        },
+        {
+          "label": "C3",
+          "chunk_id": "4a5c8849-57c8-4579-8a4c-ea56a95c7d08",
+          "document_number": "113/VBHN-VPQH",
+          "structure_path": "Điều 13",
+          "role": "retrieved",
+          "sha256": "e89cf584b19af5d960dae99cc774185c5afe777d6cfcc120b827b5a5562abbd9"
+        }
+      ]
+    },
+    {
+      "artifact": "CIT_RATE_COMPLETENESS_LIVE_20261026_182953.json",
+      "artifact_sha256": "4c1d532b5bcb859db6f288d60b258b88a5d2961b07a718158cd1ffd4febcc633",
+      "request": {
+        "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+        "company_context": {},
+        "as_of_date": "2026-10-26"
+      },
+      "business_input_sha256": "9c26505115585fb2b29613e7c5cb08a939b7e491582749149a1efe0bed898d83",
+      "model_answer": "openai/gpt-4.1",
+      "enable_jev": true,
+      "prompts": {
+        "rewrite_query": "v8",
+        "generate_with_citation": "v9",
+        "verify_citation_support": "v9"
+      },
+      "status": "insufficient_evidence",
+      "citation_check": {
+        "quotes_checked": 3,
+        "quotes_failed": 0,
+        "support_checked": false,
+        "support_failed": 0,
+        "retried": true,
+        "support_error": true,
+        "dropped": 0
+      },
+      "context_summary": [
+        {
+          "documents": [
+            "113/VBHN-VPQH",
+            "19/VBHN-BTC"
+          ],
+          "policy_documents": [],
+          "chunk_count": 3
+        }
+      ],
+      "recorded_cost_usd": 0.035225834,
+      "latency_s": 25.41,
+      "context_chunks": [
+        {
+          "label": "C1",
+          "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+          "document_number": "113/VBHN-VPQH",
+          "structure_path": "Điều 10",
+          "role": "retrieved",
+          "sha256": "563172547d09cccfb7c35804e55df70a8509312cd12bf58b5f2de9a21081f113"
+        },
+        {
+          "label": "C2",
+          "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+          "document_number": "19/VBHN-BTC",
+          "structure_path": "Điều 11",
+          "role": "retrieved",
+          "sha256": "c7a69b68c767e7064e3c74ed36deb8f7f53e3f8bfa3183f9055b6949df2c52cd"
+        },
+        {
+          "label": "C3",
+          "chunk_id": "a9bea93c-490d-46da-8a31-9dde7a974dec",
+          "document_number": "19/VBHN-BTC",
+          "structure_path": "Điều 12",
+          "role": "retrieved",
+          "sha256": "ae78bd96fa43cea8ba7ec40ac5dbb5711257fcfe212ae352e878dcb7b463de67"
+        }
+      ]
+    },
+    {
+      "artifact": "CIT_RATE_COMPLETENESS_POST_FIX_20261026_183603.json",
+      "artifact_sha256": "e133b56583cdad8bdd6f5b6e9d7778bb26f00bc53aeb68591d9e4c7ef480df11",
+      "request": {
+        "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+        "company_context": {},
+        "as_of_date": "2026-10-26"
+      },
+      "business_input_sha256": "9c26505115585fb2b29613e7c5cb08a939b7e491582749149a1efe0bed898d83",
+      "model_answer": "openai/gpt-4.1",
+      "enable_jev": true,
+      "prompts": {
+        "rewrite_query": "v8",
+        "generate_with_citation": "v9",
+        "verify_citation_support": "v9"
+      },
+      "status": "insufficient_evidence",
+      "citation_check": {
+        "quotes_checked": 2,
+        "quotes_failed": 0,
+        "support_checked": false,
+        "support_failed": 0,
+        "retried": true,
+        "support_error": true,
+        "support_contract_error": "bộ kiểm tra trả mâu thuẫn thiếu ID hoặc trích dẫn nguồn có thật",
+        "dropped": 0
+      },
+      "context_summary": [
+        {
+          "documents": [
+            "113/VBHN-VPQH",
+            "141/2026/NĐ-CP",
+            "19/VBHN-BTC"
+          ],
+          "policy_documents": [],
+          "chunk_count": 7
+        }
+      ],
+      "recorded_cost_usd": 0.035774268,
+      "latency_s": 26.03,
+      "context_chunks": [
+        {
+          "label": "C1",
+          "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+          "document_number": "113/VBHN-VPQH",
+          "structure_path": "Điều 10",
+          "role": "retrieved",
+          "sha256": "563172547d09cccfb7c35804e55df70a8509312cd12bf58b5f2de9a21081f113"
+        },
+        {
+          "label": "C2",
+          "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+          "document_number": "19/VBHN-BTC",
+          "structure_path": "Điều 11",
+          "role": "retrieved",
+          "sha256": "c7a69b68c767e7064e3c74ed36deb8f7f53e3f8bfa3183f9055b6949df2c52cd"
+        },
+        {
+          "label": "C3",
+          "chunk_id": "fd4df716-4bd2-47d0-8d2f-438393c220d9",
+          "document_number": "141/2026/NĐ-CP",
+          "structure_path": "Điều 1 > Khoản 1–2",
+          "role": "amendment",
+          "sha256": "2621160d0ebf9e98a80651c244877b40e1070057e7b80b9e792b655ccc9e88db"
+        },
+        {
+          "label": "C4",
+          "chunk_id": "95aeabeb-89d3-4cd9-a358-a6b16e8903a7",
+          "document_number": "141/2026/NĐ-CP",
+          "structure_path": "Điều 2",
+          "role": "amendment",
+          "sha256": "6d007bf09ece5692df9191e4e100e1734395a3cda44dfbb8ac01408b1a320ebb"
+        },
+        {
+          "label": "C5",
+          "chunk_id": "8c40a824-a5ea-40a9-a8e0-3705a1efeff0",
+          "document_number": "141/2026/NĐ-CP",
+          "structure_path": "Điều 3",
+          "role": "amendment",
+          "sha256": "a1e14ba67251f0494a861d504392c0e956f4ab1a7173b3c1a57a272333c71ae9"
+        },
+        {
+          "label": "C6",
+          "chunk_id": "6ad1785d-9719-429e-8d70-008951708857",
+          "document_number": "141/2026/NĐ-CP",
+          "structure_path": "Điều 4 > Khoản 1–3",
+          "role": "amendment",
+          "sha256": "a6430c303dd6282d16fc69e1e63c4fa75e37e09b5608a7132c996450f4bc349e"
+        },
+        {
+          "label": "C7",
+          "chunk_id": "75918b22-3cac-4a4a-b482-57aed2aa0c4f",
+          "document_number": "141/2026/NĐ-CP",
+          "structure_path": "Điều 5",
+          "role": "amendment",
+          "sha256": "78ddd2b028f56af47242907c0172c3ea5e9ea87132a20fe79fe0f063411880e2"
+        }
+      ]
+    }
+  ],
+  "repair_configuration": {
+    "prompts": {
+      "answer": "v7",
+      "support": "v7",
+      "intent": "v4",
+      "rewrite": "v6",
+      "clarify": "v2",
+      "missing_info": "v1",
+      "conversation": "v2"
+    },
+    "tax_qa_explanation_enabled": false,
+    "enable_jev": true,
+    "model_answer": "openai/gpt-4.1"
+  },
+  "limits": [
+    "Historical files retain bounded/truncated model excerpts, not complete graph state.",
+    "Changing retrieval queries can change context; the third saved run has a different source set.",
+    "This comparison establishes regression mechanisms, not post-repair live answer quality."
+  ],
+  "same_context_hashes_first_two": false
+}

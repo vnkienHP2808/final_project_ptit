@@ -1,0 +1,54 @@
+{
+  "kind": "synthetic_connectivity_smoke_not_quality_evaluation",
+  "base_url": "https://openrouter.ai/api",
+  "requested_model": "jev-1.14",
+  "key_source": "OPENROUTER_API_KEY from local Settings; not stored",
+  "runner_sha256": "e04500bd065b254fbb01cdcca9d7721a4c2e500562e97776dbeb33dca0df5b87",
+  "ok": true,
+  "answers": {
+    "scope": {
+      "type": "noul",
+      "noul": 0.98
+    },
+    "route": {
+      "type": "choice",
+      "choice": "tax_accounting",
+      "confidence": 1.0,
+      "probabilities": {
+        "tax_accounting": 1.0,
+        "other": 0.0
+      }
+    },
+    "relevance": {
+      "type": "score",
+      "score": 2.0,
+      "confidence": 1.0,
+      "legend": {
+        "0": "Unrelated",
+        "1": "Somewhat related",
+        "2": "Directly related"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 1.0
+      }
+    }
+  },
+  "trace": [
+    {
+      "node_name": "jev_connectivity",
+      "duration_ms": 2085,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v1",
+      "input_tokens": 406,
+      "output_tokens": 69,
+      "estimated_cost": 1.7052e-05,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost",
+      "cost_known": true
+    }
+  ],
+  "cost_usd": 1.7052e-05
+}

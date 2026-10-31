@@ -1,0 +1,92 @@
+{
+  "kind": "manual_request_profile_review",
+  "status": "pending_manual_review",
+  "profile_version": "request_profiles.v1",
+  "artifact": "CIT_RATE_V11_LIVE_20261026_REPAIRED.json",
+  "artifact_sha256": "47b86dfad8f61d5b11276bae934205e6253776c02688bbac7a02fc7569c78561",
+  "request_types": [
+    "rate"
+  ],
+  "selection_source": "reviewer",
+  "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+  "answer_verbatim": "Doanh nghiệp có tổng doanh thu năm trước không quá 3 tỷ đồng áp dụng thuế suất thuế thu nhập doanh nghiệp là 15% [C2] [C1].\nNgưỡng doanh thu để áp dụng thuế suất 15% là tổng doanh thu năm không quá 3 tỷ đồng [C2] [C1].\nTổng doanh thu làm căn cứ xác định là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp năm trước liền kề [C2] [C1].\nTổng doanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng áp dụng thuế suất 15% và 17% quy định tại khoản 2 và khoản 3 Điều này là tổng doanh thu từ hoạt động bán hàng, cung cấp dịch vụ (không bao gồm các khoản giảm trừ doanh thu), doanh thu từ hoạt động tài chính và thu nhập khác trên Phụ lục kết quả hoạt động sản xuất kinh doanh kèm theo tờ khai quyết toán thuế thu nhập doanh nghiệp của kỳ tính thuế năm trước liền kề [C1].\nThuế suất 15% không áp dụng đối với doanh nghiệp là công ty con hoặc có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không đáp ứng điều kiện doanh thu [C1].\nCăn cứ tính thuế là thu nhập tính thuế và thuế suất [C7].",
+  "citations": [
+    {
+      "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+      "document_number": "113/VBHN-VPQH",
+      "structure_path": "Điều 10",
+      "quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng.",
+      "label": "C2"
+    },
+    {
+      "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+      "document_number": "19/VBHN-BTC",
+      "structure_path": "Điều 11",
+      "quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng.",
+      "label": "C1"
+    },
+    {
+      "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+      "document_number": "113/VBHN-VPQH",
+      "structure_path": "Điều 10",
+      "quote": "Doanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng được áp dụng thuế suất 15% và 17% quy định tại khoản 2, khoản 3 Điều này là tổng doanh thu của kỳ tính thuế thu nhập doanh nghiệp trước liền kề.",
+      "label": "C2"
+    },
+    {
+      "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+      "document_number": "19/VBHN-BTC",
+      "structure_path": "Điều 11",
+      "quote": "Tổng doanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng áp dụng thuế suất 15% và 17% quy định tại khoản 2 và khoản 3 Điều này là tổng doanh thu từ hoạt động bán hàng, cung cấp dịch vụ (không bao gồm các khoản giảm trừ doanh thu), doanh thu từ hoạt động tài chính và thu nhập khác trên Phụ lục kết quả hoạt động sản xuất kinh doanh kèm theo tờ khai quyết toán thuế thu nhập doanh nghiệp của kỳ tính thuế năm trước liền kề.",
+      "label": "C1"
+    },
+    {
+      "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+      "document_number": "19/VBHN-BTC",
+      "structure_path": "Điều 11",
+      "quote": "c) Thuế suất 15% và 17% quy định tại Điều này không áp dụng đối với doanh nghiệp được thành lập theo quy định của pháp luật Việt Nam là công ty con hoặc công ty có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không phải là doanh nghiệp đáp ứng điều kiện áp dụng thuế suất quy định tại khoản 2 và khoản 3 Điều này.",
+      "label": "C1"
+    },
+    {
+      "chunk_id": "8c334292-2771-4842-a637-5cc59499d95b",
+      "document_number": "113/VBHN-VPQH",
+      "structure_path": "Điều 6",
+      "quote": "Căn cứ tính thuế là thu nhập tính thuế và thuế suất.",
+      "label": "C7"
+    }
+  ],
+  "provider_status": "answered",
+  "checks": [
+    {
+      "criterion": "Trả lời trực tiếp yêu cầu thực tế, có dùng dữ kiện đã xác nhận không?",
+      "verdict": null,
+      "evidence": ""
+    },
+    {
+      "criterion": "Các nhận định, phép tính và điều kiện có được nguồn đúng đối tượng/ngày hỗ trợ không?",
+      "verdict": null,
+      "evidence": ""
+    },
+    {
+      "criterion": "Nội dung có dễ hiểu, không lặp ý và không chép luật dài ngoài yêu cầu không?",
+      "verdict": null,
+      "evidence": ""
+    },
+    {
+      "criterion": "Mức áp dụng có gắn với dữ kiện cụ thể và điều kiện, thay vì chỉ chép bảng mức không?",
+      "verdict": null,
+      "evidence": ""
+    },
+    {
+      "criterion": "Lý do có đối chiếu đúng ngưỡng, đơn vị và kỳ xét theo nguồn không?",
+      "verdict": null,
+      "evidence": ""
+    },
+    {
+      "criterion": "Nếu cần phân biệt chỉ tiêu xét mức với căn cứ tính tiền, người đọc có hiểu được sự khác biệt không?",
+      "verdict": null,
+      "evidence": ""
+    }
+  ],
+  "notes": "No automated quality score. Verify claims against applicable sources separately; provider status and nonempty fields do not prove answer quality or legal correctness.",
+  "external_calls": 0
+}

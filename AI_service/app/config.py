@@ -1,0 +1,169 @@
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime configuration; secrets remain outside source control."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_name: str = "AI Service"
+    app_env: str = "development"
+    internal_jwt_secret: str = "change-me"
+    internal_jwt_issuer: str = "spring-boot"
+    internal_jwt_ttl_seconds: int = 3600
+    callback_jwt_audience: str = "spring-boot"
+    callback_jwt_secret: str | None = Field(default=None, repr=False)  # falls back to INTERNAL_JWT_SECRET
+    callback_retry_delays: list[float] = Field(default_factory=lambda: [10, 20, 40, 80, 160, 300])
+    # Group -> Java role codes; only the named groups override app.auth.DEFAULT_ROLE_POLICY.
+    ai_role_policy: dict[str, list[str]] = Field(default_factory=dict)
+    allow_service_principals: bool | None = None  # None: only in development environments
+    chat_idempotency_ttl_hours: int = Field(default=24, ge=1)
+    chat_session_lock_margin_seconds: float = Field(default=15.0, ge=0)
+    legal_upload_max_bytes: int = Field(default=20 * 1024 * 1024, gt=0)  # legal corpus uploads (spec 6.1)
+    legal_ingest_stale_minutes: int = Field(default=30, ge=1)  # an `ingesting` draft older than this is stuck
+
+    database_url: str = "postgresql+asyncpg://ai_service:change-me@localhost:5433/ai"
+    erp_read_database_url: str | None = None
+    redis_url: str = "redis://localhost:6380/0"
+    jobs_stream: str = "ai:jobs"
+    events_stream: str = "ai:events"
+    consumer_group: str = "ai-workers"
+    job_claim_idle_ms: int = 300000
+
+    minio_endpoint: str = "localhost:9000"
+    minio_access_key: str = "minioadmin"
+    minio_secret_key: str = "minioadmin"
+    minio_secure: bool = False
+    minio_bucket: str = "legal-docs"
+
+    spring_boot_callback_url: str = "http://localhost:8080/internal/ai/callback"
+
+    # LLM provider: OpenAI-compatible endpoint (OpenRouter by default).
+    llm_provider: str = "openrouter"
+    llm_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_api_key: str = Field(default="", repr=False, exclude=True)
+    openrouter_site_url: str = "http://localhost"
+    openrouter_app_title: str = "SmallBiz Manager AI Service"
+    llm_max_retries: int = 2
+    llm_data_collection: Literal["allow", "deny"] = "deny"  # OpenRouter zero data retention
+
+    model_intent: str = "google/gemini-2.5-flash-lite"
+    model_rewrite: str = "google/gemini-2.5-flash-lite"
+    model_embedding: str = "openai/text-embedding-3-large"
+    model_answer: str = "openai/gpt-4.1"
+    model_answer_fallback: str = "anthropic/claude-sonnet-4.5"  # another vendor, so one outage cannot take both
+    model_classify: str = "google/gemini-2.5-flash"
+    model_verify: str = "google/gemini-2.5-flash"  # checks that cited passages support the answer
+    model_missing_info: str = "google/gemini-2.5-flash"  # decides whether a key fact is missing
+    model_evaluate: str = "anthropic/claude-sonnet-4.5"
+    model_summary: str = "google/gemini-2.5-flash-lite"
+    model_explain: str = "google/gemini-2.5-flash"
+    model_fallback_fast: str = "google/gemini-2.5-flash"
+    model_fallback_lite: str = "google/gemini-2.5-flash-lite"
+    model_fallback_strong: str = "google/gemini-2.5-pro"
+
+    # Embeddings: "local" runs a sentence-transformers model in-process (needs `uv sync --extra local`);
+    # "openrouter" calls MODEL_EMBEDDING through the OpenAI-compatible API.
+    embedding_provider: Literal["local", "openrouter"] = "local"
+    local_embedding_model: str = "BAAI/bge-m3"
+    embedding_device: str = "auto"  # auto | cpu | cuda
+    local_embedding_max_length: int = 1024
+    local_embedding_batch_size: int = 8
+    local_embedding_files_only: bool = True  # serving must not download weights on the first chat
+    embedding_warmup_on_startup: bool = True
+    embedding_warmup_timeout_seconds: float = Field(default=180.0, gt=0)
+    embedding_dim: int = 1024
+    embedding_batch_size: int = 64
+
+    reranker_enabled: bool = True  # on CPU it costs ~3.4 s for 10 candidates (Báo cáo 9.12); falls back to RRF order
+    rerank_candidates: int = 30  # score the full hybrid pool before selecting the final context
+    rerank_timeout_s: float = 30.0  # bounded independently; the whole chat deadline still applies
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"
+    reranker_device: Literal["auto", "cpu", "cuda"] = "auto"
+
+    relevance_threshold: float = (
+        0.60  # dev + extra negatives, rewrite v2, reranked top-5 (Báo cáo 9.12); was 0.65 for v1 rewrites
+    )
+    escalation_confidence: float = 0.6
+    # Off until it passes the bar on dev (precision >= 0.7 at recall >= 0.67): 0.29-0.43 measured, Báo cáo 9.12
+    detect_missing_info: bool = False
+    verify_citation_support: bool = True  # one extra cheap call: does each cited passage support its claims?
+    tax_qa_explanation_enabled: bool = False  # shared request profiles; public answer/support schemas stay stable
+    tax_qa_statement_grounding_enabled: bool = False  # experimental until provider and quality validation
+    tax_qa_conversation_memory_enabled: bool = False
+    tax_qa_request_units_enabled: bool = False
+    tax_qa_case_resolution_enabled: bool = False
+    tax_qa_latency_optimization_enabled: bool = False
+    tax_qa_contextual_clarification_enabled: bool = False  # answer v18: the case writes its own question
+    tax_qa_per_part_decision_enabled: bool = False  # answer v19/support v18: one outcome per request unit
+    # Spec 2026-10-30-case-planning: list the cases the sources treat differently before answering (answer v19).
+    tax_qa_case_planning_enabled: bool = False
+    tax_qa_case_planning_retrieval_cutoff_s: float = Field(default=20.0, gt=0)
+    # Tokens the case-plan branch passages may add beyond max_context_tokens: the context retrieved for the asked
+    # part often fills the budget (008: 5,686/6,000), leaving no room for a related tax's provision.
+    tax_qa_case_planning_extra_context_tokens: int = Field(default=2000, ge=0)
+    # spec 2026-10-31-agent-answer: one model researches and answers, a checker only gives feedback.
+    tax_qa_agent_answer_enabled: bool = False
+    tax_qa_agent_extra_context_tokens: int = Field(default=3000, ge=0)  # beyond max_context_tokens, for searches
+    # Measured spike-2 latencies; a step runs only if the turn can still finish it inside chat_deadline_seconds.
+    tax_qa_agent_call_seconds: float = Field(default=10.0, ge=0)
+    tax_qa_agent_search_seconds: float = Field(default=5.0, ge=0)
+    tax_qa_agent_check_seconds: float = Field(default=6.0, ge=0)
+    # Time kept for agent_respond and the response path: every step after the first model turn is cut at
+    # remaining - margin, so an overrun costs that step, not the whole checked answer.
+    tax_qa_agent_margin_seconds: float = Field(default=2.0, ge=0)
+    tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
+    enable_jev: bool = False
+    jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"
+    jev_model: Literal["jev-1.14"] = "jev-1.14"
+    jev_input_usd_per_million: float = Field(default=0.042, ge=0)
+    jev_output_usd_per_million: float = Field(default=0.0, ge=0)
+    jev_timeout_s: float = Field(default=10.0, gt=0)
+    jev_rerank_candidates: int = Field(default=30, ge=1, le=30)
+    jev_rerank_min_score: float = Field(default=1.2, ge=0, le=3)
+    jev_noul_threshold: float = Field(default=0.5, ge=0, le=1)
+    jev_claim_noul_threshold: float = Field(default=0.45, gt=0, le=1)
+    rrf_k: int = 60
+    retrieve_top_k: int = 30
+    # Also search with the user's own words and fuse: +0.10 chunk recall in the top 5 on dev (Báo cáo 9.12)
+    retrieve_with_original_question: bool = True
+    rerank_top_k: int = 5
+    max_context_tokens: int = 6000
+    chunk_min_tokens: int = 500
+    chunk_max_tokens: int = 1000
+    history_max_turns: int = 10
+    chat_deadline_seconds: float = 55.0
+    classify_batch_size: int = 20
+    slow_moving_days: int = 90
+    safety_stock_factor: float = 1.65
+    min_margin_percent: float = 0
+
+
+DEFAULT_JWT_SECRET = "change-me"
+DEV_ENVIRONMENTS = {"development", "dev", "test", "local"}
+
+
+def validate_settings(settings: Settings) -> None:
+    """Refuse to start outside development with a guessable internal or callback JWT secret."""
+    if settings.app_env.lower() in DEV_ENVIRONMENTS:
+        return
+    secret = settings.internal_jwt_secret
+    if secret == DEFAULT_JWT_SECRET or len(secret.encode()) < 32:
+        raise ValueError("INTERNAL_JWT_SECRET must be set to a random value of at least 32 bytes")
+    if settings.callback_jwt_secret and len(settings.callback_jwt_secret.encode()) < 32:
+        raise ValueError("CALLBACK_JWT_SECRET must be at least 32 bytes when set")
+
+
+def service_principals_allowed(settings: Settings) -> bool:
+    if settings.allow_service_principals is not None:
+        return settings.allow_service_principals
+    return settings.app_env.lower() in DEV_ENVIRONMENTS
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

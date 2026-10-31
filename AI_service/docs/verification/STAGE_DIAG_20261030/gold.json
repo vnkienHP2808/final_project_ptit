@@ -1,0 +1,16 @@
+{
+  "note": "Dữ liệu chấm điểm cho bộ phát triển, KHÔNG đưa vào prompt. Mỗi element là một yếu tố check yêu cầu; đạt khi ngữ cảnh cuối có một đoạn mà 'văn bản | đường dẫn' bắt đầu bằng một ref của element.",
+  "questions": {
+    "002": [{"element": "quy tắc thuế suất theo từng loại hàng", "refs": ["114/VBHN-VPQH | Điều 9"]},
+            {"element": "xử lý hóa đơn sai thuế suất (điều chỉnh/thay thế)", "refs": ["91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm b", "91/2026/TT-BTC | Điều 10 |"]}],
+    "008": [{"element": "VAT tổn thất không bồi thường + hồ sơ chứng minh", "refs": ["18/VBHN-BTC | Điều 23", "114/VBHN-VPQH | Điều 14"]},
+            {"element": "TNDN: hồ sơ tổn thất được trừ", "refs": ["20/2026/TT-BTC | Điều 3 > Khoản 9 > Điểm e, g", "20/2026/TT-BTC | Điều 3 |"]}],
+    "022": [{"element": "chỉ sai tên: không phải lập lại hóa đơn", "refs": ["91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm a", "91/2026/TT-BTC | Điều 10 |"]},
+            {"element": "sai mã số thuế: điều chỉnh/thay thế", "refs": ["91/2026/TT-BTC | Điều 10 > Khoản 1 > Điểm b", "91/2026/TT-BTC | Điều 10 |"]}],
+    "027": [{"element": "điều kiện chi phí được trừ, chứng từ", "refs": ["19/VBHN-BTC | Điều 9"]},
+            {"element": "phân biệt khuyến mại (giá 0) với biếu tặng (giá cùng loại)", "refs": ["18/VBHN-BTC | Điều 6", "114/VBHN-VPQH | Điều 7"]}],
+    "039": [{"element": "phạm vi thuế nhà thầu theo hình thức cung cấp", "refs": ["20/2026/TT-BTC | Điều 7 > Khoản 1"]}],
+    "048": [{"element": "đăng ký kinh doanh địa điểm/chi nhánh", "refs": ["168/2025/NĐ-CP | Điều 30"]},
+            {"element": "đăng ký thuế đơn vị phụ thuộc/địa điểm cùng đăng ký kinh doanh", "refs": ["252/2026/NĐ-CP | Điều 6", "108/2025/QH15 | Điều 10"]}]
+  }
+}

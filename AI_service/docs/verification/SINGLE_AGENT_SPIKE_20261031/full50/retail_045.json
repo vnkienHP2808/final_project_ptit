@@ -1,0 +1,546 @@
+{
+  "id": "045",
+  "query": "Siêu thị nhập khẩu bánh kẹo, đồ gia dụng. Những khoản thuế nào có thể phát sinh khi nhập hàng?",
+  "check": "Trả phần có nguồn; không tự gán mã HS/thuế suất nhập khẩu hoặc hứa đủ toàn bộ nghĩa vụ.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 7,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 8,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 29.3,
+  "usd": 0.005664,
+  "llm_calls": 2,
+  "context": [
+    "C1 18/VBHN-BTC | Điều 5",
+    "C2 114/VBHN-VPQH | Điều 7",
+    "C3 111/VBHN-VPQH | Điều 2",
+    "C4 106/2016/QH13 | Điều 2",
+    "C5 111/VBHN-VPQH | Điều 6 > Khoản 1 > Điểm a–b",
+    "C6 96/VBHN-VPQH | Điều 5",
+    "C7 96/VBHN-VPQH | Điều 7",
+    "C8 96/VBHN-VPQH | Điều 16 > Khoản 4–8",
+    "C9 96/VBHN-VPQH | Điều 16 > Khoản 1–3"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Thuế nhập khẩu đối với hàng hóa nhập khẩu: căn cứ, mức thuế và ưu đãi theo mã hàng, xuất xứ",
+          "tax_type": "OTHER"
+        },
+        {
+          "query": "Đối tượng chịu thuế bảo vệ môi trường đối với hàng hóa nhập khẩu",
+          "tax_type": "OTHER"
+        }
+      ],
+      "added": [
+        "C6 96/VBHN-VPQH | Điều 5",
+        "C7 96/VBHN-VPQH | Điều 7",
+        "C8 96/VBHN-VPQH | Điều 16 > Khoản 4–8",
+        "C9 96/VBHN-VPQH | Điều 16 > Khoản 1–3"
+      ],
+      "log": [
+        {
+          "seed": "6a1136fd-9d26-429c-8bd2-2b5ecc52eed7",
+          "added": [
+            "4ff70677-f6a6-4f3c-8538-df9c83545585"
+          ]
+        },
+        {
+          "seed": "447718d7-26f6-4c30-b543-e3c1bfea3314",
+          "skipped": "known"
+        },
+        {
+          "seed": "8309eee2-95b7-4481-af9d-c2b243617cc4",
+          "added": [
+            "36131e4d-61fe-4bb8-9689-c2322d9a2e51"
+          ]
+        },
+        {
+          "seed": "0b6cf4e0-16a3-4097-be2d-4eb6273bdb80",
+          "skipped": "known"
+        },
+        {
+          "seed": "e07c14c3-4259-44c4-8dd0-7845fcaf4a0b",
+          "added": [
+            "e07c14c3-4259-44c4-8dd0-7845fcaf4a0b",
+            "0c38d025-e425-4890-bf73-4cbaba8552d3"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu hàng nhập khẩu thuộc diện chịu thuế GTGT, có thể phát sinh thuế GTGT ở khâu nhập khẩu. Giá tính thuế được xác định từ trị giá tính thuế nhập khẩu cộng thuế nhập khẩu, thuế nhập khẩu bổ sung (nếu có), thuế tiêu thụ đặc biệt (nếu có) và thuế bảo vệ môi trường (nếu có).",
+          "source": {
+            "label": "C1",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Nếu hàng nhập khẩu thuộc đối tượng chịu thuế tiêu thụ đặc biệt, có thể phát sinh thuế tiêu thụ đặc biệt ở khâu nhập khẩu; giá tính thuế gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu và thuế nhập khẩu bổ sung (nếu có).",
+          "source": {
+            "label": "C5",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu bánh kẹo là nước giải khát theo TCVN có hàm lượng đường trên 5g/100ml, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt. Chỉ mô tả “bánh kẹo” chưa đủ để xác định hàng có thuộc trường hợp này hay không.",
+          "source": {
+            "label": "C3",
+            "quote_index": 16
+          }
+        },
+        {
+          "case": "Nếu đồ gia dụng là điều hòa nhiệt độ công suất trên 24.000 BTU đến 90.000 BTU, trừ loại được thiết kế chỉ để lắp trên phương tiện vận tải, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt.",
+          "source": {
+            "label": "C3",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Nếu hàng hóa nhập khẩu chịu thuế tiêu thụ đặc biệt thì số thuế tiêu thụ đặc biệt đã nộp ở khâu nhập khẩu được khấu trừ khi xác định số thuế tiêu thụ đặc biệt phải nộp khi bán ra.",
+          "source": {
+            "label": "C4",
+            "quote_index": 7
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thuế nhập khẩu đối với hàng hóa nhập khẩu: căn cứ, mức thuế và ưu đãi theo mã hàng, xuất xứ",
+          "tax_type": "OTHER"
+        },
+        {
+          "query": "Đối tượng chịu thuế bảo vệ môi trường đối với hàng hóa nhập khẩu",
+          "tax_type": "OTHER"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Các khoản có thể phát sinh gồm thuế nhập khẩu, thuế GTGT ở khâu nhập khẩu; tùy mặt hàng còn có thể phát sinh thuế tiêu thụ đặc biệt và thuế bảo vệ môi trường. Nguồn hiện có xác định căn cứ tính thuế GTGT nhập khẩu và trường hợp chịu thuế tiêu thụ đặc biệt, nhưng chưa cung cấp căn cứ để xác định thuế nhập khẩu hoặc thuế bảo vệ môi trường cụ thể cho các mặt hàng này.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C5",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa nhập khẩu thuộc diện chịu thuế GTGT, giá tính thuế GTGT nhập khẩu gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu, thuế nhập khẩu bổ sung (nếu có), thuế tiêu thụ đặc biệt (nếu có) và thuế bảo vệ môi trường (nếu có).",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu bánh kẹo nhập khẩu là nước giải khát theo TCVN có hàm lượng đường trên 5g/100ml thì thuộc đối tượng chịu thuế tiêu thụ đặc biệt; không thể kết luận mọi loại bánh kẹo đều chịu thuế này chỉ từ mô tả hiện có.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 16
+            }
+          ]
+        },
+        {
+          "text": "Nếu đồ gia dụng là điều hòa nhiệt độ công suất trên 24.000 BTU đến 90.000 BTU, trừ loại được thiết kế chỉ để lắp trên phương tiện vận tải, thì thuộc đối tượng chịu thuế tiêu thụ đặc biệt.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng nhập khẩu chịu thuế tiêu thụ đặc biệt, giá tính thuế ở khâu nhập khẩu là trị giá tính thuế nhập khẩu cộng thuế nhập khẩu và thuế nhập khẩu bổ sung (nếu có); số thuế tiêu thụ đặc biệt đã nộp khi nhập khẩu được khấu trừ khi xác định thuế tiêu thụ đặc biệt phải nộp khi bán ra.",
+          "evidence": [
+            {
+              "label": "C5",
+              "quote_index": 4
+            },
+            {
+              "label": "C4",
+              "quote_index": 7
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Chưa có nguồn xác định mức hoặc cách áp dụng thuế nhập khẩu cho bánh kẹo, đồ gia dụng; cần mã hàng và thông tin xuất xứ để tra cứu.",
+        "Chưa có nguồn xác định mặt hàng cụ thể nào trong danh mục của siêu thị thuộc diện chịu thuế bảo vệ môi trường."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Thuế nhập khẩu có thể phát sinh: với hàng áp dụng phương pháp tính theo tỷ lệ phần trăm, số thuế được xác định theo trị giá tính thuế và thuế suất của mặt hàng tại thời điểm tính thuế. Thuế suất nhập khẩu có thể là ưu đãi, ưu đãi đặc biệt hoặc thông thường, tùy xuất xứ và thỏa thuận thương mại áp dụng.",
+          "source": {
+            "label": "C6",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hàng thuộc diện áp dụng hạn ngạch thuế quan, hàng nhập trong hạn ngạch và ngoài hạn ngạch áp dụng mức thuế suất hoặc mức thuế khác nhau theo quy định tương ứng.",
+          "source": {
+            "label": "C7",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hàng nhập khẩu thuộc diện chịu thuế GTGT, có thể phát sinh thuế GTGT ở khâu nhập khẩu. Giá tính thuế được xác định từ trị giá tính thuế nhập khẩu cộng thuế nhập khẩu, thuế nhập khẩu bổ sung (nếu có), thuế tiêu thụ đặc biệt (nếu có) và thuế bảo vệ môi trường (nếu có).",
+          "source": {
+            "label": "C1",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Nếu hàng nhập khẩu thuộc đối tượng chịu thuế tiêu thụ đặc biệt, có thể phát sinh thuế tiêu thụ đặc biệt ở khâu nhập khẩu; giá tính thuế gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu, và thuế nhập khẩu bổ sung (nếu có).",
+          "source": {
+            "label": "C5",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Nếu hàng hóa nhập khẩu là điều hòa nhiệt độ công suất trên 24.000 BTU đến 90.000 BTU, trừ loại được thiết kế chỉ để lắp trên phương tiện vận tải, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt.",
+          "source": {
+            "label": "C3",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Nếu hàng hóa nhập khẩu là nước giải khát theo TCVN có hàm lượng đường trên 5g/100ml, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt. Chỉ mô tả “bánh kẹo” chưa đủ để xác định hàng có thuộc trường hợp này hay không.",
+          "source": {
+            "label": "C3",
+            "quote_index": 16
+          }
+        },
+        {
+          "case": "Nếu hàng hóa nhập khẩu chịu thuế tiêu thụ đặc biệt thì số thuế tiêu thụ đặc biệt đã nộp ở khâu nhập khẩu được khấu trừ khi xác định số thuế tiêu thụ đặc biệt phải nộp khi bán ra.",
+          "source": {
+            "label": "C4",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Thuế bảo vệ môi trường có thể là khoản cộng vào giá tính thuế GTGT hàng nhập khẩu nếu hàng hóa thuộc diện chịu thuế này; các nguồn hiện có không nêu danh mục hàng nhập khẩu chịu thuế bảo vệ môi trường để xác định liệu bánh kẹo hoặc đồ gia dụng cụ thể có chịu thuế hay không.",
+          "source": {
+            "label": "C1",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Hàng hóa nhập khẩu có thể được miễn thuế nhập khẩu trong một số trường hợp được liệt kê, gồm hàng được miễn theo điều ước quốc tế, hàng có trị giá hoặc số thuế phải nộp dưới mức tối thiểu, và một số hàng hóa phục vụ gia công hoặc sản xuất hàng xuất khẩu; chưa có dữ kiện để xác định siêu thị có thuộc trường hợp miễn nào không.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Khi nhập hàng, siêu thị có thể phải tính thuế nhập khẩu, thuế GTGT ở khâu nhập khẩu và, nếu đúng loại hàng thuộc diện chịu thuế, thuế tiêu thụ đặc biệt và thuế bảo vệ môi trường.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C3",
+              "quote_index": 13
+            },
+            {
+              "label": "C3",
+              "quote_index": 16
+            }
+          ]
+        },
+        {
+          "text": "Thuế nhập khẩu được xác định theo trị giá tính thuế và thuế suất của từng mặt hàng; thuế suất nhập khẩu có thể là ưu đãi, ưu đãi đặc biệt hoặc thông thường tùy xuất xứ và thỏa thuận thương mại áp dụng. Nếu hàng thuộc diện hạn ngạch thuế quan, mức áp dụng còn phụ thuộc hàng nhập trong hay ngoài hạn ngạch.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 2
+            },
+            {
+              "label": "C6",
+              "quote_index": 5
+            },
+            {
+              "label": "C6",
+              "quote_index": 7
+            },
+            {
+              "label": "C6",
+              "quote_index": 9
+            },
+            {
+              "label": "C7",
+              "quote_index": 2
+            },
+            {
+              "label": "C7",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng nhập khẩu thuộc diện chịu thuế GTGT, giá tính thuế GTGT gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu, thuế nhập khẩu bổ sung (nếu có), thuế tiêu thụ đặc biệt (nếu có) và thuế bảo vệ môi trường (nếu có).",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng nhập khẩu là điều hòa nhiệt độ công suất trên 24.000 BTU đến 90.000 BTU, trừ loại được thiết kế chỉ để lắp trên phương tiện vận tải, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng nhập khẩu là nước giải khát theo TCVN có hàm lượng đường trên 5g/100ml, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt; mô tả “bánh kẹo” chưa đủ để xác định có rơi vào trường hợp này hay không.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 16
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa nhập khẩu thuộc đối tượng chịu thuế tiêu thụ đặc biệt, giá tính thuế tại khâu nhập khẩu gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu và thuế nhập khẩu bổ sung (nếu có).",
+          "evidence": [
+            {
+              "label": "C5",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng nhập khẩu chịu thuế tiêu thụ đặc biệt, số thuế tiêu thụ đặc biệt đã nộp khi nhập khẩu được khấu trừ khi xác định số thuế tiêu thụ đặc biệt phải nộp khi bán ra.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa nhập khẩu thuộc diện chịu thuế bảo vệ môi trường, khoản thuế này được cộng vào giá tính thuế GTGT ở khâu nhập khẩu; các nguồn hiện có không xác định bánh kẹo hoặc đồ gia dụng cụ thể nào thuộc diện đó.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Chưa xác định được thuế suất hoặc số thuế nhập khẩu cho bánh kẹo, đồ gia dụng cụ thể vì chưa có mã hàng, trị giá tính thuế và xuất xứ; nguồn cũng không cung cấp mức thuế suất tương ứng.",
+        "Chưa có căn cứ trong nguồn để xác định danh mục hàng chịu thuế bảo vệ môi trường, nên chưa kết luận được hàng cụ thể của siêu thị có phát sinh khoản này hay không."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Khi nhập hàng, siêu thị có thể phải tính thuế nhập khẩu, thuế GTGT ở khâu nhập khẩu và, nếu đúng loại hàng thuộc diện chịu thuế, thuế tiêu thụ đặc biệt và thuế bảo vệ môi trường.",
+      "refs": [
+        [
+          "C6",
+          2
+        ],
+        [
+          "C1",
+          6
+        ],
+        [
+          "C3",
+          13
+        ],
+        [
+          "C3",
+          16
+        ]
+      ],
+      "quotes": [
+        "Số tiền thuế xuất khẩu, thuế nhập khẩu được xác định căn cứ vào trị giá tính thuế và thuế suất theo tỷ lệ phần trăm (%) của từng mặt hàng tại thời điểm tính thuế.",
+        "2. Đối với hàng hóa nhập khẩu là trị giá tính thuế nhập khẩu theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu cộng với thuế nhập khẩu, cộng với các khoản thuế là thuế nhập khẩu bổ sung theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu và pháp luật về quản lý ngoại thương (nếu có), cộng với thuế tiêu thụ đặc biệt (nếu có) và cộng với thuế bảo vệ môi trường (nếu có).",
+        "h) Điều hòa nhiệt độ công suất trên 24.000 BTU đến 90.000 BTU trừ loại theo thiết kế của nhà sản xuất chỉ để lắp trên phương tiện vận tải bao gồm ô tô, toa xe lửa, máy bay, trực thăng, tàu, thuyền.",
+        "1) Nước giải khát theo Tiêu chuẩn quốc gia (TCVN) có hàm lượng đường trên 5g/100ml."
+      ]
+    },
+    {
+      "text": "Thuế nhập khẩu được xác định theo trị giá tính thuế và thuế suất của từng mặt hàng; thuế suất nhập khẩu có thể là ưu đãi, ưu đãi đặc biệt hoặc thông thường tùy xuất xứ và thỏa thuận thương mại áp dụng. Nếu hàng thuộc diện hạn ngạch thuế quan, mức áp dụng còn phụ thuộc hàng nhập trong hay ngoài hạn ngạch.",
+      "refs": [
+        [
+          "C6",
+          2
+        ],
+        [
+          "C6",
+          5
+        ],
+        [
+          "C6",
+          7
+        ],
+        [
+          "C6",
+          9
+        ],
+        [
+          "C7",
+          2
+        ],
+        [
+          "C7",
+          3
+        ]
+      ],
+      "quotes": [
+        "Số tiền thuế xuất khẩu, thuế nhập khẩu được xác định căn cứ vào trị giá tính thuế và thuế suất theo tỷ lệ phần trăm (%) của từng mặt hàng tại thời điểm tính thuế.",
+        "3. Thuế suất đối với hàng hóa nhập khẩu gồm thuế suất ưu đãi, thuế suất ưu đãi đặc biệt, thuế suất thông thường và được áp dụng như sau: a) Thuế suất ưu đãi áp dụng đối với hàng hóa nhập khẩu có xuất xứ từ nước, nhóm nước hoặc vùng lãnh thổ thực hiện đối xử tối huệ quốc trong quan hệ thương mại với Việt Nam;",
+        "b) Thuế suất ưu đãi đặc biệt áp dụng đối với hàng hóa nhập khẩu có xuất xứ từ nước, nhóm nước hoặc vùng lãnh thổ có thỏa thuận ưu đãi đặc biệt về thuế nhập khẩu trong quan hệ thương mại với Việt Nam;",
+        "c) Thuế suất thông thường áp dụng đối với hàng hóa nhập khẩu không thuộc các trường hợp quy định tại điểm a và điểm b khoản này.",
+        "Hàng hóa nhập khẩu trong hạn ngạch thuế quan áp dụng thuế suất, mức thuế tuyệt đối theo quy định tại khoản 3 Điều 5 và Điều 6 của Luật này.",
+        "2. Hàng hóa nhập khẩu ngoài hạn ngạch thuế quan áp dụng thuế suất, mức thuế tuyệt đối ngoài hạn ngạch do cơ quan có thẩm quyền tại khoản 1 Điều 11 của Luật này quy định."
+      ]
+    },
+    {
+      "text": "Nếu hàng nhập khẩu thuộc diện chịu thuế GTGT, giá tính thuế GTGT gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu, thuế nhập khẩu bổ sung (nếu có), thuế tiêu thụ đặc biệt (nếu có) và thuế bảo vệ môi trường (nếu có).",
+      "refs": [
+        [
+          "C1",
+          6
+        ]
+      ],
+      "quotes": [
+        "2. Đối với hàng hóa nhập khẩu là trị giá tính thuế nhập khẩu theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu cộng với thuế nhập khẩu, cộng với các khoản thuế là thuế nhập khẩu bổ sung theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu và pháp luật về quản lý ngoại thương (nếu có), cộng với thuế tiêu thụ đặc biệt (nếu có) và cộng với thuế bảo vệ môi trường (nếu có)."
+      ]
+    },
+    {
+      "text": "Nếu hàng nhập khẩu là điều hòa nhiệt độ công suất trên 24.000 BTU đến 90.000 BTU, trừ loại được thiết kế chỉ để lắp trên phương tiện vận tải, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt.",
+      "refs": [
+        [
+          "C3",
+          13
+        ]
+      ],
+      "quotes": [
+        "h) Điều hòa nhiệt độ công suất trên 24.000 BTU đến 90.000 BTU trừ loại theo thiết kế của nhà sản xuất chỉ để lắp trên phương tiện vận tải bao gồm ô tô, toa xe lửa, máy bay, trực thăng, tàu, thuyền."
+      ]
+    },
+    {
+      "text": "Nếu hàng nhập khẩu là nước giải khát theo TCVN có hàm lượng đường trên 5g/100ml, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt; mô tả “bánh kẹo” chưa đủ để xác định có rơi vào trường hợp này hay không.",
+      "refs": [
+        [
+          "C3",
+          16
+        ]
+      ],
+      "quotes": [
+        "1) Nước giải khát theo Tiêu chuẩn quốc gia (TCVN) có hàm lượng đường trên 5g/100ml."
+      ]
+    },
+    {
+      "text": "Nếu hàng hóa nhập khẩu thuộc đối tượng chịu thuế tiêu thụ đặc biệt, giá tính thuế tại khâu nhập khẩu gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu và thuế nhập khẩu bổ sung (nếu có).",
+      "refs": [
+        [
+          "C5",
+          4
+        ]
+      ],
+      "quotes": [
+        "b) Đối với hàng hóa nhập khẩu tại khâu nhập khẩu là trị giá tính thuế nhập khẩu theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu, cộng với thuế nhập khẩu, cộng với các khoản thuế là thuế nhập khẩu bổ sung theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu (nếu có)."
+      ]
+    },
+    {
+      "text": "Nếu hàng nhập khẩu chịu thuế tiêu thụ đặc biệt, số thuế tiêu thụ đặc biệt đã nộp khi nhập khẩu được khấu trừ khi xác định số thuế tiêu thụ đặc biệt phải nộp khi bán ra.",
+      "refs": [
+        [
+          "C4",
+          7
+        ]
+      ],
+      "quotes": [
+        "Hàng hoá chịu thuế tiêu thụ đặc biệt nhập khẩu được khấu trừ số thuế tiêu thụ đặc biệt đã nộp ở khâu nhập khẩu khi xác định số thuế tiêu thụ đặc biệt phải nộp bán ra;” 2."
+      ]
+    },
+    {
+      "text": "Nếu hàng hóa nhập khẩu thuộc diện chịu thuế bảo vệ môi trường, khoản thuế này được cộng vào giá tính thuế GTGT ở khâu nhập khẩu; các nguồn hiện có không xác định bánh kẹo hoặc đồ gia dụng cụ thể nào thuộc diện đó.",
+      "refs": [
+        [
+          "C1",
+          6
+        ]
+      ],
+      "quotes": [
+        "2. Đối với hàng hóa nhập khẩu là trị giá tính thuế nhập khẩu theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu cộng với thuế nhập khẩu, cộng với các khoản thuế là thuế nhập khẩu bổ sung theo quy định của pháp luật về thuế xuất khẩu, thuế nhập khẩu và pháp luật về quản lý ngoại thương (nếu có), cộng với thuế tiêu thụ đặc biệt (nếu có) và cộng với thuế bảo vệ môi trường (nếu có)."
+      ]
+    }
+  ],
+  "answer": "Khi nhập hàng, siêu thị có thể phải tính thuế nhập khẩu, thuế GTGT ở khâu nhập khẩu và, nếu đúng loại hàng thuộc diện chịu thuế, thuế tiêu thụ đặc biệt và thuế bảo vệ môi trường. [C6][C1][C3]\n\nThuế nhập khẩu được xác định theo trị giá tính thuế và thuế suất của từng mặt hàng; thuế suất nhập khẩu có thể là ưu đãi, ưu đãi đặc biệt hoặc thông thường tùy xuất xứ và thỏa thuận thương mại áp dụng. Nếu hàng thuộc diện hạn ngạch thuế quan, mức áp dụng còn phụ thuộc hàng nhập trong hay ngoài hạn ngạch. [C6][C7]\n\nNếu hàng nhập khẩu thuộc diện chịu thuế GTGT, giá tính thuế GTGT gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu, thuế nhập khẩu bổ sung (nếu có), thuế tiêu thụ đặc biệt (nếu có) và thuế bảo vệ môi trường (nếu có). [C1]\n\nNếu hàng nhập khẩu là điều hòa nhiệt độ công suất trên 24.000 BTU đến 90.000 BTU, trừ loại được thiết kế chỉ để lắp trên phương tiện vận tải, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt. [C3]\n\nNếu hàng nhập khẩu là nước giải khát theo TCVN có hàm lượng đường trên 5g/100ml, hàng hóa thuộc đối tượng chịu thuế tiêu thụ đặc biệt; mô tả “bánh kẹo” chưa đủ để xác định có rơi vào trường hợp này hay không. [C3]\n\nNếu hàng hóa nhập khẩu thuộc đối tượng chịu thuế tiêu thụ đặc biệt, giá tính thuế tại khâu nhập khẩu gồm trị giá tính thuế nhập khẩu, thuế nhập khẩu và thuế nhập khẩu bổ sung (nếu có). [C5]\n\nNếu hàng nhập khẩu chịu thuế tiêu thụ đặc biệt, số thuế tiêu thụ đặc biệt đã nộp khi nhập khẩu được khấu trừ khi xác định số thuế tiêu thụ đặc biệt phải nộp khi bán ra. [C4]\n\nNếu hàng hóa nhập khẩu thuộc diện chịu thuế bảo vệ môi trường, khoản thuế này được cộng vào giá tính thuế GTGT ở khâu nhập khẩu; các nguồn hiện có không xác định bánh kẹo hoặc đồ gia dụng cụ thể nào thuộc diện đó. [C1]\n\nNguồn trong kho chưa có: Chưa xác định được thuế suất hoặc số thuế nhập khẩu cho bánh kẹo, đồ gia dụng cụ thể vì chưa có mã hàng, trị giá tính thuế và xuất xứ; nguồn cũng không cung cấp mức thuế suất tương ứng.; Chưa có căn cứ trong nguồn để xác định danh mục hàng chịu thuế bảo vệ môi trường, nên chưa kết luận được hàng cụ thể của siêu thị có phát sinh khoản này hay không.\n\nNguồn: [C6] 96/VBHN-VPQH Điều 5; [C1] 18/VBHN-BTC Điều 5; [C3] 111/VBHN-VPQH Điều 2; [C7] 96/VBHN-VPQH Điều 7; [C5] 111/VBHN-VPQH Điều 6 > Khoản 1 > Điểm a–b; [C4] 106/2016/QH13 Điều 2"
+}

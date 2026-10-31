@@ -1,0 +1,396 @@
+{
+  "id": "003",
+  "query": "Khi mua hàng, hóa đơn ghi thuế GTGT đầu vào nhưng hàng được dùng một phần cho hoạt động không chịu thuế. Phần thuế được khấu trừ tính thế nào?",
+  "check": "Giải thích điều kiện/phân bổ có nguồn, không khấu trừ toàn bộ khi chưa có căn cứ.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [],
+    "revised": false
+  },
+  "live_rewrite": false,
+  "latency_s": 26.6,
+  "usd": 0.005698,
+  "llm_calls": 2,
+  "context": [
+    "C1 26/2015/TT-BTC | Điều 1 > Khoản 9 > Điểm a",
+    "C2 18/VBHN-BTC | Điều 23 > Khoản 2 > Điểm a",
+    "C3 114/VBHN-VPQH | Điều 14",
+    "C4 18/VBHN-BTC | Điều 23 > Khoản 2 > Điểm b–c",
+    "C5 26/2015/TT-BTC | Điều 1 > Khoản 1",
+    "C6 18/VBHN-BTC | Điều 23 > Khoản 1",
+    "C7 26/2015/TT-BTC | Điều 1 > Khoản 12 > Điểm b (phần 2/3)"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Thông tư hướng dẫn hiện hành về tạm phân bổ và cuối năm điều chỉnh thuế GTGT đầu vào dùng chung chịu thuế, không chịu thuế",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C7 26/2015/TT-BTC | Điều 1 > Khoản 12 > Điểm b (phần 2/3)"
+      ],
+      "log": [
+        {
+          "seed": "690a78af-9336-4388-b596-8428d71979d0",
+          "skipped": "known"
+        },
+        {
+          "seed": "9998b93f-7cd4-49d4-90c8-07d91a18f242",
+          "added": [
+            "9998b93f-7cd4-49d4-90c8-07d91a18f242"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu hạch toán riêng được thuế GTGT đầu vào dùng cho hoạt động chịu thuế và không chịu thuế, chỉ phần thuế đầu vào dùng cho hoạt động chịu thuế được khấu trừ; phần dùng cho hoạt động không chịu thuế không được khấu trừ.",
+          "source": {
+            "label": "C3",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu không hạch toán riêng được, số thuế đầu vào được khấu trừ tính theo tỷ lệ: thuế GTGT đầu vào dùng chung × doanh thu hàng hóa, dịch vụ chịu thuế GTGT / tổng doanh thu hàng hóa, dịch vụ bán ra trong kỳ tính thuế. Tổng doanh thu gồm doanh thu chịu thuế, không chịu thuế, giá trị gia tăng của hoạt động mua bán, chế tác vàng, bạc, đá quý (trừ trường hợp giá trị gia tăng âm) và doanh thu thuộc khoản 2 Điều 40 Nghị định nếu có.",
+          "source": {
+            "label": "C2",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Doanh thu chịu thuế dùng làm tử số bao gồm cả doanh thu hàng hóa không phải kê khai, tính nộp thuế GTGT nếu có.",
+          "source": {
+            "label": "C4",
+            "quote_index": 9
+          }
+        },
+        {
+          "case": "Thuế GTGT đầu vào không được khấu trừ có thể được tính vào chi phí tính thuế TNDN hoặc nguyên giá tài sản cố định theo quy định về thuế TNDN, trừ thuế GTGT của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+          "source": {
+            "label": "C3",
+            "quote_index": 13
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "Thông tư hướng dẫn hiện hành về tạm phân bổ và cuối năm điều chỉnh thuế GTGT đầu vào dùng chung chịu thuế, không chịu thuế",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Chỉ được khấu trừ phần thuế GTGT đầu vào tương ứng với hàng hóa, dịch vụ dùng cho hoạt động chịu thuế GTGT; phần dùng cho hoạt động không chịu thuế không được khấu trừ.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp hạch toán riêng được thuế đầu vào theo mục đích sử dụng, hãy khấu trừ phần hạch toán cho hoạt động chịu thuế.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu không hạch toán riêng được, tính phần được khấu trừ theo công thức: thuế GTGT đầu vào dùng chung × doanh thu chịu thuế GTGT / tổng doanh thu hàng hóa, dịch vụ bán ra trong kỳ tính thuế. Tổng doanh thu được tính theo các thành phần nêu tại quy định, gồm doanh thu chịu thuế và không chịu thuế; doanh thu chịu thuế ở tử số bao gồm cả doanh thu không phải kê khai, tính nộp thuế GTGT nếu có.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 5
+            },
+            {
+              "label": "C2",
+              "quote_index": 6
+            },
+            {
+              "label": "C2",
+              "quote_index": 7
+            },
+            {
+              "label": "C4",
+              "quote_index": 9
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": [
+        "Nguồn chưa nêu cách tính phần thuế được khấu trừ khi doanh nghiệp không hạch toán riêng được nhưng có các loại doanh thu đặc thù ngoài những thành phần được nêu; cần đối chiếu quy định chi tiết áp dụng cho doanh thu thực tế của doanh nghiệp.",
+        "Nguồn tìm được chưa xác định thủ tục, thời điểm tạm phân bổ và điều chỉnh cuối năm theo quy định hiện hành áp dụng vào ngày 2026-10-26."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu hạch toán riêng được thuế GTGT đầu vào dùng cho hoạt động chịu thuế và không chịu thuế, chỉ phần thuế đầu vào dùng cho hoạt động chịu thuế được khấu trừ; phần dùng cho hoạt động không chịu thuế không được khấu trừ.",
+          "source": {
+            "label": "C3",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu không hạch toán riêng được, thuế GTGT đầu vào được khấu trừ theo tỷ lệ: thuế GTGT đầu vào dùng chung × doanh thu hàng hóa, dịch vụ chịu thuế GTGT / tổng doanh thu hàng hóa, dịch vụ bán ra trong kỳ tính thuế. Tổng doanh thu gồm doanh thu chịu thuế, doanh thu không chịu thuế, giá trị gia tăng của hoạt động mua bán, chế tác vàng, bạc, đá quý (trừ trường hợp giá trị gia tăng âm) và doanh thu thuộc khoản 2 Điều 40 Nghị định nếu có.",
+          "source": {
+            "label": "C2",
+            "quote_index": 4
+          }
+        },
+        {
+          "case": "Doanh thu hàng hóa, dịch vụ chịu thuế dùng làm tử số bao gồm cả doanh thu hàng hóa không phải kê khai, tính nộp thuế GTGT nếu có.",
+          "source": {
+            "label": "C4",
+            "quote_index": 9
+          }
+        },
+        {
+          "case": "Cơ sở kinh doanh kinh doanh cả hàng hóa, dịch vụ chịu thuế và không chịu thuế tạm phân bổ thuế đầu vào được khấu trừ theo tháng/quý, cuối năm tính phân bổ lại cho cả năm và kê khai điều chỉnh phần đã tạm khấu trừ.",
+          "source": {
+            "label": "C1",
+            "quote_index": 6
+          }
+        },
+        {
+          "case": "Thuế GTGT đầu vào không được khấu trừ được tính vào chi phí tính thuế TNDN hoặc nguyên giá tài sản cố định theo quy định về thuế TNDN, trừ thuế GTGT của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+          "source": {
+            "label": "C3",
+            "quote_index": 13
+          }
+        },
+        {
+          "case": "Muốn được khấu trừ, cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ phải có hóa đơn GTGT mua hàng hóa, dịch vụ và chứng từ thanh toán không dùng tiền mặt, trừ trường hợp đặc thù do Chính phủ quy định.",
+          "source": {
+            "label": "C3",
+            "quote_index": 19
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu hạch toán riêng được thuế GTGT đầu vào dùng cho hoạt động chịu thuế và không chịu thuế, doanh nghiệp chỉ được khấu trừ phần thuế đầu vào dùng cho hoạt động chịu thuế; phần dùng cho hoạt động không chịu thuế không được khấu trừ.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 3
+            },
+            {
+              "label": "C3",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nếu không hạch toán riêng được, số thuế đầu vào được khấu trừ bằng thuế GTGT đầu vào dùng chung nhân với tỷ lệ doanh thu chịu thuế GTGT trên tổng doanh thu hàng hóa, dịch vụ bán ra trong kỳ tính thuế. Tổng doanh thu gồm doanh thu chịu thuế, doanh thu không chịu thuế, giá trị gia tăng của hoạt động mua bán, chế tác vàng, bạc, đá quý (trừ trường hợp giá trị gia tăng âm) và doanh thu thuộc khoản 2 Điều 40 Nghị định nếu có.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 4
+            },
+            {
+              "label": "C2",
+              "quote_index": 5
+            },
+            {
+              "label": "C2",
+              "quote_index": 6
+            },
+            {
+              "label": "C2",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Doanh thu chịu thuế dùng làm tử số bao gồm cả doanh thu hàng hóa không phải kê khai, tính nộp thuế GTGT nếu có.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 9
+            }
+          ]
+        },
+        {
+          "text": "Cơ sở kinh doanh có cả hoạt động chịu thuế và không chịu thuế tạm phân bổ thuế đầu vào được khấu trừ theo tháng/quý; cuối năm tính phân bổ lại cho năm và kê khai điều chỉnh số đã tạm phân bổ.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Thuế GTGT đầu vào không được khấu trừ có thể được tính vào chi phí được trừ khi tính thuế TNDN hoặc tính vào nguyên giá tài sản cố định theo quy định về thuế TNDN; ngoại lệ là thuế GTGT của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 13
+            }
+          ]
+        },
+        {
+          "text": "Việc có hóa đơn GTGT đầu vào là chưa đủ để xác định quyền khấu trừ: cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ còn phải có chứng từ thanh toán không dùng tiền mặt, trừ trường hợp đặc thù do Chính phủ quy định.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 19
+            },
+            {
+              "label": "C3",
+              "quote_index": 21
+            }
+          ]
+        }
+      ],
+      "clarification": null,
+      "missing": []
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu hạch toán riêng được thuế GTGT đầu vào dùng cho hoạt động chịu thuế và không chịu thuế, doanh nghiệp chỉ được khấu trừ phần thuế đầu vào dùng cho hoạt động chịu thuế; phần dùng cho hoạt động không chịu thuế không được khấu trừ.",
+      "refs": [
+        [
+          "C3",
+          3
+        ],
+        [
+          "C3",
+          4
+        ]
+      ],
+      "quotes": [
+        "b) Thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng đồng thời cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế và không chịu thuế thì chỉ được khấu trừ số thuế giá trị gia tăng đầu vào của hàng hóa, dịch vụ sử dụng cho sản xuất, kinh doanh hàng hóa, dịch vụ chịu thuế giá trị gia tăng.",
+        "Cơ sở kinh doanh phải hạch toán riêng thuế giá trị gia tăng đầu vào được khấu trừ và không được khấu trừ;"
+      ]
+    },
+    {
+      "text": "Nếu không hạch toán riêng được, số thuế đầu vào được khấu trừ bằng thuế GTGT đầu vào dùng chung nhân với tỷ lệ doanh thu chịu thuế GTGT trên tổng doanh thu hàng hóa, dịch vụ bán ra trong kỳ tính thuế. Tổng doanh thu gồm doanh thu chịu thuế, doanh thu không chịu thuế, giá trị gia tăng của hoạt động mua bán, chế tác vàng, bạc, đá quý (trừ trường hợp giá trị gia tăng âm) và doanh thu thuộc khoản 2 Điều 40 Nghị định nếu có.",
+      "refs": [
+        [
+          "C2",
+          4
+        ],
+        [
+          "C2",
+          5
+        ],
+        [
+          "C2",
+          6
+        ],
+        [
+          "C2",
+          7
+        ]
+      ],
+      "quotes": [
+        "trường hợp không hạch toán riêng được thì số thuế giá trị gia tăng đầu vào được khấu trừ tính theo tỷ lệ % giữa doanh thu của hàng hóa, dịch vụ chịu thuế giá trị gia tăng so với tổng doanh thu hàng hóa, dịch vụ bán ra trong kỳ tính thuế.",
+        "Trong đó: a) Tổng doanh thu của hàng hóa, dịch vụ bán ra bao gồm doanh thu của hàng hóa, dịch vụ chịu thuế giá trị gia tăng;",
+        "doanh thu của hàng hóa, dịch vụ không chịu thuế giá trị gia tăng;",
+        "giá trị gia tăng của hoạt động mua, bán, chế tác vàng, bạc, đá quý (trừ trường hợp giá trị gia tăng âm (-)) và doanh thu của hàng hóa, dịch vụ quy định tại khoản 2 Điều 40 Nghị định này (nếu có)."
+      ]
+    },
+    {
+      "text": "Doanh thu chịu thuế dùng làm tử số bao gồm cả doanh thu hàng hóa không phải kê khai, tính nộp thuế GTGT nếu có.",
+      "refs": [
+        [
+          "C4",
+          9
+        ]
+      ],
+      "quotes": [
+        "c) Doanh thu của hàng hóa, dịch vụ chịu thuế giá trị gia tăng quy định tại khoản này bao gồm cả doanh thu của hàng hóa không phải kê khai, tính nộp thuế giá trị gia tăng (nếu có) quy định tại khoản 1 Điều 5 Luật Thuế giá trị gia tăng số 48/2024/QH15 đã được sửa đổi, bổ sung bởi Luật số 149/2025/QH15."
+      ]
+    },
+    {
+      "text": "Cơ sở kinh doanh có cả hoạt động chịu thuế và không chịu thuế tạm phân bổ thuế đầu vào được khấu trừ theo tháng/quý; cuối năm tính phân bổ lại cho năm và kê khai điều chỉnh số đã tạm phân bổ.",
+      "refs": [
+        [
+          "C1",
+          6
+        ]
+      ],
+      "quotes": [
+        "Cơ sở kinh doanh hàng hóa, dịch vụ chịu thuế và không chịu thuế GTGT hàng tháng/quý tạm phân bổ số thuế GTGT của hàng hóa, dịch vụ, tài sản cố định mua vào được khấu trừ trong tháng/quý, cuối năm cơ sở kinh doanh thực hiện tính phân bổ số thuế GTGT đầu vào được khấu trừ của năm để kê khai điều chỉnh thuế GTGT đầu vào đã tạm phân bổ khấu trừ theo tháng/quý.”"
+      ]
+    },
+    {
+      "text": "Thuế GTGT đầu vào không được khấu trừ có thể được tính vào chi phí được trừ khi tính thuế TNDN hoặc tính vào nguyên giá tài sản cố định theo quy định về thuế TNDN; ngoại lệ là thuế GTGT của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ.",
+      "refs": [
+        [
+          "C3",
+          13
+        ]
+      ],
+      "quotes": [
+        "e) Đối với số thuế giá trị gia tăng đầu vào không được khấu trừ, cơ sở kinh doanh được tính vào chi phí để tính thuế thu nhập doanh nghiệp hoặc tính vào nguyên giá của tài sản cố định theo quy định của pháp luật về thuế thu nhập doanh nghiệp, trừ số thuế giá trị gia tăng của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ;"
+      ]
+    },
+    {
+      "text": "Việc có hóa đơn GTGT đầu vào là chưa đủ để xác định quyền khấu trừ: cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ còn phải có chứng từ thanh toán không dùng tiền mặt, trừ trường hợp đặc thù do Chính phủ quy định.",
+      "refs": [
+        [
+          "C3",
+          19
+        ],
+        [
+          "C3",
+          21
+        ]
+      ],
+      "quotes": [
+        "2. Điều kiện khấu trừ thuế giá trị gia tăng đầu vào được quy định như sau: a) Có hóa đơn giá trị gia tăng mua hàng hóa, dịch vụ hoặc chứng từ nộp thuế giá trị gia tăng ở khâu nhập khẩu hoặc chứng từ nộp thuế giá trị gia tăng thay cho phía nước ngoài quy định tại khoản 3 và khoản 4 Điều 4 của Luật này.",
+        "b) Có chứng từ thanh toán không dùng tiền mặt đối với hàng hóa, dịch vụ mua vào, trừ một số trường hợp đặc thù theo quy định của Chính phủ;"
+      ]
+    }
+  ],
+  "answer": "Nếu hạch toán riêng được thuế GTGT đầu vào dùng cho hoạt động chịu thuế và không chịu thuế, doanh nghiệp chỉ được khấu trừ phần thuế đầu vào dùng cho hoạt động chịu thuế; phần dùng cho hoạt động không chịu thuế không được khấu trừ. [C3]\n\nNếu không hạch toán riêng được, số thuế đầu vào được khấu trừ bằng thuế GTGT đầu vào dùng chung nhân với tỷ lệ doanh thu chịu thuế GTGT trên tổng doanh thu hàng hóa, dịch vụ bán ra trong kỳ tính thuế. Tổng doanh thu gồm doanh thu chịu thuế, doanh thu không chịu thuế, giá trị gia tăng của hoạt động mua bán, chế tác vàng, bạc, đá quý (trừ trường hợp giá trị gia tăng âm) và doanh thu thuộc khoản 2 Điều 40 Nghị định nếu có. [C2]\n\nDoanh thu chịu thuế dùng làm tử số bao gồm cả doanh thu hàng hóa không phải kê khai, tính nộp thuế GTGT nếu có. [C4]\n\nCơ sở kinh doanh có cả hoạt động chịu thuế và không chịu thuế tạm phân bổ thuế đầu vào được khấu trừ theo tháng/quý; cuối năm tính phân bổ lại cho năm và kê khai điều chỉnh số đã tạm phân bổ. [C1]\n\nThuế GTGT đầu vào không được khấu trừ có thể được tính vào chi phí được trừ khi tính thuế TNDN hoặc tính vào nguyên giá tài sản cố định theo quy định về thuế TNDN; ngoại lệ là thuế GTGT của hàng hóa, dịch vụ mua vào không có chứng từ thanh toán không dùng tiền mặt theo quy định của Chính phủ. [C3]\n\nViệc có hóa đơn GTGT đầu vào là chưa đủ để xác định quyền khấu trừ: cơ sở kinh doanh nộp thuế theo phương pháp khấu trừ còn phải có chứng từ thanh toán không dùng tiền mặt, trừ trường hợp đặc thù do Chính phủ quy định. [C3]\n\nNguồn: [C3] 114/VBHN-VPQH Điều 14; [C2] 18/VBHN-BTC Điều 23 > Khoản 2 > Điểm a; [C4] 18/VBHN-BTC Điều 23 > Khoản 2 > Điểm b–c; [C1] 26/2015/TT-BTC Điều 1 > Khoản 9 > Điểm a"
+}

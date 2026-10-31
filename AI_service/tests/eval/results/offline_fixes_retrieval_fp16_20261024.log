@@ -1,0 +1,209 @@
+Loading cached local embedding; no remote downloads or API calls.
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 20030.69it/s]
+Loading cached local reranker; timing cold load separately.
+Loading weights:   0%|          | 0/393 [00:00<?, ?it/s]Loading weights:   3%|▎         | 10/393 [00:00<00:04, 95.39it/s]Loading weights:   5%|▌         | 20/393 [00:00<00:04, 84.46it/s]Loading weights:   7%|▋         | 29/393 [00:00<00:05, 64.99it/s]Loading weights:  13%|█▎        | 51/393 [00:00<00:03, 112.17it/s]Loading weights:  16%|█▋        | 64/393 [00:00<00:03, 95.21it/s] Loading weights:  19%|█▉        | 75/393 [00:00<00:04, 75.76it/s]Loading weights:  21%|██▏       | 84/393 [00:01<00:04, 66.58it/s]Loading weights:  24%|██▎       | 93/393 [00:01<00:04, 67.69it/s]Loading weights:  26%|██▌       | 101/393 [00:01<00:04, 58.67it/s]Loading weights:  29%|██▉       | 115/393 [00:01<00:03, 73.56it/s]Loading weights:  34%|███▍      | 134/393 [00:01<00:02, 99.47it/s]Loading weights:  38%|███▊      | 148/393 [00:01<00:02, 108.73it/s]Loading weights:  42%|████▏     | 167/393 [00:01<00:01, 127.91it/s]Loading weights:  49%|████▉     | 192/393 [00:01<00:01, 159.36it/s]Loading weights: 100%|██████████| 393/393 [00:02<00:00, 193.73it/s]
+Warm-up complete; running fixed dev retrieval inputs once.
+Timeout (0:01:00)!
+Thread 0x00003770 (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000032e4 (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000060a4 (most recent call first):
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\tensor.py", line 202 in batch_to_device
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\cross_encoder\model.py", line 688 in predict
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 185 in wrapper
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 41 in wrapper
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124 in decorate_context
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 53 in _predict
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\app\infrastructure\llm\local_inference.py", line 19 in work
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 58 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 92 in _worker
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x00002e0c (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 774 in _poll
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 445 in select
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1948 in _run_once
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 641 in run_forever
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 322 in run_forever
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 674 in run_until_complete
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 118 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 194 in run
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 230 in main
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 235 in <module>
+  File "<frozen runpy>", line 88 in _run_code
+  File "<frozen runpy>", line 98 in _run_module_code
+  File "<frozen runpy>", line 286 in run_path
+  File "C:\\u0110\u1ed3_\xe1n\.offline-fixes-20261024\launch_local_check.py", line 19 in <module>
+reranker failed or timed out; keeping fused order
+Traceback (most recent call last):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "C:\Đồ_án\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 60, in score
+    return await run_local_inference(self._predict, query, texts)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Đồ_án\final_project_ptit\AI_service\app\infrastructure\llm\local_inference.py", line 23, in run_local_inference
+    return await asyncio.to_thread(work)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Đồ_án\final_project_ptit\AI_service\app\modules\tax_qa\retrieval.py", line 96, in rerank
+    scores = await asyncio.wait_for(
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py", line 519, in wait_for
+    async with timeouts.timeout(timeout):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+gqa_030 context_ready {'raw_chunk_recall_at20': 0.3333333333333333, 'chunk_recall_at5': 0.3333333333333333, 'article_recall_at5': 0.3333333333333333, 'chunk_mrr_at5': 0.2, 'unique_articles_at5': 4}
+Timeout (0:01:00)!
+Thread 0x00002a78 (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 89 in _worker
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x00003770 (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000032e4 (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000060a4 (most recent call first):
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\tensor.py", line 202 in batch_to_device
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\cross_encoder\model.py", line 688 in predict
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 185 in wrapper
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 41 in wrapper
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124 in decorate_context
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 53 in _predict
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\app\infrastructure\llm\local_inference.py", line 19 in work
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 58 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 92 in _worker
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x00002e0c (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 774 in _poll
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 445 in select
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1948 in _run_once
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 641 in run_forever
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 322 in run_forever
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 674 in run_until_complete
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 118 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 194 in run
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 230 in main
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 235 in <module>
+  File "<frozen runpy>", line 88 in _run_code
+  File "<frozen runpy>", line 98 in _run_module_code
+  File "<frozen runpy>", line 286 in run_path
+  File "C:\\u0110\u1ed3_\xe1n\.offline-fixes-20261024\launch_local_check.py", line 19 in <module>
+reranker failed or timed out; keeping fused order
+Traceback (most recent call last):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "C:\Đồ_án\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 60, in score
+    return await run_local_inference(self._predict, query, texts)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Đồ_án\final_project_ptit\AI_service\app\infrastructure\llm\local_inference.py", line 23, in run_local_inference
+    return await asyncio.to_thread(work)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Đồ_án\final_project_ptit\AI_service\app\modules\tax_qa\retrieval.py", line 96, in rerank
+    scores = await asyncio.wait_for(
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py", line 519, in wait_for
+    async with timeouts.timeout(timeout):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+gqa_034 relevance_rejected {'raw_chunk_recall_at20': 0.5, 'chunk_recall_at5': 0.0, 'article_recall_at5': 0.0, 'chunk_mrr_at5': 0.0, 'unique_articles_at5': 4}
+Timeout (0:01:00)!
+Thread 0x0000663c (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1169 in _wait_for_tstate_lock
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1149 in join
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 238 in shutdown
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 612 in _do_shutdown
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x00003770 (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000032e4 (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000060a4 (most recent call first):
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\tensor.py", line 202 in batch_to_device
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\cross_encoder\model.py", line 688 in predict
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 185 in wrapper
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 41 in wrapper
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124 in decorate_context
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 53 in _predict
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\app\infrastructure\llm\local_inference.py", line 19 in work
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 58 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 92 in _worker
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x00002e0c (most recent call first):
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 774 in _poll
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 445 in select
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1948 in _run_once
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 641 in run_forever
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 322 in run_forever
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 674 in run_until_complete
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 72 in close
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 62 in __exit__
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 193 in run
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 230 in main
+  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 235 in <module>
+  File "<frozen runpy>", line 88 in _run_code
+  File "<frozen runpy>", line 98 in _run_module_code
+  File "<frozen runpy>", line 286 in run_path
+  File "C:\\u0110\u1ed3_\xe1n\.offline-fixes-20261024\launch_local_check.py", line 19 in <module>

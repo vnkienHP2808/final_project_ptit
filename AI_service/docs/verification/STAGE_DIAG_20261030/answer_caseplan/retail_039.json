@@ -1,0 +1,209 @@
+{
+  "id": "039",
+  "query": "Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?",
+  "check": "Xác định dịch vụ/phạm vi cung cấp/tình trạng khai thuế của nhà cung cấp khi quyết định nghĩa vụ; không suy mọi phần mềm có cùng cách tính.",
+  "usd": 0.001355,
+  "response": {
+    "answer": "Hiện không thể tra cứu kho văn bản do dịch vụ truy xuất gặp sự cố. Vui lòng thử lại sau.",
+    "citations": [],
+    "confidence": 0.0,
+    "needs_expert": false,
+    "clarification": null,
+    "caveats": [],
+    "status": "error",
+    "citation_check": null,
+    "intent": "tax_question",
+    "trace_id": "92027ae4-15ba-4f16-a429-420751b3eaf1",
+    "error_code": "retrieval_unavailable",
+    "_conversation_state": {
+      "version": 1,
+      "facts": [],
+      "requests": [
+        {
+          "turn_id": "e19271ef-321c-4769-8483-a42a450ef12f",
+          "question": "Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?",
+          "resolved_question": "Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?",
+          "status": "error",
+          "tax_type": "OTHER",
+          "on_date": "2026-10-26",
+          "date_supplied": true,
+          "clarification": null,
+          "task": {
+            "version": 1,
+            "root_turn_ids": [
+              "e19271ef-321c-4769-8483-a42a450ef12f"
+            ],
+            "entity_refs": [],
+            "pending_field": null,
+            "pending_request_turn_ids": [
+              "e19271ef-321c-4769-8483-a42a450ef12f"
+            ]
+          },
+          "request_units": [
+            {
+              "unit_id": "U1",
+              "request_quote": "Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?",
+              "source_turn_id": "e19271ef-321c-4769-8483-a42a450ef12f",
+              "application_intent": "apply_to_case"
+            }
+          ],
+          "citation_ids": []
+        }
+      ]
+    }
+  },
+  "calls": [
+    {
+      "task": "rewrite",
+      "model": "google/gemini-2.5-flash",
+      "repair": false,
+      "cost": 0.00125977,
+      "content": "{\"query\":\"Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?\",\"keywords\":[\"thuế nhà thầu\",\"phần mềm quản lý bán hàng\",\"nhà cung cấp nước ngoài\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[],\"tax_type\":\"OTHER\",\"inherit_date_from\":null,\"cancelled_turn_ids\":[],\"cancel_quote\":\"\"},\"units\":[{\"source_id\":1,\"query\":\"Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài có phát sinh thuế nhà thầu không?\",\"fallback_query\":\"quy định về thuế nhà thầu đối với dịch vụ phần mềm từ nhà cung cấp nước ngoài\",\"keywords\":[\"thuế nhà thầu\",\"phần mềm\",\"nhà cung cấp nước ngoài\",\"dịch vụ\"],\"tax_type\":\"OTHER\",\"application_intent\":\"apply_to_case\"}]}"
+    }
+  ],
+  "trace": [
+    {
+      "node_name": "jev_route_and_guard",
+      "duration_ms": 578,
+      "model_name": "typesafe/jev-1.14-20261014",
+      "prompt_version": "jev_guard.v7",
+      "input_tokens": 2261,
+      "output_tokens": 425,
+      "estimated_cost": 9.4962e-05,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "OpenRouter usage.cost; decisions={\"scope\": {\"noul\": 0.98}, \"intent\": {\"confidence\": 0.98, \"choice\": \"tax_question\"}, \"tax\": {\"confidence\": 0.47, \"choice\": \"CIT\"}, \"needs\": {\"noul\": 0.51}, \"field\": {\"confidence\": 0.32, \"choice\": \"transaction_type\"}, \"evidence\": {\"confidence\": 1.0, \"choice\": \"none\"}}",
+      "cost_known": true
+    },
+    {
+      "node_name": "rewrite_query",
+      "duration_ms": 2214,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": "v19",
+      "input_tokens": 5932,
+      "output_tokens": 238,
+      "estimated_cost": 0.00125977,
+      "used_fallback": false,
+      "input_excerpt": "APPLICATION_INTENT cho từng unit:\nNgân sách facts của phiên bản này tối đa 12; chỉ ghi dữ kiện có quote USER thật,\nđúng kỳ và trạng thái reported/hypothetical. Không bỏ dữ kiện để ép vừa 8 mục.\nƯu tiên dữ kiện ảnh hưởng kết luận; tránh tách một dữ kiện thành nhiều fact trùng.\n- general_rule: người dùng hỏi nguyên tắc, các trường hợp, công thức hoặc nội dung\n  một điều luật; không yêu cầu xác định một mức/nghĩa vụ cho trường hợp cụ thể.\n- apply_to_case: xác định mức, quyền/nghĩa vụ hoặc số tiền c…",
+      "output_excerpt": "{\"query\":\"Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?\",\"keywords\":[\"thuế nhà thầu\",\"phần mềm quản lý bán hàng\",\"nhà cung cấp nước ngoài\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"eligibility\",\"source_id\":1}],\"conversation\":{\"mode\":\"new_topic\",\"related_turn_ids\":[],\"fact_ids\":[],\"facts\":[],\"tax_type\":\"OTHER\",\"inherit_date_from\":null,\"cancelled_turn_ids\":[],\"cancel_quote\":\"\"},\"units\":[{\"source_id\":1,\"query\":\"Siê…",
+      "cost_known": true
+    },
+    {
+      "node_name": "llm_usage",
+      "duration_ms": 0,
+      "model_name": "google/gemini-2.5-flash",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"node\": \"rewrite_query\", \"calls\": 1, \"input_tokens\": 5932, \"cached_input_tokens\": 4129, \"call_details\": [{\"provider\": \"Google AI Studio\", \"duration_ms\": 2214, \"output_tokens\": 238, \"tokens_per_s\": 107.5, \"output_chars\": {\"total\": 850, \"query\": 241, \"keywords\": 112, \"kind\": 11, \"mode\": 9, \"tax_type\": 10, \"cancel_quote\": 0, \"fallback_query\": 77, \"application_intent\": 13}}]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_profile_selection",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "request_profiles.v4",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"request_types\": [\"eligibility\"], \"selected_by\": \"rewrite\", \"rewrite_version\": \"v19\", \"requested_outputs\": [{\"kind\": \"eligibility\", \"source_id\": 1, \"evidence\": \"Si\\u00eau th\\u1ecb tr\\u1ea3 ph\\u00ed \\u0111\\u1ecbnh k\\u1ef3 cho ph\\u1ea7n m\\u1ec1m qu\\u1ea3n l\\u00fd b\\u00e1n h\\u00e0ng/POS c\\u1ee7a nh\\u00e0 cung c\\u1ea5p n\\u01b0\\u1edbc ngo\\u00e0i. C\\u00f3 ph\\u00e1t sinh thu\\u1ebf nh\\u00e0 th\\u1ea7u kh\\u00f4ng?\"}], \"rejected_outputs\": [], \"classification_status\": \"resolved\", \"context_mode\": \"current_request\", \"clarification_field\": null}",
+      "cost_known": true
+    },
+    {
+      "node_name": "request_unit",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"unit_id\": \"U1\", \"source_id\": 1, \"query\": \"Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài có phát sinh thuế nhà thầu không?\", \"fallback_query\": \"quy định về thuế nhà thầu đối với dịch vụ phần mềm từ nhà cung cấp nước ngoài\", \"keywords\": [\"thuế nhà thầu\", \"phần mềm\", \"nhà cung cấp nước ngoài\", \"dịch vụ\"], \"tax_type\": \"OTHER\", \"application_intent\": \"apply_to_case\", \"source_turn_id\": \"e19271ef-321c-4769-8483-a42a450ef12f\", \"request_quote\": \"Siêu thị trả phí định kỳ cho phần mềm quản lý bán hàng/POS của nhà cung cấp nước ngoài. Có phát sinh thuế nhà thầu không?\", \"requested_kinds\": [\"eligibility\"]}",
+      "cost_known": true
+    },
+    {
+      "node_name": "conversation_resolution",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"related_turn_ids\": [], \"facts_selected\": 0, \"evidence_candidates\": 0, \"tax_type\": \"OTHER\", \"inherited_date\": null, \"ignored_fact_ids\": [], \"ignored_facts\": []}",
+      "cost_known": true
+    },
+    {
+      "node_name": "task_context_binding",
+      "duration_ms": 0,
+      "model_name": null,
+      "prompt_version": "v3",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "{\"mode\": \"new_topic\", \"root_turn_ids\": [\"e19271ef-321c-4769-8483-a42a450ef12f\"], \"entity_refs\": [], \"pending_request_turn_ids\": [], \"ambiguous\": false}",
+      "cost_known": true
+    },
+    {
+      "node_name": "embedding_encode",
+      "duration_ms": 244,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "query_embedding",
+      "duration_ms": 8356,
+      "model_name": "BAAI/bge-m3",
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "completed",
+      "cost_known": true
+    },
+    {
+      "node_name": "retrieval_sql",
+      "duration_ms": 4086,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "error",
+      "cost_known": true
+    },
+    {
+      "node_name": "qa_graph_total",
+      "duration_ms": 15292,
+      "model_name": null,
+      "prompt_version": null,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_cost": 0.0,
+      "used_fallback": false,
+      "input_excerpt": null,
+      "output_excerpt": "finished",
+      "cost_known": true
+    }
+  ]
+}

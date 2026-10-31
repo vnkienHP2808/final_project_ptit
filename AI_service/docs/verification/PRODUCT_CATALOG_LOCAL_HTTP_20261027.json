@@ -1,0 +1,56 @@
+{
+  "catalog_http_status": 200,
+  "product_count": 8,
+  "sku_present": true,
+  "backend_ready": {
+    "status": "ready",
+    "scope": "embedding",
+    "local_model_warmed": true,
+    "warmup_ms": 48110
+  },
+  "live_enabled": true,
+  "paid_calls": 0,
+  "method": "GET catalog through live gateway only; no POST chat",
+  "products": [
+    {
+      "id": 1,
+      "name": "Nuoc suoi",
+      "sku": "TEST-WATER-500"
+    },
+    {
+      "id": 2,
+      "name": "Tra xanh",
+      "sku": "TEST-TEA-001"
+    },
+    {
+      "id": 3,
+      "name": "Ca phe rang xay",
+      "sku": "TEST-COFFEE-001"
+    },
+    {
+      "id": 4,
+      "name": "Banh quy bo",
+      "sku": "TEST-COOKIE-001"
+    },
+    {
+      "id": 5,
+      "name": "Giay A4",
+      "sku": "TEST-PAPER-A4"
+    },
+    {
+      "id": 6,
+      "name": "Sach ke toan",
+      "sku": "TEST-BOOK-001"
+    },
+    {
+      "id": 7,
+      "name": "The dien thoai",
+      "sku": "TEST-PHONECARD-100"
+    },
+    {
+      "id": 8,
+      "name": "Ca phe nhan xuat khau",
+      "sku": "TEST-COFFEE-EXPORT"
+    }
+  ]
+}

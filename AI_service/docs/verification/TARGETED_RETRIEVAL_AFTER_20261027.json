@@ -1,0 +1,1358 @@
+[
+  {
+    "case": "filing",
+    "unit": {
+      "unit_id": "U2",
+      "source_id": 4,
+      "query": "Hướng dẫn về kê khai thuế cho địa điểm kinh doanh mới của công ty bán lẻ thực phẩm và hàng tiêu dùng, hạch toán phụ thuộc, không kê khai thuế riêng và cùng tỉnh với trụ sở chính",
+      "fallback_query": "quy định về kê khai thuế cho địa điểm kinh doanh phụ thuộc không kê khai riêng cùng tỉnh",
+      "tax_type": "TAX_ADMIN",
+      "source_turn_id": "c175e5c8-deb7-4bb4-85af-9f4fe440d981",
+      "request_quote": "kê khai thuế theo các thông tin này giúp tôi."
+    },
+    "supplement": [],
+    "candidates": [
+      {
+        "rank": 1,
+        "id": "db1e721d-e558-4801-a584-2c23531d558b",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 2 > Điểm c–d",
+        "score": 0.6141872898632161
+      },
+      {
+        "rank": 2,
+        "id": "eb6f823c-f7db-4806-b007-cb5d88623a11",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 119 > Khoản 2 > Điểm d",
+        "score": 0.5197929971444882
+      },
+      {
+        "rank": 3,
+        "id": "1a96293f-e3d2-476d-badc-0288364c7050",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 1 > Điểm a",
+        "score": 0.46472272625302746
+      },
+      {
+        "rank": 4,
+        "id": "391a4721-4197-4160-8594-376e44c5ac2a",
+        "doc": "67/VBHN-VPQH",
+        "path": "Điều 40 > Khoản 1–3",
+        "score": 0.5399660401386646
+      },
+      {
+        "rank": 5,
+        "id": "37101eb0-6be7-41b3-ab11-564a669eea8f",
+        "doc": "252/2026/NĐ-CP",
+        "path": "Điều 71 > Khoản 5",
+        "score": 0.4962522882598459
+      },
+      {
+        "rank": 6,
+        "id": "2dd98979-81c2-4406-afc7-fa16bef837f5",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 5 > Điểm a",
+        "score": 0.5223373053833791
+      },
+      {
+        "rank": 7,
+        "id": "2223c68e-8691-49b0-88dd-e34572d24a40",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 71 > Khoản 7",
+        "score": 0.5422320194139261
+      },
+      {
+        "rank": 8,
+        "id": "46ca949e-3e73-4264-9046-335288154441",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 119 > Khoản 2 > Điểm a–b",
+        "score": 0.5103141448101379
+      },
+      {
+        "rank": 9,
+        "id": "1fdedfd9-ff6a-4f04-87a5-f141e54f9e66",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 5 > Điểm c",
+        "score": 0.5460407733538829
+      },
+      {
+        "rank": 10,
+        "id": "c0fa0ed1-32eb-4cdf-b9f5-ee8f2b82deeb",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 71 > Khoản 8",
+        "score": 0.5369331574540257
+      },
+      {
+        "rank": 11,
+        "id": "919844f0-d3ea-4c4f-a46a-504ddd5c208b",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 8 > Khoản 4 > Điểm c, d, đ",
+        "score": 0.6731082772408822
+      },
+      {
+        "rank": 12,
+        "id": "14f806e8-0425-4692-a101-82cc9f7dd43b",
+        "doc": "18/2026/TT-BTC",
+        "path": "Điều 3 > Khoản 1–2",
+        "score": 0.6288507981269389
+      },
+      {
+        "rank": 13,
+        "id": "59db5596-4c91-4dd7-8bc1-d9a0aade0d6c",
+        "doc": "252/2026/NĐ-CP",
+        "path": "Điều 15 > Khoản 1",
+        "score": 0.6886223937216865
+      },
+      {
+        "rank": 14,
+        "id": "1f87dbba-b327-448e-a06c-c54e1965d467",
+        "doc": "255/2026/NĐ-CP",
+        "path": "Phụ lục I (phần 22/40)",
+        "score": 0.6759276832150266
+      },
+      {
+        "rank": 15,
+        "id": "6bd41206-ed61-43c6-aecd-b449030ef618",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 2 > Điểm a",
+        "score": 0.5763229783233005
+      },
+      {
+        "rank": 16,
+        "id": "450e3ede-0107-4a46-9fea-23ae308225ab",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 8 > Khoản 4 > Điểm a–b",
+        "score": 0.6731534195311161
+      },
+      {
+        "rank": 17,
+        "id": "22534dca-7dc3-4a27-b216-e8ab51b80585",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 1 > Điểm b (phần 1/2)",
+        "score": 0.52366055764065
+      },
+      {
+        "rank": 18,
+        "id": "7b2b9253-0ed5-4b7f-8f51-c9335d86e9a5",
+        "doc": "255/2026/NĐ-CP",
+        "path": "Phụ lục I (phần 24/40)",
+        "score": 0.6586523374597292
+      },
+      {
+        "rank": 19,
+        "id": "c692b3fa-a51f-43b0-9709-76ac9150b758",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 2 > Điểm b (phần 1/2)",
+        "score": 0.5818739347069427
+      },
+      {
+        "rank": 20,
+        "id": "0170fe78-b61c-41b0-9829-bd303bc016d2",
+        "doc": "26/2015/TT-BTC",
+        "path": "Điều 3 > Khoản 5 (phần 2/2)",
+        "score": 0.6576452727347707
+      },
+      {
+        "rank": 21,
+        "id": "05ecc1d1-72ce-4be8-a8bb-73df29aa484a",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 3 > Điểm d (phần 2/2)",
+        "score": 0.5827718978862308
+      },
+      {
+        "rank": 22,
+        "id": "810e63e1-fff6-41dd-809c-4c6977aa5960",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 17 > Khoản 6 > Điểm a–c",
+        "score": 0.6523053597819348
+      },
+      {
+        "rank": 23,
+        "id": "dbf43d1b-f225-4cb0-a56f-81e4624b433f",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 119 > Khoản 2 > Điểm c",
+        "score": 0.5203027190203724
+      },
+      {
+        "rank": 24,
+        "id": "797a7931-3e13-4b70-82be-718485bf8e5a",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 11 > Khoản 4–5",
+        "score": 0.6393609001233425
+      },
+      {
+        "rank": 25,
+        "id": "4beab486-7dd1-4ec1-8828-c08018b50ed6",
+        "doc": "26/2015/TT-BTC",
+        "path": "Điều 3 > Khoản 6",
+        "score": 0.6393576722216961
+      },
+      {
+        "rank": 26,
+        "id": "d201af64-a12b-47a3-a1e6-5435505cdc5f",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 118 > Khoản 2",
+        "score": 0.542430333069769
+      },
+      {
+        "rank": 27,
+        "id": "d475c252-7da6-4f75-9658-ca87d2d60352",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 22 > Khoản 2 > Điểm b",
+        "score": 0.6339988333755209
+      },
+      {
+        "rank": 28,
+        "id": "9e2d0b5d-b72a-4d97-8b71-e6a824b5d4ae",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 3 > Điểm đ",
+        "score": 0.5465084062420322
+      },
+      {
+        "rank": 29,
+        "id": "ee58eb39-8390-46e4-a26d-2cd1ad4e0f3a",
+        "doc": "18/2026/TT-BTC",
+        "path": "Điều 4 > Khoản 1",
+        "score": 0.6330911245834128
+      },
+      {
+        "rank": 30,
+        "id": "6fe08c82-d6e4-4738-9642-6611b7b231f9",
+        "doc": "152/2025/TT-BTC",
+        "path": "Điều 4 > Khoản 1–2",
+        "score": 0.6329232716497109
+      }
+    ]
+  },
+  {
+    "case": "filing",
+    "unit": {
+      "unit_id": "U2",
+      "source_id": 4,
+      "query": "Hướng dẫn về kê khai thuế cho địa điểm kinh doanh mới của công ty bán lẻ thực phẩm và hàng tiêu dùng, hạch toán phụ thuộc, không kê khai thuế riêng và cùng tỉnh với trụ sở chính",
+      "fallback_query": "quy định về kê khai thuế cho địa điểm kinh doanh phụ thuộc không kê khai riêng cùng tỉnh",
+      "tax_type": "TAX_ADMIN",
+      "source_turn_id": "c175e5c8-deb7-4bb4-85af-9f4fe440d981",
+      "request_quote": "kê khai thuế theo các thông tin này giúp tôi."
+    },
+    "supplement": [
+      "quy định về kê khai thuế cho địa điểm kinh doanh phụ thuộc không kê khai riêng cùng tỉnh"
+    ],
+    "candidates": [
+      {
+        "rank": 1,
+        "id": "db1e721d-e558-4801-a584-2c23531d558b",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 2 > Điểm c–d",
+        "score": 0.6141872898632161
+      },
+      {
+        "rank": 2,
+        "id": "eb6f823c-f7db-4806-b007-cb5d88623a11",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 119 > Khoản 2 > Điểm d",
+        "score": 0.5197929971444882
+      },
+      {
+        "rank": 3,
+        "id": "1a96293f-e3d2-476d-badc-0288364c7050",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 1 > Điểm a",
+        "score": 0.46472272625302746
+      },
+      {
+        "rank": 4,
+        "id": "391a4721-4197-4160-8594-376e44c5ac2a",
+        "doc": "67/VBHN-VPQH",
+        "path": "Điều 40 > Khoản 1–3",
+        "score": 0.5399660401386646
+      },
+      {
+        "rank": 5,
+        "id": "37101eb0-6be7-41b3-ab11-564a669eea8f",
+        "doc": "252/2026/NĐ-CP",
+        "path": "Điều 71 > Khoản 5",
+        "score": 0.4962522882598459
+      },
+      {
+        "rank": 6,
+        "id": "2dd98979-81c2-4406-afc7-fa16bef837f5",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 5 > Điểm a",
+        "score": 0.5223373053833791
+      },
+      {
+        "rank": 7,
+        "id": "2223c68e-8691-49b0-88dd-e34572d24a40",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 71 > Khoản 7",
+        "score": 0.5422320194139261
+      },
+      {
+        "rank": 8,
+        "id": "46ca949e-3e73-4264-9046-335288154441",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 119 > Khoản 2 > Điểm a–b",
+        "score": 0.5103141448101379
+      },
+      {
+        "rank": 9,
+        "id": "1fdedfd9-ff6a-4f04-87a5-f141e54f9e66",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 5 > Điểm c",
+        "score": 0.5460407733538829
+      },
+      {
+        "rank": 10,
+        "id": "c0fa0ed1-32eb-4cdf-b9f5-ee8f2b82deeb",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 71 > Khoản 8",
+        "score": 0.5369331574540257
+      },
+      {
+        "rank": 11,
+        "id": "59db5596-4c91-4dd7-8bc1-d9a0aade0d6c",
+        "doc": "252/2026/NĐ-CP",
+        "path": "Điều 15 > Khoản 1",
+        "score": 0.6886223937216865
+      },
+      {
+        "rank": 12,
+        "id": "919844f0-d3ea-4c4f-a46a-504ddd5c208b",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 8 > Khoản 4 > Điểm c, d, đ",
+        "score": 0.6731082772408822
+      },
+      {
+        "rank": 13,
+        "id": "1f87dbba-b327-448e-a06c-c54e1965d467",
+        "doc": "255/2026/NĐ-CP",
+        "path": "Phụ lục I (phần 22/40)",
+        "score": 0.6759276832150266
+      },
+      {
+        "rank": 14,
+        "id": "7b2b9253-0ed5-4b7f-8f51-c9335d86e9a5",
+        "doc": "255/2026/NĐ-CP",
+        "path": "Phụ lục I (phần 24/40)",
+        "score": 0.6586523374597292
+      },
+      {
+        "rank": 15,
+        "id": "810e63e1-fff6-41dd-809c-4c6977aa5960",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 17 > Khoản 6 > Điểm a–c",
+        "score": 0.6523053597819348
+      },
+      {
+        "rank": 16,
+        "id": "450e3ede-0107-4a46-9fea-23ae308225ab",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 8 > Khoản 4 > Điểm a–b",
+        "score": 0.6731534195311161
+      },
+      {
+        "rank": 17,
+        "id": "dbf43d1b-f225-4cb0-a56f-81e4624b433f",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 119 > Khoản 2 > Điểm c",
+        "score": 0.5203027190203724
+      },
+      {
+        "rank": 18,
+        "id": "797a7931-3e13-4b70-82be-718485bf8e5a",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 11 > Khoản 4–5",
+        "score": 0.6393609001233425
+      },
+      {
+        "rank": 19,
+        "id": "d201af64-a12b-47a3-a1e6-5435505cdc5f",
+        "doc": "168/2025/NĐ-CP",
+        "path": "Điều 118 > Khoản 2",
+        "score": 0.542430333069769
+      },
+      {
+        "rank": 20,
+        "id": "9e2d0b5d-b72a-4d97-8b71-e6a824b5d4ae",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 3 > Điểm đ",
+        "score": 0.5465084062420322
+      },
+      {
+        "rank": 21,
+        "id": "d475c252-7da6-4f75-9658-ca87d2d60352",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 22 > Khoản 2 > Điểm b",
+        "score": 0.6339988333755209
+      },
+      {
+        "rank": 22,
+        "id": "14f806e8-0425-4692-a101-82cc9f7dd43b",
+        "doc": "18/2026/TT-BTC",
+        "path": "Điều 3 > Khoản 1–2",
+        "score": 0.6288507981269389
+      },
+      {
+        "rank": 23,
+        "id": "e78c9892-e777-4651-955d-b2f64d5675a1",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 4 > Điểm đ",
+        "score": 0.5080480808792105
+      },
+      {
+        "rank": 24,
+        "id": "6bd41206-ed61-43c6-aecd-b449030ef618",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 2 > Điểm a",
+        "score": 0.5763229783233005
+      },
+      {
+        "rank": 25,
+        "id": "aea0227f-c617-402f-a25c-616d0042f7ca",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 17 > Khoản 6 > Điểm d, đ",
+        "score": 0.6042375571782591
+      },
+      {
+        "rank": 26,
+        "id": "fd61766d-0e30-4c47-84aa-10e7bed4b6e1",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 3 > Điểm e (phần 2/2)",
+        "score": 0.6060455985471668
+      },
+      {
+        "rank": 27,
+        "id": "22534dca-7dc3-4a27-b216-e8ab51b80585",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 1 > Điểm b (phần 1/2)",
+        "score": 0.52366055764065
+      },
+      {
+        "rank": 28,
+        "id": "4fc0f817-3efe-46e1-9574-4bcd5e8c15ec",
+        "doc": "255/2026/NĐ-CP",
+        "path": "Phụ lục I (phần 17/40)",
+        "score": 0.6220069674485513
+      },
+      {
+        "rank": 29,
+        "id": "bb981b0a-d8a3-4d1e-82ef-4051dd46a572",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 4 > Điểm d (phần 1/2)",
+        "score": 0.4949444817132842
+      },
+      {
+        "rank": 30,
+        "id": "c692b3fa-a51f-43b0-9709-76ac9150b758",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 19 > Khoản 2 > Điểm b (phần 1/2)",
+        "score": 0.5818739347069427
+      }
+    ]
+  },
+  {
+    "case": "formula",
+    "unit": {
+      "unit_id": "U1",
+      "source_id": 1,
+      "query": "Công thức ước tính số thuế thu nhập doanh nghiệp phải nộp của công ty bán lẻ thực phẩm và hàng tiêu dùng là gì?",
+      "fallback_query": "công thức ước tính thuế thu nhập doanh nghiệp",
+      "tax_type": "CIT",
+      "source_turn_id": "b50a3e1e-6ba2-495e-a653-9372ab2ad3ce",
+      "request_quote": "Tôi chưa có số liệu lợi nhuận chính xác. Hướng dẫn giúp công thức ước tính"
+    },
+    "supplement": [],
+    "candidates": [
+      {
+        "rank": 1,
+        "id": "a38ae3e8-2c44-4664-8cfe-e6b205c7058b",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 6",
+        "score": 0.4895040512203631
+      },
+      {
+        "rank": 2,
+        "id": "d640a2c2-b518-4a8c-8ef4-08bf69b573c0",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 1",
+        "score": 0.502003017921965
+      },
+      {
+        "rank": 3,
+        "id": "64b0d8c3-1f03-41f6-b7a1-093bb445ecaa",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 23 > Khoản 7",
+        "score": 0.5284671569763216
+      },
+      {
+        "rank": 4,
+        "id": "fd53053e-005a-4937-aebd-49e4c157b794",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 1",
+        "score": 0.5830893733488401
+      },
+      {
+        "rank": 5,
+        "id": "19165b40-92fa-4d82-8ff6-972a7281d3ed",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 6 > Khoản 1–4",
+        "score": 0.5557330722264178
+      },
+      {
+        "rank": 6,
+        "id": "ee6391cd-a0d8-44cb-b573-929d88d026c1",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 16 > Khoản 1–5",
+        "score": 0.5085740095989039
+      },
+      {
+        "rank": 7,
+        "id": "6832336a-1595-46cd-9350-4a42a0e2ae69",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 5 > Khoản 1–2",
+        "score": 0.523237927511448
+      },
+      {
+        "rank": 8,
+        "id": "429fa9ae-ab13-4a6e-89f9-3de9bffe1131",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 2 > Khoản 1–2",
+        "score": 0.5939351136432262
+      },
+      {
+        "rank": 9,
+        "id": "800738d5-26c4-4c54-904b-b1fbafeb3b96",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 7 > Khoản 2–4",
+        "score": 0.557119779930141
+      },
+      {
+        "rank": 10,
+        "id": "ab9d6a35-3d30-4b6b-a7b2-49de769a5b20",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 11 > Khoản 1–2",
+        "score": 0.6335801944635732
+      },
+      {
+        "rank": 11,
+        "id": "ef74236a-26a4-4a39-af88-1fc61bf5d6b1",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 4–5",
+        "score": 0.6326026244922595
+      },
+      {
+        "rank": 12,
+        "id": "95aeabeb-89d3-4cd9-a358-a6b16e8903a7",
+        "doc": "141/2026/NĐ-CP",
+        "path": "Điều 2",
+        "score": 0.6215844007488882
+      },
+      {
+        "rank": 13,
+        "id": "49285202-6b01-45a4-8ec9-0f69d68e7e88",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 7 > Khoản 1–2",
+        "score": 0.48633356381433557
+      },
+      {
+        "rank": 14,
+        "id": "302dffb5-00c8-4849-850e-8c5e4623a28c",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 3",
+        "score": 0.6190297384212314
+      },
+      {
+        "rank": 15,
+        "id": "25be0e70-3012-43b8-b2fe-c4cb813089cd",
+        "doc": "71/2014/QH13",
+        "path": "Điều 2 > Khoản 5–7",
+        "score": 0.4988720150385917
+      },
+      {
+        "rank": 16,
+        "id": "8562d9fd-5595-4298-959e-7decca0837dc",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 11 > Khoản 4",
+        "score": 0.617952720981699
+      },
+      {
+        "rank": 17,
+        "id": "eaebae03-b9bb-4e06-8631-39a16499a262",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 8 > Khoản 3 > Điểm e, g",
+        "score": 0.5513111293851725
+      },
+      {
+        "rank": 18,
+        "id": "53079259-38ef-430f-ad27-57a2a4511f3c",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 8 > Khoản 1",
+        "score": 0.6139632536343462
+      },
+      {
+        "rank": 19,
+        "id": "5986e667-6797-4d0f-b00d-d2e0a0b6f7f7",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 21 > Khoản 4 > Điểm b (phần 1/2)",
+        "score": 0.6028727254573815
+      },
+      {
+        "rank": 20,
+        "id": "3c60e70f-7d19-40f0-9aa1-440b41d98187",
+        "doc": "198/2025/QH15",
+        "path": "Điều 12 > Khoản 1–3",
+        "score": 0.5100171044829422
+      },
+      {
+        "rank": 21,
+        "id": "8d2a817a-dd0d-42ce-b684-35f75b28b28f",
+        "doc": "119/2014/TT-BTC",
+        "path": "Điều 6 > Khoản 2 (phần 2/2)",
+        "score": 0.601694149003913
+      },
+      {
+        "rank": 22,
+        "id": "19b51f4b-06fd-4afa-b41b-135b4d27043e",
+        "doc": "12/2015/NĐ-CP",
+        "path": "Điều 6 > Khoản 1–7",
+        "score": 0.4949209877080438
+      },
+      {
+        "rank": 23,
+        "id": "3fa508fe-e74f-4d81-8a89-622a5ac2a6b1",
+        "doc": "119/2014/TT-BTC",
+        "path": "Điều 3 > Khoản 3 (phần 4/4)",
+        "score": 0.6011157706468905
+      },
+      {
+        "rank": 24,
+        "id": "fed74760-bac9-4782-b69c-e6bc70303213",
+        "doc": "71/2014/QH13",
+        "path": "Điều 6 > Khoản 1–5",
+        "score": 0.534647128938251
+      },
+      {
+        "rank": 25,
+        "id": "ae58d8dd-c231-4473-a43a-860d563a6d94",
+        "doc": "252/2026/NĐ-CP",
+        "path": "Điều 44 > Khoản 1–2",
+        "score": 0.5992968733387999
+      },
+      {
+        "rank": 26,
+        "id": "17b2d9d8-2c95-43a8-b57f-7c70cd01aa97",
+        "doc": "20/2026/NĐ-CP",
+        "path": "Điều 9 > Khoản 1–2",
+        "score": 0.5285135967296117
+      },
+      {
+        "rank": 27,
+        "id": "21cf21c0-5aa8-4b4e-86b6-2b917c4e2812",
+        "doc": "152/2025/TT-BTC",
+        "path": "Điều 6 > Khoản 5 > Điểm b (phần 1/2)",
+        "score": 0.5984900156232721
+      },
+      {
+        "rank": 28,
+        "id": "b508f950-ec65-43b4-adde-0928d64581e7",
+        "doc": "108/2025/QH15",
+        "path": "Điều 13 > Khoản 1",
+        "score": 0.5980603009421341
+      },
+      {
+        "rank": 29,
+        "id": "c39f56c4-ad9b-4a1d-b74d-6c0a9b4714ab",
+        "doc": "152/2025/TT-BTC",
+        "path": "Điều 5 > Khoản 2",
+        "score": 0.5947493758568417
+      },
+      {
+        "rank": 30,
+        "id": "b665d681-dce8-453e-b945-84b291ad07f6",
+        "doc": "152/2025/TT-BTC",
+        "path": "Điều 6 > Khoản 1–4",
+        "score": 0.593487831521532
+      }
+    ]
+  },
+  {
+    "case": "formula",
+    "unit": {
+      "unit_id": "U1",
+      "source_id": 1,
+      "query": "Công thức ước tính số thuế thu nhập doanh nghiệp phải nộp của công ty bán lẻ thực phẩm và hàng tiêu dùng là gì?",
+      "fallback_query": "công thức ước tính thuế thu nhập doanh nghiệp",
+      "tax_type": "CIT",
+      "source_turn_id": "b50a3e1e-6ba2-495e-a653-9372ab2ad3ce",
+      "request_quote": "Tôi chưa có số liệu lợi nhuận chính xác. Hướng dẫn giúp công thức ước tính"
+    },
+    "supplement": [
+      "công thức ước tính thuế thu nhập doanh nghiệp"
+    ],
+    "candidates": [
+      {
+        "rank": 1,
+        "id": "a38ae3e8-2c44-4664-8cfe-e6b205c7058b",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 6",
+        "score": 0.4895040512203631
+      },
+      {
+        "rank": 2,
+        "id": "d640a2c2-b518-4a8c-8ef4-08bf69b573c0",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 1",
+        "score": 0.502003017921965
+      },
+      {
+        "rank": 3,
+        "id": "64b0d8c3-1f03-41f6-b7a1-093bb445ecaa",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 23 > Khoản 7",
+        "score": 0.5284671569763216
+      },
+      {
+        "rank": 4,
+        "id": "fd53053e-005a-4937-aebd-49e4c157b794",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 1",
+        "score": 0.5830893733488401
+      },
+      {
+        "rank": 5,
+        "id": "19165b40-92fa-4d82-8ff6-972a7281d3ed",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 6 > Khoản 1–4",
+        "score": 0.5557330722264178
+      },
+      {
+        "rank": 6,
+        "id": "ee6391cd-a0d8-44cb-b573-929d88d026c1",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 16 > Khoản 1–5",
+        "score": 0.5085740095989039
+      },
+      {
+        "rank": 7,
+        "id": "6832336a-1595-46cd-9350-4a42a0e2ae69",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 5 > Khoản 1–2",
+        "score": 0.523237927511448
+      },
+      {
+        "rank": 8,
+        "id": "429fa9ae-ab13-4a6e-89f9-3de9bffe1131",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 2 > Khoản 1–2",
+        "score": 0.5939351136432262
+      },
+      {
+        "rank": 9,
+        "id": "800738d5-26c4-4c54-904b-b1fbafeb3b96",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 7 > Khoản 2–4",
+        "score": 0.557119779930141
+      },
+      {
+        "rank": 10,
+        "id": "ab9d6a35-3d30-4b6b-a7b2-49de769a5b20",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 11 > Khoản 1–2",
+        "score": 0.6335801944635732
+      },
+      {
+        "rank": 11,
+        "id": "95aeabeb-89d3-4cd9-a358-a6b16e8903a7",
+        "doc": "141/2026/NĐ-CP",
+        "path": "Điều 2",
+        "score": 0.6215844007488882
+      },
+      {
+        "rank": 12,
+        "id": "ef74236a-26a4-4a39-af88-1fc61bf5d6b1",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 4–5",
+        "score": 0.6326026244922595
+      },
+      {
+        "rank": 13,
+        "id": "8562d9fd-5595-4298-959e-7decca0837dc",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 11 > Khoản 4",
+        "score": 0.617952720981699
+      },
+      {
+        "rank": 14,
+        "id": "302dffb5-00c8-4849-850e-8c5e4623a28c",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 3",
+        "score": 0.6190297384212314
+      },
+      {
+        "rank": 15,
+        "id": "5986e667-6797-4d0f-b00d-d2e0a0b6f7f7",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 21 > Khoản 4 > Điểm b (phần 1/2)",
+        "score": 0.6028727254573815
+      },
+      {
+        "rank": 16,
+        "id": "3fa508fe-e74f-4d81-8a89-622a5ac2a6b1",
+        "doc": "119/2014/TT-BTC",
+        "path": "Điều 3 > Khoản 3 (phần 4/4)",
+        "score": 0.6011157706468905
+      },
+      {
+        "rank": 17,
+        "id": "021fa1cc-4f1e-4f33-a64e-6097b0839925",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 11 > Khoản 1–3",
+        "score": 0.5867822713473702
+      },
+      {
+        "rank": 18,
+        "id": "cb024ff7-9da1-418e-ba31-11e1e5a73a38",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 10 > Khoản 1–4",
+        "score": 0.5890041793987532
+      },
+      {
+        "rank": 19,
+        "id": "cca35341-46d0-491e-9230-d8c4733e189b",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 4 > Khoản 5",
+        "score": 0.5887074719945855
+      },
+      {
+        "rank": 20,
+        "id": "87444b72-d093-4daa-a14b-14fdcb01d318",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 4 > Khoản 15",
+        "score": 0.5828033720181981
+      },
+      {
+        "rank": 21,
+        "id": "c609da37-d535-4797-99ea-9bcfb4a15879",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 21 > Khoản 1 > Điểm a",
+        "score": 0.5656185421206786
+      },
+      {
+        "rank": 22,
+        "id": "90a3b882-facd-4f1b-9464-8eb31b832923",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 21 > Khoản 1 > Điểm b (phần 1/2)",
+        "score": 0.587812412186624
+      },
+      {
+        "rank": 23,
+        "id": "49285202-6b01-45a4-8ec9-0f69d68e7e88",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 7 > Khoản 1–2",
+        "score": 0.48633356381433557
+      },
+      {
+        "rank": 24,
+        "id": "3d74291a-83a2-4dd9-9207-e895ccfd77fb",
+        "doc": "119/2014/TT-BTC",
+        "path": "Điều 6 > Khoản 3 (phần 1/2)",
+        "score": 0.5603685943736226
+      },
+      {
+        "rank": 25,
+        "id": "25be0e70-3012-43b8-b2fe-c4cb813089cd",
+        "doc": "71/2014/QH13",
+        "path": "Điều 2 > Khoản 5–7",
+        "score": 0.4988720150385917
+      },
+      {
+        "rank": 26,
+        "id": "b4be0198-7537-41f3-a308-fabd53638556",
+        "doc": "252/2026/NĐ-CP",
+        "path": "Điều 36 > Khoản 2 > Điểm b",
+        "score": 0.5928907064868919
+      },
+      {
+        "rank": 27,
+        "id": "158248b2-f435-42d8-a8c5-42de5be1b911",
+        "doc": "12/2015/NĐ-CP",
+        "path": "Điều 1 > Khoản 8–9",
+        "score": 0.5558151990906786
+      },
+      {
+        "rank": 28,
+        "id": "eaebae03-b9bb-4e06-8631-39a16499a262",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 8 > Khoản 3 > Điểm e, g",
+        "score": 0.5513111293851725
+      },
+      {
+        "rank": 29,
+        "id": "53079259-38ef-430f-ad27-57a2a4511f3c",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 8 > Khoản 1",
+        "score": 0.6139632536343462
+      },
+      {
+        "rank": 30,
+        "id": "620f99df-aab2-4464-81e1-7bc1e20fdd25",
+        "doc": "20/2026/TT-BTC",
+        "path": "Điều 7 > Khoản 5 > Điểm c",
+        "score": 0.5550738610937263
+      }
+    ]
+  },
+  {
+    "case": "formula",
+    "unit": {
+      "unit_id": "U2",
+      "source_id": 2,
+      "query": "Các số liệu cần thiết để ước tính số thuế thu nhập doanh nghiệp phải nộp của công ty bán lẻ thực phẩm và hàng tiêu dùng là gì?",
+      "fallback_query": "số liệu cần thiết để ước tính thuế thu nhập doanh nghiệp",
+      "tax_type": "CIT",
+      "source_turn_id": "b50a3e1e-6ba2-495e-a653-9372ab2ad3ce",
+      "request_quote": "cho biết cần thêm những số liệu nào?"
+    },
+    "supplement": [],
+    "candidates": [
+      {
+        "rank": 1,
+        "id": "a38ae3e8-2c44-4664-8cfe-e6b205c7058b",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 6",
+        "score": 0.5293482665906045
+      },
+      {
+        "rank": 2,
+        "id": "d640a2c2-b518-4a8c-8ef4-08bf69b573c0",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 1",
+        "score": 0.5361697357103928
+      },
+      {
+        "rank": 3,
+        "id": "64b0d8c3-1f03-41f6-b7a1-093bb445ecaa",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 23 > Khoản 7",
+        "score": 0.5681972292858583
+      },
+      {
+        "rank": 4,
+        "id": "fd53053e-005a-4937-aebd-49e4c157b794",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 1",
+        "score": 0.589477082054867
+      },
+      {
+        "rank": 5,
+        "id": "19165b40-92fa-4d82-8ff6-972a7281d3ed",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 6 > Khoản 1–4",
+        "score": 0.6049224416321342
+      },
+      {
+        "rank": 6,
+        "id": "ee6391cd-a0d8-44cb-b573-929d88d026c1",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 16 > Khoản 1–5",
+        "score": 0.5516445592783219
+      },
+      {
+        "rank": 7,
+        "id": "6832336a-1595-46cd-9350-4a42a0e2ae69",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 5 > Khoản 1–2",
+        "score": 0.5688424487067251
+      },
+      {
+        "rank": 8,
+        "id": "429fa9ae-ab13-4a6e-89f9-3de9bffe1131",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 2 > Khoản 1–2",
+        "score": 0.6038063689966736
+      },
+      {
+        "rank": 9,
+        "id": "800738d5-26c4-4c54-904b-b1fbafeb3b96",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 7 > Khoản 2–4",
+        "score": 0.6024907827377363
+      },
+      {
+        "rank": 10,
+        "id": "ab9d6a35-3d30-4b6b-a7b2-49de769a5b20",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 11 > Khoản 1–2",
+        "score": 0.6401262594374446
+      },
+      {
+        "rank": 11,
+        "id": "679c918d-e1a1-40d9-976e-82288d3e0d5a",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 8 > Khoản 1–2",
+        "score": 0.6134100257450228
+      },
+      {
+        "rank": 12,
+        "id": "53079259-38ef-430f-ad27-57a2a4511f3c",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 8 > Khoản 1",
+        "score": 0.6519990879018762
+      },
+      {
+        "rank": 13,
+        "id": "95aeabeb-89d3-4cd9-a358-a6b16e8903a7",
+        "doc": "141/2026/NĐ-CP",
+        "path": "Điều 2",
+        "score": 0.6503842231862201
+      },
+      {
+        "rank": 14,
+        "id": "ae58d8dd-c231-4473-a43a-860d563a6d94",
+        "doc": "252/2026/NĐ-CP",
+        "path": "Điều 44 > Khoản 1–2",
+        "score": 0.6402912722999835
+      },
+      {
+        "rank": 15,
+        "id": "49285202-6b01-45a4-8ec9-0f69d68e7e88",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 7 > Khoản 1–2",
+        "score": 0.5135581924087452
+      },
+      {
+        "rank": 16,
+        "id": "25be0e70-3012-43b8-b2fe-c4cb813089cd",
+        "doc": "71/2014/QH13",
+        "path": "Điều 2 > Khoản 5–7",
+        "score": 0.5317000073452188
+      },
+      {
+        "rank": 17,
+        "id": "8562d9fd-5595-4298-959e-7decca0837dc",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 11 > Khoản 4",
+        "score": 0.6388185125661956
+      },
+      {
+        "rank": 18,
+        "id": "eaebae03-b9bb-4e06-8631-39a16499a262",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 8 > Khoản 3 > Điểm e, g",
+        "score": 0.5974925550088551
+      },
+      {
+        "rank": 19,
+        "id": "b665d681-dce8-453e-b945-84b291ad07f6",
+        "doc": "152/2025/TT-BTC",
+        "path": "Điều 6 > Khoản 1–4",
+        "score": 0.6377976594654663
+      },
+      {
+        "rank": 20,
+        "id": "b508f950-ec65-43b4-adde-0928d64581e7",
+        "doc": "108/2025/QH15",
+        "path": "Điều 13 > Khoản 1",
+        "score": 0.6373394234446704
+      },
+      {
+        "rank": 21,
+        "id": "3c60e70f-7d19-40f0-9aa1-440b41d98187",
+        "doc": "198/2025/QH15",
+        "path": "Điều 12 > Khoản 1–3",
+        "score": 0.5374372000907316
+      },
+      {
+        "rank": 22,
+        "id": "ef74236a-26a4-4a39-af88-1fc61bf5d6b1",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 4–5",
+        "score": 0.6351498554895351
+      },
+      {
+        "rank": 23,
+        "id": "19b51f4b-06fd-4afa-b41b-135b4d27043e",
+        "doc": "12/2015/NĐ-CP",
+        "path": "Điều 6 > Khoản 1–7",
+        "score": 0.5233691109253487
+      },
+      {
+        "rank": 24,
+        "id": "21f380e9-1db1-4275-beb2-193613476362",
+        "doc": "108/2025/QH15",
+        "path": "Điều 13 > Khoản 2–6",
+        "score": 0.6338803374697767
+      },
+      {
+        "rank": 25,
+        "id": "fed74760-bac9-4782-b69c-e6bc70303213",
+        "doc": "71/2014/QH13",
+        "path": "Điều 6 > Khoản 1–5",
+        "score": 0.5626754427956223
+      },
+      {
+        "rank": 26,
+        "id": "302dffb5-00c8-4849-850e-8c5e4623a28c",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 3",
+        "score": 0.6254786118624728
+      },
+      {
+        "rank": 27,
+        "id": "17b2d9d8-2c95-43a8-b57f-7c70cd01aa97",
+        "doc": "20/2026/NĐ-CP",
+        "path": "Điều 9 > Khoản 1–2",
+        "score": 0.5617581230248406
+      },
+      {
+        "rank": 28,
+        "id": "21cf21c0-5aa8-4b4e-86b6-2b917c4e2812",
+        "doc": "152/2025/TT-BTC",
+        "path": "Điều 6 > Khoản 5 > Điểm b (phần 1/2)",
+        "score": 0.623948317115053
+      },
+      {
+        "rank": 29,
+        "id": "f4892d68-a6b8-457c-b776-78ead64f95fa",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 8 > Khoản 1–2",
+        "score": 0.6233478956521199
+      },
+      {
+        "rank": 30,
+        "id": "b5d1f720-8978-4dc4-b877-3331c86b54ed",
+        "doc": "255/2026/NĐ-CP",
+        "path": "Phụ lục I (phần 36/40)",
+        "score": 0.6191050222878834
+      }
+    ]
+  },
+  {
+    "case": "formula",
+    "unit": {
+      "unit_id": "U2",
+      "source_id": 2,
+      "query": "Các số liệu cần thiết để ước tính số thuế thu nhập doanh nghiệp phải nộp của công ty bán lẻ thực phẩm và hàng tiêu dùng là gì?",
+      "fallback_query": "số liệu cần thiết để ước tính thuế thu nhập doanh nghiệp",
+      "tax_type": "CIT",
+      "source_turn_id": "b50a3e1e-6ba2-495e-a653-9372ab2ad3ce",
+      "request_quote": "cho biết cần thêm những số liệu nào?"
+    },
+    "supplement": [
+      "số liệu cần thiết để ước tính thuế thu nhập doanh nghiệp"
+    ],
+    "candidates": [
+      {
+        "rank": 1,
+        "id": "a38ae3e8-2c44-4664-8cfe-e6b205c7058b",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 6",
+        "score": 0.5293482665906045
+      },
+      {
+        "rank": 2,
+        "id": "d640a2c2-b518-4a8c-8ef4-08bf69b573c0",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 1",
+        "score": 0.5361697357103928
+      },
+      {
+        "rank": 3,
+        "id": "64b0d8c3-1f03-41f6-b7a1-093bb445ecaa",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 23 > Khoản 7",
+        "score": 0.5681972292858583
+      },
+      {
+        "rank": 4,
+        "id": "fd53053e-005a-4937-aebd-49e4c157b794",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 1",
+        "score": 0.589477082054867
+      },
+      {
+        "rank": 5,
+        "id": "19165b40-92fa-4d82-8ff6-972a7281d3ed",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 6 > Khoản 1–4",
+        "score": 0.6049224416321342
+      },
+      {
+        "rank": 6,
+        "id": "ee6391cd-a0d8-44cb-b573-929d88d026c1",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 16 > Khoản 1–5",
+        "score": 0.5516445592783219
+      },
+      {
+        "rank": 7,
+        "id": "6832336a-1595-46cd-9350-4a42a0e2ae69",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 5 > Khoản 1–2",
+        "score": 0.5688424487067251
+      },
+      {
+        "rank": 8,
+        "id": "429fa9ae-ab13-4a6e-89f9-3de9bffe1131",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 2 > Khoản 1–2",
+        "score": 0.6038063689966736
+      },
+      {
+        "rank": 9,
+        "id": "800738d5-26c4-4c54-904b-b1fbafeb3b96",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 7 > Khoản 2–4",
+        "score": 0.6024907827377363
+      },
+      {
+        "rank": 10,
+        "id": "ab9d6a35-3d30-4b6b-a7b2-49de769a5b20",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 11 > Khoản 1–2",
+        "score": 0.6401262594374446
+      },
+      {
+        "rank": 11,
+        "id": "95aeabeb-89d3-4cd9-a358-a6b16e8903a7",
+        "doc": "141/2026/NĐ-CP",
+        "path": "Điều 2",
+        "score": 0.6503842231862201
+      },
+      {
+        "rank": 12,
+        "id": "8562d9fd-5595-4298-959e-7decca0837dc",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 11 > Khoản 4",
+        "score": 0.6388185125661956
+      },
+      {
+        "rank": 13,
+        "id": "ef74236a-26a4-4a39-af88-1fc61bf5d6b1",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 4–5",
+        "score": 0.6351498554895351
+      },
+      {
+        "rank": 14,
+        "id": "53079259-38ef-430f-ad27-57a2a4511f3c",
+        "doc": "68/2026/NĐ-CP",
+        "path": "Điều 8 > Khoản 1",
+        "score": 0.6519990879018762
+      },
+      {
+        "rank": 15,
+        "id": "302dffb5-00c8-4849-850e-8c5e4623a28c",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 12 > Khoản 3",
+        "score": 0.6254786118624728
+      },
+      {
+        "rank": 16,
+        "id": "eaebae03-b9bb-4e06-8631-39a16499a262",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 8 > Khoản 3 > Điểm e, g",
+        "score": 0.5974925550088551
+      },
+      {
+        "rank": 17,
+        "id": "f4892d68-a6b8-457c-b776-78ead64f95fa",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 8 > Khoản 1–2",
+        "score": 0.6233478956521199
+      },
+      {
+        "rank": 18,
+        "id": "b665d681-dce8-453e-b945-84b291ad07f6",
+        "doc": "152/2025/TT-BTC",
+        "path": "Điều 6 > Khoản 1–4",
+        "score": 0.6377976594654663
+      },
+      {
+        "rank": 19,
+        "id": "cb024ff7-9da1-418e-ba31-11e1e5a73a38",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 10 > Khoản 1–4",
+        "score": 0.6021238174320078
+      },
+      {
+        "rank": 20,
+        "id": "87444b72-d093-4daa-a14b-14fdcb01d318",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 4 > Khoản 15",
+        "score": 0.6159526644620328
+      },
+      {
+        "rank": 21,
+        "id": "021fa1cc-4f1e-4f33-a64e-6097b0839925",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 11 > Khoản 1–3",
+        "score": 0.5837466512094741
+      },
+      {
+        "rank": 22,
+        "id": "90a3b882-facd-4f1b-9464-8eb31b832923",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 21 > Khoản 1 > Điểm b (phần 1/2)",
+        "score": 0.61079339702242
+      },
+      {
+        "rank": 23,
+        "id": "679c918d-e1a1-40d9-976e-82288d3e0d5a",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 8 > Khoản 1–2",
+        "score": 0.6134100257450228
+      },
+      {
+        "rank": 24,
+        "id": "158248b2-f435-42d8-a8c5-42de5be1b911",
+        "doc": "12/2015/NĐ-CP",
+        "path": "Điều 1 > Khoản 8–9",
+        "score": 0.5858824334293378
+      },
+      {
+        "rank": 25,
+        "id": "0d2312fb-8db8-4911-946f-57ed1b87134b",
+        "doc": "113/VBHN-VPQH",
+        "path": "Điều 5 > Khoản 1–2",
+        "score": 0.5787800920582202
+      },
+      {
+        "rank": 26,
+        "id": "ae58d8dd-c231-4473-a43a-860d563a6d94",
+        "doc": "252/2026/NĐ-CP",
+        "path": "Điều 44 > Khoản 1–2",
+        "score": 0.6402912722999835
+      },
+      {
+        "rank": 27,
+        "id": "c609da37-d535-4797-99ea-9bcfb4a15879",
+        "doc": "89/2026/TT-BTC",
+        "path": "Điều 21 > Khoản 1 > Điểm a",
+        "score": 0.5857158931994981
+      },
+      {
+        "rank": 28,
+        "id": "49285202-6b01-45a4-8ec9-0f69d68e7e88",
+        "doc": "19/VBHN-BTC",
+        "path": "Điều 7 > Khoản 1–2",
+        "score": 0.5135581924087452
+      },
+      {
+        "rank": 29,
+        "id": "bb8cf5ee-264d-40a7-8e12-511b7293a8c7",
+        "doc": "20/2026/TT-BTC",
+        "path": "Điều 7 > Khoản 3",
+        "score": 0.595104012349834
+      },
+      {
+        "rank": 30,
+        "id": "25be0e70-3012-43b8-b2fe-c4cb813089cd",
+        "doc": "71/2014/QH13",
+        "path": "Điều 2 > Khoản 5–7",
+        "score": 0.5317000073452188
+      }
+    ]
+  }
+]

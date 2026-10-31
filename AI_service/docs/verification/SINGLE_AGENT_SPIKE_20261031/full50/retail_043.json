@@ -1,0 +1,274 @@
+{
+  "id": "043",
+  "query": "Siêu thị mua nông sản trực tiếp từ cá nhân không kinh doanh thường xuyên. Cần hồ sơ gì để chứng minh nguồn hàng?",
+  "check": "Phân biệt người sản xuất trực tiếp với người mua bán lại và hồ sơ thuế/kế toán với yêu cầu nguồn gốc chuyên ngành.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": false,
+        "problem": "Câu nguồn không nêu bảng kê Mẫu số 02/TNDN hay việc người đại diện pháp luật ký, chịu trách nhiệm; nguồn chỉ nêu chứng từ chi trả tiền và hóa đơn, chứng từ."
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Nếu người bán không thuộc nhóm người sản xuất trực tiếp bán ra và giao dịch thuộc diện mua hàng hóa của cá nhân, hộ kinh doanh có doanh thu dưới ngưỡng chịu thuế GTGT, hồ sơ gồm chứng từ chi trả tiền cho người bán và bảng kê thu mua theo Mẫu số 02/TNDN do người đại diện theo pháp luật hoặc người được ủy quyền ký, chịu trách nhiệm."
+    ],
+    "revised": true
+  },
+  "live_rewrite": false,
+  "latency_s": 26.3,
+  "usd": 0.005552,
+  "llm_calls": 3,
+  "context": [
+    "C1 6022/CT-CS | Toàn văn (phần 5/6)",
+    "C2 19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm a",
+    "C3 19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm b",
+    "C4 19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm c (phần 1/2)",
+    "C5 19/VBHN-BTC | Điều 9 > Khoản 1 > Điểm c (phần 2/2)",
+    "C6 20/2026/TT-BTC | Điều 3 > Khoản 13 > Điểm a",
+    "C7 20/2026/TT-BTC | Mẫu số: 02/TNDN"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "20/2026/TT-BTC Điều 3 khoản 13 hồ sơ mua nông sản của người sản xuất trực tiếp bán ra gồm những gì",
+          "tax_type": "CIT"
+        }
+      ],
+      "added": [],
+      "log": []
+    }
+  ],
+  "turns": [
+    {
+      "cases": [
+        {
+          "case": "Nếu cá nhân là người sản xuất nông sản và trực tiếp bán sản phẩm cho siêu thị, đây là trường hợp mua nông, lâm, thủy sản của người sản xuất trực tiếp bán ra. Nguồn hiện có chưa nêu rõ thành phần hồ sơ cụ thể riêng cho trường hợp này.",
+          "source": {
+            "label": "C6",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu người bán không thuộc trường hợp người sản xuất nông sản trực tiếp bán ra, cần xác định giao dịch có thuộc diện mua hàng hóa, dịch vụ của cá nhân kinh doanh dưới ngưỡng doanh thu chịu thuế GTGT hay không; hồ sơ và yêu cầu thanh toán được nêu riêng cho diện này.",
+          "source": {
+            "label": "C6",
+            "quote_index": 7
+          }
+        }
+      ],
+      "searches": [
+        {
+          "query": "20/2026/TT-BTC Điều 3 khoản 13 hồ sơ mua nông sản của người sản xuất trực tiếp bán ra gồm những gì",
+          "tax_type": "CIT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Nếu cá nhân là người trực tiếp sản xuất nông sản và trực tiếp bán cho siêu thị, nguồn hiện có xác nhận đây là trường hợp mua sản phẩm nông sản của người sản xuất trực tiếp bán ra, nhưng chưa cho biết đầy đủ hồ sơ cụ thể cần có để chứng minh nguồn hàng.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu giao dịch thuộc trường hợp mua hàng hóa của cá nhân kinh doanh có mức doanh thu dưới ngưỡng doanh thu chịu thuế GTGT, hồ sơ được nêu gồm chứng từ chi trả tiền cho người bán; nếu giá trị mua trong ngày của cá nhân từ 05 triệu đồng trở lên thì phải thanh toán không dùng tiền mặt; và bảng kê thu mua theo Mẫu số 02/TNDN do người đại diện theo pháp luật hoặc người được ủy quyền ký, chịu trách nhiệm.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 7
+            },
+            {
+              "label": "C6",
+              "quote_index": 8
+            }
+          ]
+        }
+      ],
+      "clarification": "Cá nhân bán nông sản có phải là người trực tiếp sản xuất ra số nông sản đó không?",
+      "missing": [
+        "Thành phần hồ sơ cụ thể để chứng minh nguồn hàng khi doanh nghiệp mua nông sản trực tiếp từ người sản xuất cá nhân."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu cá nhân là người trực tiếp sản xuất nông sản và trực tiếp bán sản phẩm cho siêu thị, giao dịch thuộc trường hợp mua nông sản của người sản xuất trực tiếp bán ra. Nguồn hiện có nêu trường hợp này nhưng không nêu cụ thể hồ sơ cần lập để chứng minh nguồn hàng.",
+          "source": {
+            "label": "C6",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu cá nhân không phải người sản xuất trực tiếp và giao dịch thuộc trường hợp mua hàng hóa của cá nhân, hộ kinh doanh có doanh thu dưới ngưỡng chịu thuế GTGT, hồ sơ được nêu gồm chứng từ chi trả tiền và bảng kê thu mua theo Mẫu số 02/TNDN. Trường hợp giá trị mua trong ngày của từng cá nhân từ 05 triệu đồng trở lên thì phải thanh toán không dùng tiền mặt.",
+          "source": {
+            "label": "C6",
+            "quote_index": 7
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu người bán trực tiếp sản xuất nông sản và trực tiếp bán cho siêu thị, nguồn hiện có không xác định cụ thể hồ sơ phải lập để chứng minh nguồn hàng; do đó chưa đủ căn cứ từ nguồn để kết luận cần những giấy tờ nào ngoài việc giao dịch thuộc nhóm mua nông sản của người sản xuất trực tiếp bán ra.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu người bán không thuộc nhóm người sản xuất trực tiếp bán ra và giao dịch thuộc diện mua hàng hóa của cá nhân, hộ kinh doanh có doanh thu dưới ngưỡng chịu thuế GTGT, hồ sơ gồm chứng từ chi trả tiền cho người bán và bảng kê thu mua theo Mẫu số 02/TNDN do người đại diện theo pháp luật hoặc người được ủy quyền ký, chịu trách nhiệm.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Mẫu số 02/TNDN có các thông tin như ngày mua, tên và địa chỉ người bán, số căn cước, tên hàng hóa, số lượng hoặc trọng lượng, đơn giá và tổng giá thanh toán; doanh nghiệp ghi đầy đủ các chỉ tiêu theo thực tế mua hàng.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 8
+            },
+            {
+              "label": "C7",
+              "quote_index": 13
+            }
+          ]
+        }
+      ],
+      "clarification": "Cá nhân bán nông sản có trực tiếp sản xuất ra số nông sản đó không?",
+      "missing": [
+        "Thành phần hồ sơ cụ thể để chứng minh nguồn hàng khi doanh nghiệp mua nông sản trực tiếp từ người sản xuất bán ra."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu cá nhân trực tiếp sản xuất nông sản và trực tiếp bán sản phẩm cho siêu thị, đây là trường hợp mua nông sản của người sản xuất trực tiếp bán ra. Nguồn nêu trường hợp này nhưng không quy định thành phần hồ sơ cụ thể tại phần được cung cấp.",
+          "source": {
+            "label": "C6",
+            "quote_index": 3
+          }
+        },
+        {
+          "case": "Nếu người bán không thuộc nhóm người sản xuất trực tiếp bán ra và giao dịch thuộc trường hợp mua hàng hóa, dịch vụ của cá nhân, hộ kinh doanh có doanh thu dưới ngưỡng chịu thuế GTGT, hồ sơ gồm chứng từ chi trả tiền cho người bán và bảng kê thu mua theo Mẫu số 02/TNDN. Với giá trị mua trong ngày của từng cá nhân từ 05 triệu đồng trở lên, phải thanh toán không dùng tiền mặt.",
+          "source": {
+            "label": "C6",
+            "quote_index": 7
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Nếu người bán trực tiếp sản xuất nông sản và trực tiếp bán cho siêu thị, nguồn hiện có không xác định cụ thể hồ sơ phải lập để chứng minh nguồn hàng; do đó chưa đủ căn cứ từ nguồn để kết luận cần những giấy tờ nào ngoài việc giao dịch thuộc nhóm mua nông sản của người sản xuất trực tiếp bán ra.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 3
+            }
+          ]
+        },
+        {
+          "text": "Nếu người bán không thuộc nhóm người sản xuất trực tiếp bán ra và giao dịch thuộc diện mua hàng hóa, dịch vụ của cá nhân, hộ kinh doanh có doanh thu dưới ngưỡng chịu thuế GTGT, hồ sơ gồm chứng từ chi trả tiền cho người bán và bảng kê thu mua theo Mẫu số 02/TNDN do người đại diện theo pháp luật hoặc người được ủy quyền của doanh nghiệp ký và chịu trách nhiệm.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 7
+            },
+            {
+              "label": "C6",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Mẫu số 02/TNDN có các thông tin như ngày mua, tên và địa chỉ người bán, số căn cước, tên hàng hóa, số lượng hoặc trọng lượng, đơn giá và tổng giá thanh toán; doanh nghiệp ghi đầy đủ các chỉ tiêu theo thực tế mua hàng.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 8
+            },
+            {
+              "label": "C7",
+              "quote_index": 13
+            }
+          ]
+        }
+      ],
+      "clarification": "Cá nhân bán nông sản có trực tiếp sản xuất ra số nông sản đó không?",
+      "missing": [
+        "Thành phần hồ sơ cụ thể để chứng minh nguồn hàng khi doanh nghiệp mua nông sản trực tiếp từ người sản xuất bán ra."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Nếu người bán trực tiếp sản xuất nông sản và trực tiếp bán cho siêu thị, nguồn hiện có không xác định cụ thể hồ sơ phải lập để chứng minh nguồn hàng; do đó chưa đủ căn cứ từ nguồn để kết luận cần những giấy tờ nào ngoài việc giao dịch thuộc nhóm mua nông sản của người sản xuất trực tiếp bán ra.",
+      "refs": [
+        [
+          "C6",
+          3
+        ]
+      ],
+      "quotes": [
+        "Hồ sơ của một số khoản chi theo quy định tại điểm c khoản 1 Điều 9 của Luật Thuế thu nhập doanh nghiệp được quy định như sau: a) Đối với trường hợp mua sản phẩm là nông, lâm, thủy sản của người sản xuất, đánh bắt trực tiếp bán ra;"
+      ]
+    },
+    {
+      "text": "Nếu người bán không thuộc nhóm người sản xuất trực tiếp bán ra và giao dịch thuộc diện mua hàng hóa, dịch vụ của cá nhân, hộ kinh doanh có doanh thu dưới ngưỡng chịu thuế GTGT, hồ sơ gồm chứng từ chi trả tiền cho người bán và bảng kê thu mua theo Mẫu số 02/TNDN do người đại diện theo pháp luật hoặc người được ủy quyền của doanh nghiệp ký và chịu trách nhiệm.",
+      "refs": [
+        [
+          "C6",
+          7
+        ],
+        [
+          "C6",
+          8
+        ]
+      ],
+      "quotes": [
+        "mua hàng hóa, dịch vụ của cá nhân, hộ kinh doanh (không bao gồm các trường hợp nêu trên) có mức doanh thu dưới ngưỡng doanh thu chịu thuế giá trị gia tăng, hồ sơ gồm: Chứng từ chi trả tiền cho người bán theo quy định của pháp luật về kế toán, hóa đơn, chứng từ (đối với trường hợp giá trị mua hàng hóa, dịch vụ trong ngày của từng hộ, cá nhân từ 05 triệu đồng trở lên phải thanh toán không dùng tiền mặt);",
+        "bảng kê thu mua hàng hóa, dịch vụ theo Mẫu số 02/TNDN ban hành kèm theo Thông tư này do người đại diện theo pháp luật hoặc người được ủy quyền của doanh nghiệp ký và chịu trách nhiệm;"
+      ]
+    },
+    {
+      "text": "Mẫu số 02/TNDN có các thông tin như ngày mua, tên và địa chỉ người bán, số căn cước, tên hàng hóa, số lượng hoặc trọng lượng, đơn giá và tổng giá thanh toán; doanh nghiệp ghi đầy đủ các chỉ tiêu theo thực tế mua hàng.",
+      "refs": [
+        [
+          "C7",
+          8
+        ],
+        [
+          "C7",
+          13
+        ]
+      ],
+      "quotes": [
+        "Ngày tháng năm mua hàng | Người bán | Hàng hóa, dịch vụ mua vào | Ghi chú Ngày tháng năm mua hàng | Tên người bán | Địa chỉ | Số căn cước | Số điện thoại (nếu có) | Tên hàng hóa, dịch vụ | Số lượng, trọng lượng | Đơn giá | Tổng giá thanh toán 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 - Tổng giá trị hàng hóa, dịch vụ mua vào:......................",
+        "Người đại diện hoặc người được ủy quyền của doanh nghiệp (Ký tên, đóng dấu) Ghi chú: - Căn cứ vào số thực tế các hàng hóa, dịch vụ mà doanh nghiệp mua của người bán không có hóa đơn, lập bảng kê khai theo thứ tự thời gian mua, doanh nghiệp ghi đầy đủ các chỉ tiêu trên bảng kê, tổng hợp bảng kê hàng tháng."
+      ]
+    }
+  ],
+  "answer": "Nếu người bán trực tiếp sản xuất nông sản và trực tiếp bán cho siêu thị, nguồn hiện có không xác định cụ thể hồ sơ phải lập để chứng minh nguồn hàng; do đó chưa đủ căn cứ từ nguồn để kết luận cần những giấy tờ nào ngoài việc giao dịch thuộc nhóm mua nông sản của người sản xuất trực tiếp bán ra. [C6]\n\nNếu người bán không thuộc nhóm người sản xuất trực tiếp bán ra và giao dịch thuộc diện mua hàng hóa, dịch vụ của cá nhân, hộ kinh doanh có doanh thu dưới ngưỡng chịu thuế GTGT, hồ sơ gồm chứng từ chi trả tiền cho người bán và bảng kê thu mua theo Mẫu số 02/TNDN do người đại diện theo pháp luật hoặc người được ủy quyền của doanh nghiệp ký và chịu trách nhiệm. [C6]\n\nMẫu số 02/TNDN có các thông tin như ngày mua, tên và địa chỉ người bán, số căn cước, tên hàng hóa, số lượng hoặc trọng lượng, đơn giá và tổng giá thanh toán; doanh nghiệp ghi đầy đủ các chỉ tiêu theo thực tế mua hàng. [C7]\n\nNguồn trong kho chưa có: Thành phần hồ sơ cụ thể để chứng minh nguồn hàng khi doanh nghiệp mua nông sản trực tiếp từ người sản xuất bán ra.\n\nHỏi thêm: Cá nhân bán nông sản có trực tiếp sản xuất ra số nông sản đó không?\n\nNguồn: [C6] 20/2026/TT-BTC Điều 3 > Khoản 13 > Điểm a; [C7] 20/2026/TT-BTC Mẫu số: 02/TNDN"
+}

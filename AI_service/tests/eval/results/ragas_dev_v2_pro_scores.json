@@ -1,0 +1,32 @@
+{
+ "anthropic/claude-sonnet-4.5": {
+  "n_judged": 13,
+  "n_skipped_refusal": 12,
+  "faithfulness": "0.91 [0.80–0.98]",
+  "answers_fully_faithful": "8/13",
+  "answer_relevancy": "0.79 [0.76–0.82]",
+  "unsupported_claims": 12,
+  "claims_total": 114,
+  "judge_cost_usd": 0.747
+ },
+ "deepseek/deepseek-v4-pro": {
+  "n_judged": 13,
+  "n_skipped_refusal": 12,
+  "faithfulness": "0.86 [0.75–0.95]",
+  "answers_fully_faithful": "6/13",
+  "answer_relevancy": "0.82 [0.80–0.84]",
+  "unsupported_claims": 10,
+  "claims_total": 91,
+  "judge_cost_usd": 0.674
+ },
+ "openai/gpt-4.1": {
+  "n_judged": 16,
+  "n_skipped_refusal": 9,
+  "faithfulness": "0.88 [0.77–0.98]",
+  "answers_fully_faithful": "11/16",
+  "answer_relevancy": "0.78 [0.76–0.81]",
+  "unsupported_claims": 13,
+  "claims_total": 88,
+  "judge_cost_usd": 0.788
+ }
+}

@@ -1,0 +1,88 @@
+{
+  "kind": "test_ui_final_acceptance_not_model_quality",
+  "recorded_at_utc": "2026-10-25T01:40:39.422831+00:00",
+  "date": "2026-10-25",
+  "scope": "UI-01 through UI-04 complete; paid evaluation backlog deferred",
+  "paid_model_calls": 0,
+  "database_writes": 0,
+  "fixes": [
+    "mobile context button accessible name",
+    "conversation title remains the initial question",
+    "reduced-motion preference respected by JavaScript scrolling"
+  ],
+  "regressions_reproduced_before_fix": [
+    "compact home context button accessible name missing",
+    "follow-up overwrote conversation title"
+  ],
+  "checks": [
+    {
+      "command": "npm run build",
+      "result": "passed",
+      "scope": "TypeScript and production bundle"
+    },
+    {
+      "command": "npm test",
+      "passed": 16,
+      "failed": 0,
+      "seconds": 31.4,
+      "browser": "Microsoft Edge"
+    },
+    {
+      "tool": "axe-core/playwright",
+      "scans": [
+        "home desktop",
+        "source desktop",
+        "source mobile 390px",
+        "home 320px",
+        "home 768px"
+      ],
+      "violations_detected": 0,
+      "scope": "automated checks on listed states only"
+    },
+    {
+      "case": "long source quote across responsive breakpoints",
+      "widths_px": [
+        320,
+        768,
+        1200
+      ],
+      "result": "passed",
+      "assertions": [
+        "full quote retained",
+        "panel within viewport",
+        "return button reachable"
+      ]
+    },
+    {
+      "command": "node scripts/smoke_preview.mjs",
+      "result": "passed",
+      "url": "http://127.0.0.1:8010/",
+      "live_enabled": false
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "preservation": {
+    "core_and_dependency_files_checked": 186,
+    "changed": [],
+    "transport_gateway_fixtures_unchanged": true,
+    "protocol": "tests/eval/paired_protocol_offline_fixes_final_20261024.json"
+  },
+  "implementation_sha256": {
+    "test_ui/src/Workspace.tsx": "297fc18e64d3e98a486da81db2ca32d5101351b27ff867de36696e84a9e7a913",
+    "test_ui/src/features/chat/useWorkspace.ts": "a748edb354f2c44b4d8553f9f5bfaba8e1c6d3b62b652487300e38cca84890ba",
+    "test_ui/tests/chat.spec.ts": "4720819cc897e6e00aea15aae8b32c1d35402c65ada327c4916ec5bd6252cc44"
+  },
+  "prior_evidence_preserved": [
+    "docs/verification/AI_TEST_UI_20261025.json",
+    "docs/verification/AI_TEST_UI_REDESIGN_20261025.json"
+  ],
+  "limitations": [
+    "No paid model calls or model-quality measurement",
+    "Backend/integration/full suite not rerun for UI-only edits",
+    "No fresh database corpus fingerprint in this closeout",
+    "Mock sessions and feedback remain gateway-memory only; session references are browser-local"
+  ]
+}

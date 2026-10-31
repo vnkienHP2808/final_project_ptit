@@ -1,0 +1,622 @@
+{
+  "id": "001",
+  "query": "Siêu thị bán cùng lúc thực phẩm tươi sống, thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng. Làm sao xác định thuế suất GTGT cho từng mặt hàng?",
+  "check": "Nêu cách phân loại và dữ kiện sản phẩm cần đối chiếu; không gán một thuế suất chung cho mọi SKU.",
+  "review": {
+    "verdicts": [
+      {
+        "statement": 1,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 2,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 3,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 4,
+        "supported": false,
+        "problem": "Câu nguồn không nêu mốc thời gian 2026-10-26 cũng như việc mặt hàng đủ điều kiện giảm thuế và không thuộc nhóm bị loại trừ có mức áp dụng 8%."
+      },
+      {
+        "statement": 5,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 6,
+        "supported": true,
+        "problem": ""
+      },
+      {
+        "statement": 7,
+        "supported": true,
+        "problem": ""
+      }
+    ],
+    "flagged": [
+      "Nếu thực phẩm đóng gói đã chế biến thành sản phẩm khác, hoặc đồ uống, hóa mỹ phẩm, đồ gia dụng không thuộc danh mục chịu thuế suất 5% hay 0%, thì mức cơ sở là 10%; tại ngày 2026-10-26, mặt hàng đủ điều kiện giảm thuế và không thuộc nhóm bị loại trừ có mức áp dụng 8%."
+    ],
+    "revised": true
+  },
+  "live_rewrite": true,
+  "latency_s": 47.2,
+  "usd": 0.012341,
+  "llm_calls": 3,
+  "context": [
+    "C1 5697/CT-CS | Toàn văn (phần 1/2)",
+    "C2 69/2025/TT-BTC | Phụ lục I",
+    "C3 2269/CT-CS | Toàn văn (phần 1/5)",
+    "C4 204/2025/QH15 | Điều 1",
+    "C5 69/2025/TT-BTC | Điều 5",
+    "C6 114/VBHN-VPQH | Điều 9",
+    "C7 174/2025/NĐ-CP | Điều 1 > Khoản 1–2",
+    "C8 174/2025/NĐ-CP | Điều 1 > Khoản 3",
+    "C9 174/2025/NĐ-CP | Điều 1 > Khoản 4–6"
+  ],
+  "searches": [
+    {
+      "round": 1,
+      "searches": [
+        {
+          "query": "Thuế suất GTGT theo từng nhóm hàng hóa tại Điều 9 và Phụ lục Luật Thuế GTGT: thực phẩm tươi sống, thực phẩm đóng gói, đồ uống, mỹ phẩm, đồ gia dụng; danh mục hàng chịu thuế 5%, 10%",
+          "tax_type": "VAT"
+        },
+        {
+          "query": "Danh mục hàng hóa không được giảm 2% thuế GTGT giai đoạn 01/07/2025 đến 31/12/2026 và thuế suất áp dụng cho đồ uống, hóa mỹ phẩm, hàng gia dụng",
+          "tax_type": "VAT"
+        }
+      ],
+      "added": [
+        "C5 69/2025/TT-BTC | Điều 5",
+        "C6 114/VBHN-VPQH | Điều 9",
+        "C7 174/2025/NĐ-CP | Điều 1 > Khoản 1–2",
+        "C8 174/2025/NĐ-CP | Điều 1 > Khoản 3",
+        "C9 174/2025/NĐ-CP | Điều 1 > Khoản 4–6"
+      ],
+      "log": [
+        {
+          "seed": "74e501e4-2bb8-40e4-b394-4ac28a0495b8",
+          "added": [
+            "e0de95db-7a31-4e6b-8502-8f43c2a2329d"
+          ]
+        },
+        {
+          "seed": "f7d7b910-bf9c-448f-8771-4d7b25d9a1eb",
+          "skipped": "known"
+        },
+        {
+          "seed": "7c08dc55-f0db-4f0c-888d-0e6edd2ef94f",
+          "added": [
+            "a04659f2-9558-4922-91de-91792e3b7163",
+            "6e56ec4f-496a-48ee-ba97-464d228c979d",
+            "41dcde51-f2ec-4453-9bca-7812d79e484c",
+            "3c5331d1-0024-47fd-bab6-bf2381cf1c09"
+          ]
+        }
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "cases": [],
+      "searches": [
+        {
+          "query": "Thuế suất GTGT theo từng nhóm hàng hóa tại Điều 9 và Phụ lục Luật Thuế GTGT: thực phẩm tươi sống, thực phẩm đóng gói, đồ uống, mỹ phẩm, đồ gia dụng; danh mục hàng chịu thuế 5%, 10%",
+          "tax_type": "VAT"
+        },
+        {
+          "query": "Danh mục hàng hóa không được giảm 2% thuế GTGT giai đoạn 01/07/2025 đến 31/12/2026 và thuế suất áp dụng cho đồ uống, hóa mỹ phẩm, hàng gia dụng",
+          "tax_type": "VAT"
+        }
+      ],
+      "statements": [
+        {
+          "text": "Chưa thể xác định một thuế suất chung cho toàn bộ hàng hóa của siêu thị: cần phân loại từng mặt hàng theo danh mục và quy định thuế GTGT tương ứng; nguồn hiện có chưa nêu mức thuế suất cụ thể cho thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng.",
+          "evidence": []
+        },
+        {
+          "text": "Nếu mặt hàng là sản phẩm trồng trọt, chăn nuôi, thủy sản chưa chế biến thành sản phẩm khác hoặc chỉ qua sơ chế thông thường, thì chính sách GTGT từ ngày 01/07/2025 được thực hiện theo các quy định được dẫn chiếu tại Luật Thuế GTGT và Nghị định 181/2025/NĐ-CP; nguồn hiện có không nêu đủ mức thuế cụ thể theo từng đối tượng bán.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 6
+            },
+            {
+              "label": "C1",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu không xác định được một công đoạn có phải là sơ chế thông thường hay không, nguồn hướng dẫn liên hệ cơ quan thuế để được hướng dẫn; cơ quan thuế có thể đề nghị doanh nghiệp liên hệ Bộ Nông nghiệp và Môi trường theo thẩm quyền được giao.",
+          "evidence": [
+            {
+              "label": "C1",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp áp dụng phương pháp tính thuế theo tỷ lệ % trên doanh thu, hoạt động bán buôn, bán lẻ hàng hóa thuộc nhóm phân phối, cung cấp hàng hóa có tỷ lệ 1%; nguồn này không xác định liệu siêu thị trong câu hỏi có thuộc phương pháp tính thuế đó hay không.",
+          "evidence": [
+            {
+              "label": "C2",
+              "quote_index": 1
+            }
+          ]
+        },
+        {
+          "text": "Trong thời gian từ 01/07/2025 đến trước 01/01/2027, mức giảm 2% được áp dụng cho các nhóm hàng hóa, dịch vụ thuộc khoản 3 Điều 9 Luật Thuế GTGT, trừ các nhóm được liệt kê trong Nghị quyết; nguồn hiện có không đủ để xác định từng mặt hàng của siêu thị có thuộc diện giảm hay nằm trong nhóm loại trừ.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": "Doanh nghiệp đang tính thuế GTGT theo phương pháp khấu trừ hay phương pháp trực tiếp trên doanh thu?",
+      "missing": [
+        "Thuế suất GTGT cụ thể theo danh mục hàng hóa đối với thực phẩm tươi sống, thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng; danh mục hàng được giảm 2% và hàng bị loại trừ trong giai đoạn áp dụng."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu mặt hàng là sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi hoặc thủy sản nuôi trồng, đánh bắt chưa chế biến thành sản phẩm khác hoặc chỉ qua sơ chế thông thường và không thuộc đối tượng không chịu thuế, thì áp dụng thuế suất 5%.",
+          "source": {
+            "label": "C6",
+            "quote_index": 32
+          }
+        },
+        {
+          "case": "Nếu hàng hóa không thuộc diện thuế suất 0% hoặc 5%, thì theo mức thuế suất thông thường là 10%; nhưng tại ngày áp dụng 2026-10-26, hàng hóa đang chịu thuế suất 10% được giảm còn 8% nếu không thuộc nhóm bị loại trừ khỏi chính sách giảm thuế.",
+          "source": {
+            "label": "C6",
+            "quote_index": 49
+          }
+        },
+        {
+          "case": "Nếu mặt hàng thuộc nhóm không chịu thuế GTGT theo quy định tại khoản 1 Điều 5 Luật Thuế GTGT, thì không áp dụng thuế suất 5%; nguồn trích dẫn cho biết sản phẩm trồng trọt, chăn nuôi, thủy sản nuôi trồng, đánh bắt chưa chế biến hoặc chỉ sơ chế thông thường của tổ chức, cá nhân tự sản xuất, đánh bắt bán ra và ở khâu nhập khẩu thuộc nhóm này. Phạm vi cụ thể của khoản 1 Điều 5 cần đối chiếu theo tình huống.",
+          "source": {
+            "label": "C3",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu một siêu thị bán nhiều mặt hàng có mức thuế suất khác nhau, phải kê khai GTGT theo từng mức thuế suất cho từng loại hàng; nếu không xác định được theo từng mức thì phải tính, nộp theo mức cao nhất trong các mặt hàng kinh doanh. Với hàng hóa được giảm thuế, hóa đơn GTGT phải ghi rõ thuế suất của từng hàng hóa, dịch vụ.",
+          "source": {
+            "label": "C6",
+            "quote_index": 50
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp tính thuế theo phương pháp khấu trừ và hàng hóa đủ điều kiện giảm thuế GTGT, khi lập hóa đơn GTGT ghi mức thuế suất đã giảm; nguồn hướng dẫn ghi “8%”. Hàng hóa thuộc diện không chịu thuế hoặc chịu thuế suất 5% thì không được giảm theo chính sách này.",
+          "source": {
+            "label": "C7",
+            "quote_index": 7
+          }
+        },
+        {
+          "case": "Nếu mặt hàng thuộc danh mục hàng hóa, dịch vụ chịu thuế tiêu thụ đặc biệt, thì bị loại khỏi diện giảm thuế GTGT, trừ xăng; nguồn hiện có không xác định mặt hàng cụ thể nào trong danh mục đó thuộc các nhóm bán tại siêu thị.",
+          "source": {
+            "label": "C4",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Không xác định thuế suất chỉ theo việc siêu thị bán nhiều nhóm hàng; cần phân loại từng mặt hàng theo bản chất và tình trạng chế biến, rồi áp dụng mức thuế của chính mặt hàng đó. Nếu không xác định được riêng doanh thu theo từng mức thuế suất, phải áp dụng mức cao nhất trong các mức của hàng hóa kinh doanh cho toàn bộ doanh thu tính thuế.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 50
+            },
+            {
+              "label": "C6",
+              "quote_index": 51
+            }
+          ]
+        },
+        {
+          "text": "Nếu thực phẩm tươi sống là sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi hoặc thủy sản nuôi trồng, đánh bắt chưa chế biến thành sản phẩm khác hoặc chỉ qua sơ chế thông thường và không thuộc diện không chịu thuế, thì áp dụng thuế suất 5%. Nguồn nêu sơ chế thông thường gồm các cách như làm sạch, phơi, sấy khô, bóc vỏ, tách hạt, cắt, ướp muối, bảo quản lạnh và hình thức bảo quản thông thường khác.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 32
+            },
+            {
+              "label": "C3",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu thực phẩm tươi sống thuộc trường hợp không chịu thuế GTGT theo khoản 1 Điều 5 Luật Thuế GTGT, thì không áp dụng thuế suất 5%; nguồn trích dẫn nêu trường hợp sản phẩm chưa chế biến hoặc chỉ sơ chế thông thường do tổ chức, cá nhân tự sản xuất, đánh bắt bán ra và ở khâu nhập khẩu. Cần đối chiếu nguồn gốc và khâu bán của mặt hàng để xác định có thuộc trường hợp này không.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 5
+            },
+            {
+              "label": "C7",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu thực phẩm đóng gói đã chế biến thành sản phẩm khác, hoặc đồ uống, hóa mỹ phẩm, đồ gia dụng không thuộc danh mục chịu thuế suất 5% hay 0%, thì mức cơ sở là 10%; tại ngày 2026-10-26, mặt hàng đủ điều kiện giảm thuế và không thuộc nhóm bị loại trừ có mức áp dụng 8%.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 49
+            },
+            {
+              "label": "C4",
+              "quote_index": 2
+            },
+            {
+              "label": "C7",
+              "quote_index": 2
+            },
+            {
+              "label": "C7",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa thuộc nhóm không chịu thuế hoặc chịu thuế suất 5%, thì không được giảm thuế GTGT theo chính sách giảm thuế đang được trích dẫn.",
+          "evidence": [
+            {
+              "label": "C7",
+              "quote_index": 7
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp tính thuế theo phương pháp khấu trừ và bán hàng hóa đủ điều kiện giảm thuế, hóa đơn GTGT ghi thuế suất 8%; khi bán nhiều hàng hóa áp dụng mức thuế suất khác nhau, hóa đơn phải ghi rõ thuế suất của từng hàng hóa.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            },
+            {
+              "label": "C9",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu mặt hàng thuộc nhóm hàng hóa, dịch vụ chịu thuế tiêu thụ đặc biệt thì không được giảm thuế, trừ xăng; vì vậy cần kiểm tra điều kiện loại trừ cho từng mặt hàng trước khi áp dụng mức 8%.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 2
+            },
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        }
+      ],
+      "clarification": "Bạn có thể cung cấp danh mục hoặc tên cụ thể từng mặt hàng, tình trạng chế biến/nguồn gốc của thực phẩm tươi sống và phương pháp tính thuế GTGT của doanh nghiệp để xác định chính xác mức áp dụng cho từng mặt hàng không?",
+      "missing": [
+        "Nguồn hiện có không liệt kê đầy đủ theo tên hàng các loại thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng; do đó không thể kết luận dứt khoát mức thuế của từng SKU hoặc xác định mặt hàng cụ thể nào bị loại khỏi giảm thuế."
+      ]
+    },
+    {
+      "cases": [
+        {
+          "case": "Nếu hàng hóa thuộc nhóm chịu thuế suất 10% theo Luật Thuế GTGT, thì chính sách giảm thuế có thể áp dụng tùy theo phạm vi và điều kiện được quy định; cơ sở kinh doanh tính thuế theo phương pháp khấu trừ áp dụng 8% đối với hàng hóa, dịch vụ thuộc diện giảm. Hàng hóa chịu thuế suất 5% hoặc không chịu thuế không được giảm theo chính sách này.",
+          "source": {
+            "label": "C7",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu hàng hóa chịu thuế suất 10% nhưng thuộc nhóm bị loại trừ khỏi giảm thuế, thì không áp dụng giảm thuế; nhóm loại trừ gồm viễn thông, một số hoạt động và sản phẩm được nêu trong nguồn, cùng hàng hóa, dịch vụ chịu thuế tiêu thụ đặc biệt (trừ xăng).",
+          "source": {
+            "label": "C4",
+            "quote_index": 2
+          }
+        },
+        {
+          "case": "Nếu thực phẩm là sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi hoặc thủy sản nuôi trồng, đánh bắt chưa chế biến thành sản phẩm khác hoặc chỉ qua sơ chế thông thường, thì chịu thuế suất 5%, trừ sản phẩm thuộc diện không chịu thuế theo khoản 1 Điều 5 Luật Thuế GTGT.",
+          "source": {
+            "label": "C6",
+            "quote_index": 32
+          }
+        },
+        {
+          "case": "Nếu sản phẩm trồng trọt, chăn nuôi, thủy sản nuôi trồng, đánh bắt chưa chế biến hoặc chỉ sơ chế thông thường do tổ chức, cá nhân tự sản xuất, đánh bắt bán ra hoặc ở khâu nhập khẩu, thì thuộc diện không chịu thuế GTGT theo nội dung nguồn trích dẫn.",
+          "source": {
+            "label": "C3",
+            "quote_index": 5
+          }
+        },
+        {
+          "case": "Nếu siêu thị kinh doanh nhiều mặt hàng có thuế suất khác nhau, phải kê khai theo từng mức thuế suất đối với từng loại; nếu không xác định được theo từng mức thì phải tính, nộp thuế theo mức cao nhất trong các mức của hàng hóa kinh doanh.",
+          "source": {
+            "label": "C6",
+            "quote_index": 50
+          }
+        },
+        {
+          "case": "Nếu doanh nghiệp tính thuế GTGT theo phương pháp khấu trừ và hàng hóa thuộc diện giảm thuế, khi lập hóa đơn GTGT phải ghi thuế suất 8%; nếu bán hàng hóa áp dụng các mức thuế suất khác nhau thì hóa đơn phải ghi rõ thuế suất của từng hàng hóa, dịch vụ.",
+          "source": {
+            "label": "C8",
+            "quote_index": 2
+          }
+        }
+      ],
+      "searches": [],
+      "statements": [
+        {
+          "text": "Xác định thuế suất theo từng mặt hàng, không theo nhóm hàng hóa mà siêu thị kinh doanh. Kê khai theo từng mức thuế suất; nếu không xác định được doanh thu theo từng mức thì áp dụng mức thuế suất cao nhất trong các mức của hàng hóa kinh doanh cho toàn bộ doanh thu tính thuế.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 50
+            },
+            {
+              "label": "C6",
+              "quote_index": 51
+            }
+          ]
+        },
+        {
+          "text": "Nếu thực phẩm tươi sống là sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi hoặc thủy sản nuôi trồng, đánh bắt chưa chế biến thành sản phẩm khác hoặc chỉ qua sơ chế thông thường, thì áp dụng thuế suất 5%, trừ trường hợp thuộc diện không chịu thuế. Sơ chế thông thường gồm làm sạch, phơi, sấy khô, bóc vỏ, tách hạt, cắt, ướp muối, bảo quản lạnh và các hình thức bảo quản thông thường khác.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 32
+            },
+            {
+              "label": "C3",
+              "quote_index": 6
+            }
+          ]
+        },
+        {
+          "text": "Nếu thực phẩm tươi sống thuộc trường hợp không chịu thuế GTGT được nêu tại khoản 1 Điều 5 Luật Thuế GTGT — sản phẩm chưa chế biến hoặc chỉ sơ chế thông thường do tổ chức, cá nhân tự sản xuất, đánh bắt bán ra hoặc ở khâu nhập khẩu — thì không áp dụng thuế suất 5%.",
+          "evidence": [
+            {
+              "label": "C3",
+              "quote_index": 5
+            },
+            {
+              "label": "C6",
+              "quote_index": 32
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa thuộc nhóm chịu thuế suất 10% theo Luật Thuế GTGT và thuộc diện giảm thuế theo chính sách được trích dẫn, thì cơ sở kinh doanh tính thuế theo phương pháp khấu trừ áp dụng thuế suất 8%. Hàng hóa không chịu thuế hoặc chịu thuế suất 5% không được giảm theo chính sách đó.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 49
+            },
+            {
+              "label": "C7",
+              "quote_index": 7
+            },
+            {
+              "label": "C7",
+              "quote_index": 8
+            }
+          ]
+        },
+        {
+          "text": "Nếu hàng hóa chịu thuế suất 10% nhưng thuộc nhóm loại trừ khỏi chính sách giảm thuế, thì không được giảm; các nhóm loại trừ gồm hàng hóa, dịch vụ chịu thuế tiêu thụ đặc biệt (trừ xăng) và các nhóm được liệt kê trong nguồn.",
+          "evidence": [
+            {
+              "label": "C4",
+              "quote_index": 2
+            },
+            {
+              "label": "C7",
+              "quote_index": 2
+            },
+            {
+              "label": "C7",
+              "quote_index": 4
+            }
+          ]
+        },
+        {
+          "text": "Nguồn hiện có không phân loại cụ thể từng loại thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng; vì vậy cần xác định bản chất từng mặt hàng để biết hàng thuộc mức thuế suất nào và có thuộc diện giảm thuế hay không.",
+          "evidence": [
+            {
+              "label": "C6",
+              "quote_index": 27
+            },
+            {
+              "label": "C6",
+              "quote_index": 32
+            },
+            {
+              "label": "C6",
+              "quote_index": 49
+            },
+            {
+              "label": "C7",
+              "quote_index": 2
+            }
+          ]
+        },
+        {
+          "text": "Nếu doanh nghiệp tính thuế theo phương pháp khấu trừ và bán hàng hóa thuộc diện giảm thuế, hóa đơn GTGT ghi thuế suất 8%; khi bán hàng hóa có các mức thuế suất khác nhau, hóa đơn phải ghi rõ thuế suất của từng hàng hóa, dịch vụ.",
+          "evidence": [
+            {
+              "label": "C8",
+              "quote_index": 2
+            },
+            {
+              "label": "C9",
+              "quote_index": 2
+            }
+          ]
+        }
+      ],
+      "clarification": "Bạn có thể cung cấp danh mục tên cụ thể từng mặt hàng, tình trạng chế biến và nguồn gốc của thực phẩm tươi sống, cùng phương pháp tính thuế GTGT của doanh nghiệp không?",
+      "missing": [
+        "Nguồn hiện có không xác định thuế suất cụ thể cho từng loại thực phẩm đóng gói, đồ uống, hóa mỹ phẩm hoặc đồ gia dụng theo tên hàng; cũng không cho phép kết luận mặt hàng cụ thể nào trong các nhóm này thuộc diện giảm thuế."
+      ]
+    }
+  ],
+  "dropped": [],
+  "statements": [
+    {
+      "text": "Xác định thuế suất theo từng mặt hàng, không theo nhóm hàng hóa mà siêu thị kinh doanh. Kê khai theo từng mức thuế suất; nếu không xác định được doanh thu theo từng mức thì áp dụng mức thuế suất cao nhất trong các mức của hàng hóa kinh doanh cho toàn bộ doanh thu tính thuế.",
+      "refs": [
+        [
+          "C6",
+          50
+        ],
+        [
+          "C6",
+          51
+        ]
+      ],
+      "quotes": [
+        "4. Cơ sở kinh doanh nhiều loại hàng hóa, dịch vụ có mức thuế suất thuế giá trị gia tăng khác nhau (bao gồm cả đối tượng không chịu thuế giá trị gia tăng) phải khai thuế giá trị gia tăng theo từng mức thuế suất quy định đối với từng loại hàng hóa, dịch vụ;",
+        "nếu cơ sở kinh doanh không xác định theo từng mức thuế suất thì phải tính và nộp thuế theo mức thuế suất cao nhất của hàng hóa, dịch vụ mà cơ sở sản xuất, kinh doanh."
+      ]
+    },
+    {
+      "text": "Nếu thực phẩm tươi sống là sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi hoặc thủy sản nuôi trồng, đánh bắt chưa chế biến thành sản phẩm khác hoặc chỉ qua sơ chế thông thường, thì áp dụng thuế suất 5%, trừ trường hợp thuộc diện không chịu thuế. Sơ chế thông thường gồm làm sạch, phơi, sấy khô, bóc vỏ, tách hạt, cắt, ướp muối, bảo quản lạnh và các hình thức bảo quản thông thường khác.",
+      "refs": [
+        [
+          "C6",
+          32
+        ],
+        [
+          "C3",
+          6
+        ]
+      ],
+      "quotes": [
+        "d) Sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi, thuỷ sản nuôi trồng, đánh bắt chưa chế biến thành các sản phẩm khác hoặc chỉ qua sơ chế thông thường, trừ sản phẩm quy định tại khoản 1 Điều 5 của Luật này;",
+        "Doanh nghiệp, hợp tác xã mua sản phẩm trồng trọt, chăn nuôi, thủy sản nuôi trồng, đánh bắt chưa chế biến thành các sản phẩm khác hoặc chỉ qua sơ chế thông thường bán cho doanh nghiệp, hợp tác xã khác thì không phải kê khai, tính nộp thuế giá trị gia tăng nhưng được khấu trừ thuế giá trị gia tăng đầu vào.\" - Tại khoản 1 Điều 3 Nghị định số 209/2013/NĐ-CP ngày 18/12/2013 của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều Luật Thuế GTGT (được sửa đổi, bổ sung theo quy định tại khoản 1 Điều 1 Nghị định số 100/2016/NĐ-CP) quy định như sau: “Đối với các sản phẩm quy định tại khoản 1 Điều 5 Luật Thuế giá trị gia tăng đã được sửa đổi, bổ sung tại khoản 1 Điều 1 Luật sửa đổi, bổ sung một số điều của Luật Thuế giá trị gia tăng, Luật Thuế tiêu thụ đặc biệt và Luật Quản lý thuế qua sơ chế thông thường là sản phẩm mới được làm sạch, phơi, sấy khô, bóc vỏ, tách hạt, cắt, ướp muối, bảo quản lạnh và các hình thức bảo quản thông thường khác.\"."
+      ]
+    },
+    {
+      "text": "Nếu thực phẩm tươi sống thuộc trường hợp không chịu thuế GTGT được nêu tại khoản 1 Điều 5 Luật Thuế GTGT — sản phẩm chưa chế biến hoặc chỉ sơ chế thông thường do tổ chức, cá nhân tự sản xuất, đánh bắt bán ra hoặc ở khâu nhập khẩu — thì không áp dụng thuế suất 5%.",
+      "refs": [
+        [
+          "C3",
+          5
+        ],
+        [
+          "C6",
+          32
+        ]
+      ],
+      "quotes": [
+        "Về chính sách thuế GTGT * Giai đoạn trước ngày 01/7/2025 - Tại khoản 1 Điều 5 Luật Thuế GTGT số 13/2008/QH12 (được sửa đổi, bổ sung theo quy định tại khoản 1 Điều 1 của Luật số 106/2016/QH13 sửa đổi, bổ sung một số điều của Luật Thuế GTGT, Luật Thuế tiêu thụ đặc biệt và Luật Quản lý thuế) quy định đối tượng không chịu thuế như sau: “Sản phẩm trồng trọt, chăn nuôi, thủy sản nuôi trồng, đánh bắt chưa chế biến thành các sản phẩm khác hoặc chỉ qua sơ chế thông thường của tổ chức, cá nhân tự sản xuất, đánh bắt bán ra và ở khâu nhập khẩu.",
+        "d) Sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi, thuỷ sản nuôi trồng, đánh bắt chưa chế biến thành các sản phẩm khác hoặc chỉ qua sơ chế thông thường, trừ sản phẩm quy định tại khoản 1 Điều 5 của Luật này;"
+      ]
+    },
+    {
+      "text": "Nếu hàng hóa thuộc nhóm chịu thuế suất 10% theo Luật Thuế GTGT và thuộc diện giảm thuế theo chính sách được trích dẫn, thì cơ sở kinh doanh tính thuế theo phương pháp khấu trừ áp dụng thuế suất 8%. Hàng hóa không chịu thuế hoặc chịu thuế suất 5% không được giảm theo chính sách đó.",
+      "refs": [
+        [
+          "C6",
+          49
+        ],
+        [
+          "C7",
+          7
+        ],
+        [
+          "C7",
+          8
+        ]
+      ],
+      "quotes": [
+        "3. Mức thuế suất 10% áp dụng đối với hàng hóa, dịch vụ không quy định tại khoản 1 và khoản 2 Điều này, bao gồm cả dịch vụ được các nhà cung cấp nước ngoài không có cơ sở thường trú tại Việt Nam cung cấp cho tổ chức, cá nhân tại Việt Nam qua kênh thương mại điện tử và các nền tảng số.",
+        "Trường hợp hàng hóa, dịch vụ nêu tại các Phụ lục I và II ban hành kèm theo Nghị định này thuộc đối tượng không chịu thuế giá trị gia tăng hoặc đối tượng chịu thuế giá trị gia tăng 5% theo quy định của Luật Thuế giá trị gia tăng thì thực hiện theo quy định của Luật Thuế giá trị gia tăng và không được giảm thuế giá trị gia tăng.",
+        "2. Mức giảm thuế giá trị gia tăng: a) Cơ sở kinh doanh tính thuế giá trị gia tăng theo phương pháp khấu trừ được áp dụng mức thuế suất thuế giá trị gia tăng 8% đối với hàng hóa, dịch vụ quy định tại khoản 1 Điều này."
+      ]
+    },
+    {
+      "text": "Nếu hàng hóa chịu thuế suất 10% nhưng thuộc nhóm loại trừ khỏi chính sách giảm thuế, thì không được giảm; các nhóm loại trừ gồm hàng hóa, dịch vụ chịu thuế tiêu thụ đặc biệt (trừ xăng) và các nhóm được liệt kê trong nguồn.",
+      "refs": [
+        [
+          "C4",
+          2
+        ],
+        [
+          "C7",
+          2
+        ],
+        [
+          "C7",
+          4
+        ]
+      ],
+      "quotes": [
+        "Giảm 2% thuế suất thuế giá trị gia tăng, áp dụng đối với các nhóm hàng hóa, dịch vụ quy định tại khoản 3 Điều 9 của Luật Thuế giá trị gia tăng số 48/2024/QH15 (còn 8%), trừ một số nhóm hàng hóa, dịch vụ sau: viễn thông, hoạt động tài chính, ngân hàng, chứng khoán, bảo hiểm, kinh doanh bất động sản, sản phẩm kim loại, sản phẩm khai khoáng (trừ than), sản phẩm hàng hóa và dịch vụ chịu thuế tiêu thụ đặc biệt (trừ xăng).",
+        "Giảm thuế giá trị gia tăng đối với các nhóm hàng hóa, dịch vụ đang áp dụng mức thuế suất 10%, trừ nhóm hàng hóa, dịch vụ sau: a) Viễn thông, hoạt động tài chính, ngân hàng, chứng khoán, bảo hiểm, kinh doanh bất động sản, sản phẩm kim loại, sản phẩm khai khoáng (trừ than).",
+        "b) Sản phẩm hàng hóa và dịch vụ chịu thuế tiêu thụ đặc biệt (trừ xăng)."
+      ]
+    },
+    {
+      "text": "Nguồn hiện có không phân loại cụ thể từng loại thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng; vì vậy cần xác định bản chất từng mặt hàng để biết hàng thuộc mức thuế suất nào và có thuộc diện giảm thuế hay không.",
+      "refs": [
+        [
+          "C6",
+          27
+        ],
+        [
+          "C6",
+          32
+        ],
+        [
+          "C6",
+          49
+        ],
+        [
+          "C7",
+          2
+        ]
+      ],
+      "quotes": [
+        "2. Mức thuế suất 5% áp dụng đối với hàng hóa, dịch vụ sau đây: a) Nước sạch phục vụ sản xuất và sinh hoạt không bao gồm các loại nước uống đóng chai, đóng bình và các loại nước giải khát khác;",
+        "d) Sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi, thuỷ sản nuôi trồng, đánh bắt chưa chế biến thành các sản phẩm khác hoặc chỉ qua sơ chế thông thường, trừ sản phẩm quy định tại khoản 1 Điều 5 của Luật này;",
+        "3. Mức thuế suất 10% áp dụng đối với hàng hóa, dịch vụ không quy định tại khoản 1 và khoản 2 Điều này, bao gồm cả dịch vụ được các nhà cung cấp nước ngoài không có cơ sở thường trú tại Việt Nam cung cấp cho tổ chức, cá nhân tại Việt Nam qua kênh thương mại điện tử và các nền tảng số.",
+        "Giảm thuế giá trị gia tăng đối với các nhóm hàng hóa, dịch vụ đang áp dụng mức thuế suất 10%, trừ nhóm hàng hóa, dịch vụ sau: a) Viễn thông, hoạt động tài chính, ngân hàng, chứng khoán, bảo hiểm, kinh doanh bất động sản, sản phẩm kim loại, sản phẩm khai khoáng (trừ than)."
+      ]
+    },
+    {
+      "text": "Nếu doanh nghiệp tính thuế theo phương pháp khấu trừ và bán hàng hóa thuộc diện giảm thuế, hóa đơn GTGT ghi thuế suất 8%; khi bán hàng hóa có các mức thuế suất khác nhau, hóa đơn phải ghi rõ thuế suất của từng hàng hóa, dịch vụ.",
+      "refs": [
+        [
+          "C8",
+          2
+        ],
+        [
+          "C9",
+          2
+        ]
+      ],
+      "quotes": [
+        "Trình tự, thủ tục thực hiện: a) Đối với cơ sở kinh doanh quy định tại điểm a khoản 2 Điều này, khi lập hóa đơn giá trị gia tăng cung cấp hàng hóa, dịch vụ thuộc đối tượng giảm thuế giá trị gia tăng, tại dòng thuế suất thuế giá trị gia tăng ghi “8%”;",
+        "Trường hợp cơ sở kinh doanh theo quy định tại điểm a khoản 2 Điều này khi bán hàng hóa, cung cấp dịch vụ áp dụng các mức thuế suất khác nhau thì trên hóa đơn giá trị gia tăng phải ghi rõ thuế suất của từng hàng hóa, dịch vụ theo quy định tại khoản 3 Điều này."
+      ]
+    }
+  ],
+  "answer": "Xác định thuế suất theo từng mặt hàng, không theo nhóm hàng hóa mà siêu thị kinh doanh. Kê khai theo từng mức thuế suất; nếu không xác định được doanh thu theo từng mức thì áp dụng mức thuế suất cao nhất trong các mức của hàng hóa kinh doanh cho toàn bộ doanh thu tính thuế. [C6]\n\nNếu thực phẩm tươi sống là sản phẩm cây trồng, rừng trồng (trừ gỗ, măng), chăn nuôi hoặc thủy sản nuôi trồng, đánh bắt chưa chế biến thành sản phẩm khác hoặc chỉ qua sơ chế thông thường, thì áp dụng thuế suất 5%, trừ trường hợp thuộc diện không chịu thuế. Sơ chế thông thường gồm làm sạch, phơi, sấy khô, bóc vỏ, tách hạt, cắt, ướp muối, bảo quản lạnh và các hình thức bảo quản thông thường khác. [C6][C3]\n\nNếu thực phẩm tươi sống thuộc trường hợp không chịu thuế GTGT được nêu tại khoản 1 Điều 5 Luật Thuế GTGT — sản phẩm chưa chế biến hoặc chỉ sơ chế thông thường do tổ chức, cá nhân tự sản xuất, đánh bắt bán ra hoặc ở khâu nhập khẩu — thì không áp dụng thuế suất 5%. [C3][C6]\n\nNếu hàng hóa thuộc nhóm chịu thuế suất 10% theo Luật Thuế GTGT và thuộc diện giảm thuế theo chính sách được trích dẫn, thì cơ sở kinh doanh tính thuế theo phương pháp khấu trừ áp dụng thuế suất 8%. Hàng hóa không chịu thuế hoặc chịu thuế suất 5% không được giảm theo chính sách đó. [C6][C7]\n\nNếu hàng hóa chịu thuế suất 10% nhưng thuộc nhóm loại trừ khỏi chính sách giảm thuế, thì không được giảm; các nhóm loại trừ gồm hàng hóa, dịch vụ chịu thuế tiêu thụ đặc biệt (trừ xăng) và các nhóm được liệt kê trong nguồn. [C4][C7]\n\nNguồn hiện có không phân loại cụ thể từng loại thực phẩm đóng gói, đồ uống, hóa mỹ phẩm và đồ gia dụng; vì vậy cần xác định bản chất từng mặt hàng để biết hàng thuộc mức thuế suất nào và có thuộc diện giảm thuế hay không. [C6][C7]\n\nNếu doanh nghiệp tính thuế theo phương pháp khấu trừ và bán hàng hóa thuộc diện giảm thuế, hóa đơn GTGT ghi thuế suất 8%; khi bán hàng hóa có các mức thuế suất khác nhau, hóa đơn phải ghi rõ thuế suất của từng hàng hóa, dịch vụ. [C8][C9]\n\nNguồn trong kho chưa có: Nguồn hiện có không xác định thuế suất cụ thể cho từng loại thực phẩm đóng gói, đồ uống, hóa mỹ phẩm hoặc đồ gia dụng theo tên hàng; cũng không cho phép kết luận mặt hàng cụ thể nào trong các nhóm này thuộc diện giảm thuế.\n\nHỏi thêm: Bạn có thể cung cấp danh mục tên cụ thể từng mặt hàng, tình trạng chế biến và nguồn gốc của thực phẩm tươi sống, cùng phương pháp tính thuế GTGT của doanh nghiệp không?\n\nNguồn: [C6] 114/VBHN-VPQH Điều 9; [C3] 2269/CT-CS Toàn văn (phần 1/5); [C7] 174/2025/NĐ-CP Điều 1 > Khoản 1–2; [C4] 204/2025/QH15 Điều 1; [C8] 174/2025/NĐ-CP Điều 1 > Khoản 3; [C9] 174/2025/NĐ-CP Điều 1 > Khoản 4–6"
+}

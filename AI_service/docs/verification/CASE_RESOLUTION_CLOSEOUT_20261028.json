@@ -1,0 +1,59 @@
+{
+  "scope": "One controlled product context, two actual follow-up model turns; seed is synthetic",
+  "passed": true,
+  "checks": {
+    "first_asks_product_form": true,
+    "reply_answered_without_reask": true,
+    "same_product": true,
+    "import_request_preserved": true,
+    "case_resolved_by_checker": true,
+    "confirmed_user_quote": true,
+    "non_taxable_import_conclusion": true,
+    "no_default_ten_percent": true
+  },
+  "all_attempts": [
+    {
+      "artifact": "CASE_RESOLUTION_PILOT_LIVE_20261028.json",
+      "cost_usd": 0.028694874,
+      "kind": "chat",
+      "statuses": [
+        "error"
+      ]
+    },
+    {
+      "artifact": "CASE_RESOLUTION_PILOT_V2_LIVE_20261028.json",
+      "cost_usd": 0.029008974,
+      "kind": "chat",
+      "statuses": [
+        "insufficient_evidence"
+      ]
+    },
+    {
+      "artifact": "CASE_RESOLUTION_ROUTE_LIVE_20261028.json",
+      "cost_usd": 0.00381103,
+      "kind": "one_live_rewrite_only",
+      "statuses": []
+    },
+    {
+      "artifact": "CASE_RESOLUTION_PILOT_V3_LIVE_20261028.json",
+      "cost_usd": 0.063106232,
+      "kind": "chat",
+      "statuses": [
+        "needs_clarification",
+        "answered"
+      ]
+    }
+  ],
+  "total_recorded_cost_usd": 0.12462111,
+  "pilot_recorded_cost_usd": 0.063106232,
+  "latencies_s": [
+    14.9,
+    18.028
+  ],
+  "server_timing": [
+    "chat;dur=14612.457",
+    "chat;dur=18023.645"
+  ],
+  "source": "https://portal.mof.gov.vn/hoidapcstc/home/cthoidap/161788",
+  "limits": "Not an overall chatbot accuracy score; old 310s latency cause is still unknown."
+}

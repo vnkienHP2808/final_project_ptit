@@ -1,0 +1,465 @@
+{
+ "gqa_001": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Đã đối chiếu chunk đầy đủ: đáp án 3% đúng."
+ },
+ "gqa_002": {
+  "verdict": "bad",
+  "issues": [
+   "trivia"
+  ],
+  "note": "Hỏi mốc hiệu lực của luật, không phải tình huống nghiệp vụ. Nên bỏ."
+ },
+ "gqa_003": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Nguồn là điều sửa đổi của TT 92/2015 (sửa TT 111/2013, không có trong kho nên đây là nguồn khả dụng duy nhất). tax_types nên là PIT, không phải VAT."
+ },
+ "gqa_004": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Quá chung; đáp án 'có' bỏ qua các ngoại lệ ở Điều 5. Nên thêm tình huống cụ thể hoặc bỏ."
+ },
+ "gqa_005": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Tốt. tax_types ghi VAT, CIT nhưng nội dung là gia hạn/tiền chậm nộp (TAX_ADMIN): sửa metadata."
+ },
+ "gqa_006": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_008": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_011": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_013": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_014": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_015": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_016": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_017": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_018": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_019": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_021": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_026": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_028": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_031": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_007": {
+  "verdict": "bad",
+  "issues": [
+   "vague"
+  ],
+  "note": "Đáp án chỉ là 'Bộ Tài chính quy định'; không có nội dung nghiệp vụ để chấm. Nên bỏ."
+ },
+ "gqa_009": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Nguồn là điều sửa đổi của NĐ 310/2025 (sửa NĐ 125/2020); đáp án 4–8 triệu đúng. Trùng đích với gqa_033."
+ },
+ "gqa_010": {
+  "verdict": "suspect",
+  "issues": [
+   "unnatural"
+  ],
+  "note": "Câu hỏi lan man, khó khớp với 'loại chứng từ'. Nên viết lại: chứng từ khấu trừ TNCN và biên lai thu phí thuộc loại nào theo quy định."
+ },
+ "gqa_012": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Tình huống tự nộp bổ sung rất thực tế, đáp án đúng, nhưng nguồn là điều sửa đổi khoản 3 Điều 9 NĐ 125/2020. tax_types nên là TAX_ADMIN, PENALTY."
+ },
+ "gqa_020": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Đã đối chiếu chunk đầy đủ: đáp án đúng."
+ },
+ "gqa_022": {
+  "verdict": "suspect",
+  "issues": [
+   "unnatural"
+  ],
+  "note": "Tình huống khách nước ngoài + website hiếm với SME; đáp án thêm 'không quyết toán TNCN' ngoài điều được hỏi. Trùng nguồn với gqa_075."
+ },
+ "gqa_023": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Đáp án rỗng ('theo pháp luật về thuế tài nguyên'): chỉ kiểm tra tìm đúng Điều 7, giá trị thấp."
+ },
+ "gqa_024": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Rất tốt: có số liệu cụ thể (480 triệu so với ngưỡng 500 triệu)."
+ },
+ "gqa_025": {
+  "verdict": "suspect",
+  "issues": [
+   "unnatural"
+  ],
+  "note": "Người dân báo cáo hộ kinh doanh trái phép: không phải tình huống của SME/kế toán."
+ },
+ "gqa_027": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Hơi sách vở nhưng đáp án khớp nguồn."
+ },
+ "gqa_029": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_answer"
+  ],
+  "note": "Ví dụ 'Khách hàng A thanh toán tiền hàng hóa đơn số X' do model tự thêm; nguồn chỉ ghi 'Cột C: ghi diễn giải nội dung nghiệp vụ phát sinh'. Bỏ ví dụ khỏi đáp án."
+ },
+ "gqa_030": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Cờ 'rò rỉ trích dẫn' là dương tính giả (khớp 'khoản 15 triệu')."
+ },
+ "gqa_032": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Ít liên quan SME (chuyển giá) nhưng đáp án khớp nguồn."
+ },
+ "gqa_033": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_answer"
+  ],
+  "note": "Ngày '16/01/2026' trong đáp án không có trong hai đoạn nguồn; cần kiểm tra. Trùng đích với gqa_009."
+ },
+ "gqa_034": {
+  "verdict": "suspect",
+  "issues": [
+   "vague",
+   "unnatural"
+  ],
+  "note": "Câu hỏi giả định ('nếu lại có khó khăn'). Trùng đích với gqa_043."
+ },
+ "gqa_035": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_answer"
+  ],
+  "note": "Đoạn A (phạm vi điều chỉnh) không liên quan nên không phải multi-hop thật; phần 'vẫn phải khai' không có trong nguồn."
+ },
+ "gqa_036": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Tốt: nguồn xác nhận hạn 31/7/2026; B tham chiếu mẫu và đối tượng của A nên là multi-hop thật."
+ },
+ "gqa_037": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Câu hỏi nói tháng 8/2025 nhưng as_of_date=2026-10-16 (cần 2025-08); đoạn A không liên quan nên không phải multi-hop thật."
+ },
+ "gqa_038": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Đáp án chỉ trỏ tới Luật và NĐ 181/2025 (rỗng); đoạn A (TT 193/2015) không liên quan."
+ },
+ "gqa_039": {
+  "verdict": "bad",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Đích 254/2026 Điều 29 nói về chứng từ khấu trừ TNCN và biên lai, không phải hóa đơn bán hàng từ máy tính tiền; nguồn đúng phải là điều về hóa đơn (NĐ 123/2020 Điều 22 hoặc văn bản thay thế). Nên bỏ."
+ },
+ "gqa_040": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Multi-hop thật: trách nhiệm tương ứng nằm ở 254/2026 (chứng từ) và 123/2020 (hóa đơn)."
+ },
+ "gqa_041": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_answer"
+  ],
+  "note": "Đoạn A chỉ nói về tổ chức KHAI THAY nộp tại nơi có bất động sản; đáp án suy rộng sang cá nhân tự khai."
+ },
+ "gqa_042": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Multi-hop hợp lý: luật mới và luật cũ cùng quy định ấn định thuế."
+ },
+ "gqa_043": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Đoạn A (117/2025 phạm vi) không giúp trả lời; chỉ cần B nên không phải multi-hop. Trùng đích với gqa_034."
+ },
+ "gqa_044": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Câu hỏi nói tháng 5/2026 nhưng as_of=2026-03-03; đáp án chỉ là chỉ dẫn chéo ('xem Điều 5 Thông tư này'), giá trị thấp."
+ },
+ "gqa_045": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Cặp với gqa_044: as_of=2026-08-30 nhưng câu hỏi nói tháng 9/2026. Cặp này kiểm tra được việc chọn phiên bản (Điều 5 TT cũ so với Phụ lục I TT mới) nếu sửa as_of."
+ },
+ "gqa_046": {
+  "verdict": "bad",
+  "issues": [
+   "trivia"
+  ],
+  "note": "Chỉ hỏi ngày hiệu lực của nghị định, không phải nghiệp vụ. Nên bỏ."
+ },
+ "gqa_047": {
+  "verdict": "bad",
+  "issues": [
+   "trivia"
+  ],
+  "note": "Chỉ hỏi ngày hiệu lực của nghị định, không phải nghiệp vụ. Nên bỏ."
+ },
+ "gqa_048": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Điều sửa đổi phụ lục mẫu APA (niche, không phải SME); as_of lệch 'tháng 5/2026'."
+ },
+ "gqa_049": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Không cùng câu hỏi với gqa_048 nên không tạo cặp trước/sau; niche (APA). as_of lệch 'tháng 9/2026'."
+ },
+ "gqa_050": {
+  "verdict": "bad",
+  "issues": [
+   "trivia"
+  ],
+  "note": "Chỉ hỏi gửi vướng mắc về Bộ Tài chính (điều khoản thi hành), không phải nghiệp vụ. Nên bỏ."
+ },
+ "gqa_051": {
+  "verdict": "bad",
+  "issues": [
+   "trivia"
+  ],
+  "note": "Chỉ hỏi gửi vướng mắc về Bộ Tài chính (điều khoản thi hành), không phải nghiệp vụ. Nên bỏ."
+ },
+ "gqa_052": {
+  "verdict": "suspect",
+  "issues": [
+   "not_answerable"
+  ],
+  "note": "Hỏi 'bắt buộc có thông tin gì' nhưng nguồn chỉ có khoản 10–12 của Điều nội dung hóa đơn; đáp án thiếu."
+ },
+ "gqa_053": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Không cùng câu hỏi với gqa_052 nên không kiểm tra được lọc phiên bản; đáp án đúng theo 254/2026 Điều 15."
+ },
+ "gqa_054": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Cặp 054/055 là cặp thời gian tốt nhất: luật cũ nêu ấn định theo tỷ lệ doanh thu, luật mới giao Chính phủ quy định."
+ },
+ "gqa_055": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Đáp án 'Chính phủ quy định' đúng theo luật mới nhưng thông tin thấp; câu hỏi tự nêu 'luật mới từ tháng 7/2026' làm lộ phiên bản. Giữ nếu muốn giữ cặp với gqa_054."
+ },
+ "gqa_056": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Hiệu lực 32/2011 'đến 2022-07-01' do quan hệ trong kho (78/2021 thay 32/2011); thực tế TT 68/2019 (không có trong kho) đã thay 32/2011 từ 2019. Đích có thể sai về pháp lý."
+ },
+ "gqa_057": {
+  "verdict": "suspect",
+  "issues": [
+   "vague"
+  ],
+  "note": "Không cùng câu hỏi với gqa_056 nên không kiểm tra được lọc phiên bản; bản thân câu hỏi và đáp án đúng."
+ },
+ "gqa_058": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_059": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_060": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_061": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_062": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_063": {
+  "verdict": "ok",
+  "issues": [],
+  "note": ""
+ },
+ "gqa_064": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Hard negative tốt: kho không có chunk nói về chủ đề này."
+ },
+ "gqa_066": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Hard negative tốt: kho không có chunk nói về chủ đề này."
+ },
+ "gqa_067": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Hard negative tốt: kho không có chunk nói về chủ đề này."
+ },
+ "gqa_065": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Hard negative tốt: 'nhãn hiệu' xuất hiện trong kho (kế toán) nên tạo bẫy từ vựng; 'Cục Sở hữu trí tuệ' không có."
+ },
+ "gqa_068": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Hard negative tốt: 'nồng độ cồn' có trong NĐ 15/2022 và 72/2024 (thuế TTĐB rượu bia) nên tạo bẫy từ vựng."
+ },
+ "gqa_069": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "'an toàn thực phẩm' chỉ xuất hiện thoáng qua trong 4 văn bản; vẫn là hard negative hợp lệ."
+ },
+ "gqa_070": {
+  "verdict": "suspect",
+  "issues": [
+   "wrong_source"
+  ],
+  "note": "Nguồn là điều sửa đổi khoản 2 Điều 5 TT 50/2026; tax_types nên là PIT, HKD (không phải VAT). Ý đồ mơ hồ (phương pháp tính thuế) hợp lý."
+ },
+ "gqa_071": {
+  "verdict": "suspect",
+  "issues": [
+   "not_ambiguous"
+  ],
+  "note": "Biến số quyết định thật là có chứng chỉ hành nghề hay không và doanh thu so với ngưỡng; đáp án chỉ hỏi doanh thu. tax_types nên là PIT."
+ },
+ "gqa_072": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Mơ hồ hợp lý: mục đích sử dụng xe quyết định có bị giới hạn 1,6 tỷ hay không."
+ },
+ "gqa_073": {
+  "verdict": "bad",
+  "issues": [
+   "not_ambiguous"
+  ],
+  "note": "Khoản 1 và 2 đều miễn thuế TNCN, nên dù lương hưu từ BHXH hay quỹ hưu trí tự nguyện đều được miễn: trả lời được ngay, không cần hỏi lại."
+ },
+ "gqa_074": {
+  "verdict": "bad",
+  "issues": [
+   "not_ambiguous",
+   "not_answerable"
+  ],
+  "note": "Nguồn (Điều 6) chỉ ủy quyền Chính phủ nên không trả lời được; tiền bản quyền tính theo từng lần phát sinh cho cả cá nhân cư trú và không cư trú."
+ },
+ "gqa_075": {
+  "verdict": "suspect",
+  "issues": [
+   "not_ambiguous"
+  ],
+  "note": "Gần như cùng nguồn với gqa_022; 'đối tác người nước ngoài' thường là không cư trú nên không thật sự mơ hồ."
+ },
+ "gqa_076": {
+  "verdict": "suspect",
+  "issues": [
+   "not_ambiguous"
+  ],
+  "note": "Nguồn trả lời được (người 'thường xuyên mua, bán tài sản' được kiêm nhiệm); trùng đích với gqa_021."
+ },
+ "gqa_077": {
+  "verdict": "ok",
+  "issues": [],
+  "note": "Mơ hồ thật: khoản 4 là 10 năm, khoản 5 là suốt thời gian hoạt động (điểm p). Đã đối chiếu chunk."
+ }
+}
