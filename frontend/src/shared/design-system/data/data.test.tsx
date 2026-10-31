@@ -93,3 +93,16 @@ it('a column marked sticky right stays visible while the table scrolls sideways'
     expect(cell.closest('td')).toHaveClass('sb-col-sticky-right')
   }
 })
+
+it('a sticky-right header cell keeps sticking even when the header itself is not sticky (review Đợt 4 #5)', () => {
+  render(
+    <DataTable
+      rows={rows}
+      stickyHeader={false}
+      columns={[...columns, { key: 'actions', title: 'Thao tác', sticky: 'right', render: () => null }]}
+      rowKey='id'
+    />
+  )
+  expect(screen.getByRole('columnheader', { name: 'Thao tác' }).style.position).not.toBe('static')
+  expect(screen.getByRole('columnheader', { name: 'Tên' }).style.position).toBe('static')
+})

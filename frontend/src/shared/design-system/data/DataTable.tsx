@@ -97,7 +97,7 @@ export function DataTable<T>({
                 <th
                   key={c.key}
                   className={alignCls(c)}
-                  style={{ width: c.width, position: stickyHeader ? undefined : 'static' }}
+                  style={{ width: c.width, position: stickyHeader || c.sticky === 'right' ? undefined : 'static' }}
                   data-sortable={c.sortable ? '' : undefined}
                   onClick={
                     c.sortable && onSort

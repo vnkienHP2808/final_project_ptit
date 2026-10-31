@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { RollbackOutlined } from '@ant-design/icons'
+import { formatMoney, useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import bankTransactionService from '@/shared/services/bank-transaction.service'
 import type {
@@ -9,7 +8,6 @@ import type {
   BankTransactionSummary
 } from '@/shared/types/bank-transaction.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency } from '@/shared/utils/number.util'
 
 interface UseBankTransactionActionsOptions {
   onReload: () => void
@@ -17,7 +15,7 @@ interface UseBankTransactionActionsOptions {
 
 const useBankTransactionActions = ({ onReload }: UseBankTransactionActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [detail, setDetail] = useState<BankTransactionDetail | null>(null)
   const [assignTransaction, setAssignTransaction] = useState<BankTransactionSummary | null>(null)
@@ -68,39 +66,39 @@ const useBankTransactionActions = ({ onReload }: UseBankTransactionActionsOption
     }
   }
 
-  const markRefunded = (transaction: BankTransactionSummary) => {
-    modal.confirm({
+  const markRefunded = async (transaction: BankTransactionSummary) => {
+    const ok = await confirm({
       title: 'Đánh dấu giao dịch đã hoàn tiền?',
-      icon: <RollbackOutlined className='text-amber-500' />,
-      content: (
-        <div className='text-sm text-slate-600'>
-          <p className='!mb-1'>
+      description: (
+        <>
+          <span className='block'>
             Giao dịch <strong>{transaction.referenceCode || `#${transaction.id}`}</strong> với số tiền{' '}
-            <strong>{formatCurrency(Number(transaction.amount))}</strong> sẽ được đánh dấu là đã hoàn tiền.
-          </p>
-          <p className='!mb-0 text-xs text-slate-500'>
+            <strong>{formatMoney(Number(transaction.amount))}</strong> sẽ được đánh dấu là đã hoàn tiền.
+          </span>
+          <span className='mt-1 block text-xs'>
             Chỉ xác nhận sau khi đã thực hiện chuyển khoản hoàn tiền cho khách.
-          </p>
-        </div>
+          </span>
+        </>
       ),
-      okText: 'Xác nhận đã hoàn tiền',
+      confirmText: 'Xác nhận đã hoàn tiền',
       cancelText: 'Để sau',
-      onOk: async () => {
-        setLoadingTransactionId(transaction.id)
-        try {
-          const response = await bankTransactionService.resolve(transaction.id, {
-            action: 'MARK_REFUNDED'
-          })
-          showSuccess(response.data.message)
-          closeDetail()
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        } finally {
-          setLoadingTransactionId(null)
-        }
-      }
+      tone: 'warning'
     })
+    if (!ok) return
+
+    setLoadingTransactionId(transaction.id)
+    try {
+      const response = await bankTransactionService.resolve(transaction.id, {
+        action: 'MARK_REFUNDED'
+      })
+      showSuccess(response.data.message)
+      closeDetail()
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    } finally {
+      setLoadingTransactionId(null)
+    }
   }
 
   return {
