@@ -1,4 +1,5 @@
 import { Icon } from '../core/Icon'
+import { Select } from '../forms/Select'
 
 export interface PaginationProps {
   /** 1-based page */
@@ -8,9 +9,20 @@ export interface PaginationProps {
   /** Noun for the range label, e.g. 'sản phẩm', 'hóa đơn' */
   unit?: string
   onChange?: (page: number) => void
+  /** Có thì hiện ô chọn số dòng mỗi trang */
+  onPageSizeChange?: (size: number) => void
+  pageSizeOptions?: number[]
 }
 
-export function Pagination({ page = 1, pageSize = 20, total = 0, unit = 'bản ghi', onChange }: PaginationProps) {
+export function Pagination({
+  page = 1,
+  pageSize = 20,
+  total = 0,
+  unit = 'bản ghi',
+  onChange,
+  onPageSizeChange,
+  pageSizeOptions = [10, 20, 50]
+}: PaginationProps) {
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const from = total ? (page - 1) * pageSize + 1 : 0
   const to = Math.min(total, page * pageSize)
@@ -28,6 +40,16 @@ export function Pagination({ page = 1, pageSize = 20, total = 0, unit = 'bản g
         {from.toLocaleString('vi-VN')}–{to.toLocaleString('vi-VN')} trong {total.toLocaleString('vi-VN')} {unit}
       </span>
       <div className='sb-pager__pages'>
+        {onPageSizeChange && (
+          <Select
+            size='sm'
+            aria-label='Số dòng mỗi trang'
+            className='sb-pager__size'
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            options={pageSizeOptions.map((n) => ({ value: n, label: `${n} / trang` }))}
+          />
+        )}
         <button
           type='button'
           className='sb-pager__btn'

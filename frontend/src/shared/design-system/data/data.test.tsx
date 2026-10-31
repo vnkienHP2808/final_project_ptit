@@ -70,3 +70,12 @@ it('FilterBar reset is disabled without active chips', () => {
   rerender(<FilterBar onReset={() => {}} chips={[{ key: 'g', label: 'Nhóm: VIP' }]} />)
   expect(screen.getByRole('button', { name: /Xóa lọc/ })).toBeEnabled()
 })
+
+it('inputs inside a DataTable cell fill the cell and never widen the column (review Đợt 2)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const css = readFileSync(join(__dirname, 'data.css'), 'utf8').replace(/\s+/g, ' ')
+  // Ô nhập rộng 100% ô; <input> không mang chiều rộng mặc định (~20 ký tự) để cột giữ đúng `width` đã đặt
+  expect(css).toMatch(/\.sb-table td > \.sb-input \{[^}]*width: 100%/)
+  expect(css).toMatch(/\.sb-table td \.sb-input__control \{[^}]*width: 0/)
+})

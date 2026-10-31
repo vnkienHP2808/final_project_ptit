@@ -1,8 +1,6 @@
-import { useEffect } from 'react'
-import { Button, Flex, Input, InputNumber, Modal, Typography } from 'antd'
-import { FolderOutlined } from '@ant-design/icons'
+import { useEffect, useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import FormField from '@/shared/components/form-field'
+import { Button, Dialog, Field, Input, NumberInput } from '@/shared/design-system'
 import type { Category, CreateCategoryRequest } from '@/shared/types/category.type'
 
 interface CategoryFormValues {
@@ -22,13 +20,27 @@ const CategoryFormModal = ({ open, category, onCancel, onSubmit }: CategoryFormM
   const isEditing = Boolean(category)
   const {
     control,
+    register,
     handleSubmit,
     reset,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting }
   } = useForm<CategoryFormValues>({ defaultValues: { name: '', maxDiscountRate: null } })
 
+  // Ô "Trần chiết khấu" cho null cả khi trống lẫn khi gõ sai; câu lỗi của chữ gõ sai giữ ở đây để không lưu thành
+  // "không giới hạn". Dùng ref vì Enter có thể gửi form ngay sau khi ô báo lỗi, trước khi kịp render lại.
+  const rateInputError = useRef<string | null>(null)
+  const handleRateInvalid = (message: string | null) => {
+    const previous = rateInputError.current
+    rateInputError.current = message
+    if (message) setError('maxDiscountRate', { type: 'input', message })
+    else if (previous) clearErrors('maxDiscountRate')
+  }
+
   useEffect(() => {
     if (!open) return
+    rateInputError.current = null
     reset({
       name: category?.name ?? '',
       maxDiscountRate: category?.maxDiscountRate ?? null
@@ -45,57 +57,41 @@ const CategoryFormModal = ({ open, category, onCancel, onSubmit }: CategoryFormM
   })
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-orange-50 text-orange-600'>
-            <FolderOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>{isEditing ? 'Cập nhật nhóm hàng' : 'Thêm nhóm hàng mới'}</div>
-            <div className='text-xs font-normal text-slate-500'>
-              Nhóm hàng dùng để lọc sản phẩm và áp trần chiết khấu khi bán hàng.
-            </div>
-          </div>
-        </Flex>
-      }
-      onCancel={onCancel}
-      width={520}
-      maskClosable={!isSubmitting}
+      size='sm'
+      icon='folder'
+      title={isEditing ? 'Cập nhật nhóm hàng' : 'Thêm nhóm hàng mới'}
+      description='Nhóm hàng dùng để lọc sản phẩm và áp trần chiết khấu khi bán hàng.'
+      onClose={isSubmitting ? undefined : onCancel}
       footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button type='primary' loading={isSubmitting} onClick={handleSave}>
+          <Button variant='primary' type='submit' form='category-form' loading={isSubmitting}>
             {isEditing ? 'Lưu thay đổi' : 'Tạo nhóm hàng'}
           </Button>
-        </Flex>
+        </>
       }
     >
-      <form onSubmit={handleSave} noValidate className='mt-4 flex flex-col gap-4'>
-        <FormField label='Tên nhóm hàng' required error={errors.name?.message}>
-          <Controller
-            name='name'
-            control={control}
-            rules={{
+      <form id='category-form' onSubmit={handleSave} noValidate className='flex flex-col gap-4'>
+        <Field label='Tên nhóm hàng' htmlFor='category-name' required error={errors.name?.message}>
+          <Input
+            id='category-name'
+            maxLength={100}
+            placeholder='VD: Thực phẩm, Đồ uống, Điện tử'
+            data-autofocus
+            error={Boolean(errors.name)}
+            {...register('name', {
               validate: (value) => value.trim().length > 0 || 'Vui lòng nhập tên nhóm hàng'
-            }}
-            render={({ field }) => (
-              <Input
-                {...field}
-                maxLength={100}
-                placeholder='VD: Thực phẩm, Đồ uống, Điện tử'
-                autoFocus
-                status={errors.name ? 'error' : undefined}
-              />
-            )}
+            })}
           />
-        </FormField>
+        </Field>
 
-        <FormField
+        <Field
           label='Trần chiết khấu'
+          htmlFor='category-max-discount'
           error={errors.maxDiscountRate?.message}
           hint='Phần trăm chiết khấu tối đa cho nhóm. Để trống nếu không giới hạn.'
         >
@@ -104,30 +100,32 @@ const CategoryFormModal = ({ open, category, onCancel, onSubmit }: CategoryFormM
             control={control}
             rules={{
               validate: (value) =>
-                value === null || (value >= 0 && value <= 100) || 'Trần chiết khấu phải trong khoảng 0–100%'
+                rateInputError.current ??
+                (value === null || (value >= 0 && value <= 100) || 'Trần chiết khấu phải trong khoảng 0–100%')
             }}
             render={({ field }) => (
-              <InputNumber
-                value={field.value ?? undefined}
-                onChange={(value) => field.onChange(value ?? null)}
+              // Không đặt min/max cho ô: số ngoài khoảng vẫn được gửi lên để luật kiểm tra ở trên báo lỗi
+              <NumberInput
+                id='category-max-discount'
+                ref={field.ref}
+                value={field.value}
+                onChange={field.onChange}
                 onBlur={field.onBlur}
-                min={0}
-                max={100}
-                step={1}
+                onInvalidChange={handleRateInvalid}
+                decimals={2}
                 placeholder='Không giới hạn'
-                addonAfter='%'
-                className='w-full'
-                status={errors.maxDiscountRate ? 'error' : undefined}
+                suffix='%'
+                error={Boolean(errors.maxDiscountRate)}
               />
             )}
           />
-        </FormField>
+        </Field>
 
-        <Typography.Text className='text-xs text-slate-400'>
+        <p className='text-text-muted text-xs'>
           Sản phẩm chưa gán nhóm vẫn bán bình thường, chỉ không được lọc theo nhóm.
-        </Typography.Text>
+        </p>
       </form>
-    </Modal>
+    </Dialog>
   )
 }
 

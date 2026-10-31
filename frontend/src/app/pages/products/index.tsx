@@ -1,5 +1,5 @@
-import { Alert, Button, Tabs } from 'antd'
 import { useSearchParams } from 'react-router-dom'
+import { Alert, Button, Card, Tabs } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import { PRODUCT_POS_ROLES, PRODUCT_WRITE_ROLES } from '@/shared/constants/menu.constant'
 import ProductHeader, { type ProductTabKey } from './components/product-header'
@@ -86,114 +86,106 @@ const ProductsPage = () => {
       />
 
       <Tabs
-        activeKey={activeTab}
+        value={activeTab}
         onChange={handleTabChange}
-        items={[
-          {
-            key: PRODUCTS_TAB,
-            label: 'Sản phẩm',
-            children: (
-              <div className='flex flex-col gap-5'>
-                {!canWrite && (
-                  <Alert
-                    type='warning'
-                    showIcon
-                    message='Bạn đang xem ở chế độ chỉ đọc'
-                    description='Chỉ Nhân viên kho hoặc Chủ doanh nghiệp được thêm, sửa, xóa sản phẩm và biến thể.'
-                  />
-                )}
-
-                {categoryState.loadError && (
-                  <Alert
-                    type='warning'
-                    showIcon
-                    message='Không tải được nhóm sản phẩm'
-                    description={categoryState.loadError}
-                    action={
-                      <Button size='small' onClick={categoryState.reload}>
-                        Thử lại
-                      </Button>
-                    }
-                  />
-                )}
-
-                <ProductToolbar
-                  search={productList.search}
-                  categoryId={productList.categoryId}
-                  categories={categoryState.categories}
-                  isCategoryLoading={categoryState.isLoading}
-                  total={productList.total}
-                  onSearchChange={productList.handleSearchChange}
-                  onCategoryChange={productList.handleCategoryChange}
-                  onReset={productList.handleResetFilters}
-                />
-
-                {productList.loadError ? (
-                  <Alert
-                    type='error'
-                    showIcon
-                    message='Không tải được danh sách sản phẩm'
-                    description={productList.loadError}
-                    action={
-                      <Button size='small' onClick={productList.reload}>
-                        Thử lại
-                      </Button>
-                    }
-                  />
-                ) : (
-                  <ProductTable
-                    data={productList.products}
-                    isLoading={productList.isLoading}
-                    canWrite={canWrite}
-                    loadingProductId={loadingProductId}
-                    page={productList.page}
-                    pageSize={productList.pageSize}
-                    total={productList.total}
-                    onPageChange={productList.handlePageChange}
-                    onCreate={openCreateModal}
-                    onDetail={openDetailModal}
-                    onEdit={openEditModal}
-                    onDelete={handleDelete}
-                  />
-                )}
-              </div>
-            )
-          },
-          {
-            key: CATEGORIES_TAB,
-            label: 'Nhóm hàng',
-            children: (
-              <div className='flex flex-col gap-4'>
-                {!canWrite && (
-                  <Alert
-                    type='warning'
-                    showIcon
-                    message='Bạn đang xem ở chế độ chỉ đọc'
-                    description='Chỉ Nhân viên kho hoặc Chủ doanh nghiệp được thêm, sửa, xóa nhóm hàng.'
-                  />
-                )}
-
-                <CategoryTab
-                  data={categoryList.categories}
-                  isLoading={categoryList.isLoading}
-                  loadError={categoryList.loadError}
-                  canWrite={canWrite}
-                  search={categoryList.search}
-                  page={categoryList.page}
-                  pageSize={categoryList.pageSize}
-                  total={categoryList.total}
-                  onSearchChange={categoryList.handleSearchChange}
-                  onPageChange={categoryList.handlePageChange}
-                  onReload={categoryList.reload}
-                  onCreate={openCreateCategoryModal}
-                  onEdit={openEditCategoryModal}
-                  onDelete={handleCategoryDelete}
-                />
-              </div>
-            )
-          }
+        tabs={[
+          { value: PRODUCTS_TAB, label: 'Sản phẩm' },
+          { value: CATEGORIES_TAB, label: 'Nhóm hàng' }
         ]}
       />
+
+      {isProductsTab ? (
+        <div className='flex flex-col gap-4'>
+          {!canWrite && (
+            <Alert tone='warning' title='Bạn đang xem ở chế độ chỉ đọc'>
+              Chỉ Nhân viên kho hoặc Chủ doanh nghiệp được thêm, sửa, xóa sản phẩm và biến thể.
+            </Alert>
+          )}
+
+          {categoryState.loadError && (
+            <Alert
+              tone='warning'
+              title='Không tải được nhóm sản phẩm'
+              actions={
+                <Button size='sm' onClick={categoryState.reload}>
+                  Thử lại
+                </Button>
+              }
+            >
+              {categoryState.loadError}
+            </Alert>
+          )}
+
+          <Card flush>
+            <ProductToolbar
+              search={productList.search}
+              categoryId={productList.categoryId}
+              categories={categoryState.categories}
+              isCategoryLoading={categoryState.isLoading}
+              total={productList.total}
+              onSearchChange={productList.handleSearchChange}
+              onCategoryChange={productList.handleCategoryChange}
+              onReset={productList.handleResetFilters}
+            />
+
+            {productList.loadError ? (
+              <div className='p-4'>
+                <Alert
+                  tone='danger'
+                  title='Không tải được danh sách sản phẩm'
+                  actions={
+                    <Button size='sm' onClick={productList.reload}>
+                      Thử lại
+                    </Button>
+                  }
+                >
+                  {productList.loadError}
+                </Alert>
+              </div>
+            ) : (
+              <ProductTable
+                data={productList.products}
+                isLoading={productList.isLoading}
+                canWrite={canWrite}
+                loadingProductId={loadingProductId}
+                page={productList.page}
+                pageSize={productList.pageSize}
+                total={productList.total}
+                onPageChange={productList.handlePageChange}
+                onCreate={openCreateModal}
+                onDetail={openDetailModal}
+                onEdit={openEditModal}
+                onDelete={handleDelete}
+              />
+            )}
+          </Card>
+        </div>
+      ) : (
+        <div className='flex flex-col gap-4'>
+          {!canWrite && (
+            <Alert tone='warning' title='Bạn đang xem ở chế độ chỉ đọc'>
+              Chỉ Nhân viên kho hoặc Chủ doanh nghiệp được thêm, sửa, xóa nhóm hàng.
+            </Alert>
+          )}
+
+          <CategoryTab
+            data={categoryList.categories}
+            isLoading={categoryList.isLoading}
+            loadError={categoryList.loadError}
+            canWrite={canWrite}
+            search={categoryList.search}
+            page={categoryList.page}
+            pageSize={categoryList.pageSize}
+            total={categoryList.total}
+            onSearchChange={categoryList.handleSearchChange}
+            onPageChange={categoryList.handlePageChange}
+            onReload={categoryList.reload}
+            onCreate={openCreateCategoryModal}
+            onEdit={openEditCategoryModal}
+            onDelete={handleCategoryDelete}
+          />
+        </div>
+      )}
 
       <ProductDetailModal product={detailProduct} onCancel={closeDetailModal} />
 

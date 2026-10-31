@@ -13,8 +13,8 @@ export interface DialogProps {
   icon?: IconName
   /** Colours the icon tile; use 'danger' for delete/cancel confirmations */
   tone?: 'info' | 'warning' | 'danger'
-  /** sm 420 · md 560 · lg 760 */
-  size?: 'sm' | 'md' | 'lg'
+  /** sm 420 · md 560 · lg 760 · xl 1120 (POS, form nhiều cột) */
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   /** Buttons, right-aligned: secondary "Hủy" then the primary action */
   footer?: ReactNode
   onClose?: () => void

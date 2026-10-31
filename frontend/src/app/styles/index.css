@@ -12,6 +12,8 @@
   --z-dialog: 1110;
   --z-toast: 2100;
   --z-tooltip: 2200;
+  /* Hộp thoại cỡ xl (POS, form nhiều cột); bản design system gốc chỉ có tới lg 760px */
+  --layout-dialog-xl: 1120px;
 }
 
 /* Token design system dùng được như class Tailwind: text-text-muted, bg-surface-card, border-border-default,

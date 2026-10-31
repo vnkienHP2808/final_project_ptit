@@ -53,6 +53,8 @@ export function Combobox<T>({
   // null = không gõ: ô hiển thị nhãn của giá trị đang chọn
   const [query, setQuery] = useState<string | null>(null)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  // Có onSearch: vừa gõ, chưa hết 250 ms chờ thì danh sách đang có là kết quả của chữ cũ
+  const [pending, setPending] = useState(false)
   const listRef = useRef<Array<HTMLElement | null>>([])
 
   const { refs, floatingStyles, context } = useFloating({
@@ -87,13 +89,25 @@ export function Combobox<T>({
   const searchRef = useRef(onSearch)
   searchRef.current = onSearch
   useEffect(() => {
-    if (query === null || !searchRef.current) return
-    const t = setTimeout(() => searchRef.current?.(query), SEARCH_DEBOUNCE_MS)
+    if (query === null || !searchRef.current) {
+      setPending(false)
+      return
+    }
+    const t = setTimeout(() => {
+      setPending(false)
+      searchRef.current?.(query)
+    }, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(t)
   }, [query])
 
+  // Người dùng vừa gõ mà server chưa trả kết quả mới: không hiện gợi ý cũ để Enter/mũi tên không chọn nhầm
+  const searching = Boolean(onSearch) && query !== null && (pending || loading)
   const folded = foldVietnamese(query ?? '')
-  const visible = onSearch || !folded ? options : options.filter((o) => foldVietnamese(getLabel(o)).includes(folded))
+  const visible = searching
+    ? []
+    : onSearch || !folded
+      ? options
+      : options.filter((o) => foldVietnamese(getLabel(o)).includes(folded))
 
   const choose = (o: T) => {
     onChange(o)
@@ -127,6 +141,7 @@ export function Combobox<T>({
             onChange: (e) => {
               const text = (e.target as HTMLInputElement).value
               setQuery(text)
+              if (onSearch) setPending(true)
               setActiveIndex(null)
               setOpen(true)
               // Xóa trắng ô = bỏ chọn
@@ -149,7 +164,7 @@ export function Combobox<T>({
         <FloatingPortal>
           <div ref={refs.setFloating} className='sb-float sb-listbox' style={floatingStyles} {...getFloatingProps()}>
             {visible.length === 0 ? (
-              <div className='sb-listbox__empty'>{loading ? 'Đang tìm…' : emptyText}</div>
+              <div className='sb-listbox__empty'>{searching || loading ? 'Đang tìm…' : emptyText}</div>
             ) : (
               visible.map((o, i) => {
                 const selected = value !== null && getKey(value) === getKey(o)

@@ -1,7 +1,16 @@
-import { Card, Descriptions, Empty, Flex, Image, Modal, Table, Tag, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { PictureOutlined } from '@ant-design/icons'
-import type { ProductDetail, ProductVariant } from '@/shared/types/product.type'
+import {
+  Card,
+  DataTable,
+  DescriptionList,
+  Dialog,
+  ImagePreview,
+  Money,
+  StateView,
+  Tag,
+  type DataColumn,
+  type PreviewImage
+} from '@/shared/design-system'
+import type { ProductDetail, ProductImage, ProductVariant } from '@/shared/types/product.type'
 import { formatAttributes, formatFileSize, formatStock, formatTaxRate, getStockTone } from '../../product.util'
 
 interface ProductDetailModalProps {
@@ -9,138 +18,149 @@ interface ProductDetailModalProps {
   onCancel: () => void
 }
 
-const variantColumns: ColumnsType<ProductVariant> = [
+const variantColumns: DataColumn<ProductVariant>[] = [
   {
-    title: 'SKU / Barcode',
-    key: 'sku',
-    render: (_, variant) => (
-      <div>
-        <Typography.Text strong>{variant.sku}</Typography.Text>
-        <div className='text-xs text-slate-500'>{variant.barcode || 'Chưa có barcode'}</div>
-      </div>
-    )
-  },
-  {
-    title: 'Biến thể',
     key: 'variantName',
-    render: (_, variant) => (
-      <div>
-        <div className='text-sm text-slate-700'>{variant.variantName}</div>
-        <div className='text-xs text-slate-400'>{formatAttributes(variant.attributes)}</div>
+    title: 'Biến thể',
+    render: (variant) => (
+      <div className='min-w-0'>
+        <div className='sb-table__primary'>{variant.variantName}</div>
+        <div className='sb-table__secondary'>{formatAttributes(variant.attributes)}</div>
       </div>
     )
   },
   {
-    title: 'Giá vốn',
-    dataIndex: 'costPrice',
+    key: 'sku',
+    title: 'SKU',
+    width: 130,
+    render: (variant) => <span className='sb-mono'>{variant.sku}</span>
+  },
+  {
+    key: 'barcode',
+    title: 'Mã vạch',
+    width: 150,
+    render: (variant) =>
+      variant.barcode ? (
+        <span className='sb-mono'>{variant.barcode}</span>
+      ) : (
+        <span className='text-text-muted'>Chưa có barcode</span>
+      )
+  },
+  {
     key: 'costPrice',
+    title: 'Giá vốn',
     width: 120,
-    align: 'right',
-    render: (value: number) => `${formatStock(value)} đ`
+    align: 'num',
+    render: (variant) => <Money value={Number(variant.costPrice)} />
   },
   {
-    title: 'Giá bán',
-    dataIndex: 'salePrice',
     key: 'salePrice',
+    title: 'Giá bán',
     width: 120,
-    align: 'right',
-    render: (value: number) => <span className='font-medium text-emerald-600'>{formatStock(value)} đ</span>
+    align: 'num',
+    render: (variant) => <Money value={Number(variant.salePrice)} strong />
   },
   {
-    title: 'Tồn kho',
     key: 'stockQuantity',
+    title: 'Tồn kho',
     width: 110,
-    align: 'right',
-    render: (_, variant) => (
+    align: 'num',
+    render: (variant) => (
       <span className={`font-semibold ${getStockTone(variant.stockQuantity)}`}>
-        {formatStock(variant.stockQuantity)} {variant.unit}
+        {formatStock(variant.stockQuantity)} <span className='text-text-muted text-xs font-normal'>{variant.unit}</span>
       </span>
     )
   }
 ]
 
+const toPreview = (image: ProductImage): PreviewImage => ({ src: image.url, alt: image.fileName })
+
+// Đưa ảnh được bấm lên đầu nhưng giữ thứ tự vòng, để ← → trong lớp xem lớn đi qua đủ các ảnh
+const rotateFrom = (images: ProductImage[], index: number) =>
+  [...images.slice(index), ...images.slice(0, index)].map(toPreview)
+
 const ProductDetailModal = ({ product, onCancel }: ProductDetailModalProps) => {
   const summary = product?.productSumary
   const images = product?.images ?? []
+  const primaryIndex = Math.max(
+    0,
+    images.findIndex((image) => image.isPrimary)
+  )
 
   return (
-    <Modal
-      open={Boolean(product)}
-      onCancel={onCancel}
-      footer={null}
-      width={920}
-      title={
-        <Flex align='center' gap={8}>
-          <PictureOutlined className='text-orange-500' />
-          <span>Chi tiết sản phẩm</span>
-        </Flex>
-      }
-    >
+    <Dialog open={Boolean(product && summary)} size='xl' icon='picture' title='Chi tiết sản phẩm' onClose={onCancel}>
       {product && summary ? (
-        <div className='mt-4 flex flex-col gap-4'>
-          <Card size='small' className='!rounded-xl !border-slate-200'>
-            <Descriptions column={{ xs: 1, sm: 2 }} size='small'>
-              <Descriptions.Item label='Tên sản phẩm'>{summary.name}</Descriptions.Item>
-              <Descriptions.Item label='Đơn vị tính'>{summary.unit}</Descriptions.Item>
-              <Descriptions.Item label='Nhóm sản phẩm'>{summary.categoryName || 'Chưa phân nhóm'}</Descriptions.Item>
-              <Descriptions.Item label='Mức VAT'>
-                {summary.taxName || '—'} ({formatTaxRate(summary.taxRate)})
-              </Descriptions.Item>
-              <Descriptions.Item label='Số biến thể'>{summary.totalVariant ?? 0}</Descriptions.Item>
-              <Descriptions.Item label='Tổng tồn kho'>{formatStock(summary.totalQuantity)}</Descriptions.Item>
-              <Descriptions.Item label='Mô tả' span={2}>
-                {summary.description || 'Chưa có mô tả'}
-              </Descriptions.Item>
-            </Descriptions>
-          </Card>
+        <div className='flex flex-col gap-4'>
+          <div className='grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]'>
+            <Card title='Thông tin chung' icon='file-text'>
+              <div className='flex gap-5'>
+                <ImagePreview images={rotateFrom(images, primaryIndex)} size={96} />
+                <div className='flex min-w-0 flex-1 flex-col gap-4'>
+                  <DescriptionList
+                    layout='stacked'
+                    items={[
+                      { label: 'Tên sản phẩm', value: summary.name },
+                      { label: 'Đơn vị tính', value: summary.unit },
+                      { label: 'Nhóm sản phẩm', value: summary.categoryName || 'Chưa phân nhóm' },
+                      {
+                        label: 'Mức VAT',
+                        value: (
+                          <span className='inline-flex items-center gap-1.5'>
+                            <Tag tone='info'>{formatTaxRate(summary.taxRate)}</Tag>
+                            {summary.taxName || '—'}
+                          </span>
+                        )
+                      },
+                      { label: 'Số biến thể', value: <span className='sb-num'>{summary.totalVariant ?? 0}</span> }
+                    ]}
+                  />
+                  <p className='text-text-secondary text-sm'>{summary.description || 'Chưa có mô tả'}</p>
+                </div>
+              </div>
+            </Card>
 
-          <Card size='small' title={`Hình ảnh (${images.length})`} className='!rounded-xl !border-slate-200'>
+            <Card title='Tổng tồn kho' icon='inbox'>
+              <div className={`sb-stat__value ${getStockTone(summary.totalQuantity)}`}>
+                {formatStock(summary.totalQuantity)}
+                <span className='sb-stat__unit'>{summary.unit}</span>
+              </div>
+            </Card>
+          </div>
+
+          <Card title={`Hình ảnh (${images.length})`} icon='picture'>
             {images.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Sản phẩm chưa có hình ảnh' />
+              <StateView compact kind='empty' icon='picture' title='Sản phẩm chưa có hình ảnh' />
             ) : (
-              <Image.PreviewGroup>
-                <Flex gap={12} wrap>
-                  {images.map((image) => (
-                    <div key={image.id} className='relative'>
-                      <Image
-                        src={image.url}
-                        alt={image.fileName}
-                        width={120}
-                        height={120}
-                        className='rounded-xl border border-slate-200 object-cover'
-                      />
-                      {image.isPrimary && (
-                        <Tag color='orange' className='!absolute top-1 left-1 !mr-0'>
-                          Đại diện
-                        </Tag>
-                      )}
-                      <div className='mt-1 max-w-[120px] truncate text-center text-xs text-slate-400'>
-                        {formatFileSize(image.fileSize)}
-                      </div>
-                    </div>
-                  ))}
-                </Flex>
-              </Image.PreviewGroup>
+              <ul className='flex flex-wrap gap-3'>
+                {images.map((image, index) => (
+                  <li key={image.id} className='relative flex w-[120px] flex-col items-center gap-1'>
+                    <ImagePreview images={rotateFrom(images, index)} size={120} />
+                    {image.isPrimary && (
+                      <Tag tone='attention' className='absolute top-1 left-1'>
+                        Đại diện
+                      </Tag>
+                    )}
+                    <span className='sb-num text-text-muted max-w-[120px] truncate text-xs'>
+                      {formatFileSize(image.fileSize)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </Card>
 
-          <Card
-            size='small'
-            title={`Biến thể (${product.productVariantSumaries.length})`}
-            className='!rounded-xl !border-slate-200'
-          >
-            <Table<ProductVariant>
+          <Card flush title='Biến thể' subtitle={`${product.productVariantSumaries.length} biến thể`}>
+            <DataTable<ProductVariant>
+              compact
               rowKey='productVariantId'
               columns={variantColumns}
-              dataSource={product.productVariantSumaries}
-              size='small'
-              pagination={false}
-              scroll={{ x: 720 }}
+              rows={product.productVariantSumaries}
+              empty={<StateView compact kind='empty' title='Sản phẩm chưa có biến thể' />}
             />
           </Card>
         </div>
       ) : null}
-    </Modal>
+    </Dialog>
   )
 }
 

@@ -1,13 +1,13 @@
-import { Avatar, Button, Card, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
 import {
-  DeleteOutlined,
-  EditOutlined,
-  EyeOutlined,
-  PictureOutlined,
-  PlusOutlined,
-  UnorderedListOutlined
-} from '@ant-design/icons'
+  Button,
+  DataTable,
+  IconButton,
+  Pagination,
+  StateView,
+  Tag,
+  Thumb,
+  type DataColumn
+} from '@/shared/design-system'
 import type { ProductSummary } from '@/shared/types/product.type'
 import { formatStock, formatTaxRate, getStockTone } from '../../product.util'
 
@@ -16,9 +16,11 @@ interface ProductTableProps {
   isLoading: boolean
   canWrite: boolean
   loadingProductId: number | null
+  /** Trang hiện tại của hook, đếm từ 0 */
   page: number
   pageSize: number
   total: number
+  /** Chữ ký của hook: trang đếm từ 1 và số dòng mỗi trang */
   onPageChange: (page: number, size: number) => void
   onCreate: () => void
   onDetail: (product: ProductSummary) => void
@@ -40,164 +42,140 @@ const ProductTable = ({
   onEdit,
   onDelete
 }: ProductTableProps) => {
-  const columns: ColumnsType<ProductSummary> = [
+  const columns: DataColumn<ProductSummary>[] = [
     {
-      title: 'Sản phẩm',
       key: 'name',
-      render: (_, product) => (
-        <Flex align='center' gap={12} className='min-w-0'>
-          <Avatar
-            shape='square'
-            size={48}
-            src={product.imageUrl || undefined}
-            icon={<PictureOutlined />}
-            className='shrink-0 !bg-slate-100 !text-slate-400'
-          />
+      title: 'Sản phẩm',
+      render: (product) => (
+        <div className='flex min-w-0 items-center gap-3'>
+          <Thumb size={40} src={product.imageUrl || undefined} alt={product.name} />
           <div className='min-w-0'>
-            <Typography.Text strong className='text-slate-800'>
-              {product.name}
-            </Typography.Text>
-            <div className='mt-0.5 line-clamp-2 max-w-[340px] text-xs text-slate-500'>
+            <div className='sb-table__primary'>{product.name}</div>
+            <div className='sb-table__secondary line-clamp-1 max-w-[340px]'>
               {product.description || 'Chưa có mô tả'}
             </div>
-            <div className='mt-1 text-xs text-slate-400'>Đơn vị: {product.unit}</div>
+            <div className='text-text-muted text-xs'>Đơn vị: {product.unit}</div>
           </div>
-        </Flex>
-      )
-    },
-    {
-      title: 'Nhóm',
-      dataIndex: 'categoryName',
-      key: 'categoryName',
-      width: 150,
-      render: (value: string | null | undefined) =>
-        value ? <Tag color='orange'>{value}</Tag> : <span className='text-slate-400'>Chưa phân nhóm</span>
-    },
-    {
-      title: 'VAT',
-      key: 'tax',
-      width: 130,
-      render: (_, product) => (
-        <div className='text-sm'>
-          <div className='font-medium text-slate-700'>{formatTaxRate(product.taxRate)}</div>
-          <div className='truncate text-xs text-slate-400'>{product.taxName || '—'}</div>
         </div>
       )
     },
     {
-      title: 'Biến thể',
+      key: 'categoryName',
+      title: 'Nhóm',
+      width: 160,
+      render: (product) =>
+        product.categoryName ? (
+          <Tag>{product.categoryName}</Tag>
+        ) : (
+          <span className='text-text-muted'>Chưa phân nhóm</span>
+        )
+    },
+    {
+      key: 'tax',
+      title: 'VAT',
+      width: 140,
+      render: (product) => (
+        <div>
+          <div className='sb-num text-text-strong font-medium'>{formatTaxRate(product.taxRate)}</div>
+          <div className='sb-table__secondary truncate'>{product.taxName || '—'}</div>
+        </div>
+      )
+    },
+    {
       key: 'variant',
-      width: 100,
+      title: 'Biến thể',
+      width: 90,
       align: 'center',
-      render: (_, product) => (
-        <span className='inline-flex min-w-[42px] justify-center rounded-lg bg-slate-100 px-2 py-1 text-sm font-medium text-slate-700'>
-          {product.totalVariant ?? 0}
+      render: (product) => <span className='sb-num'>{product.totalVariant ?? 0}</span>
+    },
+    {
+      key: 'stock',
+      title: 'Tồn kho',
+      width: 130,
+      align: 'num',
+      render: (product) => (
+        <span className={`font-semibold ${getStockTone(product.totalQuantity)}`}>
+          {formatStock(product.totalQuantity)}{' '}
+          <span className='text-text-muted text-xs font-normal'>{product.unit}</span>
         </span>
       )
     },
     {
-      title: 'Tồn kho',
-      key: 'stock',
+      key: 'actions',
+      title: 'Thao tác',
       width: 130,
       align: 'right',
-      render: (_, product) => (
-        <div className={`text-sm font-semibold ${getStockTone(product.totalQuantity)}`}>
-          {formatStock(product.totalQuantity)}{' '}
-          <span className='text-xs font-normal text-slate-400'>{product.unit}</span>
-        </div>
-      )
-    },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      width: 140,
-      align: 'right',
-      render: (_, product) => (
-        <Flex justify='flex-end' gap={2}>
-          <Tooltip title='Xem chi tiết'>
-            <Button
-              type='text'
-              icon={<EyeOutlined />}
-              loading={loadingProductId === product.productId}
+      render: (product) => {
+        const isLoadingRow = loadingProductId === product.productId
+        return (
+          <div className='flex justify-end gap-0.5'>
+            <IconButton
+              icon='eye'
+              label='Xem chi tiết sản phẩm'
+              size='sm'
+              loading={isLoadingRow}
               onClick={() => onDetail(product)}
-              aria-label='Xem chi tiết sản phẩm'
             />
-          </Tooltip>
-          {canWrite && (
-            <>
-              <Tooltip title='Sửa sản phẩm'>
-                <Button
-                  type='text'
-                  icon={<EditOutlined />}
-                  loading={loadingProductId === product.productId}
+            {canWrite && (
+              <>
+                <IconButton
+                  icon='edit'
+                  label='Sửa sản phẩm'
+                  size='sm'
+                  loading={isLoadingRow}
                   onClick={() => onEdit(product)}
-                  aria-label='Sửa sản phẩm'
                 />
-              </Tooltip>
-              <Tooltip title='Xóa sản phẩm'>
-                <Button
-                  type='text'
-                  danger
-                  icon={<DeleteOutlined />}
+                <IconButton
+                  icon='delete'
+                  label='Xóa sản phẩm'
+                  size='sm'
+                  variant='danger-ghost'
                   onClick={() => onDelete(product)}
-                  aria-label='Xóa sản phẩm'
                 />
-              </Tooltip>
-            </>
-          )}
-        </Flex>
-      )
+              </>
+            )}
+          </div>
+        )
+      }
     }
   ]
 
   return (
-    <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={8}>
-          <UnorderedListOutlined className='text-orange-500' />
-          <span>Danh sách sản phẩm</span>
-          <Tag className='!mr-0' color='orange'>
-            {total}
-          </Tag>
-        </Flex>
-      }
-    >
-      <Table<ProductSummary>
+    <>
+      <DataTable<ProductSummary>
         rowKey='productId'
         columns={columns}
-        dataSource={data}
+        rows={data}
         loading={isLoading}
-        scroll={{ x: 860 }}
-        locale={{
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <Flex vertical gap={8} align='center'>
-                  <span className='text-slate-500'>Chưa có sản phẩm nào</span>
-                  {canWrite && (
-                    <Button type='primary' ghost icon={<PlusOutlined />} onClick={onCreate}>
-                      Thêm sản phẩm đầu tiên
-                    </Button>
-                  )}
-                </Flex>
-              }
-            />
-          )
-        }}
-        pagination={{
-          current: page + 1,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 20, 50],
-          showTotal: (count, range) => `${range[0]}-${range[1]} trong ${count} sản phẩm`,
-          onChange: onPageChange,
-          className: '!mb-0 !mt-4'
-        }}
+        empty={
+          <StateView
+            compact
+            kind='empty'
+            title='Chưa có sản phẩm nào'
+            actions={
+              canWrite && (
+                <Button size='sm' icon='plus' onClick={onCreate}>
+                  Thêm sản phẩm đầu tiên
+                </Button>
+              )
+            }
+          />
+        }
       />
-    </Card>
+      {total > 0 && (
+        <div className='border-border-subtle border-t px-[18px] py-3'>
+          {/* Hook giữ trang đếm từ 0, Pagination đếm từ 1; đổi số dòng thì quay về trang đầu */}
+          <Pagination
+            page={page + 1}
+            pageSize={pageSize}
+            total={total}
+            unit='sản phẩm'
+            onChange={(nextPage) => onPageChange(nextPage, pageSize)}
+            onPageSizeChange={(nextSize) => onPageChange(1, nextSize)}
+          />
+        </div>
+      )}
+    </>
   )
 }
 

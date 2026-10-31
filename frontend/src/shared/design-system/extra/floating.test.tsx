@@ -128,10 +128,54 @@ it('Combobox with onSearch delegates filtering to the server (debounced)', async
     />
   )
   await userEvent.type(screen.getByPlaceholderText('Tìm'), 'zz')
-  // Không lọc phía client: vẫn thấy cả hai lựa chọn do server trả về
-  expect(screen.getAllByRole('option')).toHaveLength(2)
+  // Đang chờ server: không hiện gợi ý cũ
+  expect(screen.queryAllByRole('option')).toHaveLength(0)
+  expect(screen.getByText('Đang tìm…')).toBeInTheDocument()
   await waitFor(() => expect(search).toHaveBeenLastCalledWith('zz'))
   expect(search).toHaveBeenCalledTimes(1)
+  // Không lọc phía client: vẫn thấy cả hai lựa chọn do server trả về
+  expect(screen.getAllByRole('option')).toHaveLength(2)
+})
+
+it('Combobox with onSearch never lets Enter pick a stale suggestion while the search is pending', async () => {
+  const pick = vi.fn()
+  const Harness = () => {
+    const [results, setResults] = useState(opts)
+    const [loading, setLoading] = useState(false)
+    const [v, setV] = useState<(typeof opts)[number] | null>(null)
+    return (
+      <Combobox
+        value={v}
+        onChange={(o) => {
+          setV(o)
+          pick(o)
+        }}
+        options={results}
+        loading={loading}
+        onSearch={(q) => {
+          setLoading(true)
+          setTimeout(() => {
+            setResults(opts.filter((o) => o.name.toLowerCase().includes(q)))
+            setLoading(false)
+          }, 50)
+        }}
+        getLabel={(o) => o.name}
+        getKey={(o) => o.id}
+        placeholder='Tìm'
+      />
+    )
+  }
+  render(<Harness />)
+  const input = screen.getByPlaceholderText('Tìm')
+  await userEvent.type(input, 'bánh')
+  await userEvent.keyboard('{ArrowDown}{Enter}')
+  expect(pick).not.toHaveBeenCalled()
+  expect(screen.getByText('Đang tìm…')).toBeInTheDocument()
+  // Server trả "loading" xong vẫn chưa có kết quả mới thì vẫn là "Đang tìm…"
+  await waitFor(() => expect(screen.getByRole('option', { name: 'Bánh mì' })).toBeInTheDocument())
+  expect(screen.queryByRole('option', { name: 'Sữa tươi' })).toBeNull()
+  await userEvent.keyboard('{ArrowDown}{Enter}')
+  expect(pick).toHaveBeenCalledWith(opts[1])
 })
 
 it('foldVietnamese strips accents and đ', async () => {
