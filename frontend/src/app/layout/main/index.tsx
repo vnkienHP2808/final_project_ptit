@@ -1,25 +1,19 @@
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import Header from '@/app/layout/header'
 import Sidebar from '@/app/layout/sidebar'
-import Footer from '@/app/layout/footer'
 
-// Khung trang cần đăng nhập: header thông tin người dùng, sidebar điều hướng và nội dung từng màn hình
+// Khung trang cần đăng nhập theo design system: sidebar tối bên trái, thanh trên cùng và vùng nội dung cuộn dọc
 const MainLayout = () => {
-  const { pathname } = useLocation()
-  // Trang chủ giữ nền sáng và ẩn footer để sidebar chạm đáy
-  const isHome = pathname === '/'
-
   return (
-    <div className='flex h-dvh flex-col overflow-hidden bg-slate-100'>
-      <Header />
-      <div className='flex flex-1 overflow-hidden'>
-        <Sidebar />
-        <div className='flex min-w-0 flex-1 flex-col overflow-y-auto'>
-          <main className={`flex-1 ${isHome ? 'bg-slate-50 p-4 sm:p-6' : 'px-6 py-6'}`}>
+    <div className='bg-surface-app flex h-dvh overflow-hidden'>
+      <Sidebar />
+      <div className='flex min-w-0 flex-1 flex-col'>
+        <Header />
+        <main className='min-h-0 flex-1 overflow-y-auto p-6'>
+          <div className='mx-auto max-w-[var(--layout-content-max)]'>
             <Outlet />
-          </main>
-          {!isHome && <Footer />}
-        </div>
+          </div>
+        </main>
       </div>
     </div>
   )

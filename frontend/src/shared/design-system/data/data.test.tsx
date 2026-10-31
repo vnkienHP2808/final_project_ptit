@@ -1,0 +1,72 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DataTable, StateView, TransactionSummary, StatCard, FilterBar, type DataColumn } from '@/shared/design-system'
+
+interface Row {
+  id: number
+  name: string
+  total: number
+}
+
+const rows: Row[] = [
+  { id: 1, name: 'Sữa', total: 50000 },
+  { id: 2, name: 'Bánh', total: 30000 }
+]
+const columns: DataColumn<Row>[] = [
+  { key: 'name', title: 'Tên', sortable: true },
+  { key: 'total', title: 'Tổng', align: 'num' }
+]
+
+it('DataTable renders rows and a summary footer spanning every column', () => {
+  render(<DataTable rows={rows} columns={columns} rowKey='id' selectable summary={<span>Tổng cộng 80.000 đ</span>} />)
+  expect(screen.getByText('Sữa')).toBeInTheDocument()
+  const cell = screen.getByText('Tổng cộng 80.000 đ').closest('td')!
+  expect(cell.closest('tfoot')).not.toBeNull()
+  expect(cell).toHaveAttribute('colspan', '3')
+  expect(cell).toHaveClass('sb-table__summary')
+})
+
+it('DataTable hides the summary while loading or empty', () => {
+  const { rerender } = render(<DataTable rows={rows} columns={columns} loading summary='Tổng' />)
+  expect(screen.queryByText('Tổng', { selector: 'td' })).toBeNull()
+  rerender(<DataTable rows={[]} columns={columns} summary='Tổng' empty={<StateView kind='empty' compact />} />)
+  expect(screen.getByText('Chưa có dữ liệu')).toBeInTheDocument()
+  expect(document.querySelector('tfoot')).toBeNull()
+})
+
+it('DataTable selection: select all and per-row', async () => {
+  const change = vi.fn()
+  render(<DataTable rows={rows} columns={columns} selectable selected={[1]} onSelectChange={change} />)
+  await userEvent.click(screen.getByLabelText('Chọn tất cả'))
+  expect(change).toHaveBeenLastCalledWith([1, 2])
+  const second = screen.getAllByLabelText('Chọn dòng')[1]
+  await userEvent.click(second)
+  expect(change).toHaveBeenLastCalledWith([1, 2])
+})
+
+it('DataTable sortable header toggles direction', async () => {
+  const sort = vi.fn()
+  render(<DataTable rows={rows} columns={columns} sort={{ key: 'name', dir: 'asc' }} onSort={sort} />)
+  const header = screen.getByRole('columnheader', { name: /Tên/ })
+  expect(header).toHaveAttribute('aria-sort', 'ascending')
+  await userEvent.click(header)
+  expect(sort).toHaveBeenCalledWith({ key: 'name', dir: 'desc' })
+})
+
+it('TransactionSummary formats numbers as money', () => {
+  render(<TransactionSummary lines={[{ label: 'Tiền hàng', value: 80000 }]} total={{ label: 'Tổng', value: 86400 }} />)
+  const total = screen.getByText('Tổng').parentElement!
+  expect(within(total).getByTitle('86.400 đ')).toBeInTheDocument()
+})
+
+it('StatCard shows a signed percentage delta with a true minus', () => {
+  render(<StatCard label='Doanh thu' value='12,5 tr' delta={-3.2} />)
+  expect(screen.getByText(/−3,2%/)).toBeInTheDocument()
+})
+
+it('FilterBar reset is disabled without active chips', () => {
+  const { rerender } = render(<FilterBar onReset={() => {}} />)
+  expect(screen.getByRole('button', { name: /Xóa lọc/ })).toBeDisabled()
+  rerender(<FilterBar onReset={() => {}} chips={[{ key: 'g', label: 'Nhóm: VIP' }]} />)
+  expect(screen.getByRole('button', { name: /Xóa lọc/ })).toBeEnabled()
+})

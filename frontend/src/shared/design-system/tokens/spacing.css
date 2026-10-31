@@ -1,0 +1,45 @@
+:root {
+  --space-0: 0;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
+  --control-h-lg: 40px;
+  --row-h-compact: 40px;
+  --row-h-default: 52px;
+  --row-h-media: 68px;
+  --layout-sidebar-w: 248px;
+  --layout-sidebar-w-collapsed: 72px;
+  --layout-topbar-h: 56px;
+  --layout-ai-panel-w: 400px;
+  --layout-content-max: 1440px;
+  --layout-page-pad: 24px;
+  --layout-dialog-sm: 420px;
+  --layout-dialog-md: 560px;
+  --layout-dialog-lg: 760px;
+  --layout-sidepanel-w: 480px;
+  --z-sticky: 10; /* @kind other */
+  --z-nav: 20; /* @kind other */
+  --z-panel: 30; /* @kind other */
+  --z-overlay: 40; /* @kind other */
+  --z-dialog: 50; /* @kind other */
+  --z-toast: 60; /* @kind other */
+  --z-tooltip: 70; /* @kind other */
+}

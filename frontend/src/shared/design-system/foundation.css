@@ -1,0 +1,9 @@
+/* Nền tảng: font, token (biến :root, theme tối) và reset phần tử (h1, p, button, a…).
+   App nhập vào layer base: dưới Ant Design và dưới class Tailwind. */
+@import './tokens/fonts.css';
+@import './tokens/colors.css';
+@import './tokens/typography.css';
+@import './tokens/spacing.css';
+@import './tokens/effects.css';
+@import './tokens/theme-dark.css';
+@import './tokens/base.css';

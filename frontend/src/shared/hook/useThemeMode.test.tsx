@@ -1,0 +1,56 @@
+import { act, renderHook } from '@testing-library/react'
+import useThemeMode, { DARK_MODE_ENABLED, THEME_STORAGE_KEY } from './useThemeMode'
+
+beforeEach(() => {
+  localStorage.clear()
+  delete document.documentElement.dataset.theme
+})
+
+it('defaults to light, toggles data-theme on <html> and persists it', () => {
+  const { result } = renderHook(() => useThemeMode({ enabled: true }))
+  expect(result.current.mode).toBe('light')
+  expect(document.documentElement.dataset.theme).toBeUndefined()
+  act(() => result.current.toggle())
+  expect(result.current.mode).toBe('dark')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+  act(() => result.current.toggle())
+  expect(document.documentElement.dataset.theme).toBeUndefined()
+  expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+})
+
+it('restores the saved mode', () => {
+  localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+  const { result } = renderHook(() => useThemeMode({ enabled: true }))
+  expect(result.current.mode).toBe('dark')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+})
+
+it('ignores garbage in storage and survives a storage that throws', () => {
+  localStorage.setItem(THEME_STORAGE_KEY, 'tim')
+  expect(renderHook(() => useThemeMode({ enabled: true })).result.current.mode).toBe('light')
+  const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  expect(renderHook(() => useThemeMode({ enabled: true })).result.current.mode).toBe('light')
+  spy.mockRestore()
+})
+
+it('two hook users stay in sync', () => {
+  const a = renderHook(() => useThemeMode({ enabled: true }))
+  const b = renderHook(() => useThemeMode({ enabled: true }))
+  act(() => a.result.current.toggle())
+  expect(b.result.current.mode).toBe('dark')
+})
+
+it('while dark mode is switched off app-wide, a saved dark choice is ignored and toggle does nothing', () => {
+  localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+  document.documentElement.dataset.theme = 'dark'
+  const { result } = renderHook(() => useThemeMode())
+  expect(DARK_MODE_ENABLED).toBe(false)
+  expect(result.current.mode).toBe('light')
+  expect(document.documentElement.dataset.theme).toBeUndefined()
+  act(() => result.current.toggle())
+  expect(result.current.mode).toBe('light')
+  expect(document.documentElement.dataset.theme).toBeUndefined()
+})
