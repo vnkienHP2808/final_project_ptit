@@ -14,7 +14,14 @@ const DONE_PAGES: string[] = [
   'tax-categories',
   'payrolls',
   'salary-rules',
-  'company'
+  'company',
+  'employees',
+  'attendances',
+  'leave-requests',
+  'admin-users',
+  'dashboard',
+  'forbidden',
+  'not-found'
 ]
 
 const walk = (dir: string): string[] =>
