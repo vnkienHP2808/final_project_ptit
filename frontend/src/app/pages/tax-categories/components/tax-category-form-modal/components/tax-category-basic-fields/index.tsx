@@ -1,20 +1,31 @@
-import { Flex, Input, InputNumber, Tag } from 'antd'
-import { TagOutlined } from '@ant-design/icons'
 import { Controller, type Control, type FieldErrors } from 'react-hook-form'
+import { Button, Field, Input, NumberInput } from '@/shared/design-system'
 import { RATE_PRESETS } from '../../tax-category-form.util'
-import type { TaxCategoryFormValues } from '../../tax-category-form.type'
-import FormField from '../form-layout'
+import type { TaxCategoryFormValues, TaxCategoryInputErrorProps } from '../../tax-category-form.type'
 
-interface TaxCategoryBasicFieldsProps {
+interface TaxCategoryBasicFieldsProps extends TaxCategoryInputErrorProps {
   control: Control<TaxCategoryFormValues>
   errors: FieldErrors<TaxCategoryFormValues>
   isEditing: boolean
   onApplyPreset: (rate: number) => void
 }
 
-const TaxCategoryBasicFields = ({ control, errors, isEditing, onApplyPreset }: TaxCategoryBasicFieldsProps) => (
+const TaxCategoryBasicFields = ({
+  control,
+  errors,
+  isEditing,
+  onApplyPreset,
+  getInputError,
+  onInputInvalid
+}: TaxCategoryBasicFieldsProps) => (
   <>
-    <FormField label='Tên mức thuế' required error={errors.name?.message} hint='Ví dụ: VAT 8% – áp dụng từ 01/07/2026'>
+    <Field
+      label='Tên mức thuế'
+      htmlFor='tax-category-name'
+      required
+      error={errors.name?.message}
+      hint='Ví dụ: VAT 8% – áp dụng từ 01/07/2026'
+    >
       <Controller
         control={control}
         name='name'
@@ -26,53 +37,67 @@ const TaxCategoryBasicFields = ({ control, errors, isEditing, onApplyPreset }: T
         render={({ field }) => (
           <Input
             {...field}
-            prefix={<TagOutlined className='text-slate-400' />}
+            id='tax-category-name'
+            icon='tag'
             placeholder='Ví dụ: VAT 8%'
             maxLength={100}
-            status={errors.name ? 'error' : undefined}
+            autoComplete='off'
+            data-autofocus
+            error={Boolean(errors.name)}
           />
         )}
       />
-    </FormField>
+    </Field>
 
-    <FormField label='Thuế suất' required error={errors.rate?.message} hint='Nhập từ 0 đến 100%.'>
+    <Field
+      label='Thuế suất'
+      htmlFor='tax-category-rate'
+      required
+      error={errors.rate?.message}
+      hint='Nhập từ 0 đến 100%.'
+    >
       <Controller
         control={control}
         name='rate'
         rules={{
-          required: 'Vui lòng nhập thuế suất',
-          min: { value: 0, message: 'Thuế suất không được nhỏ hơn 0%' },
-          max: { value: 100, message: 'Thuế suất không được lớn hơn 100%' }
+          // Cùng thứ tự với luật cũ: chữ gõ sai, bắt buộc, nhỏ nhất, lớn nhất
+          validate: (value) => {
+            const inputError = getInputError('rate')
+            if (inputError) return inputError
+            if (value === null || value === undefined) return 'Vui lòng nhập thuế suất'
+            if (value < 0) return 'Thuế suất không được nhỏ hơn 0%'
+            if (value > 100) return 'Thuế suất không được lớn hơn 100%'
+            return true
+          }
         }}
         render={({ field }) => (
-          <InputNumber
+          // Không đặt min/max cho ô: số ngoài khoảng vẫn vào form để luật ở trên báo đúng câu cũ
+          <NumberInput
+            id='tax-category-rate'
+            ref={field.ref}
+            name={field.name}
             value={field.value}
-            onChange={(value) => field.onChange(value)}
-            min={0}
-            max={100}
-            precision={2}
-            addonAfter='%'
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            onInvalidChange={(message) => onInputInvalid('rate', message)}
+            decimals={2}
+            suffix='%'
             placeholder='Ví dụ: 8'
-            className='!w-full'
-            status={errors.rate ? 'error' : undefined}
+            error={Boolean(errors.rate)}
           />
         )}
       />
       {!isEditing && (
-        <Flex align='center' gap={6} wrap className='mt-1'>
-          <span className='text-xs text-slate-400'>Chọn nhanh:</span>
+        <div className='mt-1 flex flex-wrap items-center gap-1.5'>
+          <span className='text-text-muted text-xs'>Chọn nhanh:</span>
           {RATE_PRESETS.map((rate) => (
-            <Tag
-              key={rate}
-              className='!m-0 cursor-pointer !rounded-full px-2.5 hover:!border-blue-400 hover:!text-blue-600'
-              onClick={() => onApplyPreset(rate)}
-            >
+            <Button key={rate} size='sm' variant='subtle' onClick={() => onApplyPreset(rate)}>
               {rate}%
-            </Tag>
+            </Button>
           ))}
-        </Flex>
+        </div>
       )}
-    </FormField>
+    </Field>
   </>
 )
 
