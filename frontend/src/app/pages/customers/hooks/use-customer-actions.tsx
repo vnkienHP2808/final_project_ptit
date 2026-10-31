@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { ExclamationCircleOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import customerService from '@/shared/services/customer.service'
 import type { CreateCustomerRequest, Customer, UpdateCustomerRequest } from '@/shared/types/customer.type'
@@ -13,7 +12,7 @@ interface UseCustomerActionsOptions {
 
 const useCustomerActions = ({ onReload, onGoToFirstPage }: UseCustomerActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isFormOpen, setFormOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
@@ -51,24 +50,24 @@ const useCustomerActions = ({ onReload, onGoToFirstPage }: UseCustomerActionsOpt
     }
   }
 
-  const handleDelete = (customer: Customer) => {
-    modal.confirm({
+  // Hỏi xác nhận bằng hộp thoại của design system; bấm Hủy, Esc hoặc ra ngoài thì không xóa
+  const handleDelete = async (customer: Customer) => {
+    const isConfirmed = await confirm({
       title: `Xóa khách hàng "${customer.name}"?`,
-      icon: <ExclamationCircleOutlined />,
-      content: 'Khách hàng sẽ bị xóa mềm và không còn hiển thị trong danh sách. Lịch sử hóa đơn vẫn được giữ lại.',
-      okText: 'Xóa',
+      description: 'Khách hàng sẽ bị xóa mềm và không còn hiển thị trong danh sách. Lịch sử hóa đơn vẫn được giữ lại.',
+      confirmText: 'Xóa',
       cancelText: 'Hủy',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          const response = await customerService.remove(customer.id)
-          showSuccess(response.data.message)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        }
-      }
+      tone: 'danger'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = await customerService.remove(customer.id)
+      showSuccess(response.data.message)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
   return {
