@@ -1,20 +1,17 @@
-import { Button, Card, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
 import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  EyeOutlined,
-  FileTextOutlined,
-  ShoppingCartOutlined
-} from '@ant-design/icons'
+  Button,
+  DataTable,
+  DateText,
+  IconButton,
+  Money,
+  Pagination,
+  StateView,
+  StatusBadge,
+  Tag,
+  type DataColumn
+} from '@/shared/design-system'
 import type { InvoiceSummary } from '@/shared/types/invoice.type'
-import { formatCurrency } from '@/shared/utils/number.util'
-import {
-  formatInvoiceDateTime,
-  getInvoicePaymentMeta,
-  INVOICE_STATUS_META,
-  INVOICE_TYPE_LABELS
-} from '../../invoice.util'
+import { getInvoicePaymentMeta, INVOICE_TYPE_LABELS } from '../../invoice.util'
 
 interface InvoiceTableProps {
   data: InvoiceSummary[]
@@ -24,7 +21,8 @@ interface InvoiceTableProps {
   pageSize: number
   total: number
   onPageChange: (page: number, size: number) => void
-  onOpenPos: () => void
+  /** Bỏ trống khi người dùng không có quyền bán hàng: ẩn nút "Bán đơn đầu tiên" */
+  onOpenPos?: () => void
   onDetail: (invoice: InvoiceSummary) => void
   onConfirm: (id: number) => void
   onCancel: (id: number) => void
@@ -43,171 +41,148 @@ const InvoiceTable = ({
   onConfirm,
   onCancel
 }: InvoiceTableProps) => {
-  const columns: ColumnsType<InvoiceSummary> = [
+  const columns: DataColumn<InvoiceSummary>[] = [
     {
-      title: 'Mã hóa đơn',
       key: 'code',
+      title: 'Mã hóa đơn',
       width: 160,
-      render: (_, invoice) => (
+      render: (invoice) => (
+        <div className='flex flex-col items-start gap-1'>
+          <span className='sb-mono text-text-strong font-semibold'>{invoice.code}</span>
+          <Tag tone={invoice.type === 'RETURN' ? 'attention' : 'info'}>{INVOICE_TYPE_LABELS[invoice.type]}</Tag>
+        </div>
+      )
+    },
+    {
+      key: 'createdAt',
+      title: 'Thời gian',
+      width: 150,
+      render: (invoice) => <DateText value={invoice.createdAt} mode='datetime' className='text-text-secondary' />
+    },
+    {
+      key: 'customer',
+      title: 'Khách hàng',
+      render: (invoice) => (
+        <div className='min-w-0'>
+          <div className='text-text-strong truncate font-medium'>{invoice.customerName || 'Khách lẻ'}</div>
+          <div className='text-text-muted text-xs'>{invoice.customerPhone || 'Chưa có SĐT'}</div>
+        </div>
+      )
+    },
+    {
+      key: 'warehouseName',
+      title: 'Kho',
+      width: 150,
+      render: (invoice) => <span className='text-text-secondary'>{invoice.warehouseName}</span>
+    },
+    {
+      key: 'paymentMethod',
+      title: 'Thanh toán',
+      width: 130,
+      render: (invoice) => (
+        <StatusBadge
+          kind='payment'
+          status={invoice.paymentMethod ?? 'NONE'}
+          label={getInvoicePaymentMeta(invoice.paymentMethod).label}
+        />
+      )
+    },
+    {
+      key: 'totalAmount',
+      title: 'Tổng tiền',
+      width: 150,
+      align: 'num',
+      render: (invoice) => (
         <div>
-          <Typography.Text strong className='text-slate-800'>
-            {invoice.code}
-          </Typography.Text>
-          <div className='mt-1'>
-            <Tag color={invoice.type === 'RETURN' ? 'volcano' : 'blue'} className='!mr-0'>
-              {INVOICE_TYPE_LABELS[invoice.type]}
-            </Tag>
+          <Money value={Number(invoice.totalAmount)} strong />
+          <div className='text-text-muted text-xs'>
+            <Money value={Number(invoice.taxAmount)} /> VAT
           </div>
         </div>
       )
     },
     {
-      title: 'Khách hàng',
-      key: 'customer',
-      render: (_, invoice) => (
-        <div className='min-w-0'>
-          <div className='truncate font-medium text-slate-700'>{invoice.customerName || 'Khách lẻ'}</div>
-          <div className='text-xs text-slate-400'>{invoice.customerPhone || 'Chưa có SĐT'}</div>
-        </div>
-      )
-    },
-    {
-      title: 'Kho',
-      dataIndex: 'warehouseName',
-      key: 'warehouseName',
-      width: 150,
-      render: (value: string) => <span className='text-sm text-slate-600'>{value}</span>
-    },
-    {
-      title: 'Thanh toán',
-      key: 'paymentMethod',
-      width: 130,
-      render: (_, invoice) => {
-        const paymentMeta = getInvoicePaymentMeta(invoice.paymentMethod)
-        return <Tag color={paymentMeta.color}>{paymentMeta.label}</Tag>
-      }
-    },
-    {
-      title: 'Tổng tiền',
-      key: 'totalAmount',
-      width: 150,
-      align: 'right',
-      render: (_, invoice) => (
-        <div>
-          <div className='font-semibold text-slate-800'>{formatCurrency(Number(invoice.totalAmount))}</div>
-          <div className='text-xs text-slate-400'>{formatCurrency(Number(invoice.taxAmount))} VAT</div>
-        </div>
-      )
-    },
-    {
-      title: 'Trạng thái',
       key: 'status',
+      title: 'Trạng thái',
       width: 140,
-      render: (_, invoice) => (
-        <Tag color={INVOICE_STATUS_META[invoice.status].color}>{INVOICE_STATUS_META[invoice.status].label}</Tag>
-      )
+      render: (invoice) => <StatusBadge kind='invoice' status={invoice.status} />
     },
     {
-      title: 'Thời gian',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 150,
-      render: (value: string) => <span className='text-sm text-slate-600'>{formatInvoiceDateTime(value)}</span>
-    },
-    {
-      title: 'Thao tác',
       key: 'actions',
-      width: 150,
+      title: 'Thao tác',
+      width: 130,
       align: 'right',
-      render: (_, invoice) => {
+      render: (invoice) => {
         const canResolveTransfer = invoice.status === 'DRAFT' && invoice.paymentMethod === 'TRANSFER'
+        const isBusy = loadingInvoiceId === invoice.id
 
         return (
-          <Flex justify='flex-end' gap={2}>
-            <Tooltip title='Xem chi tiết / in hóa đơn'>
-              <Button
-                type='text'
-                icon={<EyeOutlined />}
-                loading={loadingInvoiceId === invoice.id}
-                onClick={() => onDetail(invoice)}
-                aria-label='Xem chi tiết hóa đơn'
-              />
-            </Tooltip>
+          <div className='flex justify-end gap-0.5'>
+            <IconButton
+              icon='eye'
+              label='Xem chi tiết hóa đơn'
+              size='sm'
+              loading={isBusy}
+              onClick={() => onDetail(invoice)}
+            />
             {canResolveTransfer && (
               <>
-                <Tooltip title='Xác nhận đã nhận tiền'>
-                  <Button
-                    type='text'
-                    icon={<CheckCircleOutlined className='text-emerald-600' />}
-                    loading={loadingInvoiceId === invoice.id}
-                    onClick={() => onConfirm(invoice.id)}
-                    aria-label='Xác nhận đã nhận tiền chuyển khoản'
-                  />
-                </Tooltip>
-                <Tooltip title='Hủy hóa đơn chờ chuyển khoản'>
-                  <Button
-                    type='text'
-                    danger
-                    icon={<CloseCircleOutlined />}
-                    loading={loadingInvoiceId === invoice.id}
-                    onClick={() => onCancel(invoice.id)}
-                    aria-label='Hủy hóa đơn chờ chuyển khoản'
-                  />
-                </Tooltip>
+                <IconButton
+                  icon='check-circle'
+                  label='Xác nhận đã nhận tiền chuyển khoản'
+                  size='sm'
+                  loading={isBusy}
+                  onClick={() => onConfirm(invoice.id)}
+                />
+                <IconButton
+                  icon='close-circle'
+                  label='Hủy hóa đơn chờ chuyển khoản'
+                  size='sm'
+                  variant='danger-ghost'
+                  loading={isBusy}
+                  onClick={() => onCancel(invoice.id)}
+                />
               </>
             )}
-          </Flex>
+          </div>
         )
       }
     }
   ]
 
   return (
-    <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={8}>
-          <FileTextOutlined className='text-sky-500' />
-          <span>Lịch sử bán hàng</span>
-          <Tag className='!mr-0' color='blue'>
-            {total}
-          </Tag>
-        </Flex>
-      }
-    >
-      <Table<InvoiceSummary>
+    <>
+      <DataTable<InvoiceSummary>
         rowKey='id'
         columns={columns}
-        dataSource={data}
+        rows={data}
         loading={isLoading}
-        scroll={{ x: 1080 }}
-        locale={{
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <Flex vertical gap={8} align='center'>
-                  <span className='text-slate-500'>Chưa có hóa đơn nào trong khoảng thời gian này</span>
-                  <Button type='primary' ghost icon={<ShoppingCartOutlined />} onClick={onOpenPos}>
-                    Bán đơn đầu tiên
-                  </Button>
-                </Flex>
-              }
-            />
-          )
-        }}
-        pagination={{
-          current: page + 1,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 20, 50],
-          showTotal: (count, range) => `${range[0]}-${range[1]} trong ${count} hóa đơn`,
-          onChange: onPageChange,
-          className: '!mb-0 !mt-4'
-        }}
+        empty={
+          <StateView
+            kind='empty'
+            compact
+            title='Chưa có hóa đơn nào trong khoảng thời gian này'
+            actions={
+              onOpenPos && (
+                <Button variant='primary' icon='shopping-cart' onClick={onOpenPos}>
+                  Bán đơn đầu tiên
+                </Button>
+              )
+            }
+          />
+        }
       />
-    </Card>
+      <div className='border-border-subtle border-t px-[18px] py-3'>
+        <Pagination
+          page={page + 1}
+          pageSize={pageSize}
+          total={total}
+          unit='hóa đơn'
+          onChange={(nextPage) => onPageChange(nextPage, pageSize)}
+          onPageSizeChange={(nextSize) => onPageChange(1, nextSize)}
+        />
+      </div>
+    </>
   )
 }
 
