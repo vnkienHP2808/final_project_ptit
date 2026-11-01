@@ -1,6 +1,6 @@
-import { Button, DatePicker, Input, Modal, Tag } from 'antd'
-import dayjs, { type Dayjs } from 'dayjs'
-import { useEffect, useState } from 'react'
+import dayjs from 'dayjs'
+import { useEffect, useRef, useState } from 'react'
+import { Button, DatePicker, Dialog, Input, Tag } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import attendanceService from '@/shared/services/attendance.service'
 import type { AttendanceHoliday, AttendanceTable } from '@/shared/types/attendance.type'
@@ -14,17 +14,31 @@ interface HolidayModalProps {
   onSaved: (table: AttendanceTable) => void
 }
 
+// Dòng nháp có id riêng để giữ đúng lỗi ngày của từng dòng khi thêm/xóa dòng
+interface HolidayDraft extends AttendanceHoliday {
+  id: number
+}
+
+const MISSING_DATE_MESSAGE = 'Vui lòng chọn ngày lễ'
+
 const HolidayModal = ({ open, month, holidays, onClose, onSaved }: HolidayModalProps) => {
   const { showSuccess, showError } = useNotificationHook()
-  const [draft, setDraft] = useState<AttendanceHoliday[]>(holidays)
+  const nextId = useRef(0)
+  const toDraft = (holiday: AttendanceHoliday): HolidayDraft => ({ ...holiday, id: ++nextId.current })
+  const [draft, setDraft] = useState<HolidayDraft[]>(() => holidays.map(toDraft))
+  // Ô ngày gõ sai, ngoài tháng hoặc bị xóa trống: giữ ngày cũ trong nháp nhưng chặn lưu
+  const [dateErrors, setDateErrors] = useState<Record<number, string>>({})
   const [suggestions, setSuggestions] = useState<AttendanceHoliday[]>([])
   const [loadingSuggestions, setLoadingSuggestions] = useState(false)
   const [saving, setSaving] = useState(false)
   const monthStart = dayjs(`${month}-01`)
+  const monthEnd = monthStart.endOf('month').startOf('day')
+  const hasDateError = Object.keys(dateErrors).length > 0
 
   useEffect(() => {
     if (!open) return
-    setDraft(holidays)
+    setDraft(holidays.map((holiday) => ({ ...holiday, id: ++nextId.current })))
+    setDateErrors({})
     const loadSuggestions = async () => {
       setLoadingSuggestions(true)
       try {
@@ -39,28 +53,38 @@ const HolidayModal = ({ open, month, holidays, onClose, onSaved }: HolidayModalP
     void loadSuggestions()
   }, [open, month, holidays, showError])
 
-  const updateHoliday = (index: number, patch: Partial<AttendanceHoliday>) => {
-    setDraft((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)))
+  const setDateError = (id: number, message: string | null) =>
+    setDateErrors((prev) => {
+      if (message === null) {
+        if (!(id in prev)) return prev
+        const next = { ...prev }
+        delete next[id]
+        return next
+      }
+      return { ...prev, [id]: message }
+    })
+
+  const updateHoliday = (id: number, patch: Partial<AttendanceHoliday>) => {
+    setDraft((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
   }
 
-  const removeHoliday = (index: number) => {
-    setDraft((prev) => prev.filter((_, i) => i !== index))
+  const removeHoliday = (id: number) => {
+    setDraft((prev) => prev.filter((item) => item.id !== id))
+    setDateError(id, null)
   }
 
   const addHoliday = () => {
-    setDraft((prev) => [...prev, { date: monthStart.format('YYYY-MM-DD'), name: '' }])
+    setDraft((prev) => [...prev, toDraft({ date: monthStart.format('YYYY-MM-DD'), name: '' })])
   }
 
   const addSuggestion = (suggestion: AttendanceHoliday) => {
-    setDraft((prev) => [...prev, suggestion])
+    setDraft((prev) => [...prev, toDraft(suggestion)])
   }
 
   const isPicked = (date: string) => draft.some((item) => item.date === date)
 
-  const disableOutsideMonth = (current: Dayjs) =>
-    current.year() !== monthStart.year() || current.month() !== monthStart.month()
-
   const handleSave = async () => {
+    if (hasDateError) return
     const cleaned = draft.map((item) => ({ date: item.date, name: item.name.trim() }))
     if (cleaned.some((item) => !item.name)) {
       showError('Vui lòng nhập tên cho tất cả ngày lễ')
@@ -85,78 +109,109 @@ const HolidayModal = ({ open, month, holidays, onClose, onSaved }: HolidayModalP
   }
 
   return (
-    <Modal
-      title={`Ngày lễ tháng ${month}`}
+    <Dialog
       open={open}
-      onCancel={onClose}
-      onOk={handleSave}
-      okText='Lưu'
-      cancelText='Đóng'
-      confirmLoading={saving}
-      width={680}
+      title={`Ngày lễ tháng ${month}`}
+      size='lg'
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Đóng</Button>
+          <Button variant='primary' loading={saving} disabled={hasDateError} onClick={handleSave}>
+            Lưu
+          </Button>
+        </>
+      }
     >
-      <div className='max-h-56 overflow-y-auto pr-1'>
-        {draft.length === 0 && <p className='py-2 text-center text-sm text-slate-400'>Tháng này chưa có ngày lễ nào</p>}
+      <div className='flex max-h-56 flex-col gap-2 overflow-y-auto pr-1'>
+        {draft.length === 0 && (
+          <p className='text-text-muted py-2 text-center text-sm'>Tháng này chưa có ngày lễ nào</p>
+        )}
         {draft.map((holiday, index) => (
-          <div key={`${holiday.date}-${index}`} className='mb-2 flex items-center gap-2'>
-            <DatePicker
-              value={dayjs(holiday.date)}
-              format='DD/MM/YYYY'
-              allowClear={false}
-              disabledDate={disableOutsideMonth}
-              onChange={(date) => date && updateHoliday(index, { date: date.format('YYYY-MM-DD') })}
-            />
-            <Input
-              value={holiday.name}
-              placeholder='Tên ngày lễ'
-              maxLength={100}
-              onChange={(event) => updateHoliday(index, { name: event.target.value })}
-            />
-            <Button danger type='text' onClick={() => removeHoliday(index)}>
-              Xoá
-            </Button>
+          <div key={holiday.id}>
+            <div className='flex items-center gap-2'>
+              <div className='w-44 shrink-0'>
+                <DatePicker
+                  aria-label={`Ngày lễ ${index + 1}`}
+                  value={dayjs(holiday.date)}
+                  minDate={monthStart}
+                  maxDate={monthEnd}
+                  error={Boolean(dateErrors[holiday.id])}
+                  onChange={(date) => {
+                    if (date) {
+                      updateHoliday(holiday.id, { date: date.format('YYYY-MM-DD') })
+                      setDateError(holiday.id, null)
+                    } else {
+                      setDateError(holiday.id, MISSING_DATE_MESSAGE)
+                    }
+                  }}
+                  // Câu lỗi cụ thể (gõ sai, ngoài tháng) báo sau onChange(null); null thì bỏ qua để giữ lỗi ô trống
+                  onInvalidChange={(message) => {
+                    if (message) setDateError(holiday.id, message)
+                  }}
+                />
+              </div>
+              <Input
+                className='flex-1'
+                aria-label={`Tên ngày lễ ${index + 1}`}
+                value={holiday.name}
+                placeholder='Tên ngày lễ'
+                maxLength={100}
+                onChange={(event) => updateHoliday(holiday.id, { name: event.target.value })}
+              />
+              <Button
+                variant='danger-ghost'
+                aria-label={`Xóa ngày lễ ${index + 1}`}
+                onClick={() => removeHoliday(holiday.id)}
+              >
+                Xoá
+              </Button>
+            </div>
+            {dateErrors[holiday.id] && <p className='text-status-danger-fg mt-1 text-xs'>{dateErrors[holiday.id]}</p>}
           </div>
         ))}
       </div>
 
-      <Button block type='dashed' className='mt-1' onClick={addHoliday}>
+      <Button block className='mt-2 border-dashed' onClick={addHoliday}>
         + Thêm ngày lễ
       </Button>
 
-      <div className='mt-4 border-t border-slate-200 pt-3'>
+      <div className='border-border-subtle mt-4 border-t pt-3'>
         <div className='mb-1 flex items-center justify-between'>
-          <span className='text-sm font-medium text-slate-700'>Gợi ý ngày lễ theo lịch Việt Nam</span>
-          {loadingSuggestions && <span className='text-xs text-slate-400'>Đang tải...</span>}
+          <span className='text-text-strong text-sm font-medium'>Gợi ý ngày lễ theo lịch Việt Nam</span>
+          {loadingSuggestions && <span className='text-text-muted text-xs'>Đang tải...</span>}
         </div>
-        <p className='mb-2 text-xs leading-relaxed text-slate-400'>
+        <p className='text-text-muted mb-2 text-xs leading-relaxed'>
           Ngày lễ hưởng lương theo Điều 112 BLLĐ 2019 (Tết Dương lịch, Tết Nguyên đán, Giỗ Tổ Hùng Vương, 30/4, 1/5,
           Quốc khánh). Gợi ý chỉ hiện cho tháng đang xem.
         </p>
         {!loadingSuggestions && suggestions.length === 0 && (
-          <p className='text-xs text-slate-500'>
+          <p className='text-text-secondary text-xs'>
             Tháng {monthStart.format('MM/YYYY')} không có ngày lễ theo quy định — thử xem các tháng có lễ (Tết Nguyên
             đán, Giỗ Tổ, 30/4–1/5, Quốc khánh) hoặc tự thêm ngày lễ riêng của công ty bằng nút bên trên.
           </p>
         )}
-        {suggestions.map((suggestion) => (
-          <div
-            key={suggestion.date}
-            className='mb-1 flex items-center justify-between rounded border border-slate-200 px-2 py-1'
-          >
-            <span className='text-sm text-slate-700'>
-              {dayjs(suggestion.date).format('DD/MM/YYYY')} — {suggestion.name}
-            </span>
-            {isPicked(suggestion.date) ? (
-              <Tag color='green'>Đã chọn</Tag>
-            ) : (
-              <Button type='link' size='small' onClick={() => addSuggestion(suggestion)}>
-                Thêm
-              </Button>
-            )}
-          </div>
-        ))}
+        <div className='flex flex-col gap-1'>
+          {suggestions.map((suggestion) => (
+            <div
+              key={suggestion.date}
+              className='rounded-control border-border-default flex items-center justify-between border px-2 py-1'
+            >
+              <span className='text-text-body text-sm'>
+                {dayjs(suggestion.date).format('DD/MM/YYYY')} — {suggestion.name}
+              </span>
+              {isPicked(suggestion.date) ? (
+                <Tag tone='success'>Đã chọn</Tag>
+              ) : (
+                <Button variant='link' size='sm' onClick={() => addSuggestion(suggestion)}>
+                  Thêm
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

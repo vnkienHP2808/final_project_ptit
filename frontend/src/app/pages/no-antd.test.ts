@@ -3,7 +3,19 @@ import { join } from 'node:path'
 
 // Các trang đã chuyển hẳn sang design system: không được import Ant Design nữa.
 // Mỗi đợt chuyển xong trang nào thì thêm tên thư mục trang đó vào đây.
-const DONE_PAGES: string[] = ['products', 'invoices', 'customers']
+const DONE_PAGES: string[] = [
+  'products',
+  'invoices',
+  'customers',
+  'suppliers',
+  'purchase-orders',
+  'stocktakes',
+  'bank-transactions',
+  'tax-categories',
+  'payrolls',
+  'salary-rules',
+  'company'
+]
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

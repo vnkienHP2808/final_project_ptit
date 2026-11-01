@@ -1,6 +1,16 @@
-import { Button, Empty, InputNumber, Popover, Segmented, Select } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
+import { Button, Combobox, NumberInput, Popover, SegmentedControl, StateView, Tag } from '@/shared/design-system'
+import {
+  DAY_TONE_CLASSES,
+  DIRTY_RING,
+  ERROR_RING,
+  TODAY_RING,
+  buildFieldKey,
+  resolveDayTone,
+  type AttendanceField,
+  type AttendanceFieldErrors
+} from '@/app/pages/attendances/attendance-page.util'
 import {
   OT_DAILY_LIMIT_HOURS,
   OT_NON_WORKING_DAY_LIMIT_HOURS,
@@ -21,22 +31,42 @@ interface AttendanceCalendarProps {
   locked: boolean
   edits: Record<string, AttendanceEdit>
   onCellChange: (row: AttendanceRow, cell: AttendanceCell, patch: AttendanceCellPatch) => void
+  /** Ô số đang gõ sai (theo buildFieldKey), để tô đỏ ô ngày và hiện lại câu lỗi khi mở Popover */
+  fieldErrors: AttendanceFieldErrors
+  onFieldInvalid: (row: AttendanceRow, cell: AttendanceCell, field: AttendanceField, message: string | null) => void
+  /** Đổi khi trang bỏ thay đổi hoặc tải lại, để ô số xóa chữ gõ dở */
+  resetKey: number
 }
 
 // Loại ngày chọn trong popover: đi làm / nghỉ phép (hưởng lương) / nghỉ không phép
 type AttendanceDayMode = 'WORK' | 'LEAVE' | 'ABSENT'
 
+const MODE_OPTIONS: { value: AttendanceDayMode; label: string }[] = [
+  { value: 'WORK', label: 'Đi làm' },
+  { value: 'LEAVE', label: 'Nghỉ phép (hưởng lương)' },
+  { value: 'ABSENT', label: 'Nghỉ không phép' }
+]
+
 // Lịch Việt Nam bắt đầu từ thứ 2: T2..T7, CN
 const WEEK_HEADERS = [...WEEKDAY_SHORT_LABELS.slice(1), WEEKDAY_SHORT_LABELS[0]]
 
-const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: AttendanceCalendarProps) => {
+const AttendanceCalendar = ({
+  monthStr,
+  rows,
+  locked,
+  edits,
+  onCellChange,
+  fieldErrors,
+  onFieldInvalid,
+  resetKey
+}: AttendanceCalendarProps) => {
   const [selectedCode, setSelectedCode] = useState<string | null>(null)
   const [openDate, setOpenDate] = useState<string | null>(null)
   const todayStr = dayjs().format('YYYY-MM-DD')
 
   const currentRow = rows.find((row) => row.employeeCode === selectedCode) ?? rows[0] ?? null
   if (!currentRow) {
-    return <Empty description='Chưa có nhân viên nào — thêm nhân viên trước khi chấm công' />
+    return <StateView kind='empty' compact description='Chưa có nhân viên nào — thêm nhân viên trước khi chấm công' />
   }
 
   // tra ô theo ngày thay vì theo vị trí — tránh lỗi khi bảng còn dữ liệu tháng cũ trong lúc tải tháng mới
@@ -71,92 +101,119 @@ const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: Att
     const otLimit = isWorkingDay ? OT_DAILY_LIMIT_HOURS : OT_NON_WORKING_DAY_LIMIT_HOURS
     const mode: AttendanceDayMode = status === 'LEAVE' ? 'LEAVE' : status === 'ABSENT' ? 'ABSENT' : 'WORK'
     const canEditValues = !locked && mode === 'WORK'
+    const cellKey = buildCellKey(row.employeeCode, cell.date)
+    const workError = fieldErrors[buildFieldKey(cellKey, 'work')]?.message
+    const otError = fieldErrors[buildFieldKey(cellKey, 'ot')]?.message
+    const workId = `attendance-work-${cell.date}`
+    const otId = `attendance-ot-${cell.date}`
 
     return (
-      <div className='w-52 space-y-2'>
-        <div className='text-xs font-medium text-slate-500'>
+      <div className='flex w-64 flex-col gap-2 p-3'>
+        <div className='text-text-muted text-xs font-medium'>
           {WEEKDAY_SHORT_LABELS[dayjs(cell.date).day()]}, {dayjs(cell.date).format('DD/MM/YYYY')}
         </div>
 
         {isWorkingDay && (
           <div>
-            <div className='mb-1 text-xs text-slate-500'>Loại ngày</div>
-            <Segmented
-              vertical
-              block
-              size='small'
-              value={mode}
-              disabled={locked}
-              options={[
-                { label: 'Đi làm', value: 'WORK' },
-                { label: 'Nghỉ phép (hưởng lương)', value: 'LEAVE' },
-                { label: 'Nghỉ không phép', value: 'ABSENT' }
-              ]}
-              onChange={(value) => changeMode(row, cell, value as AttendanceDayMode)}
-            />
+            <div className='text-text-muted mb-1 text-xs'>Loại ngày</div>
+            {locked ? (
+              <div className='text-text-body text-sm'>
+                {MODE_OPTIONS.find((option) => option.value === mode)?.label}
+              </div>
+            ) : (
+              // SegmentedControl xếp dọc, rộng hết Popover vì nhãn dài
+              <div className='[&_.sb-seg]:flex [&_.sb-seg]:w-full [&_.sb-seg]:flex-col'>
+                <SegmentedControl
+                  ariaLabel='Loại ngày'
+                  value={mode}
+                  options={MODE_OPTIONS}
+                  onChange={(value) => changeMode(row, cell, value as AttendanceDayMode)}
+                />
+              </div>
+            )}
             {mode === 'LEAVE' && (
-              <div className='mt-1 text-[11px] leading-tight text-amber-700'>
+              <div className='text-status-warning-fg mt-1 text-[11px] leading-tight'>
                 Nghỉ phép hưởng nguyên lương, không cần nhập công/OT.
               </div>
             )}
             {mode === 'ABSENT' && (
-              <div className='mt-1 text-[11px] leading-tight text-rose-700'>Nghỉ không phép, không hưởng lương.</div>
+              <div className='text-status-danger-fg mt-1 text-[11px] leading-tight'>
+                Nghỉ không phép, không hưởng lương.
+              </div>
             )}
           </div>
         )}
 
-        <div className='flex items-center justify-between gap-2'>
-          <span className='text-sm text-slate-600'>Công</span>
-          <InputNumber
-            size='small'
-            className='w-24'
-            min={0}
-            max={1}
-            step={0.5}
-            value={workAmount}
-            placeholder={isHolidayType && workAmount === null ? '—' : undefined}
-            disabled={!canEditValues || isHolidayType}
-            onChange={(value) => onCellChange(row, cell, { workAmount: value })}
-          />
+        <div>
+          <div className='flex items-center justify-between gap-2'>
+            <label htmlFor={workId} className='text-text-secondary text-sm'>
+              Công
+            </label>
+            <NumberInput
+              id={workId}
+              size='sm'
+              className='w-24'
+              decimals={2}
+              min={0}
+              max={1}
+              value={workAmount}
+              placeholder={isHolidayType && workAmount === null ? '—' : undefined}
+              disabled={!canEditValues || isHolidayType}
+              error={Boolean(workError)}
+              resetKey={resetKey}
+              onChange={(value) => onCellChange(row, cell, { workAmount: value })}
+              onInvalidChange={(message) => onFieldInvalid(row, cell, 'work', message)}
+            />
+          </div>
+          {workError && <div className='text-status-danger-fg mt-1 text-right text-xs'>{workError}</div>}
         </div>
 
-        <div className='flex items-center justify-between gap-2'>
-          <span className='text-sm text-slate-600'>OT (tối đa {otLimit}h)</span>
-          <InputNumber
-            size='small'
-            className='w-24'
-            min={0}
-            max={otLimit}
-            step={0.5}
-            value={otHours === 0 ? null : otHours}
-            disabled={!canEditValues}
-            onChange={(value) => onCellChange(row, cell, { otHours: value })}
-          />
+        <div>
+          <div className='flex items-center justify-between gap-2'>
+            <label htmlFor={otId} className='text-text-secondary text-sm'>
+              OT (tối đa {otLimit}h)
+            </label>
+            <NumberInput
+              id={otId}
+              size='sm'
+              className='w-24'
+              decimals={2}
+              min={0}
+              max={otLimit}
+              value={otHours === 0 ? null : otHours}
+              disabled={!canEditValues}
+              error={Boolean(otError)}
+              resetKey={resetKey}
+              onChange={(value) => onCellChange(row, cell, { otHours: value })}
+              onInvalidChange={(message) => onFieldInvalid(row, cell, 'ot', message)}
+            />
+          </div>
+          {otError && <div className='text-status-danger-fg mt-1 text-right text-xs'>{otError}</div>}
         </div>
 
         {isHolidayType && (
-          <div className='text-[11px] leading-tight text-violet-700'>
+          <div className='text-[11px] leading-tight text-cyan-700'>
             Ngày lễ hưởng nguyên lương (1 công). Có làm thêm thì nhập OT.
           </div>
         )}
 
         {isWeeklyRest && (
-          <div className='text-[11px] leading-tight text-orange-600'>
+          <div className='text-status-attention-fg text-[11px] leading-tight'>
             Ngày nghỉ hằng tuần: công nhập ở đây là làm thêm — 1 công = 8 giờ tăng ca (lương x2).
           </div>
         )}
 
         {!locked && mode === 'WORK' && !isHolidayType && (
           <div className='flex gap-1'>
-            <Button size='small' onClick={() => onCellChange(row, cell, { workAmount: 1 })}>
+            <Button size='sm' onClick={() => onCellChange(row, cell, { workAmount: 1 })}>
               1 công
             </Button>
-            <Button size='small' onClick={() => onCellChange(row, cell, { workAmount: 0.5 })}>
+            <Button size='sm' onClick={() => onCellChange(row, cell, { workAmount: 0.5 })}>
               0,5
             </Button>
             <Button
-              size='small'
-              danger
+              size='sm'
+              variant='danger-ghost'
               disabled={workAmount === null && otHours === null}
               onClick={() => onCellChange(row, cell, { workAmount: null, otHours: null })}
             >
@@ -166,7 +223,7 @@ const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: Att
         )}
 
         {(cell.checkIn || cell.checkOut || cell.lateMinutes > 0 || cell.earlyLeaveMinutes > 0) && (
-          <div className='space-y-0.5 border-t border-slate-100 pt-1 text-xs text-slate-500'>
+          <div className='border-border-subtle text-text-muted flex flex-col gap-0.5 border-t pt-1 text-xs'>
             {cell.checkIn && <div>Giờ vào: {cell.checkIn}</div>}
             {cell.checkOut && <div>Giờ ra: {cell.checkOut}</div>}
             {cell.lateMinutes > 0 && <div>Đi muộn: {cell.lateMinutes} phút</div>}
@@ -174,7 +231,7 @@ const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: Att
           </div>
         )}
 
-        <Button size='small' type='primary' block onClick={() => setOpenDate(null)}>
+        <Button size='sm' variant='primary' block onClick={() => setOpenDate(null)}>
           Xong
         </Button>
       </div>
@@ -182,35 +239,37 @@ const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: Att
   }
 
   return (
-    <div className='space-y-3'>
+    <div className='flex flex-col gap-3'>
       <div className='flex flex-wrap items-center gap-4'>
-        <Select
-          showSearch
-          optionFilterProp='label'
-          className='w-72'
-          value={currentRow.employeeCode}
-          onChange={(code) => {
-            setSelectedCode(code)
-            setOpenDate(null)
-          }}
-          options={rows.map((row) => ({ value: row.employeeCode, label: `${row.employeeCode} — ${row.fullName}` }))}
-        />
+        <div className='w-72'>
+          <Combobox<AttendanceRow>
+            aria-label='Chọn nhân viên'
+            value={currentRow}
+            options={rows}
+            getKey={(row) => row.employeeCode}
+            getLabel={(row) => `${row.employeeCode} — ${row.fullName}`}
+            onChange={(row) => {
+              if (!row) return
+              setSelectedCode(row.employeeCode)
+              setOpenDate(null)
+            }}
+          />
+        </div>
         <div className='flex flex-wrap items-center gap-2 text-sm'>
-          <span className='text-slate-500'>Đã lưu:</span>
-          <span className='rounded bg-emerald-50 px-2 py-0.5 text-emerald-700'>
-            Công {formatAttendanceNumber(currentRow.totalWork)}
-          </span>
-          <span className='rounded bg-blue-50 px-2 py-0.5 text-blue-700'>
-            OT {formatAttendanceNumber(currentRow.totalOt)}h
-          </span>
-          <span className='rounded bg-amber-50 px-2 py-0.5 text-amber-700'>Phép {currentRow.leaveDays}</span>
-          <span className='rounded bg-rose-50 px-2 py-0.5 text-rose-700'>Không phép {currentRow.absentDays}</span>
+          <span className='text-text-muted'>Đã lưu:</span>
+          <Tag tone='success'>Công {formatAttendanceNumber(currentRow.totalWork)}</Tag>
+          <Tag tone='info'>OT {formatAttendanceNumber(currentRow.totalOt)}h</Tag>
+          <Tag tone='warning'>Phép {currentRow.leaveDays}</Tag>
+          <Tag tone='danger'>Không phép {currentRow.absentDays}</Tag>
         </div>
       </div>
 
       <div className='grid grid-cols-7 gap-1'>
         {WEEK_HEADERS.map((header) => (
-          <div key={header} className='rounded bg-slate-50 py-1 text-center text-xs font-medium text-slate-500'>
+          <div
+            key={header}
+            className='rounded-control bg-surface-subtle text-text-muted py-1 text-center text-xs font-medium'
+          >
             {header}
           </div>
         ))}
@@ -221,7 +280,7 @@ const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: Att
             return (
               <div
                 key={`empty-${index}`}
-                className='min-h-[92px] rounded-lg border border-dashed border-slate-100 bg-slate-50/40'
+                className='rounded-control border-border-subtle bg-surface-subtle/40 min-h-[92px] border border-dashed'
               />
             )
           }
@@ -233,9 +292,9 @@ const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: Att
             return (
               <div
                 key={dateStr}
-                className='flex min-h-[92px] flex-col gap-1 rounded-lg border border-slate-200 bg-white p-1.5'
+                className='rounded-control border-border-default bg-surface-card flex min-h-[92px] flex-col gap-1 border p-1.5'
               >
-                <span className='text-sm font-semibold text-slate-700'>{dayNumber}</span>
+                <span className='text-text-strong text-sm font-semibold'>{dayNumber}</span>
               </div>
             )
           }
@@ -245,53 +304,56 @@ const AttendanceCalendar = ({ monthStr, rows, locked, edits, onCellChange }: Att
           const otHours = edit ? edit.otHours : cell.otHours
           const status = edit ? edit.status : cell.status
           const display = resolveAttendanceCellDisplay(cell, workAmount, status)
+          const tone = DAY_TONE_CLASSES[resolveDayTone(cell, workAmount, status)]
           const isToday = cell.date === todayStr
-          const ringClass = edit ? 'ring-2 ring-amber-400' : isToday ? 'ring-2 ring-blue-300' : ''
+          const hasError = Boolean(fieldErrors[buildFieldKey(key, 'work')] || fieldErrors[buildFieldKey(key, 'ot')])
+          const ringClass = hasError ? ERROR_RING : edit ? DIRTY_RING : isToday ? TODAY_RING : ''
 
           return (
             <Popover
               key={cell.date}
-              trigger='click'
-              placement='bottomLeft'
+              placement='bottom-start'
               open={openDate === cell.date}
               onOpenChange={(open) => setOpenDate(open ? cell.date : null)}
-              content={renderEditor(currentRow, cell, workAmount, otHours, status)}
-            >
-              <div
-                className={`flex min-h-[92px] flex-col gap-1 rounded-lg border p-1.5 ${display.bgClass} ${display.borderClass} ${ringClass} ${
-                  locked ? 'cursor-not-allowed' : 'cursor-pointer hover:shadow-md'
-                }`}
-              >
-                <div className='flex items-center justify-between'>
-                  <span className={`text-sm font-semibold ${isToday ? 'text-blue-600' : 'text-slate-700'}`}>
-                    {dayNumber}
+              trigger={
+                <button
+                  type='button'
+                  aria-label={`Ngày ${dayjs(cell.date).format('DD/MM/YYYY')}`}
+                  className={`rounded-control flex min-h-[92px] flex-col gap-1 border p-1.5 text-left ${tone.cell} ${ringClass} ${
+                    locked ? 'cursor-not-allowed' : 'cursor-pointer hover:shadow-md'
+                  }`}
+                >
+                  <span className='flex w-full items-center justify-between'>
+                    <span className={`text-sm font-semibold ${isToday ? 'text-blue-600' : 'text-text-strong'}`}>
+                      {dayNumber}
+                    </span>
+                    {isToday && <span className='text-[10px] font-medium text-blue-600'>Hôm nay</span>}
                   </span>
-                  {isToday && <span className='text-[10px] font-medium text-blue-600'>Hôm nay</span>}
-                </div>
 
-                <div className='flex flex-wrap items-center gap-1'>
-                  {workAmount !== null && workAmount > 0 && (
-                    <span
-                      className={`rounded px-1 text-[11px] font-medium ${
-                        cell.dayType === 'WEEKLY_REST'
-                          ? 'bg-orange-600/10 text-orange-700'
-                          : 'bg-emerald-600/10 text-emerald-700'
-                      }`}
-                    >
-                      {formatAttendanceNumber(workAmount)} công{cell.dayType === 'WEEKLY_REST' ? ' làm thêm' : ''}
-                    </span>
-                  )}
-                  {otHours !== null && otHours > 0 && (
-                    <span className='rounded bg-blue-600/10 px-1 text-[11px] font-medium text-blue-700'>
-                      OT {formatAttendanceNumber(otHours)}h
-                    </span>
-                  )}
-                </div>
+                  <span className='flex flex-wrap items-center gap-1'>
+                    {workAmount !== null && workAmount > 0 && (
+                      <span
+                        className={`rounded-tag px-1 text-[11px] font-medium ${
+                          cell.dayType === 'WEEKLY_REST'
+                            ? 'bg-orange-600/10 text-orange-700'
+                            : 'bg-green-600/10 text-green-700'
+                        }`}
+                      >
+                        {formatAttendanceNumber(workAmount)} công{cell.dayType === 'WEEKLY_REST' ? ' làm thêm' : ''}
+                      </span>
+                    )}
+                    {otHours !== null && otHours > 0 && (
+                      <span className='rounded-tag bg-blue-600/10 px-1 text-[11px] font-medium text-blue-700'>
+                        OT {formatAttendanceNumber(otHours)}h
+                      </span>
+                    )}
+                  </span>
 
-                {display.label && (
-                  <span className={`text-[11px] leading-tight ${display.labelClass}`}>{display.label}</span>
-                )}
-              </div>
+                  {display.label && <span className={`text-[11px] leading-tight ${tone.label}`}>{display.label}</span>}
+                </button>
+              }
+            >
+              {renderEditor(currentRow, cell, workAmount, otHours, status)}
             </Popover>
           )
         })}

@@ -1,6 +1,5 @@
-import { Avatar, Flex, Tag, Typography } from 'antd'
+import { Avatar, Tag } from '@/shared/design-system'
 import type { AdminUser } from '@/shared/types/admin-user.type'
-import { getAvatarColor, getInitials } from '../../../../admin-user.util'
 
 interface AdminUserIdentityProps {
   user: AdminUser
@@ -8,25 +7,17 @@ interface AdminUserIdentityProps {
 }
 
 const AdminUserIdentity = ({ user, isSelf }: AdminUserIdentityProps) => (
-  <Flex align='center' gap={10}>
-    <Avatar size={42} style={{ backgroundColor: getAvatarColor(user.id) }} className='shrink-0 font-semibold'>
-      {getInitials(user.fullName)}
-    </Avatar>
+  <div className='flex items-center gap-2.5'>
+    <Avatar name={user.fullName} size={36} tone={isSelf ? 'blue' : 'slate'} />
     <div className='min-w-0'>
-      <Flex align='center' gap={6} wrap>
-        <Typography.Text strong className='text-slate-800'>
-          {user.fullName}
-        </Typography.Text>
-        {isSelf && (
-          <Tag color='blue' className='!mr-0 text-[11px] leading-4'>
-            Bạn
-          </Tag>
-        )}
-      </Flex>
-      <div className='text-xs text-slate-500'>@{user.username}</div>
-      <div className='truncate text-xs text-slate-400'>{user.email}</div>
+      <div className='flex flex-wrap items-center gap-1.5'>
+        <span className='sb-table__primary'>{user.fullName}</span>
+        {isSelf && <Tag tone='info'>Bạn</Tag>}
+      </div>
+      <div className='text-text-secondary text-xs'>@{user.username}</div>
+      <div className='text-text-muted truncate text-xs'>{user.email}</div>
     </div>
-  </Flex>
+  </div>
 )
 
 export default AdminUserIdentity
