@@ -11,6 +11,7 @@ interface Customer {
   customerGroup: CustomerGroup
   customerGroupPolicyId: number
   point: number
+  note: string
 }
 
 interface CustomerGroupPolicy {

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, DescriptionList, Dialog, Money, StatusBadge } from '@/shared/design-system'
-import useNotificationHook from '@/shared/hook/useNotificationHook'
 import type { InitTransferResponse } from '@/shared/types/invoice.type'
 import { getRemainingSeconds } from '../../invoice.util'
 
@@ -20,7 +19,6 @@ const formatCountdown = (seconds: number) => {
 }
 
 const InvoiceTransferModal = ({ info, loadingInvoiceId, onClose, onConfirm, onCancel }: InvoiceTransferModalProps) => {
-  const { showSuccess, showError } = useNotificationHook()
   const [, setTick] = useState(0)
 
   // Mỗi giây render lại để tính lại thời gian còn lại từ expiresAt, tránh lệch khi modal mở lại
@@ -33,16 +31,6 @@ const InvoiceTransferModal = ({ info, loadingInvoiceId, onClose, onConfirm, onCa
   const remainingSeconds = info ? getRemainingSeconds(info.expiresAt) : 0
   const isExpired = remainingSeconds <= 0
   const isBusy = info !== null && loadingInvoiceId === info.invoiceId
-
-  const handleCopyPayload = async () => {
-    if (!info) return
-    try {
-      await navigator.clipboard.writeText(info.qrPayload)
-      showSuccess('Đã sao chép nội dung QR')
-    } catch {
-      showError('Không sao chép được nội dung QR. Vui lòng thử lại.')
-    }
-  }
 
   return (
     <Dialog
@@ -102,16 +90,6 @@ const InvoiceTransferModal = ({ info, loadingInvoiceId, onClose, onConfirm, onCa
               { label: 'Nội dung chuyển khoản', value: info.description || info.invoiceCode }
             ]}
           />
-
-          <div className='rounded-card border-border-default bg-surface-subtle border border-dashed p-3'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <span className='text-text-secondary text-xs'>Nội dung QR (dùng khi không quét được mã)</span>
-              <Button size='sm' icon='copy' onClick={() => void handleCopyPayload()}>
-                Sao chép
-              </Button>
-            </div>
-            <p className='sb-mono text-text-secondary mt-2 mb-0 text-xs break-all'>{info.qrPayload}</p>
-          </div>
         </div>
       )}
     </Dialog>

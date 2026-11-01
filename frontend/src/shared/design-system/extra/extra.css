@@ -1,6 +1,14 @@
 /* Component bổ sung cho app (không có trong bản design system gốc). Chỉ dùng biến token để theme tối đổi được màu. */
 
 /* Lớp nổi: popover, menu, danh sách gợi ý. Nằm trên dialog, dưới toast. */
+@keyframes sb-float-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .sb-float {
   z-index: calc(var(--z-dialog) + 5);
   background: var(--surface-card);
@@ -10,7 +18,7 @@
   color: var(--text-body);
   font-size: var(--text-base);
   outline: none;
-  animation: sb-fade-up var(--duration-fast) var(--ease-out);
+  animation: sb-float-in var(--duration-fast) var(--ease-out);
 }
 
 .sb-menu {

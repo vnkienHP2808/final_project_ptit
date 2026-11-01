@@ -604,7 +604,6 @@ const EmployeesPage = () => {
             <Alert
               type='info'
               showIcon
-              message={`Tên đăng nhập: ${linkTarget.code}`}
               description={`Mật khẩu tạm thời sẽ được gửi tới ${linkTarget.email}. Nếu email này từng có tài khoản đã gỡ liên kết, hệ thống dùng lại tài khoản cũ và cấp mật khẩu mới. Nhân viên nên đổi mật khẩu sau lần đăng nhập đầu tiên.`}
             />
             <div className='rounded-xl border border-slate-200 bg-slate-50 px-4 py-3'>

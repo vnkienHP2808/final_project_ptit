@@ -28,7 +28,6 @@ const useProductActions = ({ onReload, onGoToFirstPage }: UseProductActionsOptio
   const [editingProduct, setEditingProduct] = useState<ProductDetail | null>(null)
   const [detailProduct, setDetailProduct] = useState<ProductDetail | null>(null)
   const [loadingProductId, setLoadingProductId] = useState<number | null>(null)
-  const [isPosLookupOpen, setPosLookupOpen] = useState(false)
 
   const openCreateModal = () => {
     setEditingProduct(null)
@@ -101,24 +100,18 @@ const useProductActions = ({ onReload, onGoToFirstPage }: UseProductActionsOptio
     }
   }
 
-  const openPosLookup = () => setPosLookupOpen(true)
-  const closePosLookup = () => setPosLookupOpen(false)
-
   return {
     isFormOpen,
     editingProduct,
     detailProduct,
     loadingProductId,
-    isPosLookupOpen,
     openCreateModal,
     closeFormModal,
     openEditModal,
     openDetailModal,
     closeDetailModal,
     handleFormSubmit,
-    handleDelete,
-    openPosLookup,
-    closePosLookup
+    handleDelete
   }
 }
 

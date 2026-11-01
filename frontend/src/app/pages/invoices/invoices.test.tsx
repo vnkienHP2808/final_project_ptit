@@ -137,7 +137,8 @@ const CUSTOMERS: Customer[] = [
     address: null,
     customerGroup: 'VIP',
     customerGroupPolicyId: 3,
-    point: 10
+    point: 10,
+    note: ''
   }
 ]
 

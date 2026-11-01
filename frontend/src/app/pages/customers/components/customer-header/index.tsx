@@ -5,10 +5,9 @@ interface CustomerHeaderProps {
   canWrite: boolean
   onReload: () => void
   onCreate: () => void
-  onPosLookup: () => void
 }
 
-const CustomerHeader = ({ isLoading, canWrite, onReload, onCreate, onPosLookup }: CustomerHeaderProps) => (
+const CustomerHeader = ({ isLoading, canWrite, onReload, onCreate }: CustomerHeaderProps) => (
   <PageHeader
     title='Khách hàng'
     description='Quản lý khách hàng theo nhóm, tích điểm và tra cứu nhanh khi bán hàng.'
@@ -21,9 +20,6 @@ const CustomerHeader = ({ isLoading, canWrite, onReload, onCreate, onPosLookup }
           loading={isLoading}
           onClick={onReload}
         />
-        <Button icon='search' onClick={onPosLookup}>
-          Tra cứu POS
-        </Button>
         {/* Nút chính đặt cuối, chỉ người có quyền ghi mới thấy */}
         {canWrite && (
           <Button variant='primary' icon='plus' onClick={onCreate}>

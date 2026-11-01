@@ -54,7 +54,7 @@ const DebtSummaryCard = ({ resource, onRetry }: DebtSummaryCardProps) => {
         <div>
           <div className='grid gap-3 sm:grid-cols-2'>
             <div className='rounded-xl border border-rose-100 bg-rose-50/70 p-4'>
-              <div className='text-xs font-medium text-rose-700'>Tổng phải trả nhà cung cấp</div>
+              <div className='text-xs font-medium text-rose-700'>Tổng công nợ nhà cung cấp</div>
               <div className='mt-1 text-xl font-semibold text-rose-700'>
                 {formatCurrency(Number(data.totalPayable))}
               </div>
@@ -63,11 +63,11 @@ const DebtSummaryCard = ({ resource, onRetry }: DebtSummaryCardProps) => {
               </div>
             </div>
             <div className='rounded-xl border border-amber-100 bg-amber-50/70 p-4'>
-              <div className='text-xs font-medium text-amber-700'>Phải trả quá hạn</div>
+              <div className='text-xs font-medium text-amber-700'>Công nợ quá hạn</div>
               <div className='mt-1 text-xl font-semibold text-amber-700'>
                 {formatCurrency(Number(data.payableOverdue))}
               </div>
-              <div className='mt-0.5 text-xs text-amber-600'>{formatPercent(overdueRate)} tổng phải trả</div>
+              <div className='mt-0.5 text-xs text-amber-600'>{formatPercent(overdueRate)} tổng công nợ</div>
               <Progress
                 percent={overduePercent}
                 showInfo={false}
