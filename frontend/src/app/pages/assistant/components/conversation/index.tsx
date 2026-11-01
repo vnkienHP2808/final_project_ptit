@@ -1,0 +1,346 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  AIMessage,
+  AIPanel,
+  Alert,
+  Button,
+  ClarificationCard,
+  Composer,
+  ContextChip,
+  formatDateText,
+  Icon,
+  LimitationNote,
+  StarterPrompts,
+  StateView,
+  TypingIndicator,
+  useToast,
+  type CitationItem,
+  type StarterPrompt
+} from '@/shared/design-system'
+import type { ProductRef } from '@/shared/types/ai.type'
+import type { AssistantTurn, CitationGroup, ContextProduct, ThreadItem } from '../../assistant.type'
+import { groupCitations } from '../../assistant.util'
+import { useAssistantChat } from '../../hooks/use-assistant-chat'
+import { useCompanyContext } from '../../hooks/use-company-context'
+import AnswerText from '../answer-text'
+import CitationPanel from '../citation-panel'
+import ContextDialog from '../context-dialog'
+import ProductPicker from '../product-picker'
+
+const PAGE_STARTERS: StarterPrompt[] = [
+  {
+    title: 'Ước tính thuế TNDN năm 2026',
+    hint: 'Thuế suất theo doanh thu năm',
+    icon: 'calculator',
+    question: 'Doanh nghiệp nhỏ nộp thuế thu nhập doanh nghiệp năm 2026 theo thuế suất nào?'
+  },
+  {
+    title: 'Kiểm tra mức thuế VAT',
+    hint: 'Hàng hóa nào được giảm thuế GTGT',
+    icon: 'percentage',
+    question: 'Những mặt hàng nào đang được giảm thuế GTGT xuống 8%?'
+  },
+  {
+    title: 'Hóa đơn trả hàng',
+    hint: 'Khi nào phải lập hóa đơn điều chỉnh',
+    icon: 'file-text',
+    question: 'Khách trả hàng thì hóa đơn xử lý thế nào?'
+  },
+  {
+    title: 'Chi phí được trừ',
+    hint: 'Điều kiện chứng từ để tính vào chi phí',
+    icon: 'account-book',
+    question: 'Chi phí điện nước thuê nhà có được tính vào chi phí được trừ không?'
+  }
+]
+
+// Trạng thái không cần đánh giá đúng/sai: đang hỏi lại, ngoài phạm vi, lỗi pipeline
+const NO_FEEDBACK = new Set(['needs_clarification', 'out_of_scope', 'error'])
+
+interface AssistantConversationProps {
+  variant: 'page' | 'panel'
+  sessionId: string
+  /** false khi phiên vừa tạo ở FE */
+  loadHistory: boolean
+  /** Tăng lên thì tải lại phiên đang mở */
+  reloadSignal?: number
+  onSent?: (sessionId: string) => void
+  onSettled?: () => void
+  onUnavailable?: () => void
+  onClose?: () => void
+  onExpand?: () => void
+}
+
+const productRefLabel = (p: ProductRef) => (p.skus[0] ? `${p.name} · ${p.skus[0]}` : p.name)
+
+/** Lõi hội thoại dùng chung cho trang Trợ lý (variant page) và panel phải (variant panel) */
+const AssistantConversation = ({
+  variant,
+  sessionId,
+  loadHistory,
+  reloadSignal,
+  onSent,
+  onSettled,
+  onUnavailable,
+  onClose,
+  onExpand
+}: AssistantConversationProps) => {
+  const toast = useToast()
+  const { context, update: setContext } = useCompanyContext()
+  const [products, setProducts] = useState<ContextProduct[]>([])
+  const [contextOpen, setContextOpen] = useState(false)
+  const [source, setSource] = useState<CitationGroup | null>(null)
+  const endRef = useRef<HTMLDivElement>(null)
+
+  const productIds = useMemo(() => products.map((p) => p.id), [products])
+  const chat = useAssistantChat({
+    sessionId,
+    loadHistory,
+    companyContext: context,
+    productIds,
+    reloadSignal,
+    onSent,
+    onSettled,
+    onUnavailable
+  })
+
+  useEffect(() => setSource(null), [sessionId])
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'end' })
+  }, [chat.items.length, chat.busy])
+
+  const isPage = variant === 'page'
+  const businessTitle =
+    [context.business_type, context.industry].filter(Boolean).join(' · ') || 'Chưa đặt loại hình và ngành nghề'
+
+  const contextBar = (
+    <div className={'flex w-full flex-wrap items-center gap-2' + (isPage ? ' mx-auto max-w-[820px]' : '')}>
+      <ContextChip compact kind='business' title={businessTitle} onChange={() => setContextOpen(true)} />
+      <ContextChip compact kind='period' title={'Áp dụng ngày ' + formatDateText(new Date(), 'date')} />
+      {products.map((p) => (
+        <ContextChip
+          key={p.id}
+          compact
+          kind='product'
+          title={p.name}
+          onRemove={() => setProducts((list) => list.filter((x) => x.id !== p.id))}
+        />
+      ))}
+      <ProductPicker
+        selected={products}
+        onAdd={(p) => setProducts((list) => [...list, { id: p.id, name: p.name }])}
+        disabled={chat.busy}
+      />
+    </div>
+  )
+
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success('Đã sao chép câu trả lời')
+    } catch {
+      toast.danger('Không sao chép được. Anh/chị hãy chọn và sao chép thủ công.')
+    }
+  }
+
+  const feedback = async (messageId: string, isCorrect: boolean) => {
+    const error = await chat.sendFeedback(messageId, isCorrect)
+    if (error) toast.danger(error)
+    else toast.success(isCorrect ? 'Đã ghi nhận câu trả lời đúng' : 'Đã ghi nhận, câu trả lời sẽ được xem lại')
+  }
+
+  /** Câu hỏi của người dùng ngay trước tin trả lời ở vị trí index */
+  const questionBefore = (index: number) => {
+    for (let i = index - 1; i >= 0; i--) {
+      const it = chat.items[i]
+      if (it.kind === 'user') return it.text
+    }
+    return null
+  }
+
+  /** product_resolution ambiguous: chọn một sản phẩm thì gắn nó làm ngữ cảnh và hỏi lại câu trước với đúng sản phẩm đó */
+  const pickCandidate = (candidate: ProductRef, question: string) => {
+    setProducts([{ id: candidate.id, name: candidate.name }])
+    void chat.send(question, { productIds: [candidate.id] })
+  }
+
+  const renderAssistant = (turn: AssistantTurn, index: number) => {
+    const groups = groupCitations(turn.citations)
+    const items: CitationItem[] = groups.map((g) => ({
+      id: g.key,
+      n: g.n,
+      document: g.documentNumber ?? 'Văn bản chưa rõ số hiệu',
+      location: g.structurePath ?? undefined
+    }))
+    const clarifying = turn.status === 'needs_clarification' || Boolean(turn.clarification)
+    const showFeedback = !turn.status || !NO_FEEDBACK.has(turn.status)
+    const matched = turn.productResolution?.status === 'matched' ? turn.productResolution.products : []
+    const candidates = turn.productResolution?.status === 'ambiguous' ? turn.productResolution.candidates : []
+    const askedBefore = candidates.length > 0 ? questionBefore(index) : null
+    return (
+      <AIMessage
+        key={turn.key}
+        author={turn.author === 'expert' ? 'Chuyên gia' : undefined}
+        time={turn.time}
+        status={turn.status}
+        citations={items}
+        onCitation={(c) => setSource(groups.find((g) => g.key === c.id) ?? null)}
+        feedback={showFeedback}
+        feedbackValue={turn.isCorrect}
+        feedbackDisabled={chat.feedbackPending === turn.messageId}
+        onFeedback={(ok) => void feedback(turn.messageId, ok)}
+        onCopy={() => void copy(turn.answer)}
+        extra={
+          <>
+            {matched.length > 0 && (
+              <ContextChip
+                compact
+                kind='product'
+                title={
+                  'Đang đối chiếu: ' + matched.map((p) => p.name + (p.skus[0] ? ` · ${p.skus[0]}` : '')).join(', ')
+                }
+              />
+            )}
+            {clarifying && turn.clarification && (
+              <ClarificationCard
+                question={turn.clarification}
+                options={turn.options.map((o) => ({
+                  value: o.choice,
+                  label: o.rate ? `${o.choice} (${o.rate})` : o.choice
+                }))}
+                hint={
+                  turn.options.length
+                    ? 'Chọn một phương án hoặc trả lời trong ô bên dưới.'
+                    : 'Anh/chị trả lời trong ô bên dưới để trợ lý tra cứu tiếp.'
+                }
+                onSelect={(v) => void chat.send(v)}
+                disabled={chat.busy}
+              />
+            )}
+            {askedBefore && (
+              <ClarificationCard
+                question='Có nhiều sản phẩm khớp. Anh/chị đang hỏi về sản phẩm nào?'
+                options={candidates.map((p) => ({ value: String(p.id), label: productRefLabel(p) }))}
+                hint={
+                  turn.productResolution?.more_candidates
+                    ? 'Còn sản phẩm khác khớp. Nếu chưa thấy, chọn bằng ô "Thêm sản phẩm" rồi hỏi lại.'
+                    : 'Chọn một sản phẩm để trợ lý trả lời lại câu hỏi trước.'
+                }
+                onSelect={(v) => {
+                  const picked = candidates.find((p) => String(p.id) === v)
+                  if (picked) pickCandidate(picked, askedBefore)
+                }}
+                disabled={chat.busy}
+              />
+            )}
+            {turn.status === 'insufficient_evidence' && (
+              <LimitationNote kind='scope' title='Chưa đủ căn cứ để kết luận.' />
+            )}
+            {turn.status === 'out_of_scope' && <LimitationNote kind='scope' />}
+            {turn.caveats.length > 0 && <LimitationNote items={turn.caveats} />}
+            {turn.needsExpert && <LimitationNote kind='expert' />}
+          </>
+        }
+      >
+        <AnswerText text={turn.answer} citations={groups} onCitation={setSource} />
+      </AIMessage>
+    )
+  }
+
+  const renderItem = (item: ThreadItem, index: number) => {
+    if (item.kind === 'user') {
+      return (
+        <AIMessage key={item.key} role='user' time={item.time}>
+          {item.text}
+        </AIMessage>
+      )
+    }
+    if (item.kind === 'assistant') return renderAssistant(item, index)
+    if (item.tone === 'slow') return <LimitationNote key={item.key} title={item.text} />
+    return (
+      <Alert key={item.key} tone={item.tone === 'info' ? 'info' : 'danger'}>
+        {item.text}
+      </Alert>
+    )
+  }
+
+  const empty = chat.items.length === 0 && !chat.busy && !chat.loading && !chat.loadError
+
+  return (
+    <>
+      <AIPanel
+        variant={variant}
+        onClose={onClose}
+        onExpand={onExpand}
+        // Đang chờ thì không chuyển sang trang (trang tải lại từ server, câu trả lời đang chờ sẽ bị mất)
+        expandDisabled={chat.busy}
+        context={contextBar}
+        composer={
+          <div className={isPage ? 'mx-auto max-w-[820px]' : undefined}>
+            <Composer
+              busy={chat.busy}
+              disabled={chat.loading}
+              onSubmit={(q) => void chat.send(q)}
+              placeholder={isPage ? undefined : 'Hỏi về thuế và kế toán…'}
+            />
+          </div>
+        }
+      >
+        <div className={'flex w-full flex-col gap-5' + (isPage ? ' mx-auto max-w-[820px]' : '')}>
+          {empty &&
+            (isPage ? (
+              <div className='flex flex-col gap-5 pt-8'>
+                <div>
+                  <span className='sb-aipanel__mark mb-3.5 !h-10 !w-10 text-xl'>
+                    <Icon name='robot' />
+                  </span>
+                  <h2
+                    className='text-text-strong'
+                    style={{ font: 'var(--type-h1)', letterSpacing: 'var(--tracking-display)' }}
+                  >
+                    Hỏi rõ vấn đề. Hiểu rõ căn cứ.
+                  </h2>
+                  <p className='text-text-muted mt-1.5 max-w-[560px] text-sm'>
+                    Đặt câu hỏi về thuế và kế toán. Trợ lý trả lời kèm trích dẫn văn bản pháp luật; có thể gắn sản phẩm
+                    để hỏi về mức thuế của sản phẩm đó.
+                  </p>
+                </div>
+                <StarterPrompts items={PAGE_STARTERS} onPick={(p) => void chat.send(p.question ?? p.title)} />
+              </div>
+            ) : (
+              <div className='flex flex-col gap-2.5'>
+                <p className='text-text-secondary text-sm leading-relaxed'>
+                  Hỏi về thuế và kế toán của doanh nghiệp. Câu trả lời kèm căn cứ pháp lý.
+                </p>
+                <StarterPrompts
+                  items={PAGE_STARTERS.slice(0, 2)}
+                  onPick={(p) => void chat.send(p.question ?? p.title)}
+                />
+              </div>
+            ))}
+          {chat.loading && <StateView kind='loading' compact title='Đang tải cuộc trò chuyện…' />}
+          {chat.loadError && (
+            <Alert
+              tone='danger'
+              title='Không tải được cuộc trò chuyện'
+              actions={
+                <Button size='sm' onClick={() => void chat.reload()}>
+                  Thử lại
+                </Button>
+              }
+            >
+              {chat.loadError}
+            </Alert>
+          )}
+          {chat.items.map(renderItem)}
+          {chat.busy && <TypingIndicator />}
+          <div ref={endRef} />
+        </div>
+      </AIPanel>
+      <CitationPanel source={source} onClose={() => setSource(null)} />
+      <ContextDialog open={contextOpen} value={context} onClose={() => setContextOpen(false)} onApply={setContext} />
+    </>
+  )
+}
+
+export default AssistantConversation

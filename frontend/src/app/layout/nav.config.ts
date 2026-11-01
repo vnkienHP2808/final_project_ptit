@@ -3,9 +3,14 @@ import { MENU_ITEMS } from '@/shared/constants/menu.constant'
 import type { RoleCode } from '@/shared/types/auth.type'
 
 // Nhóm menu theo design system (ui_kits/web-app/shell.jsx). Nhãn và quyền vẫn lấy từ MENU_ITEMS,
-// ở đây chỉ quyết định mục nằm nhóm nào và dùng icon gì.
-const NAV_GROUPS: Array<{ title?: string; items: Array<[path: string, icon: IconName]> }> = [
-  { items: [['/', 'home']] },
+// ở đây chỉ quyết định mục nằm nhóm nào, dùng icon gì và có phải mục AI (icon cyan) không.
+const NAV_GROUPS: Array<{ title?: string; items: Array<[path: string, icon: IconName, ai?: true]> }> = [
+  {
+    items: [
+      ['/', 'home'],
+      ['/assistant', 'robot', true]
+    ]
+  },
   {
     title: 'Bán hàng',
     items: [
@@ -62,7 +67,7 @@ export function buildNavSections(roles: RoleCode[]): NavSection[] {
     title: g.title,
     items: g.items
       .filter(([path]) => allowed.has(path))
-      .map(([path, icon]) => ({ key: path, label: allowed.get(path)!, icon }))
+      .map(([path, icon, ai]) => ({ key: path, label: allowed.get(path)!, icon, ...(ai ? { ai } : {}) }))
   }))
   // Mục mới thêm vào MENU_ITEMS mà chưa xếp nhóm: đặt cuối "Hệ thống" để không bị mất
   const extra = [...allowed].filter(([path]) => !GROUPED_PATHS.has(path))
