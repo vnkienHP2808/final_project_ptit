@@ -1,80 +1,0 @@
-Loading cached local embedding; no remote downloads or API calls.
-Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 20713.79it/s]
-Loading cached local reranker; timing cold load separately.
-Loading weights:   0%|          | 0/393 [00:00<?, ?it/s]Loading weights:   2%|▏         | 6/393 [00:00<00:06, 58.03it/s]Loading weights:   7%|▋         | 29/393 [00:00<00:02, 148.56it/s]Loading weights:  11%|█         | 44/393 [00:00<00:03, 98.79it/s] Loading weights:  14%|█▍        | 56/393 [00:00<00:03, 93.33it/s]Loading weights:  17%|█▋        | 67/393 [00:00<00:03, 88.58it/s]Loading weights:  20%|█▉        | 77/393 [00:00<00:03, 87.32it/s]Loading weights:  22%|██▏       | 86/393 [00:00<00:03, 81.47it/s]Loading weights:  25%|██▌       | 100/393 [00:01<00:03, 90.22it/s]Loading weights:  28%|██▊       | 110/393 [00:01<00:03, 89.96it/s]Loading weights:  31%|███       | 120/393 [00:01<00:03, 83.81it/s]Loading weights:  44%|████▍     | 172/393 [00:01<00:01, 193.54it/s]Loading weights: 100%|██████████| 393/393 [00:01<00:00, 270.94it/s]
-Warm-up complete; running fixed dev retrieval inputs once.
-reranker failed or timed out; keeping fused order
-Traceback (most recent call last):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py", line 520, in wait_for
-    return await fut
-           ^^^^^^^^^
-  File "C:\Đồ_án\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 65, in score
-    return await run_local_inference(self._predict, query, texts)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Đồ_án\final_project_ptit\AI_service\app\infrastructure\llm\local_inference.py", line 23, in run_local_inference
-    return await asyncio.to_thread(work)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\threads.py", line 25, in to_thread
-    return await loop.run_in_executor(None, func_call)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-asyncio.exceptions.CancelledError
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "C:\Đồ_án\final_project_ptit\AI_service\app\modules\tax_qa\retrieval.py", line 96, in rerank
-    scores = await asyncio.wait_for(
-             ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py", line 519, in wait_for
-    async with timeouts.timeout(timeout):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\timeouts.py", line 115, in __aexit__
-    raise TimeoutError from exc_val
-TimeoutError
-gqa_030 context_ready {'raw_chunk_recall_at20': 0.3333333333333333, 'chunk_recall_at5': 0.3333333333333333, 'article_recall_at5': 0.3333333333333333, 'chunk_mrr_at5': 0.2, 'unique_articles_at5': 4}
-reranker failed or timed out; keeping fused order
-Traceback (most recent call last):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py", line 520, in wait_for
-    return await fut
-           ^^^^^^^^^
-  File "C:\Đồ_án\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 65, in score
-    return await run_local_inference(self._predict, query, texts)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Đồ_án\final_project_ptit\AI_service\app\infrastructure\llm\local_inference.py", line 23, in run_local_inference
-    return await asyncio.to_thread(work)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\threads.py", line 25, in to_thread
-    return await loop.run_in_executor(None, func_call)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-asyncio.exceptions.CancelledError
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "C:\Đồ_án\final_project_ptit\AI_service\app\modules\tax_qa\retrieval.py", line 96, in rerank
-    scores = await asyncio.wait_for(
-             ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py", line 519, in wait_for
-    async with timeouts.timeout(timeout):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\timeouts.py", line 115, in __aexit__
-    raise TimeoutError from exc_val
-TimeoutError
-gqa_034 relevance_rejected {'raw_chunk_recall_at20': 0.5, 'chunk_recall_at5': 0.0, 'article_recall_at5': 0.0, 'chunk_mrr_at5': 0.0, 'unique_articles_at5': 4}
-{
-  "questions": 2,
-  "answerable": 2,
-  "statuses": {
-    "context_ready": 1,
-    "relevance_rejected": 1
-  },
-  "metrics": {
-    "raw_chunk_recall_at20": 0.41666666666666663,
-    "chunk_recall_at5": 0.16666666666666666,
-    "article_recall_at5": 0.16666666666666666,
-    "chunk_mrr_at5": 0.1,
-    "unique_articles_at5": 4.0
-  },
-  "reranker_fallback_ids": [
-    "gqa_030",
-    "gqa_034"
-  ]
-}
