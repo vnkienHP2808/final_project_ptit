@@ -93,7 +93,7 @@ yarn dev
 
 ### UI components
 
-- antd 5.24.2
+- Design system nội bộ `src/shared/design-system` (React + Tailwind 4, không dùng thư viện UI ngoài)
 
 ### Styling
 

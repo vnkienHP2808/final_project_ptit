@@ -42,7 +42,7 @@ Xem bảng ở `docs/specs/2026-11-01-ui-phase2-sales-pages.md` §4. Tóm tắt:
 
 ## Lớp CSS
 
-Thứ tự layer được khai báo trong `index.html`: `theme, base, antd, components, utilities`.
+Thứ tự layer được khai báo trong `index.html`: `theme, base, components, utilities`.
 
 - `foundation.css` (token, reset phần tử) nằm ở layer `base`; `components.css` ở layer `components`.
-- Class Tailwind luôn ghi đè được component. Ant Design (khi còn dùng) nằm dưới design system.
+- Class Tailwind luôn ghi đè được component. Platform không còn dùng Ant Design (đã gỡ ở Đợt 7).

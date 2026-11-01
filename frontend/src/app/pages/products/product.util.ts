@@ -29,9 +29,9 @@ const formatVariantLabel = (variant: ProductVariant) => `${variant.variantName} 
 
 const getStockTone = (quantity?: number | null) => {
   const value = Number(quantity ?? 0)
-  if (value <= 0) return 'text-rose-600'
+  if (value <= 0) return 'text-red-600'
   if (value <= 10) return 'text-amber-600'
-  return 'text-emerald-600'
+  return 'text-green-600'
 }
 
 const parseAttributes = (raw: string): Record<string, unknown> | null => {
