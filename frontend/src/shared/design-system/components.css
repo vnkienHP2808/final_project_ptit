@@ -1,4 +1,4 @@
-/* CSS các component sb-*. App nhập vào layer components: trên Ant Design, dưới class Tailwind. */
+/* CSS các component sb-*. App nhập vào layer components: dưới class Tailwind. */
 @import './core/core.css';
 @import './forms/forms.css';
 @import './navigation/navigation.css';

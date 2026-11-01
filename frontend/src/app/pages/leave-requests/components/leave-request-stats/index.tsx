@@ -22,7 +22,7 @@ const LeaveRequestStats = ({ total, pending, approved, rejected }: LeaveRequestS
     <StatCard
       label='Đã duyệt'
       icon='check-circle'
-      value={<span className='text-emerald-600'>{approved}</span>}
+      value={<span className='text-green-600'>{approved}</span>}
       footer={<Hint>Trong trang hiện tại</Hint>}
     />
     <StatCard

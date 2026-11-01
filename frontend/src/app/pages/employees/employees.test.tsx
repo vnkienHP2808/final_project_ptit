@@ -185,6 +185,13 @@ describe('danh sách', () => {
     expect(card('Phòng ban')).toHaveTextContent('2')
   })
 
+  it('cột Thao tác dính bên phải để không bị cắt khi bảng rộng hơn màn hình (kiểm tra Đợt 7)', async () => {
+    renderPage()
+    const row = await rowOf('Nguyễn Văn An')
+    expect(screen.getByRole('columnheader', { name: 'Thao tác' })).toHaveClass('sb-col-sticky-right')
+    expect(within(row).getByRole('button', { name: 'Sửa thông tin' }).closest('td')).toHaveClass('sb-col-sticky-right')
+  })
+
   it('danh sách trống hiện câu cũ', async () => {
     svc.getList.mockImplementation(() => ok(pageOf([])))
     renderPage()

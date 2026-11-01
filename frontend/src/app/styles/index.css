@@ -1,17 +1,11 @@
 @import 'tailwindcss';
-/* Thứ tự layer (khai báo trong index.html): theme, base, antd, components, utilities.
-   - Token và reset phần tử của design system vào base: nút/link của Ant Design và class Tailwind vẫn giữ màu riêng.
-   - CSS component sb-* vào components: trên Ant Design, nhưng class Tailwind (utilities) vẫn ghi đè được. */
+/* Thứ tự layer (khai báo trong index.html): theme, base, components, utilities.
+   - Token và reset phần tử của design system vào base.
+   - CSS component sb-* vào components: class Tailwind (utilities) vẫn ghi đè được. */
 @import '../../shared/design-system/foundation.css' layer(base);
 @import '../../shared/design-system/components.css' layer(components);
 
-/* Tạm thời khi còn Ant Design (modal 1000, notification 2050): đẩy các lớp nổi của design system lên trên,
-   để toast lỗi không bị mask của modal cũ che. Gỡ cùng Ant Design ở đợt cuối. */
 :root {
-  --z-overlay: 1100;
-  --z-dialog: 1110;
-  --z-toast: 2100;
-  --z-tooltip: 2200;
   /* Hộp thoại cỡ xl (POS, form nhiều cột); bản design system gốc chỉ có tới lg 760px */
   --layout-dialog-xl: 1120px;
 }

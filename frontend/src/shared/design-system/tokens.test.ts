@@ -23,27 +23,36 @@ describe('Tailwind @theme ↔ design tokens', () => {
   })
 })
 
-describe('cascade with Tailwind and Ant Design (final review fixes)', () => {
+describe('cascade layers after removing Ant Design', () => {
   it('design-system CSS sits in a cascade layer so Tailwind utilities (mb-2, text-white) still win', () => {
     expect(indexCss).toMatch(/@import '\.\.\/\.\.\/shared\/design-system\/foundation\.css' layer\(base\);/)
     expect(indexCss).toMatch(/@import '\.\.\/\.\.\/shared\/design-system\/components\.css' layer\(components\);/)
-    // Reset phần tử (button { color: inherit }…) không được nằm trong components, nếu không sẽ đè màu nút Ant Design
+    // Reset phần tử (button { color: inherit }…) nằm ở base để class Tailwind và component sb-* đều đè được
     expect(readFileSync(join(dsDir, 'components.css'), 'utf8')).not.toMatch(/base\.css/)
   })
 
-  it('toasts, overlays and floating layers stack above Ant Design modals (z-index 1000) while antd remains', () => {
-    const z = (name: string) => Number(new RegExp(name + ':\\s*(\\d+)').exec(indexCss)?.[1])
-    expect(z('--z-overlay')).toBeGreaterThan(1000)
+  it('uses the design-system z-index scale again (no Ant Design override left)', () => {
+    expect(indexCss).not.toMatch(/--z-(overlay|dialog|toast|tooltip)\s*:/)
+    const spacing = readFileSync(join(dsDir, 'tokens/spacing.css'), 'utf8')
+    const z = (name: string) => Number(new RegExp(name + ':\\s*(\\d+)').exec(spacing)?.[1])
     expect(z('--z-dialog')).toBeGreaterThan(z('--z-overlay'))
-    expect(z('--z-toast')).toBeGreaterThan(2050)
+    expect(z('--z-toast')).toBeGreaterThan(z('--z-dialog'))
     expect(z('--z-tooltip')).toBeGreaterThan(z('--z-toast'))
   })
-})
 
-it('Ant Design styles live in their own layer below the design system and Tailwind utilities', () => {
-  const html = readFileSync(join(dsDir, '../../../index.html'), 'utf8')
-  // Khai báo sớm nhất trong <head> để thứ tự layer không phụ thuộc thứ tự chèn style của Vite/antd
-  expect(html).toMatch(/@layer theme, base, antd, components, utilities;/)
-  const root = readFileSync(join(dsDir, '../../app/Root.tsx'), 'utf8')
-  expect(root).toMatch(/<StyleProvider layer>/)
+  it('keeps the image lightbox below toasts so error toasts stay readable', () => {
+    const extra = readFileSync(join(dsDir, 'extra/extra.css'), 'utf8')
+    const lightbox = /\.sb-lightbox\s*\{[^}]*z-index:\s*calc\(var\(--z-dialog\)\s*\+\s*(\d+)\)/.exec(extra)
+    const spacing = readFileSync(join(dsDir, 'tokens/spacing.css'), 'utf8')
+    const z = (name: string) => Number(new RegExp(name + ':\\s*(\\d+)').exec(spacing)?.[1])
+    expect(lightbox).not.toBeNull()
+    // Lớp chờ toàn trang dùng z-toast - 1: lightbox phải thấp hơn nữa
+    expect(z('--z-dialog') + Number(lightbox?.[1])).toBeLessThan(z('--z-toast') - 1)
+  })
+
+  it('declares the layer order first in <head> without an antd layer', () => {
+    const html = readFileSync(join(dsDir, '../../../index.html'), 'utf8')
+    expect(html).toMatch(/@layer theme, base, components, utilities;/)
+    expect(html).not.toMatch(/antd/)
+  })
 })

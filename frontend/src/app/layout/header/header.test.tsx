@@ -12,7 +12,14 @@ vi.mock('@/shared/hook/useAuthenHook', () => ({
   })
 }))
 
-it('account menu offers password change and logout but no dark-mode switch while it is disabled', async () => {
+afterEach(() => {
+  delete document.documentElement.dataset.theme
+  localStorage.clear()
+})
+
+it('account menu offers password change, a dark-mode switch and logout (Đợt 7 bật lại giao diện tối)', async () => {
+  const { __resetThemeModeForTests } = await import('@/shared/hook/useThemeMode')
+  __resetThemeModeForTests()
   render(
     <MemoryRouter initialEntries={['/products/3']}>
       <ToastProvider>
@@ -25,5 +32,9 @@ it('account menu offers password change and logout but no dark-mode switch while
   await userEvent.click(screen.getByRole('button', { name: 'Mở menu tài khoản' }))
   expect(screen.getByRole('menuitem', { name: 'Đổi mật khẩu' })).toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Đăng xuất' })).toBeInTheDocument()
-  expect(screen.queryByRole('menuitem', { name: /Giao diện/ })).toBeNull()
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Giao diện tối' }))
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  await userEvent.click(screen.getByRole('button', { name: 'Mở menu tài khoản' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Giao diện sáng' }))
+  expect(document.documentElement.dataset.theme).toBeUndefined()
 })

@@ -142,6 +142,8 @@ const EmployeeTable = ({
       title: 'Thao tác',
       width: 120,
       align: 'right',
+      // Bảng 9 cột rộng hơn khung ở màn 1440 px: giữ nút thao tác luôn thấy được khi cuộn ngang
+      sticky: 'right',
       render: (employee) => (
         <div className='flex justify-end gap-0.5'>
           <IconButton icon='edit' label='Sửa thông tin' size='sm' onClick={() => onEdit(employee)} />

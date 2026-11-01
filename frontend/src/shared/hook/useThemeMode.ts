@@ -4,11 +4,11 @@ export type ThemeMode = 'light' | 'dark'
 
 export const THEME_STORAGE_KEY = 'sb-theme'
 
-// Tạm tắt giao diện tối toàn app: các trang cũ (Ant Design + class Tailwind gắn cứng nền trắng) chưa đọc được ở nền tối.
-// Bật lại (true) khi các trang đã chuyển sang design system.
-export const DARK_MODE_ENABLED = false
+// Bật giao diện tối toàn app (Đợt 7): mọi trang đã chuyển sang design system và đọc được ở nền tối
+// (ảnh kiểm tra ở docs/verification/ui-phase7-20261101). Đặt false để tạm tắt mà vẫn nhớ lựa chọn đã lưu.
+export const DARK_MODE_ENABLED = true
 
-// Trạng thái dùng chung cho mọi nơi gọi hook (TopBar, theme Ant Design…): đổi ở một chỗ, chỗ khác cập nhật theo
+// Trạng thái dùng chung cho mọi nơi gọi hook (TopBar, Root…): đổi ở một chỗ, chỗ khác cập nhật theo
 const listeners = new Set<() => void>()
 
 function readStored(): ThemeMode {

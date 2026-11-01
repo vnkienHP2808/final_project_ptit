@@ -44,11 +44,18 @@ it('two hook users stay in sync', () => {
   expect(b.result.current.mode).toBe('dark')
 })
 
-it('while dark mode is switched off app-wide, a saved dark choice is ignored and toggle does nothing', () => {
+it('dark mode is on app-wide again: by default the hook restores a saved dark choice (Đợt 7)', () => {
+  localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+  expect(DARK_MODE_ENABLED).toBe(true)
+  const { result } = renderHook(() => useThemeMode())
+  expect(result.current.mode).toBe('dark')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+})
+
+it('when switched off (enabled: false), a saved dark choice is ignored and toggle does nothing', () => {
   localStorage.setItem(THEME_STORAGE_KEY, 'dark')
   document.documentElement.dataset.theme = 'dark'
-  const { result } = renderHook(() => useThemeMode())
-  expect(DARK_MODE_ENABLED).toBe(false)
+  const { result } = renderHook(() => useThemeMode({ enabled: false }))
   expect(result.current.mode).toBe('light')
   expect(document.documentElement.dataset.theme).toBeUndefined()
   act(() => result.current.toggle())

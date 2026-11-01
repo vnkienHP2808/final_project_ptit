@@ -354,7 +354,8 @@
 .sb-lightbox {
   position: fixed;
   inset: 0;
-  z-index: calc(var(--z-dialog) + 10);
+  /* Trên dialog và lớp nổi, dưới lớp chờ toàn trang (toast - 1) và toast */
+  z-index: calc(var(--z-dialog) + 8);
   display: flex;
   flex-direction: column;
   align-items: center;
