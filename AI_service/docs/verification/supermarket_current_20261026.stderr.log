@@ -1,5 +1,0 @@
-INFO:     Started server process [10656]
-INFO:     Waiting for application startup.
-Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|##########| 391/391 [00:00<00:00, 17282.70it/s]
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)

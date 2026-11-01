@@ -1,13 +1,0 @@
-INFO:     Started server process [3328]
-INFO:     Waiting for application startup.
-Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|##########| 391/391 [00:00<00:00, 20814.22it/s]
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-structured output invalid for task=verify model=openai/gpt-5-nano: 1 validation error for SupportResult
-unsupported
-  Input should be a valid array [type=list_type, input_value={'label': '', 'reason': ''}, input_type=dict]
-    For further information visit https://errors.pydantic.dev/2.13/v/list_type
-structured output invalid for task=rewrite model=openai/gpt-5-nano: 1 validation error for RewriteResult
-search_queries
-  List should have at most 2 items after validation, not 3 [type=too_long, input_value=['PIT ti\u1ec1n \u0103n gi\u1eefa c...\u1ed9ng tính thu\u1ebf PIT'], input_type=list]
-    For further information visit https://errors.pydantic.dev/2.13/v/too_long

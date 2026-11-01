@@ -1,157 +1,0 @@
-Loading cached local embedding; no remote downloads or API calls.
-Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 19533.95it/s]
-Loading cached local reranker; timing cold load separately.
-Loading weights:   0%|          | 0/393 [00:00<?, ?it/s]Loading weights:   2%|▏         | 8/393 [00:00<00:08, 47.46it/s]Loading weights:   7%|▋         | 28/393 [00:00<00:03, 107.42it/s]Loading weights:  10%|█         | 40/393 [00:00<00:03, 98.75it/s] Loading weights:  14%|█▍        | 56/393 [00:00<00:02, 114.35it/s]Loading weights:  19%|█▊        | 73/393 [00:00<00:02, 116.21it/s]Loading weights:  23%|██▎       | 89/393 [00:00<00:02, 123.36it/s]Loading weights:  27%|██▋       | 105/393 [00:00<00:02, 122.82it/s]Loading weights:  33%|███▎      | 131/393 [00:01<00:01, 143.36it/s]Loading weights:  37%|███▋      | 146/393 [00:01<00:01, 141.13it/s]Loading weights:  41%|████      | 161/393 [00:01<00:01, 120.09it/s]Loading weights:  46%|████▌     | 180/393 [00:01<00:01, 134.14it/s]Loading weights:  50%|████▉     | 195/393 [00:01<00:01, 138.11it/s]Loading weights:  53%|█████▎    | 210/393 [00:01<00:01, 135.86it/s]Loading weights: 100%|██████████| 393/393 [00:01<00:00, 233.12it/s]
-Warm-up complete; running fixed dev retrieval inputs once.
-Timeout (0:01:00)!
-Thread 0x00006524 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00005f0c (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00005260 (most recent call first):
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\tensor.py", line 202 in batch_to_device
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\cross_encoder\model.py", line 688 in predict
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 185 in wrapper
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 41 in wrapper
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124 in decorate_context
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 29 in _predict
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 58 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 92 in _worker
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00004cd8 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 774 in _poll
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 445 in select
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1948 in _run_once
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 641 in run_forever
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 322 in run_forever
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 674 in run_until_complete
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 118 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 194 in run
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 222 in main
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 227 in <module>
-  File "<frozen runpy>", line 88 in _run_code
-  File "<frozen runpy>", line 98 in _run_module_code
-  File "<frozen runpy>", line 286 in run_path
-  File "C:\\u0110\u1ed3_\xe1n\.offline-fixes-20261024\launch_local_check.py", line 18 in <module>
-gqa_001 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 0.5, 'unique_articles_at5': 1}
-gqa_003 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 1.0, 'unique_articles_at5': 3}
-gqa_005 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 1.0, 'unique_articles_at5': 5}
-gqa_007 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 1.0, 'unique_articles_at5': 5}
-gqa_008 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 0.25, 'unique_articles_at5': 5}
-gqa_009 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 1.0, 'unique_articles_at5': 5}
-Timeout (0:01:00)!
-Thread 0x00004440 (most recent call first):
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\tensor.py", line 202 in batch_to_device
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\cross_encoder\model.py", line 688 in predict
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 185 in wrapper
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\sentence_transformers\util\decorators.py", line 41 in wrapper
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124 in decorate_context
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\app\infrastructure\llm\reranker.py", line 29 in _predict
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 58 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 92 in _worker
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00006524 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00005f0c (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00005260 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 89 in _worker
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00004cd8 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 774 in _poll
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 445 in select
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 1948 in _run_once
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 641 in run_forever
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py", line 322 in run_forever
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 674 in run_until_complete
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 118 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 194 in run
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 222 in main
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\scripts\diagnose_local_retrieval.py", line 227 in <module>
-  File "<frozen runpy>", line 88 in _run_code
-  File "<frozen runpy>", line 98 in _run_module_code
-  File "<frozen runpy>", line 286 in run_path
-  File "C:\\u0110\u1ed3_\xe1n\.offline-fixes-20261024\launch_local_check.py", line 18 in <module>
-gqa_010 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 0.25, 'unique_articles_at5': 5}
-gqa_016 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 0.5, 'unique_articles_at5': 5}
-gqa_019 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 1.0, 'unique_articles_at5': 2}
-gqa_020 context_ready {'raw_chunk_recall_at20': 1.0, 'chunk_recall_at5': 1.0, 'article_recall_at5': 1.0, 'chunk_mrr_at5': 1.0, 'unique_articles_at5': 3}
-gqa_022 context_ready {'raw_chunk_recall_at20': 0.5, 'chunk_recall_at5': 0.5, 'article_recall_at5': 0.5, 'chunk_mrr_at5': 0.3333333333333333, 'unique_articles_at5': 4}
-Timeout (0:01:00)!
-Thread 0x00004440 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 89 in _worker
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00006524 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00005f0c (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00005260 (most recent call first):
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\torch\nn\functional.py", line 0 in layer_norm
-  File Windows fatal exception: access violation
-
-Thread 0x00004440 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\thread.py", line 89 in _worker
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00006524 (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00005f0c (most recent call first):
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 359 in wait
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 655 in wait
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\tqdm\_monitor.py", line 69 in run
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075 in _bootstrap_inner
-  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1032 in _bootstrap
-
-Thread 0x00005260 (most recent call first):
-  File "C:\\u0110\u1ed3_\xe1n\final_project_ptit\AI_service\.venv\Lib\site-packages\torch\nn\functional.py"Windows fatal exception: access violation
-
-gqa_023 context_ready {'raw_chunk_recall_at20': 0.5, 'chunk_recall_at5': 0.5, 'article_recall_at5': 0.5, 'chunk_mrr_at5': 1.0, 'unique_articles_at5': 5}

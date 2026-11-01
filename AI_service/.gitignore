@@ -12,5 +12,34 @@ htmlcov/
 dist/
 .env.test
 .run/
-docs/verification/legal_sources_20261027/*.pdf
-docs/verification/legal_sources_20261027/*.png
+# Kết quả chạy thử, trace, báo cáo chấm và ảnh kiểm chứng sinh cục bộ
+/docs/verification/*
+/docs/screenshots/
+/tests/eval/results/
+/tests/eval/artifacts/
+/tests/eval/figures/
+/tests/eval/reviews/
+
+# Giữ các bản ghi được unit test đọc trực tiếp làm fixture hồi quy
+!/docs/verification/CIT_EXPLANATION_V10_LIVE_20261026_193951.json
+!/docs/verification/CIT_RATE_SINGLE_RETRY_20261026_180337.json
+!/docs/verification/CIT_RATE_V12_LIVE_20261026_221808.json
+!/docs/verification/REQUEST_ROUTING_V10_LIVE_OTHER_20261026_224050.json
+!/docs/verification/REQUEST_ROUTING_V11_LIVE_OTHER_20261026_231830.json
+
+# Nhật ký theo ngày, bàn giao và kế hoạch nội bộ; không bỏ qua mọi file .md
+# Giữ README, ARCHITECTURE, SCHEMA, tài liệu tích hợp, rubric và app/prompts/*.md
+/docs/*_20[0-9][0-9][0-9][0-9][0-9][0-9].md
+/docs/AI_TEST_UI_DESIGN.md
+/docs/AI_TEST_UI_PLAN.md
+/docs/plans/
+/docs/specs/
+/docs/integration/CLAUDE_DESIGN_PROMPT.md
+/tests/eval/*REVIEW*.md
+/tests/eval/GOLDEN_CANDIDATES_SCREENING.md
+/tests/eval/HOLDOUT_V2_CURATION_*.md
+
+# Bản sao DB, gói xuất triển khai và bản sao dữ liệu khi sửa nguồn pháp luật
+/ai_db_dump*.sql
+/*.zip
+/scripts/validity_backup_*.csv

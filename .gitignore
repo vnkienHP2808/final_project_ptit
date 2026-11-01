@@ -17,6 +17,15 @@ frontend/docs/
 *.iml
 .vscode/
 
+# Log chạy ứng dụng và công cụ: chỉ lưu cục bộ, không đưa lên GitHub
+*.log
+*.log.*
+*.pid
+
+# Kế hoạch làm việc cục bộ của trợ lý; giữ tài liệu sản phẩm trong docs/
+/docs/plans/
+/docs/specs/
+
 Đồ án.md
 GiaiThich_CoSoDuLieu_Full_v3.md
 # UC17: file may cham cong tu nhan (chi giu cau truc thu muc)
