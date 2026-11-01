@@ -93,20 +93,40 @@ it('DateRangePicker swaps a reversed range', async () => {
   expect(to).toHaveValue('10/11/2026')
 })
 
-it('DateRangePicker calendar starts a fresh range when one already exists', async () => {
+it('DateRangePicker has a separate one-month calendar for each field', async () => {
   const Wrapper = () => {
-    const [v, setV] = useState<[Dayjs | null, Dayjs | null]>([dayjs('2026-10-01'), dayjs('2026-10-31')])
+    const [v, setV] = useState<[Dayjs | null, Dayjs | null]>([dayjs('2026-11-01'), dayjs('2026-11-10')])
     return <DateRangePicker value={v} onChange={setV} />
   }
   render(<Wrapper />)
-  await userEvent.click(screen.getByRole('button', { name: 'Chọn khoảng ngày' }))
-  await userEvent.click(screen.getByRole('button', { name: /(^|\D)5.*11.*2026|ngày 5 tháng 11/i }))
-  // Mới chọn ngày đầu: lịch vẫn mở, giá trị cũ chưa bị đổi thành 01/10–05/11
-  expect(screen.getByRole('button', { name: /(^|\D)20.*11.*2026|ngày 20 tháng 11/i })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: /(^|\D)20.*11.*2026|ngày 20 tháng 11/i }))
   const [from, to] = screen.getAllByPlaceholderText('DD/MM/YYYY')
+
+  // Lịch của ô "Từ ngày" chỉ đổi ngày bắt đầu
+  await userEvent.click(screen.getByRole('button', { name: 'Chọn ngày bắt đầu' }))
+  await userEvent.click(screen.getByRole('button', { name: /(^|\D)5.*11.*2026|ngày 5 tháng 11/i }))
+  expect(from).toHaveValue('05/11/2026')
+  expect(to).toHaveValue('10/11/2026')
+  // Chọn xong thì lịch đóng, không còn lịch nào mở
+  expect(document.querySelector('.rdp-root')).not.toBeInTheDocument()
+
+  // Lịch của ô "Đến ngày" chỉ đổi ngày kết thúc
+  await userEvent.click(screen.getByRole('button', { name: 'Chọn ngày kết thúc' }))
+  await userEvent.click(screen.getByRole('button', { name: /(^|\D)20.*11.*2026|ngày 20 tháng 11/i }))
   expect(from).toHaveValue('05/11/2026')
   expect(to).toHaveValue('20/11/2026')
+})
+
+it('DateRangePicker swaps when the calendar picks a start after the end', async () => {
+  const Wrapper = () => {
+    const [v, setV] = useState<[Dayjs | null, Dayjs | null]>([dayjs('2026-11-01'), dayjs('2026-11-10')])
+    return <DateRangePicker value={v} onChange={setV} />
+  }
+  render(<Wrapper />)
+  await userEvent.click(screen.getByRole('button', { name: 'Chọn ngày bắt đầu' }))
+  await userEvent.click(screen.getByRole('button', { name: /(^|\D)25.*11.*2026|ngày 25 tháng 11/i }))
+  const [from, to] = screen.getAllByPlaceholderText('DD/MM/YYYY')
+  expect(from).toHaveValue('10/11/2026')
+  expect(to).toHaveValue('25/11/2026')
 })
 
 it('DatePicker keeps the date when the already-selected day is clicked again', async () => {

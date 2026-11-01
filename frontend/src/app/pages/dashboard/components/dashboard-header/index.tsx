@@ -30,9 +30,7 @@ const DashboardHeader = ({ fullName, isRefreshing, onRefresh }: DashboardHeaderP
 
     <Flex align='center' gap={8} wrap='wrap'>
       <Tooltip title='Số liệu dashboard được cache 10 phút. Bấm làm mới để xóa cache và tải lại từ cơ sở dữ liệu.'>
-        <Tag icon={<InfoCircleOutlined />} className='!mr-0 !cursor-help'>
-          Cache 10 phút
-        </Tag>
+        <Tag icon={<InfoCircleOutlined />} className='!mr-0 !cursor-help'></Tag>
       </Tooltip>
       <Button type='primary' icon={<ReloadOutlined />} loading={isRefreshing} onClick={onRefresh}>
         Làm mới dữ liệu

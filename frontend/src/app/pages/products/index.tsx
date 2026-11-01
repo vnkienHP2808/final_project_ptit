@@ -1,13 +1,12 @@
 import { useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, Tabs } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
-import { PRODUCT_POS_ROLES, PRODUCT_WRITE_ROLES } from '@/shared/constants/menu.constant'
+import { PRODUCT_WRITE_ROLES } from '@/shared/constants/menu.constant'
 import ProductHeader, { type ProductTabKey } from './components/product-header'
 import ProductToolbar from './components/product-toolbar'
 import ProductTable from './components/product-table'
 import ProductDetailModal from './components/product-detail-modal'
 import ProductFormModal from './components/product-form-modal'
-import ProductPosLookupModal from './components/product-pos-lookup-modal'
 import CategoryTab from './components/category-tab'
 import CategoryFormModal from './components/category-form-modal'
 import useProductCategories from './hooks/use-product-categories'
@@ -32,16 +31,13 @@ const ProductsPage = () => {
     editingProduct,
     detailProduct,
     loadingProductId,
-    isPosLookupOpen,
     openCreateModal,
     closeFormModal,
     openEditModal,
     openDetailModal,
     closeDetailModal,
     handleFormSubmit,
-    handleDelete,
-    openPosLookup,
-    closePosLookup
+    handleDelete
   } = useProductActions({ onReload: productList.reload, onGoToFirstPage: productList.goToFirstPage })
 
   const {
@@ -59,7 +55,6 @@ const ProductsPage = () => {
   })
 
   const canWrite = user?.roles.some((role) => PRODUCT_WRITE_ROLES.includes(role)) ?? false
-  const canPosLookup = user?.roles.some((role) => PRODUCT_POS_ROLES.includes(role)) ?? false
 
   const activeTab: ProductTabKey = searchParams.get('tab') === CATEGORIES_TAB ? CATEGORIES_TAB : PRODUCTS_TAB
 
@@ -78,11 +73,9 @@ const ProductsPage = () => {
         activeTab={activeTab}
         isLoading={isProductsTab ? productList.isLoading : categoryList.isLoading}
         canWrite={canWrite}
-        canPosLookup={canPosLookup}
         onReload={isProductsTab ? productList.reload : categoryList.reload}
         onCreateProduct={openCreateModal}
         onCreateCategory={openCreateCategoryModal}
-        onPosLookup={openPosLookup}
       />
 
       <Tabs
@@ -205,8 +198,6 @@ const ProductsPage = () => {
         onCancel={closeCategoryFormModal}
         onSubmit={handleCategorySave}
       />
-
-      <ProductPosLookupModal open={isPosLookupOpen} onCancel={closePosLookup} />
     </div>
   )
 }

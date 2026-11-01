@@ -13,7 +13,6 @@ const svc = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   getInvoices: vi.fn(),
-  getPos: vi.fn(),
   getGroupPolicies: vi.fn(),
   getDetail: vi.fn()
 }))
@@ -26,7 +25,6 @@ vi.mock('@/shared/services/customer.service', () => ({
     update: svc.update,
     remove: svc.remove,
     getInvoices: svc.getInvoices,
-    getPos: svc.getPos,
     getGroupPolicies: svc.getGroupPolicies
   }
 }))
@@ -43,7 +41,8 @@ const CUSTOMERS: Customer[] = [
     address: 'Hà Nội',
     customerGroup: 'VIP',
     customerGroupPolicyId: 3,
-    point: 1200
+    point: 1200,
+    note: ''
   },
   {
     id: 2,
@@ -54,7 +53,8 @@ const CUSTOMERS: Customer[] = [
     address: null,
     customerGroup: 'RETAIL',
     customerGroupPolicyId: 1,
-    point: 0
+    point: 0,
+    note: ''
   }
 ]
 
@@ -157,8 +157,6 @@ describe('danh sách và quyền', () => {
     expect(screen.queryByRole('button', { name: 'Thêm khách hàng' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sửa khách hàng' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Xóa khách hàng' })).not.toBeInTheDocument()
-    // Tra cứu POS là thao tác đọc nên vẫn còn
-    expect(screen.getByRole('button', { name: 'Tra cứu POS' })).toBeInTheDocument()
   })
 
   it('bảng trống: chỉ người có quyền mới thấy nút thêm khách đầu tiên', async () => {
@@ -257,9 +255,7 @@ describe('form khách hàng', () => {
     expect(within(dialog).getByLabelText(/^Email/)).toHaveValue('an@example.com')
     expect(within(dialog).getByLabelText(/^Địa chỉ/)).toHaveValue('Hà Nội')
     await waitFor(() => expect(within(dialog).getByLabelText(/^Nhóm khách hàng/)).toHaveValue('VIP'))
-    expect(
-      within(dialog).getByText('Để trống để giữ nguyên ghi chú cũ. Ghi chú hiện không được trả về khi sửa.')
-    ).toBeInTheDocument()
+    expect(within(dialog).getByText('Để trống để giữ nguyên ghi chú cũ.')).toBeInTheDocument()
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }))
     await waitFor(() =>
@@ -378,50 +374,5 @@ describe('lịch sử mua và chi tiết hóa đơn', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Lịch sử hóa đơn' }))
     const history = await screen.findByRole('dialog', { name: 'Lịch sử hóa đơn' })
     expect(await within(history).findByText('Khách hàng chưa có hóa đơn nào')).toBeInTheDocument()
-  })
-})
-
-describe('tra cứu POS', () => {
-  it('nhập số điện thoại rồi Enter thì gọi service và hiện kết quả', async () => {
-    svc.getPos.mockImplementation(() =>
-      ok({
-        id: 1,
-        code: 'KH-00001',
-        name: 'Nguyễn Văn An',
-        phone: '0900000014',
-        customerGroup: 'VIP',
-        point: 1200,
-        defaultDiscountRate: 5,
-        maxDiscountRate: 15
-      })
-    )
-    renderPage()
-    await rowOf('Nguyễn Văn An')
-    await userEvent.click(screen.getByRole('button', { name: 'Tra cứu POS' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Tra cứu khách hàng tại quầy' })
-    const input = within(dialog).getByPlaceholderText('Nhập số điện thoại, ví dụ 0900000014')
-    // Focus đặt ở khung hình kế tiếp (useDialogFocus), máy chạy nặng thì đến chậm
-    await waitFor(() => expect(input).toHaveFocus())
-
-    await userEvent.keyboard('{Enter}')
-    expect(await within(dialog).findByText('Vui lòng nhập số điện thoại cần tra cứu')).toBeInTheDocument()
-    expect(svc.getPos).not.toHaveBeenCalled()
-
-    await userEvent.type(input, ' 0900000014 {Enter}')
-    await waitFor(() => expect(svc.getPos).toHaveBeenCalledWith('0900000014'))
-    expect(await within(dialog).findByText('0900000014')).toBeInTheDocument()
-    expect(within(dialog).getByText('15%')).toBeInTheDocument()
-  })
-
-  it('không tìm thấy thì báo lỗi từ service', async () => {
-    svc.getPos.mockImplementation(() => apiError('Không có khách hàng với số điện thoại này'))
-    renderPage()
-    await rowOf('Nguyễn Văn An')
-    await userEvent.click(screen.getByRole('button', { name: 'Tra cứu POS' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Tra cứu khách hàng tại quầy' })
-    await userEvent.type(within(dialog).getByPlaceholderText('Nhập số điện thoại, ví dụ 0900000014'), '0911111111')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Tra cứu' }))
-    expect(await within(dialog).findByText('Không tìm thấy khách hàng')).toBeInTheDocument()
-    expect(within(dialog).getByText('Không có khách hàng với số điện thoại này')).toBeInTheDocument()
   })
 })

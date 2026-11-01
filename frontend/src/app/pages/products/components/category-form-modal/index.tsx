@@ -120,10 +120,6 @@ const CategoryFormModal = ({ open, category, onCancel, onSubmit }: CategoryFormM
             )}
           />
         </Field>
-
-        <p className='text-text-muted text-xs'>
-          Sản phẩm chưa gán nhóm vẫn bán bình thường, chỉ không được lọc theo nhóm.
-        </p>
       </form>
     </Dialog>
   )
