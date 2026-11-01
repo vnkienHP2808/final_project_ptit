@@ -42,6 +42,13 @@ export function Popover({
   const [openState, setOpenState] = useState(false)
   const open = openProp ?? openState
   const setOpen = (v: boolean) => {
+    if (!v) {
+      // Đóng bằng Esc hoặc bấm ra ngoài: rời focus khỏi ô nhập bên trong trước khi lớp nổi bị gỡ,
+      // để ô (NumberInput, DatePicker…) kịp kiểm tra chữ đang gõ và báo lỗi thay vì mất lặng lẽ
+      const floating = refs.floating.current
+      const active = document.activeElement
+      if (floating && active instanceof HTMLElement && floating.contains(active)) active.blur()
+    }
     if (openProp === undefined) setOpenState(v)
     onOpenChange?.(v)
   }

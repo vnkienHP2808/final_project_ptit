@@ -1,5 +1,4 @@
-import { Button, Flex, Tooltip } from 'antd'
-import { CheckCircleOutlined, DeleteOutlined, EditOutlined, LockOutlined, UnlockOutlined } from '@ant-design/icons'
+import { IconButton, Tooltip } from '@/shared/design-system'
 import type { AdminUser } from '@/shared/types/admin-user.type'
 import { canManageUser } from '../../../../admin-user.util'
 
@@ -11,6 +10,8 @@ interface AdminUserActionsProps {
   onToggleLock: (user: AdminUser) => void
   onDeactivate: (user: AdminUser) => void
 }
+
+const RESTRICTED_MESSAGE = 'Chỉ ADMIN/OWNER được thao tác tài khoản quản trị'
 
 const AdminUserActions = ({
   user,
@@ -25,60 +26,58 @@ const AdminUserActions = ({
   const isLocked = user.status === 'LOCKED'
   const isInactive = user.status === 'INACTIVE'
   const actionLabel = isLocked ? 'Mở khóa' : isInactive ? 'Kích hoạt' : 'Khóa'
-  const actionIcon = isLocked ? <UnlockOutlined /> : isInactive ? <CheckCircleOutlined /> : <LockOutlined />
+  const actionIcon = isLocked ? 'unlock' : isInactive ? 'check-circle' : 'lock'
 
   const lockTooltip = !canManage
-    ? 'Chỉ ADMIN/OWNER được thao tác tài khoản quản trị'
+    ? RESTRICTED_MESSAGE
     : isSelf && !isLocked
       ? 'Bạn không thể tự khóa tài khoản đang đăng nhập'
       : `${actionLabel} tài khoản`
 
   const deactivateTooltip = !canManage
-    ? 'Chỉ ADMIN/OWNER được thao tác tài khoản quản trị'
+    ? RESTRICTED_MESSAGE
     : isSelf
       ? 'Bạn không thể tự vô hiệu hoá tài khoản đang đăng nhập'
       : 'Vô hiệu hoá tài khoản'
 
+  // aria-label giữ tên người dùng như cũ; Tooltip riêng để nút bị khóa vẫn giải thích được lý do
   return (
-    <Flex justify='flex-end' gap={2}>
-      <Tooltip title={canManage ? 'Chỉnh sửa tài khoản' : 'Chỉ ADMIN/OWNER được thao tác tài khoản quản trị'}>
-        <span>
-          <Button
-            type='text'
-            icon={<EditOutlined />}
-            disabled={!canManage}
-            onClick={() => onEdit(user)}
-            aria-label={`Chỉnh sửa tài khoản ${user.fullName}`}
-          />
-        </span>
+    <div className='flex justify-end gap-0.5'>
+      <Tooltip content={canManage ? 'Chỉnh sửa tài khoản' : RESTRICTED_MESSAGE}>
+        <IconButton
+          icon='edit'
+          size='sm'
+          tooltip={false}
+          label={`Chỉnh sửa tài khoản ${user.fullName}`}
+          disabled={!canManage}
+          onClick={() => onEdit(user)}
+        />
       </Tooltip>
-      <Tooltip title={lockTooltip}>
-        <span>
-          <Button
-            type='text'
-            danger={!isLocked}
-            icon={actionIcon}
-            disabled={!canManage || (isSelf && !isLocked)}
-            onClick={() => onToggleLock(user)}
-            aria-label={`${actionLabel} tài khoản ${user.fullName}`}
-          />
-        </span>
+      <Tooltip content={lockTooltip}>
+        <IconButton
+          icon={actionIcon}
+          size='sm'
+          tooltip={false}
+          variant={isLocked ? 'ghost' : 'danger-ghost'}
+          label={`${actionLabel} tài khoản ${user.fullName}`}
+          disabled={!canManage || (isSelf && !isLocked)}
+          onClick={() => onToggleLock(user)}
+        />
       </Tooltip>
       {!isInactive && (
-        <Tooltip title={deactivateTooltip}>
-          <span>
-            <Button
-              type='text'
-              danger
-              icon={<DeleteOutlined />}
-              disabled={!canManage || isSelf}
-              onClick={() => onDeactivate(user)}
-              aria-label={`Vô hiệu hoá tài khoản ${user.fullName}`}
-            />
-          </span>
+        <Tooltip content={deactivateTooltip}>
+          <IconButton
+            icon='delete'
+            size='sm'
+            tooltip={false}
+            variant='danger-ghost'
+            label={`Vô hiệu hoá tài khoản ${user.fullName}`}
+            disabled={!canManage || isSelf}
+            onClick={() => onDeactivate(user)}
+          />
         </Tooltip>
       )}
-    </Flex>
+    </div>
   )
 }
 

@@ -1,15 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Button, Card, Flex, Input, Tag } from 'antd'
-import {
-  BarcodeOutlined,
-  CheckCircleOutlined,
-  ExclamationCircleOutlined,
-  MailOutlined,
-  PhoneOutlined,
-  SaveOutlined,
-  ShopOutlined
-} from '@ant-design/icons'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
+import { Button, Card, Field, Input, Tag, Textarea } from '@/shared/design-system'
 import type { Company, UpdateCompanyRequest } from '@/shared/types/company.type'
 
 interface CompanyInfoCardProps {
@@ -24,29 +15,6 @@ interface CompanyInfoFormValues {
   phone: string
   email: string
 }
-
-interface FormFieldProps {
-  label: string
-  error?: string
-  hint?: string
-  required?: boolean
-  children: ReactNode
-}
-
-const FormField = ({ label, error, hint, required, children }: FormFieldProps) => (
-  <label className='flex flex-col gap-1.5'>
-    <span className='text-sm font-medium text-slate-700'>
-      {label}
-      {required && <span className='ml-0.5 text-red-500'>*</span>}
-    </span>
-    {children}
-    {error ? (
-      <span className='text-xs text-red-500'>{error}</span>
-    ) : hint ? (
-      <span className='text-xs text-slate-400'>{hint}</span>
-    ) : null}
-  </label>
-)
 
 const toFormValues = (company: Company): CompanyInfoFormValues => ({
   name: company.name ?? '',
@@ -106,32 +74,33 @@ const CompanyInfoCard = ({ company, onSave }: CompanyInfoCardProps) => {
 
   return (
     <Card
-      className='!shadow-sm'
-      title={
-        <Flex align='center' gap={8}>
-          <ShopOutlined className='text-blue-600' />
-          <span>Thông tin doanh nghiệp</span>
-        </Flex>
-      }
-      extra={
-        <Flex align='center' gap={4} wrap>
-          <Tag color='blue' icon={<BarcodeOutlined />}>
+      icon='shop'
+      title='Thông tin doanh nghiệp'
+      actions={
+        <div className='flex flex-wrap items-center gap-1'>
+          <Tag tone='info' icon='barcode'>
             MST: {company.taxCode || '—'}
           </Tag>
           {isComplete ? (
-            <Tag color='green' icon={<CheckCircleOutlined />}>
+            <Tag tone='success' icon='check-circle'>
               Đã cập nhật
             </Tag>
           ) : (
-            <Tag color='orange' icon={<ExclamationCircleOutlined />}>
+            <Tag tone='warning' icon='exclamation-circle'>
               Thiếu thông tin
             </Tag>
           )}
-        </Flex>
+        </div>
       }
     >
       <form onSubmit={handleSave} noValidate className='flex flex-col gap-4'>
-        <FormField label='Tên doanh nghiệp' required error={errors.name?.message} hint='Tối đa 255 ký tự.'>
+        <Field
+          label='Tên doanh nghiệp'
+          htmlFor='company-name'
+          required
+          error={errors.name?.message}
+          hint='Tối đa 255 ký tự.'
+        >
           <Controller
             control={control}
             name='name'
@@ -143,18 +112,20 @@ const CompanyInfoCard = ({ company, onSave }: CompanyInfoCardProps) => {
             render={({ field }) => (
               <Input
                 {...field}
-                prefix={<ShopOutlined className='text-slate-400' />}
+                id='company-name'
+                icon='shop'
                 placeholder='Ví dụ: Cửa hàng tiện lợi SmallBiz'
                 maxLength={255}
-                status={errors.name ? 'error' : undefined}
+                error={Boolean(errors.name)}
               />
             )}
           />
-        </FormField>
+        </Field>
 
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-          <FormField
+          <Field
             label='Mã số thuế'
+            htmlFor='company-tax-code'
             required
             error={errors.taxCode?.message}
             hint='10 chữ số, hoặc 10 chữ số - 3 chữ số (chi nhánh).'
@@ -172,16 +143,22 @@ const CompanyInfoCard = ({ company, onSave }: CompanyInfoCardProps) => {
               render={({ field }) => (
                 <Input
                   {...field}
-                  prefix={<BarcodeOutlined className='text-slate-400' />}
+                  id='company-tax-code'
+                  icon='barcode'
                   placeholder='Ví dụ: 0312345678'
                   maxLength={14}
-                  status={errors.taxCode ? 'error' : undefined}
+                  error={Boolean(errors.taxCode)}
                 />
               )}
             />
-          </FormField>
+          </Field>
 
-          <FormField label='Điện thoại' error={errors.phone?.message} hint='Không bắt buộc. Ví dụ: 0901234567.'>
+          <Field
+            label='Điện thoại'
+            htmlFor='company-phone'
+            error={errors.phone?.message}
+            hint='Không bắt buộc. Ví dụ: 0901234567.'
+          >
             <Controller
               control={control}
               name='phone'
@@ -193,17 +170,19 @@ const CompanyInfoCard = ({ company, onSave }: CompanyInfoCardProps) => {
               render={({ field }) => (
                 <Input
                   {...field}
-                  prefix={<PhoneOutlined className='text-slate-400' />}
+                  id='company-phone'
+                  icon='phone'
+                  type='tel'
                   placeholder='Ví dụ: 0901234567'
                   maxLength={20}
-                  status={errors.phone ? 'error' : undefined}
+                  error={Boolean(errors.phone)}
                 />
               )}
             />
-          </FormField>
+          </Field>
         </div>
 
-        <FormField label='Email' error={errors.email?.message} hint='Không bắt buộc.'>
+        <Field label='Email' htmlFor='company-email' error={errors.email?.message} hint='Không bắt buộc.'>
           <Controller
             control={control}
             name='email'
@@ -215,40 +194,42 @@ const CompanyInfoCard = ({ company, onSave }: CompanyInfoCardProps) => {
             render={({ field }) => (
               <Input
                 {...field}
-                prefix={<MailOutlined className='text-slate-400' />}
+                id='company-email'
+                icon='mail'
                 placeholder='Ví dụ: lienhe@smallbiz.vn'
                 maxLength={100}
-                status={errors.email ? 'error' : undefined}
+                error={Boolean(errors.email)}
               />
             )}
           />
-        </FormField>
+        </Field>
 
-        <FormField label='Địa chỉ' error={errors.address?.message} hint='Tối đa 500 ký tự.'>
+        <Field label='Địa chỉ' htmlFor='company-address' error={errors.address?.message} hint='Tối đa 500 ký tự.'>
           <Controller
             control={control}
             name='address'
             rules={{ maxLength: { value: 500, message: 'Địa chỉ tối đa 500 ký tự' } }}
             render={({ field }) => (
-              <Input.TextArea
+              <Textarea
                 {...field}
+                id='company-address'
                 placeholder='Ví dụ: 12 Nguyễn Văn Cừ, Quận 5, TP.HCM'
                 maxLength={500}
-                autoSize={{ minRows: 2, maxRows: 4 }}
-                status={errors.address ? 'error' : undefined}
+                rows={3}
+                error={Boolean(errors.address)}
               />
             )}
           />
-        </FormField>
+        </Field>
 
-        <Flex justify='flex-end' gap={8}>
+        <div className='flex justify-end gap-2'>
           <Button onClick={() => reset(toFormValues(company))} disabled={!isDirty || isSubmitting}>
             Hoàn tác
           </Button>
-          <Button type='primary' htmlType='submit' icon={<SaveOutlined />} loading={isSubmitting} disabled={!isDirty}>
+          <Button variant='primary' type='submit' icon='save' loading={isSubmitting} disabled={!isDirty}>
             Lưu thông tin
           </Button>
-        </Flex>
+        </div>
       </form>
     </Card>
   )

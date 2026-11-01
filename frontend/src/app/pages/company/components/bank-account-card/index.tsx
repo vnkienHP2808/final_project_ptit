@@ -1,41 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Alert, AutoComplete, Button, Card, Flex, Input, Tag } from 'antd'
-import {
-  BankOutlined,
-  CheckCircleOutlined,
-  CreditCardOutlined,
-  ExclamationCircleOutlined,
-  SaveOutlined,
-  UserOutlined
-} from '@ant-design/icons'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import { BANKS, findBankByBin } from '@/shared/constants/bank.constant'
+import { Alert, Button, Card, Combobox, Field, Input, Tag } from '@/shared/design-system'
+import { BANKS, findBankByBin, type BankInfo } from '@/shared/constants/bank.constant'
 import type { Company, UpdateBankAccountRequest } from '@/shared/types/company.type'
 
 interface BankAccountCardProps {
   company: Company
   onSave: (payload: UpdateBankAccountRequest) => Promise<boolean>
-}
-
-interface FormFieldProps {
-  label: string
-  error?: string
-  hint?: string
-  children: ReactNode
-}
-
-const FormField = ({ label, error, hint, children }: FormFieldProps) => {
-  return (
-    <label className='flex flex-col gap-1.5'>
-      <span className='text-sm font-medium text-slate-700'>{label}</span>
-      {children}
-      {error ? (
-        <span className='text-xs text-red-500'>{error}</span>
-      ) : hint ? (
-        <span className='text-xs text-slate-400'>{hint}</span>
-      ) : null}
-    </label>
-  )
 }
 
 const toFormValues = (company: Company): UpdateBankAccountRequest => ({
@@ -44,10 +15,7 @@ const toFormValues = (company: Company): UpdateBankAccountRequest => ({
   accountName: company.bankAccountName ?? ''
 })
 
-const BANK_SELECT_OPTIONS = BANKS.map((bank) => ({
-  value: bank.bin,
-  label: `${bank.name} • ${bank.bin}`
-}))
+const bankLabel = (bank: BankInfo) => `${bank.name} • ${bank.bin}`
 
 const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
   const {
@@ -79,40 +47,34 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
 
   return (
     <Card
-      title={
-        <Flex align='center' gap={8}>
-          <BankOutlined className='text-blue-600' />
-          <span>Tài khoản nhận chuyển khoản</span>
-        </Flex>
-      }
-      extra={
-        <Flex align='center' gap={4} wrap>
-          {company.bankConfigured && configuredBank && <Tag color='blue'>{configuredBank.name}</Tag>}
+      icon='bank'
+      title='Tài khoản nhận chuyển khoản'
+      actions={
+        <div className='flex flex-wrap items-center gap-1'>
+          {company.bankConfigured && configuredBank && <Tag tone='info'>{configuredBank.name}</Tag>}
           {company.bankConfigured ? (
-            <Tag color='green' icon={<CheckCircleOutlined />}>
+            <Tag tone='success' icon='check-circle'>
               Đã cấu hình
             </Tag>
           ) : (
-            <Tag color='orange' icon={<ExclamationCircleOutlined />}>
+            <Tag tone='warning' icon='exclamation-circle'>
               Chưa cấu hình
             </Tag>
           )}
-        </Flex>
+        </div>
       }
     >
       {!company.bankConfigured && (
-        <Alert
-          className='mb-4'
-          type='warning'
-          showIcon
-          message='Chưa có tài khoản nhận chuyển khoản'
-          description='Điền thông tin bên dưới để có thể tạo mã VietQR khi khách thanh toán bằng chuyển khoản.'
-        />
+        <div className='mb-4'>
+          <Alert tone='warning' title='Chưa có tài khoản nhận chuyển khoản'>
+            Điền thông tin bên dưới để có thể tạo mã VietQR khi khách thanh toán bằng chuyển khoản.
+          </Alert>
+        </div>
       )}
 
       <form onSubmit={handleSave} noValidate className='flex flex-col gap-4'>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-          <FormField
+          <Field
             label='Ngân hàng'
             error={errors.bankBin?.message}
             hint='Chọn tên ngân hàng trong danh sách hoặc nhập mã BIN 6 số.'
@@ -125,9 +87,10 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
                 pattern: { value: /^\d{6}$/, message: 'Mã BIN phải gồm đúng 6 chữ số' }
               }}
               render={({ field }) => {
-                const displayValue = matchedBank ? `${matchedBank.name} • ${matchedBank.bin}` : field.value
+                // Mã BIN khớp ngân hàng trong danh sách thì hiện "Tên • BIN", không thì hiện đúng chữ đã gõ
+                const displayValue = matchedBank ? bankLabel(matchedBank) : field.value
 
-                const handleInputChange = (input: string) => {
+                const handleTextChange = (input: string) => {
                   if (!input) {
                     field.onChange('')
                     return
@@ -138,27 +101,33 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
                 }
 
                 return (
-                  <AutoComplete
-                    {...field}
-                    value={displayValue}
-                    onChange={handleInputChange}
-                    onSelect={(value: string) => field.onChange(value)}
-                    options={BANK_SELECT_OPTIONS}
-                    filterOption={(inputValue, option) =>
-                      String(option?.label ?? '')
-                        .toLowerCase()
-                        .includes(inputValue.trim().toLowerCase())
-                    }
+                  <Combobox<BankInfo>
+                    aria-label='Ngân hàng'
+                    freeText
+                    text={displayValue}
+                    onTextChange={handleTextChange}
+                    value={matchedBank ?? null}
+                    // Chọn gợi ý thì lưu mã BIN. Gõ chữ khác nhãn đã chọn (onChange(null)) đã được onTextChange xử lý
+                    onChange={(bank) => {
+                      if (bank) field.onChange(bank.bin)
+                    }}
+                    options={BANKS}
+                    getLabel={bankLabel}
+                    getKey={(bank) => bank.bin}
                     placeholder='Ví dụ: MB Bank hoặc 970422'
-                    allowClear
-                    status={errors.bankBin ? 'error' : undefined}
+                    error={Boolean(errors.bankBin)}
                   />
                 )
               }}
             />
-          </FormField>
+          </Field>
 
-          <FormField label='Số tài khoản' error={errors.accountNo?.message} hint='Từ 6 đến 19 chữ số.'>
+          <Field
+            label='Số tài khoản'
+            htmlFor='bank-account-no'
+            error={errors.accountNo?.message}
+            hint='Từ 6 đến 19 chữ số.'
+          >
             <Controller
               control={control}
               name='accountNo'
@@ -169,20 +138,22 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
               render={({ field }) => (
                 <Input
                   {...field}
-                  prefix={<CreditCardOutlined className='text-slate-400' />}
+                  id='bank-account-no'
+                  icon='credit-card'
                   placeholder='Ví dụ: 190006123456'
                   inputMode='numeric'
                   maxLength={19}
-                  status={errors.accountNo ? 'error' : undefined}
+                  error={Boolean(errors.accountNo)}
                   onChange={(event) => field.onChange(event.target.value.replace(/\D/g, ''))}
                 />
               )}
             />
-          </FormField>
+          </Field>
         </div>
 
-        <FormField
+        <Field
           label='Tên chủ tài khoản'
+          htmlFor='bank-account-name'
           error={errors.accountName?.message}
           hint='Hệ thống tự chuyển thành chữ in hoa, không dấu.'
         >
@@ -197,23 +168,24 @@ const BankAccountCard = ({ company, onSave }: BankAccountCardProps) => {
             render={({ field }) => (
               <Input
                 {...field}
-                prefix={<UserOutlined className='text-slate-400' />}
+                id='bank-account-name'
+                icon='user'
                 placeholder='Ví dụ: CÔNG TY TNHH SMALLBIZ'
                 maxLength={100}
-                status={errors.accountName ? 'error' : undefined}
+                error={Boolean(errors.accountName)}
               />
             )}
           />
-        </FormField>
+        </Field>
 
-        <Flex justify='flex-end' gap={8}>
+        <div className='flex justify-end gap-2'>
           <Button onClick={() => reset(toFormValues(company))} disabled={!isDirty || isSubmitting}>
             Hoàn tác
           </Button>
-          <Button type='primary' htmlType='submit' icon={<SaveOutlined />} loading={isSubmitting} disabled={!isDirty}>
+          <Button variant='primary' type='submit' icon='save' loading={isSubmitting} disabled={!isDirty}>
             Lưu tài khoản
           </Button>
-        </Flex>
+        </div>
       </form>
     </Card>
   )
