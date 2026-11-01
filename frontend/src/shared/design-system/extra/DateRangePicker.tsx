@@ -28,6 +28,7 @@ export interface DateRangePickerProps {
 const sameRange = (a: DateRange, b: DateRange) =>
   a.every((d, i) => (d === null ? b[i] === null : b[i] !== null && d.isSame(b[i], 'day')))
 
+const CALENDAR_LABELS = ['Chọn ngày bắt đầu', 'Chọn ngày kết thúc'] as const
 export function DateRangePicker({
   value,
   onChange,
@@ -40,10 +41,7 @@ export function DateRangePicker({
 }: DateRangePickerProps) {
   const [texts, setTexts] = useState<[string, string]>([formatVnDate(value[0]), formatVnDate(value[1])])
   const [invalid, setInvalid] = useState<[boolean, boolean]>([false, false])
-  const [open, setOpen] = useState(false)
-  // Ngày đầu vừa bấm trên lịch, chờ ngày cuối. Mỗi lần mở lịch là chọn khoảng mới từ đầu,
-  // không nối vào khoảng cũ (addToRange của DayPicker sẽ biến 01/10–31/10 + 05/11 thành 01/10–05/11)
-  const [pickStart, setPickStart] = useState<Date | null>(null)
+  const [openField, setOpenField] = useState<0 | 1 | null>(null)
   const onInvalidChangeRef = useRef(onInvalidChange)
   onInvalidChangeRef.current = onInvalidChange
   const lastEmitted = useRef<DateRange>(value)
@@ -109,6 +107,43 @@ export function DateRangePicker({
       onKeyDown={(e) => {
         if (e.key === 'Enter') commit()
       }}
+      suffix={
+        <Popover
+          open={openField === i}
+          onOpenChange={(o) => setOpenField(o ? i : null)}
+          placement='bottom-start'
+          className='sb-calendar'
+          trigger={
+            <IconButton icon='calendar' label={CALENDAR_LABELS[i]} size='sm' tooltip={false} disabled={disabled} />
+          }
+        >
+          <DayPicker
+            mode='single'
+            locale={vi}
+            weekStartsOn={1}
+            // Một tháng, đúng ô đang bấm — không phải lịch chọn khoảng hai tháng
+            numberOfMonths={1}
+            selected={value[i]?.toDate()}
+            defaultMonth={(value[i] ?? value[i === 0 ? 1 : 0] ?? minDate)?.toDate()}
+            disabled={disabledDays(minDate, maxDate)}
+            onSelect={(day) => {
+              // Bấm lại đúng ngày đang chọn: DayPicker bỏ chọn (undefined), ở đây giữ nguyên ngày và chỉ đóng lịch
+              if (!day) {
+                setOpenField(null)
+                return
+              }
+              const picked = dayjs(day)
+              const next: DateRange = i === 0 ? [picked, value[1]] : [value[0], picked]
+              // Chọn ngược (Từ ngày > Đến ngày) thì đảo lại, giống khi gõ tay
+              const [a, b] = next[0] && next[1] && next[0].isAfter(next[1], 'day') ? [next[1], next[0]] : next
+              setInvalid([false, false])
+              onInvalidChange?.(null)
+              emit([a, b])
+              setOpenField(null)
+            }}
+          />
+        </Popover>
+      }
     />
   )
 
@@ -119,42 +154,6 @@ export function DateRangePicker({
         –
       </span>
       {field(1, 'Đến ngày')}
-      <Popover
-        open={open}
-        onOpenChange={(o) => {
-          setOpen(o)
-          setPickStart(null)
-        }}
-        placement='bottom-end'
-        className='sb-calendar'
-        trigger={<IconButton icon='calendar' label='Chọn khoảng ngày' size='sm' tooltip={false} disabled={disabled} />}
-      >
-        <DayPicker
-          mode='range'
-          locale={vi}
-          weekStartsOn={1}
-          numberOfMonths={2}
-          selected={
-            pickStart ? { from: pickStart, to: undefined } : { from: value[0]?.toDate(), to: value[1]?.toDate() }
-          }
-          defaultMonth={value[0]?.toDate() ?? minDate?.toDate()}
-          disabled={disabledDays(minDate, maxDate)}
-          onSelect={(_range, day) => {
-            if (!pickStart) {
-              setPickStart(day)
-              return
-            }
-            const [a, b] = dayjs(day).isBefore(pickStart, 'day')
-              ? [dayjs(day), dayjs(pickStart)]
-              : [dayjs(pickStart), dayjs(day)]
-            setPickStart(null)
-            setInvalid([false, false])
-            onInvalidChange?.(null)
-            emit([a, b])
-            setOpen(false)
-          }}
-        />
-      </Popover>
     </div>
   )
 }

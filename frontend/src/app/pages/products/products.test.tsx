@@ -14,8 +14,7 @@ vi.mock('@/shared/hook/useAuthenHook', () => ({ default: () => ({ user: { roles 
 vi.mock('@/shared/services/product.service', () => ({
   default: {
     remove: (id: number) => removeProduct(id),
-    getDetail: vi.fn(),
-    getVariantPos: vi.fn()
+    getDetail: vi.fn()
   }
 }))
 vi.mock('@/shared/services/category.service', () => ({
@@ -140,8 +139,6 @@ describe('Products tab', () => {
     expect(screen.queryByRole('button', { name: 'Thêm sản phẩm' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sửa sản phẩm' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Xóa sản phẩm' })).toBeNull()
-    // Kế toán không có quyền POS
-    expect(screen.queryByRole('button', { name: 'Tra cứu POS' })).toBeNull()
   })
 
   it('passes 1-based pages and page size changes to the hook', async () => {
