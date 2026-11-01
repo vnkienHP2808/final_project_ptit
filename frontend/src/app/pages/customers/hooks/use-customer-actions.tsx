@@ -17,7 +17,6 @@ const useCustomerActions = ({ onReload, onGoToFirstPage }: UseCustomerActionsOpt
   const [isFormOpen, setFormOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null)
-  const [isPosLookupOpen, setPosLookupOpen] = useState(false)
 
   const openCreateModal = () => {
     setEditingCustomer(null)
@@ -32,8 +31,6 @@ const useCustomerActions = ({ onReload, onGoToFirstPage }: UseCustomerActionsOpt
   const closeFormModal = () => setFormOpen(false)
   const openHistoryModal = (customer: Customer) => setHistoryCustomer(customer)
   const closeHistoryModal = () => setHistoryCustomer(null)
-  const openPosLookup = () => setPosLookupOpen(true)
-  const closePosLookup = () => setPosLookupOpen(false)
 
   const handleSave = async (payload: CreateCustomerRequest | UpdateCustomerRequest, id?: number) => {
     try {
@@ -74,14 +71,11 @@ const useCustomerActions = ({ onReload, onGoToFirstPage }: UseCustomerActionsOpt
     isFormOpen,
     editingCustomer,
     historyCustomer,
-    isPosLookupOpen,
     openCreateModal,
     openEditModal,
     closeFormModal,
     openHistoryModal,
     closeHistoryModal,
-    openPosLookup,
-    closePosLookup,
     handleSave,
     handleDelete
   }

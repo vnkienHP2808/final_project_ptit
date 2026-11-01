@@ -98,7 +98,7 @@ const InvoiceToolbar = ({
         </Button>
       }
     >
-      <Field label='Khoảng thời gian' className='min-w-[260px] flex-1'>
+      <Field label='Khoảng thời gian' className='min-w-[320px] flex-1'>
         <div onInput={handleDateInput}>
           <DateRangePicker value={range} onChange={handleRangeChange} resetKey={dateResetKey} />
         </div>

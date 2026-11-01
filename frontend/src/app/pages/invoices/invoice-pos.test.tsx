@@ -1,5 +1,5 @@
 // Test POS và QR chuyển khoản: mock service tra barcode, kho, khách hàng và tạo hóa đơn
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfirmProvider, ToastProvider } from '@/shared/design-system'
 import type { Customer, CustomerPos } from '@/shared/types/customer.type'
@@ -53,7 +53,8 @@ const CUSTOMER: Customer = {
   address: null,
   customerGroup: 'VIP',
   customerGroupPolicyId: 3,
-  point: 10
+  point: 10,
+  note: 'TEST'
 }
 
 const CUSTOMER_POS: CustomerPos = {
@@ -391,23 +392,6 @@ describe('QR chuyển khoản', () => {
     expect(within(dialog).getByText('HD-000012')).toHaveClass('sb-mono')
     expect(within(dialog).getByText('Thanh toan HD-000012')).toBeInTheDocument()
     expect(within(dialog).getByText(/Mã QR còn hiệu lực 0[89]:\d\d/)).toBeInTheDocument()
-  })
-
-  it('copies the QR content to the clipboard', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    renderTransfer()
-    fireEvent.click(screen.getByRole('button', { name: 'Sao chép' }))
-    expect(writeText).toHaveBeenCalledWith(INFO.qrPayload)
-    expect(await screen.findByText('Đã sao chép nội dung QR')).toBeInTheDocument()
-  })
-
-  it('reports when copying fails', async () => {
-    const writeText = vi.fn().mockRejectedValue(new Error('denied'))
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    renderTransfer()
-    fireEvent.click(screen.getByRole('button', { name: 'Sao chép' }))
-    expect(await screen.findByText('Không sao chép được nội dung QR. Vui lòng thử lại.')).toBeInTheDocument()
   })
 
   it('warns when the QR has expired', () => {

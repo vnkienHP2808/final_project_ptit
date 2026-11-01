@@ -103,8 +103,8 @@ const TaxCategoryFormModal = ({ open, category, onCancel, onSubmit }: TaxCategor
         />
 
         <Alert tone='info' title='Lưu ý khi xóa'>
-          Mức thuế đã được dùng cho sản phẩm hoặc hóa đơn sẽ không bị xóa cứng, hệ thống chỉ đóng hiệu lực từ hôm nay để
-          bảo toàn dữ liệu.
+          Mức thuế đã được dùng cho sản phẩm hoặc hóa đơn sẽ không bị xóa, hệ thống chỉ đóng hiệu lực từ hôm nay để bảo
+          toàn dữ liệu.
         </Alert>
       </form>
     </Dialog>

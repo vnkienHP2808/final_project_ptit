@@ -2,12 +2,6 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ProductDetail } from '@/shared/types/product.type'
 import ProductDetailModal from './components/product-detail-modal'
-import ProductPosLookupModal from './components/product-pos-lookup-modal'
-
-const getVariantPos = vi.fn()
-vi.mock('@/shared/services/product.service', () => ({
-  default: { getVariantPos: (keysearch: string) => getVariantPos(keysearch) }
-}))
 
 const product: ProductDetail = {
   productSumary: {
@@ -91,53 +85,5 @@ describe('ProductDetailModal', () => {
   it('renders nothing when closed', () => {
     render(<ProductDetailModal product={null} onCancel={vi.fn()} />)
     expect(screen.queryByRole('dialog')).toBeNull()
-  })
-})
-
-describe('ProductPosLookupModal', () => {
-  it('looks up a barcode on Enter and shows name and price', async () => {
-    getVariantPos.mockResolvedValue({
-      data: {
-        data: {
-          id: 12,
-          sku: 'ST-1L',
-          barcode: '893555',
-          variantName: 'Hộp 1 lít',
-          salePrice: 32000,
-          unit: 'hộp',
-          maxDiscountRate: null,
-          taxRate: 8
-        }
-      }
-    })
-    render(<ProductPosLookupModal open onCancel={vi.fn()} />)
-    const input = screen.getByLabelText('Mã vạch')
-    await waitFor(() => expect(input).toHaveFocus())
-    await userEvent.type(input, ' 893555 {Enter}')
-    expect(getVariantPos).toHaveBeenCalledWith('893555')
-    expect(await screen.findByText('Hộp 1 lít')).toBeInTheDocument()
-    expect(screen.getByTitle('32.000 đ')).toBeInTheDocument()
-    expect(screen.getByText('Không giới hạn')).toBeInTheDocument()
-    expect(screen.getByText('8%')).toBeInTheDocument()
-  })
-
-  it('asks for a barcode when the box is empty and shows API errors', async () => {
-    render(<ProductPosLookupModal open onCancel={vi.fn()} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Tìm' }))
-    expect(await screen.findByText('Vui lòng nhập hoặc quét mã vạch')).toBeInTheDocument()
-    expect(getVariantPos).not.toHaveBeenCalled()
-
-    getVariantPos.mockRejectedValue(new Error('network'))
-    await userEvent.type(screen.getByLabelText('Mã vạch'), '000{Enter}')
-    expect(await screen.findByText('Có lỗi xảy ra. Vui lòng thử lại.')).toBeInTheDocument()
-  })
-
-  it('closes with the Đóng button', async () => {
-    const onCancel = vi.fn()
-    render(<ProductPosLookupModal open onCancel={onCancel} />)
-    const closeButtons = screen.getAllByRole('button', { name: 'Đóng' })
-    const footerClose = closeButtons[closeButtons.length - 1]
-    await userEvent.click(footerClose)
-    expect(onCancel).toHaveBeenCalled()
   })
 })

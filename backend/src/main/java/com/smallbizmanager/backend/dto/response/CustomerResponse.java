@@ -11,7 +11,8 @@ public record CustomerResponse(
     String address,
     CustomerGroup customerGroup,
     Long customerGroupPolicyId,
-    Integer point
+    Integer point,
+    String note
 
 ) {
 

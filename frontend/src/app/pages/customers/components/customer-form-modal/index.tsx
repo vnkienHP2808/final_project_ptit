@@ -44,7 +44,7 @@ const toFormValues = (customer: Customer | null): CustomerFormValues =>
         email: customer.email ?? '',
         address: customer.address ?? '',
         customerGroup: customer.customerGroup,
-        note: ''
+        note: customer.note ?? ''
       }
     : EMPTY_FORM
 
@@ -122,7 +122,6 @@ const CustomerFormModal = ({ open, customer, onCancel, onSubmit }: CustomerFormM
       size='md'
       icon='contacts'
       title={isEditing ? 'Cập nhật khách hàng' : 'Thêm khách hàng mới'}
-      description='Mã khách hàng được hệ thống tự sinh theo dạng KH-#####'
       // Đang lưu thì không cho đóng bằng Esc, nền hay nút X (thay maskClosable của Modal cũ)
       onClose={isSubmitting ? undefined : onCancel}
       footer={
@@ -247,11 +246,7 @@ const CustomerFormModal = ({ open, customer, onCancel, onSubmit }: CustomerFormM
           label='Ghi chú'
           htmlFor='customer-note'
           error={errors.note?.message}
-          hint={
-            isEditing
-              ? 'Để trống để giữ nguyên ghi chú cũ. Ghi chú hiện không được trả về khi sửa.'
-              : 'Tối đa 500 ký tự.'
-          }
+          hint={isEditing ? 'Để trống để giữ nguyên ghi chú cũ.' : 'Tối đa 500 ký tự.'}
         >
           <Textarea
             id='customer-note'

@@ -106,7 +106,6 @@ const SupplierFormModal = ({ open, supplier, onCancel, onSubmit }: SupplierFormM
       size='md'
       icon='shop'
       title={isEditing ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp mới'}
-      description='Mã nhà cung cấp được hệ thống tự sinh theo dạng NCC-#####'
       // Đang lưu thì không cho đóng bằng Esc, nền hay nút X (thay maskClosable của Modal cũ)
       onClose={isSubmitting ? undefined : onCancel}
       footer={

@@ -142,7 +142,7 @@ const CustomerHistoryModal = ({ open, customer, onCancel }: CustomerHistoryModal
       size='xl'
       icon='history'
       title='Lịch sử hóa đơn'
-      description='Các hóa đơn của khách, mới nhất hiển thị trước'
+      description='Các hóa đơn của khách hàng'
       onClose={onCancel}
     >
       <div className='flex flex-col gap-4'>
