@@ -46,6 +46,7 @@ public class AiHttpConfig {
 
     private RestClient build(String targetBaseUrl, long readTimeoutMs) {
         HttpClient httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1) // kết nối sang AI service mới được
                 .connectTimeout(Duration.ofMillis(connectTimeoutMs))
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
