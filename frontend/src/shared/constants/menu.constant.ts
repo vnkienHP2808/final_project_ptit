@@ -35,6 +35,7 @@ const ATTENDANCE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 
 const MENU_ITEMS: MenuItemConfig[] = [
   { path: '/', label: 'Trang chủ' },
+  { path: '/assistant', label: 'Trợ lý thuế' },
   { path: '/company', label: 'Doanh nghiệp', roles: COMPANY_ROLES },
   { path: '/customers', label: 'Khách hàng', roles: CUSTOMER_ROLES },
   { path: '/suppliers', label: 'Nhà cung cấp', roles: SUPPLIER_READ_ROLES },
