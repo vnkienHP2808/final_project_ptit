@@ -34,26 +34,24 @@ const DashboardContent = ({ fullName }: DashboardContentProps) => {
   } = useDashboard()
 
   return (
-    <div className='mx-auto flex max-w-7xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <DashboardHeader fullName={fullName} isRefreshing={isRefreshing} onRefresh={refresh} />
 
-      <div className='grid gap-5 xl:grid-cols-3'>
-        <div className='xl:col-span-2'>
-          <RevenueSummaryCard
-            resource={revenue}
-            period={period}
-            customRange={customRange}
-            onPeriodChange={changePeriod}
-            onCustomRangeChange={setCustomRange}
-            onRetry={reload}
-          />
-        </div>
+      <RevenueSummaryCard
+        resource={revenue}
+        period={period}
+        customRange={customRange}
+        onPeriodChange={changePeriod}
+        onCustomRangeChange={setCustomRange}
+        onRetry={reload}
+      />
+
+      <div className='app-dashboard-primary grid items-start gap-4'>
+        <RevenueChartCard resource={chart} onRetry={reload} />
         <StaffCostCard resource={staffCost} month={staffMonth} onMonthChange={setStaffMonth} onRetry={reload} />
       </div>
 
-      <RevenueChartCard resource={chart} onRetry={reload} />
-
-      <div className='grid gap-5 xl:grid-cols-2'>
+      <div className='app-dashboard-secondary grid items-start gap-4'>
         <DebtSummaryCard resource={debts} onRetry={reload} />
         <InventorySummaryCard resource={inventory} onRetry={reload} />
       </div>

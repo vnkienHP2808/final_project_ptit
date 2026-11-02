@@ -47,7 +47,7 @@ const PurchaseOrdersPage = () => {
   const canWrite = user?.roles.some((role) => PURCHASE_ORDER_WRITE_ROLES.includes(role)) ?? false
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <PurchaseOrderHeader
         isLoading={isLoading}
         canWrite={canWrite && canRead}

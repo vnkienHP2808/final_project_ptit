@@ -63,7 +63,7 @@ const SalaryRulesPage = () => {
   }
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <SalaryRuleHeader isLoading={isLoading} onReload={reload} onOpenEffectiveRules={openEffectiveDrawer} />
 
       <Tabs

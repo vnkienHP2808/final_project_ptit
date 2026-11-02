@@ -42,7 +42,7 @@ const TaxCategoriesPage = () => {
   const canWrite = user?.roles.some((role) => TAX_CATEGORY_WRITE_ROLES.includes(role)) ?? false
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <TaxCategoryHeader isLoading={isLoading} canWrite={canWrite} onReload={reload} onCreate={openCreateModal} />
 
       <TaxCategoryStats

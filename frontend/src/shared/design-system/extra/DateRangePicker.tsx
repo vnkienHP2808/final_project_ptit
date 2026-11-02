@@ -118,6 +118,7 @@ export function DateRangePicker({
           }
         >
           <DayPicker
+            navLayout='around'
             mode='single'
             locale={vi}
             weekStartsOn={1}

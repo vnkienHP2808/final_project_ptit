@@ -34,6 +34,21 @@ const getStockTone = (quantity?: number | null) => {
   return 'text-green-600'
 }
 
+// Trạng thái tồn của cả sản phẩm cho badge đầu trang chi tiết: hết hàng khi tổng tồn ≤ 0,
+// sắp hết khi có biến thể chạm mức tồn tối thiểu đã cấu hình
+const countBelowMinimum = (variants: ProductVariant[]) =>
+  variants.filter((v) => Number(v.minimumStock ?? 0) > 0 && Number(v.stockQuantity ?? 0) <= Number(v.minimumStock))
+    .length
+
+const getStockStatus = (totalQuantity: number | null | undefined, variants: ProductVariant[]) => {
+  if (Number(totalQuantity ?? 0) <= 0) return 'OUT'
+  return countBelowMinimum(variants) > 0 ? 'LOW' : 'IN_STOCK'
+}
+
+// Giá trị tồn theo giá vốn: Σ tồn × giá vốn của từng biến thể
+const getStockValue = (variants: ProductVariant[]) =>
+  variants.reduce((sum, v) => sum + Number(v.stockQuantity ?? 0) * Number(v.costPrice ?? 0), 0)
+
 const parseAttributes = (raw: string): Record<string, unknown> | null => {
   const value = raw.trim()
   if (!value) return null
@@ -51,5 +66,8 @@ export {
   formatAttributes,
   formatVariantLabel,
   getStockTone,
-  parseAttributes
+  parseAttributes,
+  countBelowMinimum,
+  getStockStatus,
+  getStockValue
 }

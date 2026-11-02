@@ -1,10 +1,19 @@
 import { createContext, useContext } from 'react'
+import type { ContextProduct } from '@/app/pages/assistant/assistant.type'
 
 interface AssistantPanelApi {
   /** Panel phải đang mở (luôn false ở trang /assistant) */
   open: boolean
   toggle: () => void
   close: () => void
+  /** Mở panel và thêm sản phẩm vào ngữ cảnh câu hỏi (tối đa 3, không trùng); hội thoại đang có giữ nguyên */
+  openWith: (products: ContextProduct[]) => void
+}
+
+/** Lần thêm sản phẩm từ ngoài vào panel; key tăng mỗi lần để panel biết có yêu cầu mới */
+interface InjectedProducts {
+  items: ContextProduct[]
+  key: number
 }
 
 // MainLayout giữ trạng thái panel; nút "Hỏi trợ lý" trong TopBar đọc qua context này.
@@ -14,4 +23,4 @@ const AssistantPanelContext = createContext<AssistantPanelApi | null>(null)
 const useAssistantPanel = () => useContext(AssistantPanelContext)
 
 export { AssistantPanelContext, useAssistantPanel }
-export type { AssistantPanelApi }
+export type { AssistantPanelApi, InjectedProducts }

@@ -13,7 +13,7 @@ const EmployeesPage = () => {
   const actions = useEmployeeActions({ onReload: list.reload, onDeleted: list.handleDeleted })
 
   return (
-    <div className='mx-auto flex max-w-7xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <EmployeeHeader isLoading={list.loading} onReload={list.reload} onCreate={actions.openCreate} />
 
       <EmployeeStats isLoading={list.loading} total={list.total} stats={list.stats} />

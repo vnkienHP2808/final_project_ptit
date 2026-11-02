@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import dayjs from 'dayjs'
-import { Card, DateRangePicker, Money, StatCard, StateView, Tooltip, formatMoney } from '@/shared/design-system'
+import { DateRangePicker, Money, StatCard, StateView, Tooltip, formatMoney } from '@/shared/design-system'
 import type { DateRange } from '@/shared/design-system'
 import type { DashboardPeriod, PreviousPeriod, RevenueSummary } from '@/shared/types/dashboard.type'
 import { formatNumber } from '@/shared/utils/number.util'
@@ -87,6 +87,7 @@ const RevenueSummaryCard = ({
   onCustomRangeChange,
   onRetry
 }: RevenueSummaryProps) => {
+  const headingId = useId()
   const data = resource.data
   const margin = data && data.revenue > 0 ? data.profit / data.revenue : 0
   const profitIsNegative = data ? Number(data.profit) < 0 : false
@@ -108,11 +109,11 @@ const RevenueSummaryCard = ({
   }
 
   return (
-    <Card
-      className='h-full'
-      title='Doanh thu & lợi nhuận'
-      icon='dollar'
-      actions={
+    <section className='flex min-w-0 flex-col gap-3' aria-labelledby={headingId}>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <h2 id={headingId} className='text-text-strong text-lg font-semibold'>
+          Doanh thu & lợi nhuận
+        </h2>
         <GroupedSelect
           size='sm'
           value={period}
@@ -121,8 +122,7 @@ const RevenueSummaryCard = ({
           className='w-[190px]'
           aria-label='Chọn kỳ thống kê doanh thu'
         />
-      }
-    >
+      </div>
       {period === 'CUSTOM' && (
         <div className='mb-3 w-full sm:w-[300px]'>
           <DateRangePicker
@@ -155,7 +155,7 @@ const RevenueSummaryCard = ({
             {formatPeriodRange(data.fromDate, data.toDate)}
           </div>
 
-          <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+          <div className='app-dashboard-stats'>
             <StatCard
               label='Doanh thu'
               icon='arrow-up'
@@ -186,9 +186,9 @@ const RevenueSummaryCard = ({
             />
           </div>
 
-          <div className='bg-surface-subtle text-text-muted rounded-control mt-3 px-3 py-2 text-xs'>
+          <p className='text-text-muted mt-3 text-xs leading-relaxed'>
             Lợi nhuận = doanh thu − giá vốn − chi phí nhân sự. Tháng chưa chốt lương sẽ được tạm tính theo lương cơ bản.
-          </div>
+          </p>
         </div>
       ) : (
         <StateView
@@ -197,7 +197,7 @@ const RevenueSummaryCard = ({
           title={period === 'CUSTOM' ? 'Chọn khoảng ngày cần xem' : 'Chưa có dữ liệu doanh thu'}
         />
       )}
-    </Card>
+    </section>
   )
 }
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 // Token design system dùng cho biểu đồ; giá trị dự phòng là màu giao diện sáng khi trình duyệt chưa có CSS (test, SSR)
 const CHART_TOKENS = {
   revenue: ['--blue-600', '#2456e0'],
-  profit: ['--cyan-500', '#06b6d4'],
+  profit: ['--status-success-fg', '#047857'],
   reference: ['--slate-400', '#94a3b8'],
   grid: ['--border-subtle', '#eaeff5'],
   axisText: ['--text-muted', '#64748b'],

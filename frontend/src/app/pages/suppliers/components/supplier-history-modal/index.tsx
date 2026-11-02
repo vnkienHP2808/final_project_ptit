@@ -261,6 +261,7 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
           ) : (
             <div className='rounded-card border-border-subtle overflow-hidden border'>
               <DataTable<SupplierPurchaseOrderSummary>
+                layout='fit'
                 rowKey='id'
                 columns={poColumns}
                 rows={purchaseOrders}
@@ -291,6 +292,7 @@ const SupplierHistoryModal = ({ open, supplier, onCancel }: SupplierHistoryModal
         ) : (
           <div className='rounded-card border-border-subtle overflow-hidden border'>
             <DataTable<SupplierPayment>
+              layout='fit'
               rowKey='id'
               columns={paymentColumns}
               rows={payments}

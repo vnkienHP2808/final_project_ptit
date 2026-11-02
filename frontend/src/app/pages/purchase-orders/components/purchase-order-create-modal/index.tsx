@@ -57,6 +57,8 @@ interface ImportRow {
   // Dòng đã có trên phiếu khi sửa: giữ nguyên biến thể, chỉ cho đổi số lượng/đơn giá/VAT
   isExisting?: boolean
   sku?: string
+  productName?: string
+  variantName?: string
   taxRate?: number
 }
 
@@ -71,8 +73,8 @@ const createEmptyRow = (taxCategoryId?: number): ImportRow => ({
   taxCategoryId
 })
 
-// Dựng lại dòng hàng từ chi tiết phiếu nháp. API chi tiết chỉ trả variantId/SKU
-// nên biến thể được hiển thị cố định; muốn đổi hàng thì xóa dòng và thêm dòng mới.
+// Dựng lại dòng hàng từ chi tiết phiếu nháp, kèm tên sản phẩm/biến thể và SKU.
+// Biến thể cũ không đổi tại chỗ; muốn đổi hàng thì xóa dòng và thêm dòng mới.
 const createRowFromItem = (item: PurchaseOrderItem): ImportRow => ({
   key: `import-row-${rowKeySeed++}`,
   variantId: item.variantId,
@@ -95,7 +97,9 @@ const createRowFromItem = (item: PurchaseOrderItem): ImportRow => ({
   unitCost: Number(item.unitCost),
   taxRate: Number(item.taxRate),
   isExisting: true,
-  sku: item.sku
+  sku: item.sku,
+  productName: item.productName,
+  variantName: item.variantName
 })
 
 const isRowEmpty = (row: ImportRow) =>
@@ -355,8 +359,7 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
       render: (row) =>
         row.isExisting ? (
           <div className='min-w-0'>
-            <div className='sb-mono text-text-strong font-semibold'>{row.sku}</div>
-            <div className='text-text-muted text-xs'>Biến thể hiện tại</div>
+            <div className='text-text-strong font-medium'>{row.productName ?? 'Sản phẩm đã lưu trong phiếu'}</div>
           </div>
         ) : (
           <ProductSelect
@@ -374,7 +377,11 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
       width: 200,
       render: (row) =>
         row.isExisting ? (
-          <Tag>Giữ nguyên</Tag>
+          <div>
+            {row.variantName && <div className='text-text-strong font-medium'>{row.variantName}</div>}
+            <span className='sb-mono text-text-strong'>{row.sku ?? `#${row.variantId}`}</span>
+            <p className='text-text-muted mt-1 text-xs'>Biến thể đã chọn · xóa dòng để đổi</p>
+          </div>
         ) : (
           <Combobox<ProductVariant>
             aria-label='Biến thể'

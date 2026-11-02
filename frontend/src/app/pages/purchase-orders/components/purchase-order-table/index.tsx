@@ -164,6 +164,7 @@ const PurchaseOrderTable = ({
   return (
     <>
       <DataTable<PurchaseOrderListItem>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

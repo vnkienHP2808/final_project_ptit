@@ -103,6 +103,7 @@ const CustomerTable = ({
   return (
     <>
       <DataTable<Customer>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

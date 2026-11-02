@@ -61,6 +61,10 @@ const router: RouteObject[] = [
           {
             path: 'products',
             lazy: () => import('./pages/products').then((m) => ({ Component: m.default }))
+          },
+          {
+            path: 'products/:id',
+            lazy: () => import('./pages/products/detail').then((m) => ({ Component: m.default }))
           }
         ]
       },

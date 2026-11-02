@@ -3,6 +3,9 @@ import { Icon } from '../core/Icon'
 import { Skeleton } from '../core/Skeleton'
 import { Checkbox } from '../forms/Checkbox'
 
+// Phần tử tự xử lý cú bấm: bấm vào chúng không tính là bấm vào dòng
+const INTERACTIVE =
+  'button, a, input, select, textarea, label, [role="button"], [role="checkbox"], [role="switch"], [role="menuitem"], [role="option"]'
 export interface DataColumn<T = unknown> {
   key: string
   title: ReactNode
@@ -32,12 +35,18 @@ export interface DataTableProps<T> {
   selected?: RowKey[]
   onSelectChange?: (keys: RowKey[]) => void
   onRowClick?: (row: T) => void
+  /** Cột mũi tên › cuối dòng báo dòng bấm được (mặc định bật khi có onRowClick) */
+  chevron?: boolean
   sort?: SortState
   onSort?: (sort: SortState) => void
   /** 40px rows instead of 52px */
   compact?: boolean
   stickyHeader?: boolean
   maxHeight?: number | string
+  /** fit: phân chia cột theo tỉ lệ, tránh nội dung dài đẩy bảng rộng hơn khung. auto cho bảng nhập liệu/nhiều cột. */
+  layout?: 'auto' | 'fit'
+  /** Bề rộng tối thiểu khi thực sự cần cuộn trên khung nhỏ. */
+  minWidth?: number | string
   /** Hàng tổng cuối bảng (<tfoot>), ô gộp hết các cột; ẩn khi đang tải hoặc không có dòng */
   summary?: ReactNode
 }
@@ -67,11 +76,14 @@ export function DataTable<T>({
   selected = [],
   onSelectChange,
   onRowClick,
+  chevron = true,
   sort,
   onSort,
   compact = false,
   stickyHeader = true,
   maxHeight,
+  layout = 'auto',
+  minWidth,
   summary
 }: DataTableProps<T>) {
   const keyOf = (r: T): RowKey => (typeof rowKey === 'function' ? rowKey(r) : (field(r, rowKey) as RowKey))
@@ -80,14 +92,29 @@ export function DataTable<T>({
   const toggleAll = () => onSelectChange?.(allSel ? [] : rows.map(keyOf))
   const toggle = (k: RowKey) =>
     onSelectChange?.(selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k])
-  const colCount = columns.length + (selectable ? 1 : 0)
+  const showChevron = Boolean(onRowClick) && chevron
+  const colCount = columns.length + (selectable ? 1 : 0) + (showChevron ? 1 : 0)
+  const totalWidth =
+    columns.reduce((sum, c) => sum + (typeof c.width === 'number' ? c.width : 180), 0) +
+    (selectable ? 36 : 0) +
+    (showChevron ? 40 : 0)
+  const proportionalWidth = (width: number) => `${(width / totalWidth) * 100}%`
+  const open = (e: { target: EventTarget; currentTarget: HTMLTableRowElement }, r: T) => {
+    // Bấm nút, link hay ô nhập trong dòng thì chỉ chạy việc của phần tử đó, không mở dòng
+    const hit = (e.target as Element).closest(INTERACTIVE)
+    if (hit && e.currentTarget.contains(hit)) return
+    onRowClick?.(r)
+  }
   return (
     <div className='sb-table-wrap' style={{ maxHeight }}>
-      <table className={'sb-table' + (compact ? ' sb-table--compact' : '')}>
+      <table
+        className={'sb-table' + (compact ? ' sb-table--compact' : '') + (layout === 'fit' ? ' sb-table--fit' : '')}
+        style={{ minWidth: minWidth ?? (layout === 'fit' ? columns.length * 96 : undefined) }}
+      >
         <thead>
           <tr>
             {selectable && (
-              <th className='sb-table__check'>
+              <th className='sb-table__check' style={layout === 'fit' ? { width: proportionalWidth(36) } : undefined}>
                 <Checkbox checked={allSel} indeterminate={someSel} onChange={toggleAll} aria-label='Chọn tất cả' />
               </th>
             )}
@@ -97,7 +124,10 @@ export function DataTable<T>({
                 <th
                   key={c.key}
                   className={alignCls(c)}
-                  style={{ width: c.width, position: stickyHeader || c.sticky === 'right' ? undefined : 'static' }}
+                  style={{
+                    width: layout === 'fit' ? proportionalWidth(typeof c.width === 'number' ? c.width : 180) : c.width,
+                    position: stickyHeader || c.sticky === 'right' ? undefined : 'static'
+                  }}
                   data-sortable={c.sortable ? '' : undefined}
                   onClick={
                     c.sortable && onSort
@@ -119,6 +149,13 @@ export function DataTable<T>({
                 </th>
               )
             })}
+            {showChevron && (
+              <th
+                className='sb-table__chevron'
+                aria-hidden='true'
+                style={layout === 'fit' ? { width: proportionalWidth(40) } : undefined}
+              />
+            )}
           </tr>
         </thead>
         <tbody>
@@ -134,6 +171,7 @@ export function DataTable<T>({
                     />
                   </td>
                 ))}
+                {showChevron && <td className='sb-table__chevron' />}
               </tr>
             ))
           ) : rows.length === 0 ? (
@@ -151,7 +189,18 @@ export function DataTable<T>({
                   key={k}
                   aria-selected={isSel || undefined}
                   data-clickable={onRowClick ? '' : undefined}
-                  onClick={onRowClick ? () => onRowClick(r) : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onClick={onRowClick ? (e) => open(e, r) : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          // Chỉ khi focus đang ở chính dòng: Enter/Space trên nút bên trong vẫn là của nút
+                          if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+                          e.preventDefault()
+                          onRowClick(r)
+                        }
+                      : undefined
+                  }
                 >
                   {selectable && (
                     <td className='sb-table__check' onClick={(e) => e.stopPropagation()}>
@@ -163,6 +212,11 @@ export function DataTable<T>({
                       {c.render ? c.render(r) : (field(r, c.key) as ReactNode)}
                     </td>
                   ))}
+                  {showChevron && (
+                    <td className='sb-table__chevron'>
+                      <Icon name='right' size={11} />
+                    </td>
+                  )}
                 </tr>
               )
             })

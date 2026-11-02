@@ -19,6 +19,8 @@ import {
 } from '@/shared/design-system'
 import type { ProductRef } from '@/shared/types/ai.type'
 import type { AssistantTurn, CitationGroup, ContextProduct, ThreadItem } from '../../assistant.type'
+import type { InjectedProducts } from '@/app/layout/assistant-panel/assistant-panel.context'
+import { MAX_CONTEXT_PRODUCTS } from '../../assistant.util'
 import { groupCitations } from '../../assistant.util'
 import { useAssistantChat } from '../../hooks/use-assistant-chat'
 import { useCompanyContext } from '../../hooks/use-company-context'
@@ -64,6 +66,8 @@ interface AssistantConversationProps {
   loadHistory: boolean
   /** Tăng lên thì tải lại phiên đang mở */
   reloadSignal?: number
+  /** Sản phẩm gửi từ ngoài vào (panel mở từ trang chi tiết); key đổi thì gộp vào ngữ cảnh */
+  injectedProducts?: InjectedProducts
   onSent?: (sessionId: string) => void
   onSettled?: () => void
   onUnavailable?: () => void
@@ -79,6 +83,7 @@ const AssistantConversation = ({
   sessionId,
   loadHistory,
   reloadSignal,
+  injectedProducts,
   onSent,
   onSettled,
   onUnavailable,
@@ -105,6 +110,19 @@ const AssistantConversation = ({
   })
 
   useEffect(() => setSource(null), [sessionId])
+  // Chỉ gộp khi có yêu cầu mới (key tăng); ref giữ danh sách mới nhất mà không làm effect chạy lại
+  const injectedRef = useRef(injectedProducts)
+  injectedRef.current = injectedProducts
+  const injectedKey = injectedProducts?.key ?? 0
+  useEffect(() => {
+    const items = injectedRef.current?.items ?? []
+    if (injectedKey === 0 || items.length === 0) return
+    // Gộp vào ngữ cảnh đang có: bỏ trùng, giữ tối đa MAX_CONTEXT_PRODUCTS như ô chọn sản phẩm
+    setProducts((list) => {
+      const added = items.filter((p) => !list.some((x) => x.id === p.id))
+      return [...list, ...added].slice(0, MAX_CONTEXT_PRODUCTS)
+    })
+  }, [injectedKey])
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' })
   }, [chat.items.length, chat.busy])

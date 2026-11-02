@@ -39,7 +39,22 @@
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 .sb-table-wrap {
+  min-width: 0;
+  max-width: 100%;
   overflow: auto;
+}
+.sb-table--fit {
+  table-layout: fixed;
+}
+.sb-table.sb-table--fit th,
+.sb-table.sb-table--fit td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sb-table.sb-table--fit .sb-mono,
+.sb-table.sb-table--fit .sb-badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .sb-table {
   width: 100%;
@@ -84,6 +99,21 @@
 }
 .sb-table tbody tr[data-clickable] {
   cursor: pointer;
+}
+/* Dòng mở được bằng bàn phím (Đợt 8): viền focus nằm trong dòng để không bị khung bảng cắt */
+.sb-table tbody tr[data-clickable]:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+/* Cột mũi tên › cuối dòng bấm được (theo UI kit Sản phẩm) */
+.sb-table .sb-table__chevron {
+  width: 40px;
+  padding-left: 0;
+  text-align: right;
+  color: var(--slate-400);
+}
+.sb-table tbody tr[data-clickable]:hover .sb-table__chevron {
+  color: var(--text-secondary);
 }
 .sb-table tbody tr[aria-selected='true'] td {
   background: var(--blue-50);

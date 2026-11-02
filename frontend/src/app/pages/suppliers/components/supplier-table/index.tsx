@@ -139,6 +139,7 @@ const SupplierTable = ({
   return (
     <>
       <DataTable<Supplier>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

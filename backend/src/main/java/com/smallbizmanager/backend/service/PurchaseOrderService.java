@@ -458,7 +458,9 @@ public class PurchaseOrderService {
                                 item.getUnitCost(),
                                 item.getTaxRate(),
                                 item.getTaxAmount(),
-                                item.getLineTotal()))
+                                item.getLineTotal(),
+                                item.getVariant().getProduct().getName(),
+                                item.getVariant().getVariantName()))
                         .toList());
     }
 

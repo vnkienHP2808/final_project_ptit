@@ -94,3 +94,11 @@ export function findNavLabel(pathname: string): string | undefined {
   )
   return MENU_ITEMS.find((m) => m.path === key)?.label
 }
+
+/** Đường dẫn trang danh sách (mục menu) chứa đường dẫn hiện tại, vd. /products/9 → /products */
+export function findNavPath(pathname: string): string | undefined {
+  return findActiveKey(
+    pathname,
+    MENU_ITEMS.map((m) => m.path)
+  )
+}

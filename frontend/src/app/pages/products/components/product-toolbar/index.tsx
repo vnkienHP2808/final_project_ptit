@@ -45,7 +45,7 @@ const ProductToolbar = ({
           placeholder='Tìm theo tên sản phẩm...'
         />
       </Field>
-      <Field label='Nhóm sản phẩm' style={{ width: 240 }}>
+      <Field label='Nhóm sản phẩm' style={{ width: 200, maxWidth: '100%' }}>
         <Combobox<Category>
           aria-label='Nhóm sản phẩm'
           value={selectedCategory}

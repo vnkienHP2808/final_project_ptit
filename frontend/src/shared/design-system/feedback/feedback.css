@@ -34,8 +34,9 @@
   inset: 0;
   z-index: var(--z-overlay);
   background: var(--surface-overlay);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 24px;
   animation: sb-fade-in var(--duration-base) var(--ease-out);
 }
@@ -53,7 +54,9 @@
 .sb-dialog {
   width: 100%;
   max-width: var(--layout-dialog-md);
-  max-height: calc(100% - 48px);
+  max-height: calc(100dvh - 48px);
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background: var(--surface-card);
@@ -68,6 +71,7 @@
   max-width: var(--layout-dialog-lg);
 }
 .sb-dialog__head {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -94,17 +98,23 @@
   font-weight: var(--weight-regular);
 }
 .sb-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 18px 22px;
   overflow: auto;
   font-size: var(--text-sm);
   color: var(--text-body);
 }
 .sb-dialog__foot {
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 22px;
   border-top: 1px solid var(--border-subtle);
+}
+.sb-overlay--inline .sb-dialog {
+  max-height: 100%;
 }
 .sb-sidepanel {
   position: fixed;

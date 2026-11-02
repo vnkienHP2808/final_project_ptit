@@ -4,6 +4,7 @@
    - CSS component sb-* vào components: class Tailwind (utilities) vẫn ghi đè được. */
 @import '../../shared/design-system/foundation.css' layer(base);
 @import '../../shared/design-system/components.css' layer(components);
+@import './layout.css' layer(components);
 
 :root {
   /* Hộp thoại cỡ xl (POS, form nhiều cột); bản design system gốc chỉ có tới lg 760px */

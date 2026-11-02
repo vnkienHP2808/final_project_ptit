@@ -17,7 +17,7 @@ const PayrollsPage = () => {
   const isLocked = payrollTable.table?.locked ?? false
 
   return (
-    <div className='mx-auto flex max-w-7xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <PayrollHeader month={payrollTable.month} stage={payrollTable.stage} onMonthChange={payrollTable.setMonth} />
 
       <PayrollStats table={payrollTable.table} stage={payrollTable.stage} isLoading={payrollTable.isLoading} />

@@ -4,8 +4,7 @@ import aiService from '@/shared/services/ai.service'
 import { describeAiError } from '@/shared/services/ai-errors'
 import type { ChatProduct } from '@/shared/types/ai.type'
 import type { ContextProduct } from '../../assistant.type'
-
-const MAX_PRODUCTS = 3
+import { MAX_CONTEXT_PRODUCTS } from '../../assistant.util'
 
 interface ProductPickerProps {
   selected: ContextProduct[]
@@ -20,7 +19,7 @@ const ProductPicker = ({ selected, onAdd, disabled = false }: ProductPickerProps
   const [options, setOptions] = useState<ChatProduct[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const full = selected.length >= MAX_PRODUCTS
+  const full = selected.length >= MAX_CONTEXT_PRODUCTS
 
   const search = async (q: string) => {
     setLoading(true)

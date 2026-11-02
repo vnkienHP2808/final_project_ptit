@@ -36,7 +36,7 @@ const InvoicesPage = () => {
   const canSell = user?.roles.some((role) => INVOICE_ROLES.includes(role)) ?? false
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <InvoiceHeader
         isLoading={invoiceList.isLoading}
         onReload={invoiceList.reload}

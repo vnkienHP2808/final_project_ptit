@@ -7,6 +7,7 @@ import type { ProductSummary } from '@/shared/types/product.type'
 import ProductsPage from './index'
 
 const removeProduct = vi.fn()
+const getDetail = vi.fn()
 const removeCategory = vi.fn()
 let roles: string[] = ['OWNER']
 
@@ -14,7 +15,7 @@ vi.mock('@/shared/hook/useAuthenHook', () => ({ default: () => ({ user: { roles 
 vi.mock('@/shared/services/product.service', () => ({
   default: {
     remove: (id: number) => removeProduct(id),
-    getDetail: vi.fn()
+    getDetail: (id: number) => getDetail(id)
   }
 }))
 vi.mock('@/shared/services/category.service', () => ({
@@ -78,7 +79,15 @@ vi.mock('./hooks/use-product-list', () => ({ default: () => productList }))
 vi.mock('./hooks/use-product-categories', () => ({ default: () => categoryOptions }))
 vi.mock('./hooks/use-category-list', () => ({ default: () => categoryList }))
 
-const LocationProbe = () => <output data-testid='search'>{useLocation().search}</output>
+const LocationProbe = () => {
+  const { pathname, search } = useLocation()
+  return (
+    <>
+      <output data-testid='path'>{pathname}</output>
+      <output data-testid='search'>{search}</output>
+    </>
+  )
+}
 
 const renderPage = (entry = '/products') =>
   render(
@@ -101,44 +110,36 @@ beforeEach(() => {
 })
 
 describe('Products tab', () => {
-  it('shows the products and the write actions for a writer', () => {
+  it('lists the products without an actions column; a writer can add products', () => {
     renderPage()
     const table = screen.getByRole('table')
     expect(within(table).getByText('Nước suối')).toBeInTheDocument()
     expect(within(table).getByText('Đồ uống')).toBeInTheDocument()
     expect(within(table).getByText('120')).toBeInTheDocument()
+    expect(within(table).queryByRole('columnheader', { name: 'Thao tác' })).toBeNull()
+    expect(within(table).queryByRole('button')).toBeNull()
     expect(screen.getByRole('button', { name: 'Thêm sản phẩm' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sửa sản phẩm' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Xóa sản phẩm' })).toBeInTheDocument()
   })
 
-  it('asks before deleting and only deletes after confirming', async () => {
-    removeProduct.mockResolvedValue({ data: { message: 'Đã xóa sản phẩm' } })
+  it('clicking a product row or pressing Enter on it opens the product page (Đợt 8)', async () => {
     renderPage()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Xóa sản phẩm' }))
-    let dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText('Xóa sản phẩm Nước suối?')).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Giữ lại' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(removeProduct).not.toHaveBeenCalled()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Xóa sản phẩm' }))
-    dialog = await screen.findByRole('dialog')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa sản phẩm' }))
-    await waitFor(() => expect(removeProduct).toHaveBeenCalledWith(1))
-    expect(productList.reload).toHaveBeenCalled()
-    expect(await screen.findByText('Đã xóa sản phẩm')).toBeInTheDocument()
+    const row = within(screen.getByRole('table')).getByText('Nước suối').closest('tr')!
+    await userEvent.click(row)
+    expect(screen.getByTestId('path')).toHaveTextContent('/products/1')
+    expect(getDetail).not.toHaveBeenCalled()
   })
 
-  it('is read only for roles without write access', () => {
+  it('is read only for roles without write access, but rows still open the product page', async () => {
     roles = ['ACCOUNTANT']
     renderPage()
     expect(screen.getByText('Bạn đang xem ở chế độ chỉ đọc')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Xem chi tiết sản phẩm' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Thêm sản phẩm' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sửa sản phẩm' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Xóa sản phẩm' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Tra cứu POS' })).toBeNull()
+    within(screen.getByRole('table')).getByText('Nước suối').closest('tr')!.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByTestId('path')).toHaveTextContent('/products/1')
   })
 
   it('passes 1-based pages and page size changes to the hook', async () => {

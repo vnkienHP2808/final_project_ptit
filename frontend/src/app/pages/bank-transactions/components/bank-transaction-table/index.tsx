@@ -114,6 +114,7 @@ const BankTransactionTable = ({
   return (
     <>
       <DataTable<BankTransactionSummary>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

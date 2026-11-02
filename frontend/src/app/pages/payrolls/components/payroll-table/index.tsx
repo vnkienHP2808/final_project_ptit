@@ -32,9 +32,9 @@ interface SummaryFigureProps {
 }
 
 const SummaryFigure = ({ label, value, tone = 'none' }: SummaryFigureProps) => (
-  <div className='flex flex-col items-end gap-0.5'>
+  <div className='flex min-w-0 flex-col gap-1'>
     <span className='text-text-muted text-xs font-normal'>{label}</span>
-    <Money value={value} tone={tone} strong />
+    <Money value={value} tone={tone} strong className='text-lg' />
   </div>
 )
 
@@ -80,6 +80,27 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
         </div>
       )
     },
+    {
+      key: 'totalIncome',
+      title: 'Tổng thu nhập',
+      width: 150,
+      align: 'num',
+      render: (row) => <Money value={Number(row.totalIncome)} className='text-text-body font-medium' />
+    },
+    {
+      key: 'totalDeduction',
+      title: 'Tổng khấu trừ',
+      width: 150,
+      align: 'num',
+      render: (row) => <Money value={-getPayrollDeductions(row).total} tone='negative' strong />
+    },
+    {
+      key: 'netSalary',
+      title: 'Thực nhận',
+      width: 150,
+      align: 'num',
+      render: (row) => <Money value={Number(row.netSalary)} tone='positive' strong />
+    },
     moneyColumn('baseSalary', 'Lương cơ bản', 130),
     {
       key: 'workDays',
@@ -107,31 +128,10 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
     },
     moneyColumn('allowance', 'Phụ cấp', 120),
     moneyColumn('bonus', 'Thưởng', 120),
-    {
-      key: 'totalIncome',
-      title: 'Tổng thu nhập',
-      width: 140,
-      align: 'num',
-      render: (row) => <Money value={Number(row.totalIncome)} className='text-text-body font-medium' />
-    },
     // Table cũ gom bốn cột khấu trừ dưới một tiêu đề nhóm "Khấu trừ"; DataTable không có tiêu đề nhóm
     deductionColumn('insuranceDeduction', 'Bảo hiểm'),
     deductionColumn('pitAmount', 'Thuế TNCN'),
     deductionColumn('otherDeduction', 'Khấu trừ khác'),
-    {
-      key: 'totalDeduction',
-      title: 'Tổng khấu trừ',
-      width: 150,
-      align: 'num',
-      render: (row) => <Money value={-getPayrollDeductions(row).total} tone='negative' strong />
-    },
-    {
-      key: 'netSalary',
-      title: 'Thực nhận',
-      width: 150,
-      align: 'num',
-      render: (row) => <Money value={Number(row.netSalary)} tone='positive' strong />
-    },
     {
       key: 'status',
       title: 'Trạng thái',
@@ -179,6 +179,19 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
         <span className='text-text-muted hidden text-xs sm:inline'>Thực nhận = Tổng thu nhập − Tổng khấu trừ</span>
       }
     >
+      {!isLoading && data.length > 0 && (
+        <section
+          aria-label='Tổng cộng bảng lương'
+          className='border-border-subtle bg-surface-subtle border-b px-[18px] py-4'
+        >
+          <p className='text-text-secondary mb-3 text-xs'>Tổng cộng · {data.length} nhân viên</p>
+          <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
+            <SummaryFigure label='Tổng thu nhập' value={totalIncome} />
+            <SummaryFigure label='Tổng khấu trừ' value={-totalDeductions} tone='negative' />
+            <SummaryFigure label='Thực nhận' value={totalNet} tone='positive' />
+          </div>
+        </section>
+      )}
       <DataTable<PayrollRow>
         rowKey='id'
         columns={columns}
@@ -191,16 +204,6 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
             title='Chưa có bảng lương cho tháng này'
             description='Bấm “Tính lương” để tổng hợp công, làm thêm, bảo hiểm và thuế từ dữ liệu chấm công.'
           />
-        }
-        summary={
-          <div className='flex flex-wrap items-center justify-between gap-4'>
-            <span>Tổng cộng · {data.length} nhân viên</span>
-            <div className='flex flex-wrap items-center gap-6'>
-              <SummaryFigure label='Tổng thu nhập' value={totalIncome} />
-              <SummaryFigure label='Tổng khấu trừ' value={-totalDeductions} tone='negative' />
-              <SummaryFigure label='Thực nhận' value={totalNet} tone='positive' />
-            </div>
-          </div>
         }
       />
 
