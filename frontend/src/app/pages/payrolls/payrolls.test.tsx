@@ -168,13 +168,21 @@ describe('bảng lương', () => {
     expect(within(row).getByText('26/26')).toBeInTheDocument()
     expect(within(await rowOf('Trần Thị Bình')).getByText('24,5/26')).toBeInTheDocument()
 
-    const summary = container.querySelector('tfoot') as HTMLElement
+    const summary = screen.getByRole('region', { name: 'Tổng cộng bảng lương' })
     expect(summary).not.toBeNull()
     expect(summary).toHaveTextContent('2 nhân viên')
     // Tổng thu nhập, tổng khấu trừ (bảo hiểm + thuế + khác) và tổng thực nhận
     expect(summary).toHaveTextContent('19.338.462')
     expect(summary).toHaveTextContent('1.990.000')
     expect(summary).toHaveTextContent('17.348.462')
+    expect(summary.closest('.sb-table-wrap')).toBeNull()
+    const headings = within(container.querySelector('table')!).getAllByRole('columnheader')
+    expect(headings.slice(0, 4).map((heading) => heading.textContent)).toEqual([
+      'Nhân viên',
+      'Tổng thu nhập',
+      'Tổng khấu trừ',
+      'Thực nhận'
+    ])
   })
 
   it('tháng chưa tính lương hiện trạng thái trống với câu hướng dẫn cũ', async () => {

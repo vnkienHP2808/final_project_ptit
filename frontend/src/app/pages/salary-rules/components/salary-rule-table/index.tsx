@@ -135,6 +135,7 @@ const SalaryRuleTable = ({
       {toolbar}
 
       <DataTable<SalaryRule>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

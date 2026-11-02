@@ -82,6 +82,7 @@ const SupplierDebtTable = ({
   return (
     <>
       <DataTable<SupplierDebtSummary>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

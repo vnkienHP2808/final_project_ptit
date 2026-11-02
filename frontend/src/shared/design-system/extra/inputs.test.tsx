@@ -79,6 +79,18 @@ it('DatePicker calendar picks a day', async () => {
   expect(screen.getByPlaceholderText('DD/MM/YYYY')).toHaveValue('12/11/2026')
 })
 
+it('DatePicker moves to the next month and back without changing the selected day', async () => {
+  const change = vi.fn()
+  render(<DatePicker value={dayjs('2026-11-05')} onChange={change} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Chọn ngày' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Đến tháng tiếp theo' }))
+  expect(screen.getByRole('button', { name: /12.*12.*2026/ })).toBeInTheDocument()
+  expect(change).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: 'Đến tháng trước' }))
+  await userEvent.click(screen.getByRole('button', { name: /12.*11.*2026|ngày 12/i }))
+  expect(change.mock.calls[0][0].format('YYYY-MM-DD')).toBe('2026-11-12')
+})
+
 it('DateRangePicker swaps a reversed range', async () => {
   const change = vi.fn()
   render(<DateRangePicker value={[null, null]} onChange={change} />)

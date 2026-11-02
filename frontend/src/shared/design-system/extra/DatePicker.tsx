@@ -109,6 +109,7 @@ export function DatePicker({
           trigger={<IconButton icon='calendar' label='Chọn ngày' size='sm' tooltip={false} disabled={disabled} />}
         >
           <DayPicker
+            navLayout='around'
             mode='single'
             locale={vi}
             weekStartsOn={1}

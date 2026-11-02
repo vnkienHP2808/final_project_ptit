@@ -106,3 +106,52 @@ it('a sticky-right header cell keeps sticking even when the header itself is not
   expect(screen.getByRole('columnheader', { name: 'Thao tác' }).style.position).not.toBe('static')
   expect(screen.getByRole('columnheader', { name: 'Tên' }).style.position).toBe('static')
 })
+
+it('a clickable row ignores clicks on buttons, links and inputs inside it', async () => {
+  const open = vi.fn()
+  const edit = vi.fn()
+  render(
+    <DataTable
+      rows={rows}
+      rowKey='id'
+      onRowClick={open}
+      columns={[
+        ...columns,
+        { key: 'actions', title: 'Thao tác', render: (r) => <button onClick={() => edit(r.id)}>Sửa {r.name}</button> }
+      ]}
+    />
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Sửa Sữa' }))
+  expect(edit).toHaveBeenCalledWith(1)
+  expect(open).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByText('Bánh'))
+  expect(open).toHaveBeenCalledWith(rows[1])
+})
+
+it('a clickable row is reachable by keyboard and opens with Enter or Space (Đợt 8)', async () => {
+  const open = vi.fn()
+  render(<DataTable rows={rows} columns={columns} rowKey='id' onRowClick={open} />)
+  const row = screen.getByText('Sữa').closest('tr')!
+  expect(row).toHaveAttribute('tabindex', '0')
+  row.focus()
+  await userEvent.keyboard('{Enter}')
+  expect(open).toHaveBeenLastCalledWith(rows[0])
+  screen.getByText('Bánh').closest('tr')!.focus()
+  await userEvent.keyboard(' ')
+  expect(open).toHaveBeenLastCalledWith(rows[1])
+  expect(open).toHaveBeenCalledTimes(2)
+})
+
+it('a clickable row ends with a › chevron column; chevron={false} hides it (Đợt 8)', () => {
+  const { rerender, container } = render(<DataTable rows={rows} columns={columns} rowKey='id' onRowClick={() => {}} />)
+  // Ô tiêu đề cột mũi tên ẩn với trình đọc màn hình nên đếm thẻ th
+  expect(container.querySelectorAll('thead th')).toHaveLength(columns.length + 1)
+  const row = screen.getByText('Sữa').closest('tr')!
+  expect(row.lastElementChild).toHaveClass('sb-table__chevron')
+  rerender(<DataTable rows={rows} columns={columns} rowKey='id' onRowClick={() => {}} chevron={false} />)
+  expect(container.querySelectorAll('thead th')).toHaveLength(columns.length)
+  // Bảng không bấm được thì không có cột mũi tên
+  rerender(<DataTable rows={rows} columns={columns} rowKey='id' />)
+  expect(container.querySelectorAll('thead th')).toHaveLength(columns.length)
+  expect(screen.getByText('Sữa').closest('tr')!).not.toHaveAttribute('tabindex')
+})

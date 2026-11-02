@@ -66,7 +66,7 @@ const CompanyPage = () => {
 
   if (isLoading) {
     return (
-      <div className='mx-auto flex max-w-4xl flex-col gap-6' aria-busy='true'>
+      <div className='flex w-full min-w-0 flex-col gap-6' aria-busy='true'>
         <Card>
           <div className='flex items-start gap-4'>
             <Skeleton width={40} height={40} radius='50%' />
@@ -84,7 +84,7 @@ const CompanyPage = () => {
 
   if (loadError) {
     return (
-      <div className='mx-auto flex max-w-4xl flex-col gap-6'>
+      <div className='flex w-full min-w-0 flex-col gap-6'>
         <Alert
           tone='danger'
           title='Không tải được hồ sơ doanh nghiệp'
@@ -103,7 +103,7 @@ const CompanyPage = () => {
   if (!company) return null
 
   return (
-    <div className='mx-auto flex max-w-4xl flex-col gap-6'>
+    <div className='flex w-full min-w-0 flex-col gap-6'>
       <PageHeader
         title='Hồ sơ doanh nghiệp'
         actions={

@@ -110,6 +110,7 @@ const LeaveRequestTable = ({
   return (
     <>
       <DataTable<LeaveRequest>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

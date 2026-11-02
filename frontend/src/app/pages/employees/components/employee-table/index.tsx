@@ -171,6 +171,7 @@ const EmployeeTable = ({
   return (
     <>
       <DataTable<Employee>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

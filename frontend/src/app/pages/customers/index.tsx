@@ -44,7 +44,7 @@ const CustomersPage = () => {
   const canWrite = user?.roles.some((role) => CUSTOMER_ROLES.includes(role)) ?? false
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <CustomerHeader isLoading={isLoading} canWrite={canWrite} onReload={reload} onCreate={openCreateModal} />
 
       {/* Thanh lọc, bảng và phân trang chung một thẻ flush theo quy ước của design system */}

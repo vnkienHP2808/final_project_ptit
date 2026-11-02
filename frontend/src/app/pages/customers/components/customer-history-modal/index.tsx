@@ -165,6 +165,7 @@ const CustomerHistoryModal = ({ open, customer, onCancel }: CustomerHistoryModal
         ) : (
           <div className='rounded-card border-border-subtle overflow-hidden border'>
             <DataTable<CustomerInvoiceSummary>
+              layout='fit'
               rowKey='invoiceId'
               columns={columns}
               rows={history?.invoices ?? []}

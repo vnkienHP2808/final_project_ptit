@@ -104,3 +104,6 @@ export {
   historyToThread,
   toCompanyContext
 }
+
+/** Số sản phẩm tối đa gắn vào một câu hỏi (ô chọn sản phẩm và "Hỏi trợ lý về sản phẩm này") */
+export const MAX_CONTEXT_PRODUCTS = 3

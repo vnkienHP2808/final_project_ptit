@@ -130,6 +130,7 @@ const CategoryTab = ({
       ) : (
         <>
           <DataTable<Category>
+            layout='fit'
             rowKey='id'
             columns={columns}
             rows={data}

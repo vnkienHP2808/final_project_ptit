@@ -122,6 +122,7 @@ const TaxCategoryTable = ({
   return (
     <>
       <DataTable<TaxCategory>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

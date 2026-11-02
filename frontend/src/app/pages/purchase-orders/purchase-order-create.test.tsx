@@ -93,6 +93,8 @@ const EDIT_ORDER: PurchaseOrderDetail = {
     {
       variantId: 101,
       sku: 'AO-M',
+      productName: 'Áo thun',
+      variantName: 'Áo thun M',
       quantity: 4,
       unit: 'cái',
       unitCost: 50_000,
@@ -345,7 +347,8 @@ describe('Sửa phiếu nháp', () => {
     const { onSubmit } = renderModal({ editOrder: EDIT_ORDER })
     expect(screen.getByRole('dialog', { name: 'Cập nhật phiếu nhập' })).toBeInTheDocument()
     expect(within(dialog()).getByText('AO-M')).toBeInTheDocument()
-    expect(within(dialog()).getByText('Giữ nguyên')).toBeInTheDocument()
+    expect(within(dialog()).getByText('Áo thun M')).toBeInTheDocument()
+    expect(within(dialog()).queryByText('Giữ nguyên')).not.toBeInTheDocument()
     expect(qtyInputs()[0]).toHaveValue('4')
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'VAT' })).toHaveValue('2'))
     // 4 × 50.000 + VAT 10%

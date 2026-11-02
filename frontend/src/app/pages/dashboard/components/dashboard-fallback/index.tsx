@@ -6,7 +6,7 @@ interface DashboardFallbackProps {
 }
 
 const DashboardFallback = ({ user }: DashboardFallbackProps) => (
-  <div className='mx-auto max-w-4xl'>
+  <div className='w-full min-w-0'>
     <Card>
       <StateView
         icon='dashboard'

@@ -10,7 +10,7 @@ import {
   YAxis
 } from 'recharts'
 import dayjs from 'dayjs'
-import { Card, StateView, formatMoney } from '@/shared/design-system'
+import { Card, Money, StateView, formatMoney } from '@/shared/design-system'
 import type { RevenueChart } from '@/shared/types/dashboard.type'
 import { formatNumber } from '@/shared/utils/number.util'
 import type { DashboardResource } from '../../hooks/use-dashboard'
@@ -34,6 +34,7 @@ const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
 
   return (
     <Card
+      className='min-w-0'
       title='Diễn biến doanh thu'
       icon='line-chart'
       actions={
@@ -67,15 +68,34 @@ const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
             <div className='bg-surface-subtle text-text-secondary rounded-control px-3 py-1.5'>{data.days} ngày</div>
           </div>
 
-          {points.length > 0 ? (
-            <ResponsiveContainer width='100%' height={300}>
+          {points.length === 1 ? (
+            <div className='border-border-subtle bg-surface-subtle rounded-menu border px-4 py-5'>
+              <p className='text-text-secondary mb-3 text-xs'>
+                {isMonthly
+                  ? `Tháng ${dayjs(points[0].date).format('MM/YYYY')}`
+                  : dayjs(points[0].date).format('DD/MM/YYYY')}
+              </p>
+              <dl className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+                <div>
+                  <dt className='text-text-muted text-xs'>Doanh thu</dt>
+                  <dd className='text-text-strong mt-1 text-xl font-semibold'>
+                    <Money value={Number(points[0].revenue)} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className='text-text-muted text-xs'>Lợi nhuận</dt>
+                  <dd className='mt-1 text-xl font-semibold'>
+                    <Money value={Number(points[0].profit)} tone='auto' />
+                  </dd>
+                </div>
+              </dl>
+              <p className='text-text-muted mt-4 text-xs'>
+                Chỉ có một điểm dữ liệu trong kỳ. Biểu đồ xu hướng sẽ hiển thị khi có từ hai điểm.
+              </p>
+            </div>
+          ) : points.length > 1 ? (
+            <ResponsiveContainer width='100%' height={240}>
               <ComposedChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
-                <defs>
-                  <linearGradient id='dashboardRevenueFill' x1='0' y1='0' x2='0' y2='1'>
-                    <stop offset='0%' stopColor={colors.revenue} stopOpacity={0.24} />
-                    <stop offset='100%' stopColor={colors.revenue} stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
                 <CartesianGrid strokeDasharray='4 4' vertical={false} stroke={colors.grid} />
                 <XAxis
                   dataKey='date'
@@ -117,7 +137,8 @@ const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
                   name='Doanh thu'
                   stroke={colors.revenue}
                   strokeWidth={2.5}
-                  fill='url(#dashboardRevenueFill)'
+                  fill={colors.revenue}
+                  fillOpacity={0.06}
                   dot={false}
                   activeDot={{ r: 4 }}
                 />

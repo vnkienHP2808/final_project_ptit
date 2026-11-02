@@ -104,6 +104,10 @@
   padding: 8px;
 }
 .sb-calendar .rdp-root {
+  --rdp-nav-height: 36px;
+  --rdp-nav_button-width: 28px;
+  --rdp-nav_button-height: 28px;
+  --rdp-months-gap: 16px;
   --rdp-accent-color: var(--action-primary);
   --rdp-accent-background-color: var(--surface-selected);
   --rdp-day-height: 34px;
@@ -124,9 +128,22 @@
   color: var(--text-body);
 }
 .sb-calendar .rdp-caption_label {
+  font-size: var(--text-sm);
+  line-height: 1.4;
   font-weight: var(--weight-semibold);
   color: var(--text-strong);
   text-transform: capitalize;
+}
+.sb-calendar .rdp-month_caption {
+  align-items: center;
+  font-size: var(--text-sm);
+}
+.sb-calendar .rdp-selected {
+  font-size: var(--text-sm);
+}
+.sb-calendar .rdp-chevron {
+  width: 18px;
+  height: 18px;
 }
 .sb-calendar .rdp-weekday {
   color: var(--text-muted);

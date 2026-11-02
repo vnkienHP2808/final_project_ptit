@@ -23,7 +23,7 @@ const BankTransactionsPage = () => {
   } = useBankTransactionActions({ onReload: bankTransactionList.reload })
 
   return (
-    <div className='mx-auto flex max-w-7xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <BankTransactionHeader isLoading={bankTransactionList.isLoading} onReload={bankTransactionList.reload} />
 
       <Card flush title='Lịch sử giao dịch ngân hàng' icon='bank'>

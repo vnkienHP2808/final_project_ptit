@@ -26,7 +26,6 @@ const useProductActions = ({ onReload, onGoToFirstPage }: UseProductActionsOptio
 
   const [isFormOpen, setFormOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<ProductDetail | null>(null)
-  const [detailProduct, setDetailProduct] = useState<ProductDetail | null>(null)
   const [loadingProductId, setLoadingProductId] = useState<number | null>(null)
 
   const openCreateModal = () => {
@@ -52,20 +51,6 @@ const useProductActions = ({ onReload, onGoToFirstPage }: UseProductActionsOptio
     }
   }
 
-  const openDetailModal = async (product: ProductSummary) => {
-    setLoadingProductId(product.productId)
-    try {
-      const response = await productService.getDetail(product.productId)
-      setDetailProduct(response.data.data)
-    } catch (error) {
-      showError(getErrorMessage(error))
-    } finally {
-      setLoadingProductId(null)
-    }
-  }
-
-  const closeDetailModal = () => setDetailProduct(null)
-
   const handleFormSubmit = async ({ payload, images }: ProductFormSubmission) => {
     try {
       const response = editingProduct
@@ -81,7 +66,8 @@ const useProductActions = ({ onReload, onGoToFirstPage }: UseProductActionsOptio
     }
   }
 
-  const handleDelete = async (product: ProductSummary) => {
+  /** Trả về true khi đã xóa, để trang chi tiết quay về danh sách */
+  const handleDelete = async (product: ProductSummary): Promise<boolean> => {
     const isConfirmed = await confirm({
       title: `Xóa sản phẩm ${product.name}?`,
       description: 'Sản phẩm sẽ bị ẩn khỏi danh sách bán hàng. Không thể xóa sản phẩm hoặc biến thể còn tồn kho.',
@@ -89,27 +75,26 @@ const useProductActions = ({ onReload, onGoToFirstPage }: UseProductActionsOptio
       cancelText: 'Giữ lại',
       tone: 'danger'
     })
-    if (!isConfirmed) return
+    if (!isConfirmed) return false
     try {
       const response = await productService.remove(product.productId)
       showSuccess(response.data.message)
       onGoToFirstPage()
       onReload()
+      return true
     } catch (error) {
       showError(getErrorMessage(error))
+      return false
     }
   }
 
   return {
     isFormOpen,
     editingProduct,
-    detailProduct,
     loadingProductId,
     openCreateModal,
     closeFormModal,
     openEditModal,
-    openDetailModal,
-    closeDetailModal,
     handleFormSubmit,
     handleDelete
   }

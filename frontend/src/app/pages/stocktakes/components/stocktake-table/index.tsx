@@ -136,6 +136,7 @@ const StocktakeTable = ({
   return (
     <>
       <DataTable<StocktakeSummary>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

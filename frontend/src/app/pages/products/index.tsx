@@ -1,11 +1,10 @@
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, Tabs } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import { PRODUCT_WRITE_ROLES } from '@/shared/constants/menu.constant'
 import ProductHeader, { type ProductTabKey } from './components/product-header'
 import ProductToolbar from './components/product-toolbar'
 import ProductTable from './components/product-table'
-import ProductDetailModal from './components/product-detail-modal'
 import ProductFormModal from './components/product-form-modal'
 import CategoryTab from './components/category-tab'
 import CategoryFormModal from './components/category-form-modal'
@@ -22,23 +21,15 @@ const CATEGORIES_TAB: ProductTabKey = 'categories'
 const ProductsPage = () => {
   const { user } = useAuthenHook()
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const productList = useProductList()
   const categoryState = useProductCategories()
   const categoryList = useCategoryList()
 
-  const {
-    isFormOpen,
-    editingProduct,
-    detailProduct,
-    loadingProductId,
-    openCreateModal,
-    closeFormModal,
-    openEditModal,
-    openDetailModal,
-    closeDetailModal,
-    handleFormSubmit,
-    handleDelete
-  } = useProductActions({ onReload: productList.reload, onGoToFirstPage: productList.goToFirstPage })
+  const { isFormOpen, editingProduct, openCreateModal, closeFormModal, handleFormSubmit } = useProductActions({
+    onReload: productList.reload,
+    onGoToFirstPage: productList.goToFirstPage
+  })
 
   const {
     isFormOpen: isCategoryFormOpen,
@@ -68,7 +59,7 @@ const ProductsPage = () => {
   const isProductsTab = activeTab === PRODUCTS_TAB
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+    <div className='app-products-page flex w-full min-w-0 flex-col gap-[18px]'>
       <ProductHeader
         activeTab={activeTab}
         isLoading={isProductsTab ? productList.isLoading : categoryList.isLoading}
@@ -140,15 +131,12 @@ const ProductsPage = () => {
                 data={productList.products}
                 isLoading={productList.isLoading}
                 canWrite={canWrite}
-                loadingProductId={loadingProductId}
                 page={productList.page}
                 pageSize={productList.pageSize}
                 total={productList.total}
                 onPageChange={productList.handlePageChange}
                 onCreate={openCreateModal}
-                onDetail={openDetailModal}
-                onEdit={openEditModal}
-                onDelete={handleDelete}
+                onOpen={(product) => navigate(`/products/${product.productId}`)}
               />
             )}
           </Card>
@@ -179,8 +167,6 @@ const ProductsPage = () => {
           />
         </div>
       )}
-
-      <ProductDetailModal product={detailProduct} onCancel={closeDetailModal} />
 
       <ProductFormModal
         open={isFormOpen}

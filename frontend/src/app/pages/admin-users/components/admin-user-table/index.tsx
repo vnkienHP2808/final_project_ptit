@@ -138,6 +138,7 @@ const AdminUserTable = ({
       {toolbar}
 
       <DataTable<AdminUser>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

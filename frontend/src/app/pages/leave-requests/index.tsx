@@ -220,7 +220,7 @@ const LeaveRequestsPage = () => {
   }
 
   return (
-    <div className='mx-auto flex max-w-7xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <PageHeader
         title='Nghỉ phép'
         description='Tạo đơn nghỉ, theo dõi trạng thái và duyệt đơn cho nhân viên.'

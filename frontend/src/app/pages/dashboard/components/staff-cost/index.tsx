@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
-import { Card, Money, MonthPicker, StatCard, StateView, Tag, Tooltip } from '@/shared/design-system'
+import { Card, Money, MonthPicker, StateView, Tag, Tooltip } from '@/shared/design-system'
 import type { StaffCost } from '@/shared/types/dashboard.type'
 import { formatNumber } from '@/shared/utils/number.util'
 import type { DashboardResource } from '../../hooks/use-dashboard'
@@ -62,45 +62,43 @@ const StaffCostCard = ({ resource, month, onMonthChange, onRetry }: StaffCostCar
         <BlockLoading label='Đang tải chi phí nhân sự' lines={4} />
       ) : data ? (
         <div>
-          <StatCard
-            label={
-              <span className='flex w-full flex-wrap items-center justify-between gap-2'>
-                Tổng chi phí nhân sự
-                <Tooltip
-                  content={
-                    data.estimated
-                      ? 'Tháng chưa có bảng lương APPROVED/PAID nên backend tạm tính theo lương cơ bản và số ngày làm việc.'
-                      : 'Lấy tổng lương thực nhận từ bảng lương đã duyệt hoặc đã chi.'
-                  }
+          <div className='flex flex-col gap-3'>
+            <span className='text-text-muted flex w-full flex-wrap items-center justify-between gap-2 text-xs'>
+              Tổng chi phí nhân sự
+              <Tooltip
+                content={
+                  data.estimated
+                    ? 'Tháng chưa có bảng lương APPROVED/PAID nên backend tạm tính theo lương cơ bản và số ngày làm việc.'
+                    : 'Lấy tổng lương thực nhận từ bảng lương đã duyệt hoặc đã chi.'
+                }
+              >
+                <Tag
+                  tone={data.estimated ? 'warning' : 'success'}
+                  icon={data.estimated ? 'clock-circle' : 'check-circle'}
+                  className='cursor-help'
                 >
-                  <Tag
-                    tone={data.estimated ? 'warning' : 'success'}
-                    icon={data.estimated ? 'clock-circle' : 'check-circle'}
-                    className='cursor-help'
-                  >
-                    {data.estimated ? 'Tạm tính' : 'Đã chốt lương'}
-                  </Tag>
-                </Tooltip>
-              </span>
-            }
-            value={<Money value={Number(data.totalCost)} compact />}
-            footer={
-              <div className='mt-2 grid grid-cols-2 gap-3 text-xs'>
-                <div>
-                  <div className='text-text-muted'>Nhân viên trong tháng</div>
-                  <div className='text-text-body sb-num mt-0.5 text-sm font-medium'>
-                    {formatNumber(Number(data.employeeCount))}
-                  </div>
-                </div>
-                <div>
-                  <div className='text-text-muted'>Tháng</div>
-                  <div className='text-text-body sb-num mt-0.5 text-sm font-medium'>
-                    {dayjs(`${data.month}-01`).format('MM/YYYY')}
-                  </div>
+                  {data.estimated ? 'Tạm tính' : 'Đã chốt lương'}
+                </Tag>
+              </Tooltip>
+            </span>
+            <div className='sb-stat__value'>
+              <Money value={Number(data.totalCost)} compact />
+            </div>
+            <div className='mt-2 grid grid-cols-2 gap-3 text-xs'>
+              <div>
+                <div className='text-text-muted'>Nhân viên trong tháng</div>
+                <div className='text-text-body sb-num mt-0.5 text-sm font-medium'>
+                  {formatNumber(Number(data.employeeCount))}
                 </div>
               </div>
-            }
-          />
+              <div>
+                <div className='text-text-muted'>Tháng</div>
+                <div className='text-text-body sb-num mt-0.5 text-sm font-medium'>
+                  {dayjs(`${data.month}-01`).format('MM/YYYY')}
+                </div>
+              </div>
+            </div>
+          </div>
 
           <div className='text-text-muted mt-3 text-xs leading-relaxed'>
             {data.estimated

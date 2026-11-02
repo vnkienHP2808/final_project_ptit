@@ -6,6 +6,15 @@ import { ToastProvider } from '@/shared/design-system'
 import aiService from '@/shared/services/ai.service'
 import type { ChatResponse } from '@/shared/types/ai.type'
 import MainLayout from './index'
+import { useAssistantPanel } from '@/app/layout/assistant-panel/assistant-panel.context'
+import { useDetailCrumb } from '@/app/layout/detail-crumb.context'
+
+// Trang chi tiết giả lập: đặt nhãn breadcrumb cấp ba và có nút hỏi trợ lý kèm sản phẩm
+const FakeProductDetail = () => {
+  useDetailCrumb('Nước suối')
+  const panel = useAssistantPanel()
+  return <button onClick={() => panel?.openWith([{ id: 7, name: 'Nước suối' }])}>Hỏi trợ lý về sản phẩm này</button>
+}
 
 vi.mock('@/shared/hook/useAuthenHook', () => ({
   default: () => ({
@@ -42,6 +51,7 @@ const renderAt = (path: string) =>
         <Routes>
           <Route path='/' element={<MainLayout />}>
             <Route path='products' element={<p>Trang sản phẩm</p>} />
+            <Route path='products/:id' element={<FakeProductDetail />} />
             <Route path='assistant' element={<p>Trang trợ lý</p>} />
           </Route>
         </Routes>
@@ -198,11 +208,11 @@ it('Escape closes the panel only when focus is inside the panel (review 2)', asy
   expect(screen.queryByRole('region', { name: PANEL })).toBeNull()
 })
 
-it('below 1600 px the panel floats over the page under the TopBar; from 1600 px it sits beside the page (review 6)', async () => {
+it('the panel sits beside desktop content from 1280 px and floats only on smaller screens', async () => {
   renderAt('/products')
   await userEvent.click(screen.getByRole('button', { name: 'Hỏi trợ lý' }))
   const shell = screen.getByRole('region', { name: PANEL }).parentElement!
-  // Dưới 1600 px: nổi bên phải, dưới TopBar, có bóng; không bóp cột nội dung
+  // Màn hình nhỏ: nổi bên phải, dưới TopBar.
   expect(shell).toHaveClass(
     'fixed',
     'right-0',
@@ -211,7 +221,32 @@ it('below 1600 px the panel floats over the page under the TopBar; from 1600 px 
     'z-[var(--z-panel)]',
     'shadow-[var(--shadow-panel)]'
   )
-  // Từ 1600 px: trở lại cột cạnh nội dung như trước
-  expect(shell).toHaveClass('min-[1600px]:static', 'min-[1600px]:z-auto', 'min-[1600px]:shadow-none')
+  // Desktop: cột cạnh nội dung; trang chi tiết thu gọn theo chiều rộng còn lại.
+  expect(shell).toHaveClass('xl:static', 'xl:z-auto', 'xl:shadow-none')
   expect(screen.getByRole('main')).not.toContainElement(shell)
+})
+
+it('a detail page sets a third breadcrumb; the list crumb goes back to the list (Đợt 8)', async () => {
+  renderAt('/products/7')
+  const nav = screen.getByRole('navigation', { name: /breadcrumb|đường dẫn/i })
+  expect(within(nav).getByText('Nước suối')).toBeInTheDocument()
+  await userEvent.click(within(nav).getByText('Sản phẩm'))
+  expect(screen.getByTestId('where')).toHaveTextContent('/products')
+  expect(screen.getByText('Trang sản phẩm')).toBeInTheDocument()
+  // Rời trang chi tiết thì nhãn cấp ba biến mất
+  expect(within(screen.getByRole('navigation', { name: /breadcrumb|đường dẫn/i })).queryByText('Nước suối')).toBeNull()
+})
+
+it('openWith opens the panel with the product as context and sends its id (Đợt 8)', async () => {
+  renderAt('/products/7')
+  await userEvent.click(screen.getByRole('button', { name: 'Hỏi trợ lý về sản phẩm này' }))
+  const panel = screen.getByRole('region', { name: PANEL })
+  expect(within(panel).getByText('Nước suối')).toBeInTheDocument()
+  await userEvent.type(within(panel).getByRole('textbox', { name: 'Câu hỏi' }), 'VAT bao nhiêu?{Enter}')
+  await waitFor(() => expect(ai.sendChat).toHaveBeenCalled())
+  expect(ai.sendChat.mock.calls[0][0].product_ids).toEqual([7])
+
+  // Bấm lần nữa không thêm trùng sản phẩm
+  await userEvent.click(screen.getByRole('button', { name: 'Hỏi trợ lý về sản phẩm này' }))
+  expect(within(panel).getAllByText('Nước suối')).toHaveLength(1)
 })

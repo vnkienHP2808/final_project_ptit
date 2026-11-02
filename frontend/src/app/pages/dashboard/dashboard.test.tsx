@@ -109,7 +109,7 @@ const renderPage = () =>
     </ToastProvider>
   )
 
-// Mỗi khối là một Card (<section>) có tiêu đề h2
+// Mỗi khối là một section có tiêu đề h2; KPI không lồng trong Card.
 const block = (title: string) => screen.getByRole('heading', { name: title }).closest('section') as HTMLElement
 
 const BLOCK = {
@@ -208,6 +208,19 @@ describe('số liệu', () => {
     expect(await within(card).findByText('42 hóa đơn')).toBeInTheDocument()
     expect(within(card).getByText('15 ngày')).toBeInTheDocument()
     expect(within(card).getByText('01/11/2026 – 15/11/2026 · theo ngày')).toBeInTheDocument()
+    expect(within(card).getByText('125.500.000 đ')).toBeInTheDocument()
+    await waitLoaded()
+  })
+
+  it('kỳ chỉ có một điểm hiển thị số liệu ngày đó thay cho biểu đồ xu hướng', async () => {
+    svc.getRevenueChart.mockImplementation(() => ok({ ...CHART, points: [CHART.points[0]] }))
+    renderPage()
+    const card = block(BLOCK.chart)
+    expect(await within(card).findByText(/Chỉ có một điểm dữ liệu trong kỳ/)).toBeInTheDocument()
+    expect(within(card).getByText('01/11/2026')).toBeInTheDocument()
+    expect(within(card).getByText('10.000.000')).toBeInTheDocument()
+    expect(within(card).getByText('3.000.000')).toBeInTheDocument()
+    // Tổng kỳ vẫn hiện độc lập với giá trị của điểm dữ liệu.
     expect(within(card).getByText('125.500.000 đ')).toBeInTheDocument()
     await waitLoaded()
   })

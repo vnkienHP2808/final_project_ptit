@@ -153,6 +153,7 @@ const InvoiceTable = ({
   return (
     <>
       <DataTable<InvoiceSummary>
+        layout='fit'
         rowKey='id'
         columns={columns}
         rows={data}

@@ -3,11 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { AIPanel, StateView } from '@/shared/design-system'
 import { useLayer } from '@/shared/design-system/internal/useLayer'
 import AssistantConversation from '@/app/pages/assistant/components/conversation'
+import type { InjectedProducts } from './assistant-panel.context'
 
 interface AssistantSidePanelProps {
   /** Đóng thì chỉ ẩn: panel luôn mounted để câu hỏi đang chờ và câu trả lời về sau không bị mất */
   open: boolean
   sessionId: string
+  /** Sản phẩm trang chi tiết gửi sang để làm ngữ cảnh câu hỏi */
+  injectedProducts?: InjectedProducts
   onClose: () => void
   /** Chuyển hội thoại sang trang Trợ lý; panel bắt đầu phiên mới cho lần mở sau */
   onExpanded: () => void
@@ -15,10 +18,10 @@ interface AssistantSidePanelProps {
 
 /**
  * Panel phải 400 px (ContextualAIPanel): cùng lõi hội thoại với trang Trợ lý.
- * - Dưới 1600 px: nổi bên phải dưới TopBar (có bóng), không bóp cột nội dung. Từ 1600 px: cột cạnh nội dung.
+ * - Desktop từ 1280 px: cột cạnh nội dung. Màn hình nhỏ hơn dùng panel nổi dưới TopBar.
  * - Esc đóng khi focus đang ở trong panel và panel là lớp trên cùng.
  */
-const AssistantSidePanel = ({ open, sessionId, onClose, onExpanded }: AssistantSidePanelProps) => {
+const AssistantSidePanel = ({ open, sessionId, injectedProducts, onClose, onExpanded }: AssistantSidePanelProps) => {
   const navigate = useNavigate()
   const shellRef = useRef<HTMLDivElement>(null)
   const [unavailable, setUnavailable] = useState(false)
@@ -30,7 +33,7 @@ const AssistantSidePanel = ({ open, sessionId, onClose, onExpanded }: AssistantS
     <div
       ref={shellRef}
       hidden={!open}
-      className='fixed top-[var(--layout-topbar-h)] right-0 bottom-0 z-[var(--z-panel)] flex shadow-[var(--shadow-panel)] min-[1600px]:static min-[1600px]:z-auto min-[1600px]:shadow-none'
+      className='app-assistant-panel fixed top-[var(--layout-topbar-h)] right-0 bottom-0 z-[var(--z-panel)] flex shrink-0 shadow-[var(--shadow-panel)] xl:static xl:z-auto xl:shadow-none'
     >
       {unavailable ? (
         <AIPanel onClose={onClose}>
@@ -45,6 +48,7 @@ const AssistantSidePanel = ({ open, sessionId, onClose, onExpanded }: AssistantS
         <AssistantConversation
           variant='panel'
           sessionId={sessionId}
+          injectedProducts={injectedProducts}
           // Panel luôn mounted và mỗi phiên của panel do FE tạo: không có lịch sử để tải
           loadHistory={false}
           onUnavailable={() => setUnavailable(true)}
