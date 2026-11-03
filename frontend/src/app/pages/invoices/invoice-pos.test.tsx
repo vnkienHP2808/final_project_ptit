@@ -41,7 +41,8 @@ const AO: VariantPos = {
   salePrice: 100_000,
   unit: 'cái',
   maxDiscountRate: 20,
-  taxRate: 10
+  taxRate: 10,
+  instock: 12
 }
 
 const CUSTOMER: Customer = {
@@ -106,7 +107,7 @@ describe('POS bán hàng', () => {
   it('adds a line on scan, increments the same line on rescan and refocuses the barcode field', async () => {
     renderPos()
     await scan()
-    expect(svc.getVariantPos).toHaveBeenCalledWith('8930001')
+    expect(svc.getVariantPos).toHaveBeenCalledWith('8930001', 1)
     expect(await screen.findByText('Áo thun trắng M')).toBeInTheDocument()
     await waitFor(() => expect(barcodeInput()).toHaveFocus())
 
@@ -116,6 +117,44 @@ describe('POS bán hàng', () => {
     await waitFor(() => expect(barcodeInput()).toHaveFocus())
     // 2 × 100.000 + VAT 10% = 220.000
     expect(footerTotal()).toContain('220.000')
+  })
+
+  it('warns when quantity exceeds the scanned stock and still allows selling', async () => {
+    svc.createCash.mockResolvedValue({ data: { message: 'ok', data: { id: 1 } } })
+    renderPos()
+    await scan()
+    expect(await screen.findByText(/Tồn hiện tại: 12/)).toBeInTheDocument()
+    expect(screen.queryByText(/vượt tồn kho hiện tại/)).toBeNull()
+
+    const qty = screen.getByRole('textbox', { name: 'Số lượng' })
+    await userEvent.clear(qty)
+    await userEvent.type(qty, '13')
+
+    expect(await screen.findByText(/Có 1 sản phẩm vượt tồn kho hiện tại/)).toBeInTheDocument()
+    expect(screen.getByText(/lấy 13 cái, tồn 12 cái/)).toBeInTheDocument()
+    expect(qty).toHaveAttribute('aria-invalid', 'true')
+
+    // Cảnh báo chỉ để nhắc, không chặn bán
+    const submit = screen.getByRole('button', { name: 'Thu tiền mặt' })
+    expect(submit).toBeEnabled()
+    await userEvent.click(submit)
+    await waitFor(() =>
+      expect(svc.createCash).toHaveBeenCalledWith(
+        expect.objectContaining({ items: [{ variantId: 5, quantity: 13, discountRate: null }] })
+      )
+    )
+  })
+
+  it('does not warn when quantity equals the scanned stock', async () => {
+    renderPos()
+    await scan()
+    const qty = screen.getByRole('textbox', { name: 'Số lượng' })
+    await userEvent.clear(qty)
+    await userEvent.type(qty, '12')
+
+    expect(await screen.findByText(/Tồn hiện tại: 12/)).toBeInTheDocument()
+    expect(screen.queryByText(/vượt tồn kho hiện tại/)).toBeNull()
+    expect(qty).not.toHaveAttribute('aria-invalid')
   })
 
   it('keeps the barcode and shows the error when the product is not found', async () => {

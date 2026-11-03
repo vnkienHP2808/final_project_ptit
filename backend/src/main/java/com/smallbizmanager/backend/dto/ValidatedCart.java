@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-import com.smallbizmanager.backend.dto.response.InvoiceDetailResponse;
 import com.smallbizmanager.backend.entity.Customer;
 import com.smallbizmanager.backend.entity.ProductVariant;
 import com.smallbizmanager.backend.entity.Warehouse;
@@ -17,8 +16,7 @@ public record ValidatedCart(
     BigDecimal subtotal,
     BigDecimal totalDiscount,
     BigDecimal totalTax,
-    BigDecimal grandTotal,
-    List<InvoiceDetailResponse.StockWarningResponse> stockWarnings
+    BigDecimal grandTotal
 ) {
 
 }

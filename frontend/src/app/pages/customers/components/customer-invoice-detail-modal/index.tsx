@@ -191,19 +191,6 @@ const CustomerInvoiceDetailModal = ({ open, invoiceId, onCancel }: CustomerInvoi
               ]}
             />
 
-            {detail.stockWarnings.length > 0 && (
-              <Alert tone='warning' title='Cảnh báo tồn kho'>
-                {detail.stockWarnings
-                  .map(
-                    (warning) =>
-                      `${warning.sku} · ${warning.variantName}: cần ${formatNumber(
-                        Number(warning.requestedQuantity)
-                      )}, còn ${formatNumber(Number(warning.availableStock))}`
-                  )
-                  .join('; ')}
-              </Alert>
-            )}
-
             <div className='rounded-card border-border-subtle overflow-hidden border'>
               <DataTable<InvoiceItemDetail>
                 compact
