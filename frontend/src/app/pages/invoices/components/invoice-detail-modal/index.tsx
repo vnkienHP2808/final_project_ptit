@@ -124,13 +124,11 @@ const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onC
           />
 
           {invoice.stockWarnings.length > 0 && (
-            <Alert tone='warning' title='Cảnh báo tồn kho sau khi bán'>
+            <Alert tone='warning' title='Cảnh báo tồn kho âm sau khi bán'>
               {invoice.stockWarnings
                 .map(
                   (warning) =>
-                    `${warning.sku} · ${warning.variantName}: cần ${formatNumber(
-                      Number(warning.requestedQuantity)
-                    )}, còn ${formatNumber(Number(warning.availableStock))}`
+                    `${warning.sku} | ${warning.variantName}:  còn ${formatNumber(Number(warning.availableStock))}`
                 )
                 .join('; ')}
             </Alert>

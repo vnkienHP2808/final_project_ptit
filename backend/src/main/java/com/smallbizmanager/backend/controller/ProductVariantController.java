@@ -28,13 +28,14 @@ public class ProductVariantController {
     @GetMapping("/pos")
     @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF')")
     public ApiResponse<VariantPosResponse> getVariantPos(
-        @RequestParam(name = "keysearch", required = true) String keysearch
+        @RequestParam(name = "keysearch", required = true) String keysearch,
+        @RequestParam(name = "warehouseId", required = true) Long warehouseId
     ){
 
         return ApiResponse.<VariantPosResponse>builder()
                         .code(200)
                         .message("Lấy thông tin sản phẩm thành công")
-                        .data(productVariantService.getVariantPos(keysearch))
+                        .data(productVariantService.getVariantPos(keysearch, warehouseId))
                         .build();
     }
 }

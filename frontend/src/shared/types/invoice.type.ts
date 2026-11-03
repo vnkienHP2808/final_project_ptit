@@ -20,7 +20,6 @@ interface InvoiceStockWarning {
   variantId: number
   sku: string
   variantName: string
-  requestedQuantity: number
   availableStock: number
 }
 
@@ -84,6 +83,8 @@ interface InitTransferResponse {
   totalAmount: number
   description: string
   expiresAt: string
+  // Cảnh báo tồn kho tại lúc tạo phiếu (chỉ để hiển thị, không chặn tạo QR)
+  stockWarnings?: InvoiceStockWarning[]
 }
 
 interface InvoiceListFilters {

@@ -99,6 +99,8 @@ interface VariantPos {
   unit: string
   maxDiscountRate: number | null
   taxRate: number | null
+  // tồn kho theo kho đang bán tại thời điểm tra cứu
+  instock: number
 }
 
 export type {

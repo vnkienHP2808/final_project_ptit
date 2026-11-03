@@ -172,16 +172,22 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
   const handleScan = async () => {
     const keyword = barcode.trim()
     if (!keyword) return
+    if (!warehouseId) {
+      showError('Vui lòng chọn kho bán hàng')
+      return
+    }
 
     setIsScanning(true)
     try {
-      const response = await productService.getVariantPos(keyword)
+      // tồn kho phụ thuộc kho đang bán nên phải gửi kèm warehouseId
+      const response = await productService.getVariantPos(keyword, warehouseId)
       const variant = response.data.data
       setCart((current) => {
         const existing = current.find((line) => line.variant.id === variant.id)
         if (existing) {
+          // cập nhật cả variant để tồn kho hiển thị theo lần quét mới nhất
           return current.map((line) =>
-            line.variant.id === variant.id ? { ...line, quantity: line.quantity + 1 } : line
+            line.variant.id === variant.id ? { ...line, variant, quantity: line.quantity + 1 } : line
           )
         }
         return [...current, { variant, quantity: 1, discountRate: null }]
@@ -293,22 +299,27 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
     defaultDiscountRate !== null &&
     cart.some((line) => defaultDiscountRate > Math.min(50, line.variant.maxDiscountRate ?? 50))
 
+  // Tồn kho lấy tại lúc quét sản phẩm theo kho đang bán; vượt tồn chỉ cảnh báo (tag vàng + Alert), không chặn bán
+  const overStockLines = cart.filter((line) => Number(line.quantity) > Number(line.variant.instock))
+
   const columns: DataColumn<CartLine>[] = [
     {
       key: 'variant',
       title: 'Sản phẩm',
-      render: (line) => (
-        <div className='min-w-0 py-1'>
-          <div className='text-text-strong font-medium'>{line.variant.variantName}</div>
-          <div className='text-text-secondary text-xs'>
-            <span className='sb-mono'>{line.variant.sku}</span> · {line.variant.unit}
+      render: (line) => {
+        return (
+          <div className='min-w-0 py-1'>
+            <div className='text-text-strong font-medium'>{line.variant.variantName}</div>
+            <div className='text-text-secondary text-xs'>
+              <span className='sb-mono'>{line.variant.sku}</span> · {line.variant.unit}
+            </div>
+            <div className='text-text-muted text-xs'>
+              Trần chiết khấu {Math.min(50, line.variant.maxDiscountRate ?? 50)}%
+              {Number(line.variant.taxRate ?? 0) > 0 && ` · VAT ${Number(line.variant.taxRate)}%`}
+            </div>
           </div>
-          <div className='text-text-muted text-xs'>
-            Trần chiết khấu {Math.min(50, line.variant.maxDiscountRate ?? 50)}%
-            {Number(line.variant.taxRate ?? 0) > 0 && ` · VAT ${Number(line.variant.taxRate)}%`}
-          </div>
-        </div>
-      )
+        )
+      }
     },
     {
       key: 'salePrice',
@@ -528,6 +539,20 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
                   />
                 }
               />
+              {overStockLines.length > 0 && (
+                <div className='border-border-subtle border-t px-[18px] py-3' role='status'>
+                  <Alert tone='warning' title={`${overStockLines.length} sản phẩm bán vượt tồn kho`}>
+                    <ul className='m-0 flex list-none flex-col gap-0.5 p-0'>
+                      {overStockLines.map((line) => (
+                        <li key={line.variant.id}>
+                          <span className='text-text-strong font-medium'>{line.variant.variantName}</span>: tồn{' '}
+                          {formatNumber(Number(line.variant.instock))} {line.variant.unit}
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+                </div>
+              )}
               {hasDiscountError && (
                 <div className='border-border-subtle flex flex-col gap-1 border-t px-[18px] py-2' role='alert'>
                   {discountErrorLines.map((line) => (
