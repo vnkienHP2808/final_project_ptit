@@ -1,0 +1,6 @@
+# Docker Compose automatically discovers this file at the repository root.
+include:
+  - path:
+      - docker-compose.yml
+      - AI_service/deploy/docker-compose.platform.yml
+    project_directory: .

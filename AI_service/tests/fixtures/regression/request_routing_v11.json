@@ -1,0 +1,74 @@
+{
+  "outcomes": [
+    {
+      "id": "rr_percentage_calculation",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Năm ngoái nộp 100 triệu, năm nay nộp 120 triệu; tính tỷ lệ phần trăm tăng tiền thuế thế nào?\",\"keywords\":[\"tỷ lệ phần trăm\",\"tăng tiền thuế\",\"CIT\",\"nộp thuế\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"rate_or_threshold\",\"source_id\":1}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_eligibility_car",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Công ty mua xe 7 chỗ giá 2 tỷ có được khấu trừ hết thuế GTGT không?\",\"keywords\":[\"thuế GTGT\",\"khấu trừ\",\"xe 7 chỗ\",\"2 tỷ\",\"VAT\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"rate_or_threshold\",\"source_id\":1},{\"kind\":\"monetary_amount\",\"source_id\":1},{\"kind\":\"formula\",\"source_id\":1},{\"kind\":\"documents\",\"source_id\":1}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_docs_calc_context",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Siêu thị tính giá vốn bình quân thì hồ sơ nào cần lưu?\",\"keywords\":[\"giá vốn bình quân\",\"hồ sơ cần lưu\",\"kế toán\",\"doanh nghiệp đại lý\",\"hồ sơ\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"documents\",\"source_id\":1},{\"kind\":\"formula\",\"source_id\":1}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_calc_inventory",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Siêu thị tính giá vốn bình quân theo công thức nào?\",\"keywords\":[\"giá vốn bình quân\",\"công thức tính\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"documents\",\"source_id\":1},{\"kind\":\"formula\",\"source_id\":1}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_eligibility_docs",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?\",\"keywords\":[\"chi phí được trừ\",\"hồ sơ\",\"hàng siêu thị hết hạn\",\"CIT\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"documents\",\"source_id\":1},{\"kind\":\"explanation\",\"source_id\":1}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_followup_rate",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Cho doanh nghiệp\",\"keywords\":[\"citi\",\"thuế\",\"DOANH NGHIỆP\",\"thuế suất\",\"CIT\"],\"search_queries\":[\"Doanh thu năm trước 2,5 tỷ thì áp dụng thuế suất nào?\"],\"requested_outputs\":[{\"kind\":\"rate_or_threshold\",\"source_id\":1},{\"kind\":\"steps\",\"source_id\":2}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_followup_amount",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Cho doanh nghiệp\",\"keywords\":[\"CIT\",\"doanh nghiệp\",\"hồ sơ doanh nghiệp\",\"thuế\"],\"search_queries\":[],\"requested_outputs\":[{\"kind\":\"rate_or_threshold\",\"source_id\":2}] }"
+        }
+      ]
+    }
+  ]
+}

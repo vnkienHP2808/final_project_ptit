@@ -41,7 +41,34 @@ def _extract_docx(path: Path) -> str:
     from docx.table import Table
     from docx.text.paragraph import Paragraph
 
-    document = Document(str(path))
+    try:
+        document = Document(str(path))
+    except KeyError:
+        # Some official DOCX downloads use Windows separators inside the ZIP.
+        # Python normalizes these on Windows, but not in the Linux container.
+        # Normalize package names (and supply missing optional metadata) only in
+        # memory, preserving source fingerprints and reviewed transcriptions.
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        metadata = {
+            "docProps/app.xml": b'<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"/>',
+            "docProps/core.xml": b'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"/>',
+        }
+        repaired = BytesIO()
+        with ZipFile(path) as source, ZipFile(repaired, "w") as target:
+            normalized = [name.replace("\\", "/") for name in source.namelist()]
+            if len(normalized) != len(set(normalized)):
+                raise ValueError("DOCX has duplicate normalized package parts") from None
+            missing = set(metadata) - set(normalized)
+            if not missing and normalized == source.namelist():
+                raise
+            for member in source.infolist():
+                target.writestr(member.filename.replace("\\", "/"), source.read(member.filename))
+            for name in sorted(missing):
+                target.writestr(name, metadata[name])
+        repaired.seek(0)
+        document = Document(repaired)
     lines: list[str] = []
     for element in document.element.body.iterchildren():
         tag = element.tag.rsplit("}", 1)[-1]

@@ -22,7 +22,7 @@ from tests.eval.request_routing import measure_case
 from tests.unit.test_request_profiles import configured
 
 SERVICE = Path(__file__).resolve().parents[2]
-SAVED = SERVICE / "docs/verification/REQUEST_ROUTING_V10_LIVE_OTHER_20261026_224050.json"
+SAVED = SERVICE / "tests/fixtures/regression/request_routing_v10.json"
 RECORD = json.loads(SAVED.read_text(encoding="utf-8"))
 ORIGINAL_CASES = SERVICE / "tests/eval/request_routing.cases.json"
 CASES = {c["id"]: c for c in json.loads(ORIGINAL_CASES.read_text(encoding="utf-8"))["questions"]}

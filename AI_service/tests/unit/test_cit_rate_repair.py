@@ -20,7 +20,7 @@ from app.modules.tax_qa.workflows.nodes.verification import make_nodes as verifi
 from app.modules.tax_qa.workflows.schemas import IntentResult, RewriteResult
 from tests.unit.test_tax_qa_graph import FakeRetrieval, base_gateway, deps, request, retrieved
 
-SAVED = Path(__file__).resolve().parents[2] / "docs/verification/CIT_EXPLANATION_V10_LIVE_20261026_193951.json"
+SAVED = Path(__file__).resolve().parents[2] / "tests/fixtures/regression/cit_explanation_v10.json"
 RECORD = json.loads(SAVED.read_text(encoding="utf-8"))
 REVENUE_QUOTE = RECORD["response"]["citations"][-1]["quote"]
 

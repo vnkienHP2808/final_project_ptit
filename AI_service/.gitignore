@@ -1,45 +1,82 @@
+# Local configuration, Python environments and tool caches.
 .env
+.env.test
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
-.superpowers/
-.ruff_cache/
 *.egg-info/
+.superpowers/
 dist/
-.env.test
 .run/
-# Kết quả chạy thử, trace, báo cáo chấm và ảnh kiểm chứng sinh cục bộ
-/docs/verification/*
-/docs/screenshots/
+
+# Human-written documentation stays local. Prompt Markdown is runtime code.
+*.md
+*.markdown
+*.rst
+*.doc
+*.docx
+*.pdf
+!/app/prompts/*.md
+!/app/data/**
+!/tests/fixtures/**
+
+# AI documents, handoffs, plans, reports, measurement JSON and screenshots.
+# Keep the machine-readable API contract required by integration/schema tests.
+/docs/*
+!/docs/integration/
+/docs/integration/*
+!/docs/integration/openapi.json
+/logs/
+/reports/
+/measurements/
+/benchmarks/
+/artifacts/
+/screenshots/
+/test-results/
+/playwright-report/
+*.log
+*.log.*
+*.pid
+*.out
+*.err
+*.stdout
+*.stderr
+*.trace
+*.har
+/*.csv
+/*.tsv
+/Khoản
+
+# Evaluation run outputs, frozen retrieval dumps and generated review drafts.
+# Keep source datasets (*.v1.json, *.cases.json, golden_qa.jsonl) used by tests.
 /tests/eval/results/
 /tests/eval/artifacts/
 /tests/eval/figures/
 /tests/eval/reviews/
+/tests/eval/frozen/
+/tests/eval/*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].json*
+/tests/eval/*report*.json*
+/tests/eval/*metrics*.json*
+/tests/eval/*scores*.json*
+/tests/eval/*.csv
+/tests/eval/*.tsv
+/tests/eval/golden_candidates*.jsonl
+/tests/eval/golden_qa_proposed.jsonl
+/tests/eval/golden_qa.before_*.jsonl
+/tests/eval/ambiguous_pairs_candidates.jsonl
+/tests/eval/manual_screening.json
+/scripts/*_report*.json*
+/scripts/*_trace*.json*
+/scripts/validity_backup_*.csv
 
-# Giữ các bản ghi được unit test đọc trực tiếp làm fixture hồi quy
-!/docs/verification/CIT_EXPLANATION_V10_LIVE_20261026_193951.json
-!/docs/verification/CIT_RATE_SINGLE_RETRY_20261026_180337.json
-!/docs/verification/CIT_RATE_V12_LIVE_20261026_221808.json
-!/docs/verification/REQUEST_ROUTING_V10_LIVE_OTHER_20261026_224050.json
-!/docs/verification/REQUEST_ROUTING_V11_LIVE_OTHER_20261026_231830.json
-
-# Nhật ký theo ngày, bàn giao và kế hoạch nội bộ; không bỏ qua mọi file .md
-# Giữ README, ARCHITECTURE, SCHEMA, tài liệu tích hợp, rubric và app/prompts/*.md
-/docs/*_20[0-9][0-9][0-9][0-9][0-9][0-9].md
-/docs/AI_TEST_UI_DESIGN.md
-/docs/AI_TEST_UI_PLAN.md
-/docs/plans/
-/docs/specs/
-/docs/integration/CLAUDE_DESIGN_PROMPT.md
-/tests/eval/*REVIEW*.md
-/tests/eval/GOLDEN_CANDIDATES_SCREENING.md
-/tests/eval/HOLDOUT_V2_CURATION_*.md
-
-# Bản sao DB, gói xuất triển khai và bản sao dữ liệu khi sửa nguồn pháp luật
+# Private backups and temporary exports; deploy/corpus and deploy/database are
+# prepared runtime assets for Docker and must remain eligible for versioning.
+/backups/
+/.test-tmp*/
 /ai_db_dump*.sql
 /*.zip
-/scripts/validity_backup_*.csv

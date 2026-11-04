@@ -20,7 +20,7 @@ CASES = {
     for c in json.loads((SERVICE / "tests/eval/request_routing.cases.json").read_text(encoding="utf-8"))["questions"]
 }
 LIVE = json.loads(
-    (SERVICE / "docs/verification/REQUEST_ROUTING_V11_LIVE_OTHER_20261026_231830.json").read_text(encoding="utf-8")
+    (SERVICE / "tests/fixtures/regression/request_routing_v11.json").read_text(encoding="utf-8")
 )
 FAILURES = [r for r in LIVE["outcomes"] if not r["matches_expected"]]
 

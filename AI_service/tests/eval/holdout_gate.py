@@ -98,7 +98,7 @@ def build_lock(dataset: Path, previous_path: Path, settings=None) -> dict:
         "previous_dataset_sha256": sha(previous_path.read_bytes()),
         "source_sha256": {p.relative_to(SERVICE).as_posix(): sha(p.read_bytes()) for p in paths},
         "reviewers": sorted({r["reviewer"] for r in rows}),
-        "protocol_sha256": sha((SERVICE / "tests/eval/HOLDOUT_V2_PROTOCOL.md").read_bytes()),
+        "protocol_sha256": sha((SERVICE / "tests/fixtures/holdout_protocol.txt").read_bytes()),
         "settings": replay_manifest([], [], "holdout_v2", None, settings or get_settings())["settings"],
         "limitations": "Review attestations are supplied by the curator; identity/legal correctness are not verified.",
     }
