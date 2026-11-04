@@ -1,0 +1,119 @@
+{
+  "response": {
+    "status": "answered"
+  },
+  "traces": [
+    {
+      "node": "retrieval_expand_context",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_context",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_rerank",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_relevance",
+      "prompt": null
+    },
+    {
+      "node": "jev_route_and_guard",
+      "prompt": "jev_guard.v6"
+    },
+    {
+      "node": "rewrite_query",
+      "prompt": "v6"
+    },
+    {
+      "node": "embedding_encode",
+      "prompt": null
+    },
+    {
+      "node": "query_embedding",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_sql",
+      "prompt": null
+    },
+    {
+      "node": "embedding_encode",
+      "prompt": null
+    },
+    {
+      "node": "query_embedding",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_sql",
+      "prompt": null
+    },
+    {
+      "node": "embedding_encode",
+      "prompt": null
+    },
+    {
+      "node": "query_embedding",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_sql",
+      "prompt": null
+    },
+    {
+      "node": "embedding_encode",
+      "prompt": null
+    },
+    {
+      "node": "query_embedding",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_sql",
+      "prompt": null
+    },
+    {
+      "node": "jev_rerank_chunks",
+      "prompt": "jev_guard.v6"
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "prompt": null
+    },
+    {
+      "node": "retrieval_context_chunk",
+      "prompt": null
+    },
+    {
+      "node": "jev_route_and_guard",
+      "prompt": "jev_guard.v6"
+    },
+    {
+      "node": "generate_with_citation",
+      "prompt": "v7"
+    },
+    {
+      "node": "verify_citation_support",
+      "prompt": "v7"
+    },
+    {
+      "node": "generate_with_citation",
+      "prompt": "v7"
+    },
+    {
+      "node": "verify_citation_support",
+      "prompt": "v7"
+    },
+    {
+      "node": "jev_verify_citations",
+      "prompt": "jev_guard.v6"
+    }
+  ]
+}

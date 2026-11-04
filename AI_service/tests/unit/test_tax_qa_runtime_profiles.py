@@ -28,7 +28,7 @@ from tests.unit.test_tax_qa_graph import FakeRetrieval, base_gateway, deps, requ
 
 
 def test_default_profile_matches_the_successful_saved_chat_and_dataclass_defaults():
-    saved = Path(__file__).resolve().parents[2] / "docs/verification/CIT_RATE_SINGLE_RETRY_20261026_180337.json"
+    saved = Path(__file__).resolve().parents[2] / "tests/fixtures/regression/cit_rate_single_retry.json"
     record = json.loads(saved.read_text(encoding="utf-8"))
     assert record["response"]["status"] == "answered"
     prompts = {t["node"]: t["prompt"] for t in record["traces"]}

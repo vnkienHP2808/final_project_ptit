@@ -83,7 +83,7 @@ def test_goal_schema_rejects_unknown_kinds_and_empty_evidence():
 
 async def test_replay_saved_wrong_v9_label_cannot_silently_drive_v10_profile():
     saved = json.loads(
-        (SERVICE / "docs/verification/CIT_RATE_V12_LIVE_20261026_221808.json").read_text(encoding="utf-8")
+        (SERVICE / "tests/fixtures/regression/cit_rate_v12.json").read_text(encoding="utf-8")
     )
     event = next(e for e in saved["traces"] if e["node"] == "rewrite_query")
     raw = json.loads(event["output_excerpt"])
