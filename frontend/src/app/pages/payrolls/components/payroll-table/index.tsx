@@ -192,20 +192,20 @@ const PayrollTable = ({ data, isLoading, onEdit }: PayrollTableProps) => {
           </div>
         </section>
       )}
-      <DataTable<PayrollRow>
-        rowKey='id'
-        columns={columns}
-        rows={pageRows}
-        loading={isLoading}
-        empty={
-          <StateView
-            compact
-            kind='empty'
-            title='Chưa có bảng lương cho tháng này'
-            description='Bấm “Tính lương” để tổng hợp công, làm thêm, bảo hiểm và thuế từ dữ liệu chấm công.'
-          />
-        }
-      />
+      {data.length === 0 ? (
+        <StateView
+          compact
+          kind={isLoading ? 'loading' : 'empty'}
+          title={isLoading ? 'Đang tải bảng lương…' : 'Chưa có bảng lương cho tháng này'}
+          description={
+            isLoading
+              ? undefined
+              : 'Bấm “Tính lương” để tổng hợp công, làm thêm, bảo hiểm và thuế từ dữ liệu chấm công.'
+          }
+        />
+      ) : (
+        <DataTable<PayrollRow> rowKey='id' columns={columns} rows={pageRows} loading={isLoading} />
+      )}
 
       {data.length > 0 && (
         <div className='border-border-subtle border-t px-[18px] py-3'>

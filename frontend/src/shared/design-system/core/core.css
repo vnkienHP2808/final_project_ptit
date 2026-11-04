@@ -279,42 +279,21 @@
   overflow: hidden;
 }
 .sb-tooltip {
-  position: relative;
   display: inline-flex;
 }
 .sb-tooltip__bubble {
-  position: absolute;
   z-index: var(--z-tooltip);
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%) translateY(2px);
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
   background: var(--surface-tooltip);
   color: var(--text-tooltip);
   font: var(--weight-regular) var(--text-xs) / 1.4 var(--font-sans);
   padding: 5px 8px;
   border-radius: var(--radius-sm);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   pointer-events: none;
-  opacity: 0;
-  transition:
-    opacity var(--duration-fast),
-    transform var(--duration-fast);
   box-shadow: var(--shadow-md);
-}
-.sb-tooltip--right .sb-tooltip__bubble {
-  bottom: auto;
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%) translateX(-2px);
-}
-.sb-tooltip:hover .sb-tooltip__bubble,
-.sb-tooltip:focus-within .sb-tooltip__bubble {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-.sb-tooltip--right:hover .sb-tooltip__bubble,
-.sb-tooltip--right:focus-within .sb-tooltip__bubble {
-  transform: translateY(-50%) translateX(0);
 }
 .sb-skeleton {
   display: block;

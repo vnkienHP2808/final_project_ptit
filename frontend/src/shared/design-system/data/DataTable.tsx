@@ -109,7 +109,7 @@ export function DataTable<T>({
     <div className='sb-table-wrap' style={{ maxHeight }}>
       <table
         className={'sb-table' + (compact ? ' sb-table--compact' : '') + (layout === 'fit' ? ' sb-table--fit' : '')}
-        style={{ minWidth: minWidth ?? (layout === 'fit' ? columns.length * 96 : undefined) }}
+        style={{ minWidth }}
       >
         <thead>
           <tr>

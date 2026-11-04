@@ -1,0 +1,1594 @@
+{
+  "mode": "Chromium with isolated API fixtures; layout and UI transitions only",
+  "cases": [
+    {
+      "state": "initial-loading",
+      "theme": "light",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 967,
+          "scroll": 967,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "light",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 967,
+          "scroll": 967,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "light",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 967,
+          "scroll": 967,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 967,
+          "scroll": 1592,
+          "excess": 625
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "light",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 967,
+          "scroll": 967,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "light",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1193,
+        "scroll": 1193,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1143,
+          "scroll": 1143,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "light",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1193,
+        "scroll": 1193,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1143,
+          "scroll": 1143,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "light",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1193,
+        "scroll": 1193,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1143,
+          "scroll": 1143,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1143,
+          "scroll": 1592,
+          "excess": 449
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "light",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1193,
+        "scroll": 1193,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1143,
+          "scroll": 1143,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "light",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "light",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "light",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1127,
+          "scroll": 1592,
+          "excess": 465
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "light",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "light",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1353,
+        "scroll": 1353,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1303,
+          "scroll": 1303,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "light",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1353,
+        "scroll": 1353,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1303,
+          "scroll": 1303,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "light",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1353,
+        "scroll": 1353,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1303,
+          "scroll": 1303,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1303,
+          "scroll": 1592,
+          "excess": 289
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "light",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1353,
+        "scroll": 1353,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1303,
+          "scroll": 1303,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "light",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "light",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "light",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "light",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "light",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1833,
+        "scroll": 1833,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "light",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1833,
+        "scroll": 1833,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "light",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1833,
+        "scroll": 1833,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "light",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1833,
+        "scroll": 1833,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 967,
+          "scroll": 967,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 967,
+          "scroll": 967,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 967,
+          "scroll": 967,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 967,
+          "scroll": 1592,
+          "excess": 625
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 967,
+          "scroll": 967,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1193,
+        "scroll": 1193,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1143,
+          "scroll": 1143,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1193,
+        "scroll": 1193,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1143,
+          "scroll": 1143,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1193,
+        "scroll": 1193,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1143,
+          "scroll": 1143,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1143,
+          "scroll": 1592,
+          "excess": 449
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1193,
+        "scroll": 1193,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1143,
+          "scroll": 1143,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1127,
+          "scroll": 1592,
+          "excess": 465
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1353,
+        "scroll": 1353,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1303,
+          "scroll": 1303,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1353,
+        "scroll": 1353,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1303,
+          "scroll": 1303,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1353,
+        "scroll": 1353,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1303,
+          "scroll": 1303,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1303,
+          "scroll": 1592,
+          "excess": 289
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1353,
+        "scroll": 1353,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1303,
+          "scroll": 1303,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "initial-loading",
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1833,
+        "scroll": 1833,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "empty",
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1833,
+        "scroll": 1833,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    },
+    {
+      "state": "populated",
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1833,
+        "scroll": 1833,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "tables": [
+        {
+          "cls": "sb-table-wrap",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "summary": {
+        "outsideTable": true,
+        "text": "Tổng cộng · 2 nhân viên\n\nTổng thu nhập\n23.600.000đ\nTổng khấu trừ\n−2.100.000đ\nThực nhận\n21.500.000đ"
+      }
+    },
+    {
+      "state": "populated-to-empty",
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true,
+      "document": {
+        "cls": "",
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "cls": "app-page-scroll min-h-0 min-w-0 flex-1 overflow-y-auto p-6",
+        "client": 1833,
+        "scroll": 1833,
+        "excess": 0
+      },
+      "cards": [
+        {
+          "cls": "sb-card ",
+          "client": 1783,
+          "scroll": 1783,
+          "excess": 0
+        }
+      ],
+      "tables": [],
+      "summary": null
+    }
+  ],
+  "tooltips": [
+    {
+      "theme": "light",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": false,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "width": 1280,
+      "collapsed": true,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": false,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "collapsed": true,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": false,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "width": 1920,
+      "collapsed": true,
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "unexpectedRequests": [],
+  "finished": "2026-11-04T08:55:14.193Z"
+}

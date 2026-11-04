@@ -2,6 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes, type MouseEvent } from 'react'
 import { Icon } from './Icon'
 import type { IconName } from './icon-map'
 import { Spinner } from './Spinner'
+import { Tooltip } from './Tooltip'
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
   icon: IconName
@@ -37,12 +38,5 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     </button>
   )
   if (!tooltip || !label) return btn
-  return (
-    <span className='sb-tooltip'>
-      {btn}
-      <span className='sb-tooltip__bubble' role='tooltip'>
-        {label}
-      </span>
-    </span>
-  )
+  return <Tooltip content={label}>{btn}</Tooltip>
 })
