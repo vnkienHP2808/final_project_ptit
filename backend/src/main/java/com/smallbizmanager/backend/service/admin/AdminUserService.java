@@ -278,6 +278,9 @@ public class AdminUserService {
 
             if (!oldRoleCodes.equals(newRoleCodes)) {
                 userRoleRepository.deleteAllByUser_Id(userId);
+                // Flush the deletes before inserting the new rows; Hibernate
+                // otherwise queues inserts first and hits uk_user_roles_user_role.
+                userRoleRepository.flush();
 
                 List<UserRole> userRoles = roles.stream()
                     .map(role -> {
