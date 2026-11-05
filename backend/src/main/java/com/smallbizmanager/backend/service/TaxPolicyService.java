@@ -86,6 +86,12 @@ public class TaxPolicyService {
         List<TaxBracketRequest> brackets = validateBrackets(request.brackets());
         requireNoOverlap(request.effectiveFrom(), request.effectiveTo(), id);
 
+        // Flush the orphan removal before inserting the replacements. The new
+        // brackets reuse bracket_order starting at 1, so an insert scheduled
+        // before the delete would violate uq_tax_brackets_policy_order.
+        policy.getBrackets().clear();
+        taxPolicyRepository.saveAndFlush(policy);
+
         apply(policy, request.name(), request.effectiveFrom(), request.effectiveTo(),
                 request.description(), brackets);
         return toResponse(taxPolicyRepository.save(policy));
