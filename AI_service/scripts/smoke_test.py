@@ -1,6 +1,6 @@
 """Smoke test with REAL models through OpenRouter (costs a few cents).
 
-Runs in-process against the docker-compose dev database (`alembic upgrade head` first):
+Runs in-process against the AI database configured in .env (`alembic upgrade head` first):
 1. checks the embedding dimension the provider actually returns for dimensions=1024;
 2. ingests the fictional sample Thông tư (tests/fixtures/sample_thong_tu.txt) as a new document;
 3. asks three questions through the tax Q&A graph and checks every citation points at a stored chunk.

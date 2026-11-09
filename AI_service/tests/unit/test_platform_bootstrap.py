@@ -99,7 +99,7 @@ async def test_existing_reader_password_failure_does_not_rotate_credentials(monk
 
 
 def test_api_and_worker_wait_for_success_and_do_not_receive_admin_credentials():
-    config = yaml.safe_load((ROOT / "deploy/docker-compose.platform.yml").read_text(encoding="utf-8"))
+    config = yaml.safe_load((ROOT.parent / "docker-compose.yml").read_text(encoding="utf-8"))
     services = config["services"]
     for name in ("ai-service", "ai-worker"):
         assert services[name]["depends_on"]["ai-init"]["condition"] == "service_completed_successfully"
