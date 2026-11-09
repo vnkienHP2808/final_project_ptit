@@ -9,6 +9,7 @@ const MANAGEMENT_MENU_PATHS = [
   '/purchase-orders',
   '/tax-categories',
   '/salary-rules',
+  '/payrolls',
   '/employees',
   '/attendances',
   '/leave-requests',

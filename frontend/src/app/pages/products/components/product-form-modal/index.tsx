@@ -637,11 +637,7 @@ const ProductFormModal = ({
             </Flex>
           }
         >
-          <Flex
-            gap={16}
-            wrap
-            className='mb-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600'
-          >
+          <Flex gap={16} wrap className='mb-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600'>
             <span>
               Tổng biến thể: <strong>{variants.length}</strong>
             </span>

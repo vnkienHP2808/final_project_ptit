@@ -6,6 +6,7 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -73,19 +74,23 @@ public class PayrollService {
     PayrollProperties payrollProperties;
     // quy tắc lương trong DB (nếu có) được ưu tiên hơn mặc định ở trên
     SalaryRuleService salaryRuleService;
+    // biểu thuế TNCN lũy tiến có hiệu lực theo thời gian
+    TaxPolicyService taxPolicyService;
 
     public PayrollService(PayrollRepository payrollRepository,
             EmployeeRepository employeeRepository,
             AttendanceRepository attendanceRepository,
             AttendanceCalendarService attendanceCalendarService,
             PayrollProperties payrollProperties,
-            SalaryRuleService salaryRuleService) {
+            SalaryRuleService salaryRuleService,
+            TaxPolicyService taxPolicyService) {
         this.payrollRepository = payrollRepository;
         this.employeeRepository = employeeRepository;
         this.attendanceRepository = attendanceRepository;
         this.attendanceCalendarService = attendanceCalendarService;
         this.payrollProperties = payrollProperties;
         this.salaryRuleService = salaryRuleService;
+        this.taxPolicyService = taxPolicyService;
     }
 
     // ==================== API cho controller ====================
@@ -110,6 +115,8 @@ public class PayrollService {
         Map<String, Attendance> records = attendanceMap(ym);
         // nạp 1 lần cho cả bảng lương; key không có trong DB sẽ fallback về payroll.*
         SalaryRuleSnapshot rules = salaryRuleService.snapshot(ym.atEndOfMonth());
+        // biểu thuế TNCN áp theo ngày cuối kỳ; không có policy thì fallback YAML
+        TaxPolicySnapshot taxPolicy = taxPolicyService.snapshot(ym.atEndOfMonth()).orElse(null);
         for (Employee emp : employeeRepository.findByIsDeletedFalseOrderByCodeAsc()) {
             Payroll row = payrollRepository.findByEmployeeIdAndPeriod(emp.getId(), ym.toString())
                     .orElseGet(() -> {
@@ -122,7 +129,7 @@ public class PayrollService {
             if (row.getStatus() != PayrollStatus.DRAFT) {
                 continue;
             }
-            applyAttendance(emp, row, ym, standardDays, records, weeklyRest, holidays, rules);
+            applyAttendance(emp, row, ym, standardDays, records, weeklyRest, holidays, rules, taxPolicy);
             payrollRepository.save(row);
         }
         return buildTable(ym, standardDays);
@@ -148,8 +155,10 @@ public class PayrollService {
         if (request.otherDeduction() != null) {
             row.setOtherDeduction(request.otherDeduction());
         }
-        recalcTotals(row, salaryRuleService.snapshot(periodEnd(row.getPeriod())));
-        return toRow(payrollRepository.save(row));
+        LocalDate periodEnd = periodEnd(row.getPeriod());
+        SalaryRuleSnapshot rules = salaryRuleService.snapshot(periodEnd);
+        recalcTotals(row, rules, taxPolicyService.snapshot(periodEnd).orElse(null));
+        return toRow(payrollRepository.save(row), rules);
     }
 
     // Duyệt bảng lương tháng: toàn bộ dòng DRAFT -> APPROVED. Duyệt xong chặn sửa và
@@ -192,7 +201,7 @@ public class PayrollService {
     //   nghỉ hằng tuần quy đổi 8 giờ/công (đồng bộ cách hiển thị của màn chấm công).
     void applyAttendance(Employee emp, Payroll row, YearMonth ym, int standardDays,
             Map<String, Attendance> records, Set<DayOfWeek> weeklyRest, Set<LocalDate> holidays,
-            SalaryRuleSnapshot rules) {
+            SalaryRuleSnapshot rules, TaxPolicySnapshot taxPolicy) {
         BigDecimal hoursPerWorkDay = rules.value(SalaryRuleKey.WORK_HOURS_PER_DAY,
                 payrollProperties.getWork().getHoursPerDay());
         // lương giờ = lương tháng / (ngày công chuẩn x số giờ/ngày) — quy đổi theo Đ.55 NĐ 145/2020
@@ -241,7 +250,7 @@ public class PayrollService {
         row.setAttendanceSalary(emp.getBaseSalary()
                 .multiply(actual)
                 .divide(BigDecimal.valueOf(standardDays), 0, RoundingMode.HALF_UP));
-        recalcTotals(row, rules);
+        recalcTotals(row, rules, taxPolicy);
     }
 
     private static BigDecimal otAmountOf(BigDecimal hours, BigDecimal hourly, BigDecimal rate) {
@@ -251,6 +260,11 @@ public class PayrollService {
     // Bước 4-8: tổng thu nhập -> bảo hiểm -> thuế TNCN -> khấu trừ khác -> thực nhận.
     // Dùng chung cho cả tính mới lẫn sửa tay phụ cấp/thưởng/khấu trừ.
     void recalcTotals(Payroll row, SalaryRuleSnapshot rules) {
+        LocalDate periodEnd = periodEnd(row.getPeriod());
+        recalcTotals(row, rules, taxPolicyService.snapshot(periodEnd).orElse(null));
+    }
+
+    void recalcTotals(Payroll row, SalaryRuleSnapshot rules, TaxPolicySnapshot taxPolicy) {
         BigDecimal allowance = orZero(row.getAllowance());
         BigDecimal bonus = orZero(row.getBonus());
         row.setAllowance(allowance);
@@ -295,7 +309,10 @@ public class PayrollService {
             if (taxable.compareTo(BigDecimal.ZERO) < 0) {
                 taxable = BigDecimal.ZERO;
             }
-            pit = progressiveTax(taxable);
+            // Biểu thuế trong DB được ưu tiên; chỉ fallback YAML khi chưa có policy hiệu lực.
+            pit = taxPolicy != null && taxPolicy.hasBrackets()
+                    ? progressiveTax(taxable, taxPolicy.brackets())
+                    : progressiveTax(taxable);
         }
         row.setTaxableIncome(taxable);
         row.setPitAmount(pit);
@@ -391,25 +408,43 @@ public class PayrollService {
         return bhxhBhyt.add(bhtn).setScale(0, RoundingMode.HALF_UP);
     }
 
-    // Thuế TNCN lũy tiến từng phần theo các bậc cấu hình ở payroll.tax.brackets
-    // (Đ.9 Luật TNCN 109/2025/QH15).
+    // Thuế TNCN lũy tiến từng phần theo biểu thuế đang hiệu lực trong DB.
+    // Fallback payroll.tax.brackets chỉ dùng khi chưa có policy nào hiệu lực.
     BigDecimal progressiveTax(BigDecimal taxable) {
+        return progressiveTax(taxable, defaultTaxBrackets());
+    }
+
+    BigDecimal progressiveTax(BigDecimal taxable, List<TaxPolicySnapshot.Bracket> brackets) {
+        if (taxable == null || taxable.signum() <= 0 || brackets == null || brackets.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
         BigDecimal tax = BigDecimal.ZERO;
-        BigDecimal lower = BigDecimal.ZERO;
-        for (PayrollProperties.TaxBracket bracket : payrollProperties.getTax().getBrackets()) {
-            if (bracket.getUpTo() == null) {
-                tax = tax.add(taxable.subtract(lower).multiply(bracket.getRate()));
+        for (TaxPolicySnapshot.Bracket bracket : brackets) {
+            if (taxable.compareTo(bracket.lowerBound()) <= 0) {
                 break;
             }
-            BigDecimal upper = BigDecimal.valueOf(bracket.getUpTo());
-            BigDecimal inBracket = taxable.min(upper).subtract(lower);
-            if (inBracket.compareTo(BigDecimal.ZERO) <= 0) {
-                break;
+            BigDecimal upper = bracket.upperBound() == null ? taxable : bracket.upperBound();
+            BigDecimal inBracket = taxable.min(upper).subtract(bracket.lowerBound());
+            if (inBracket.signum() > 0) {
+                tax = tax.add(inBracket.multiply(bracket.rate()));
             }
-            tax = tax.add(inBracket.multiply(bracket.getRate()));
-            lower = upper;
         }
         return tax.setScale(0, RoundingMode.HALF_UP);
+    }
+
+    // Chuyển cấu hình YAML thành cùng cấu trúc bậc để dùng chung một công thức.
+    private List<TaxPolicySnapshot.Bracket> defaultTaxBrackets() {
+        List<TaxPolicySnapshot.Bracket> brackets = new ArrayList<>();
+        BigDecimal lower = BigDecimal.ZERO;
+        int order = 1;
+        for (PayrollProperties.TaxBracket bracket : payrollProperties.getTax().getBrackets()) {
+            BigDecimal upper = bracket.getUpTo() == null
+                    ? null
+                    : BigDecimal.valueOf(bracket.getUpTo());
+            brackets.add(new TaxPolicySnapshot.Bracket(order++, lower, upper, bracket.getRate()));
+            lower = upper;
+        }
+        return brackets;
     }
 
     private BigDecimal orZero(BigDecimal value) {
@@ -458,8 +493,9 @@ public class PayrollService {
     // ==================== Bảng lương & tiện ích ====================
 
     private PayrollTableResponse buildTable(YearMonth ym, int standardDays) {
+        SalaryRuleSnapshot rules = salaryRuleService.snapshot(ym.atEndOfMonth());
         List<PayrollRowResponse> rows = payrollRepository.findByPeriodOrderByIdAsc(ym.toString())
-                .stream().map(this::toRow).toList();
+                .stream().map(row -> toRow(row, rules)).toList();
         BigDecimal totalNet = rows.stream()
                 .map(PayrollRowResponse::netSalary)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -469,13 +505,25 @@ public class PayrollService {
                 notesOf(ym, rows));
     }
 
-    PayrollRowResponse toRow(Payroll row) {
+    PayrollRowResponse toRow(Payroll row, SalaryRuleSnapshot rules) {
         Employee emp = row.getEmployee();
+        boolean probation = emp.getContractType() == ContractType.PROBATION;
+        int dependentsCount = emp.getDependentsCount() == null ? 0 : emp.getDependentsCount();
+        BigDecimal selfDeduction = probation
+                ? BigDecimal.ZERO
+                : rules.value(SalaryRuleKey.TAX_SELF_DEDUCTION,
+                        payrollProperties.getTax().getSelfDeduction());
+        BigDecimal dependentDeduction = probation
+                ? BigDecimal.ZERO
+                : rules.value(SalaryRuleKey.TAX_DEPENDENT_DEDUCTION,
+                        payrollProperties.getTax().getDependentDeduction())
+                        .multiply(BigDecimal.valueOf(dependentsCount));
         return new PayrollRowResponse(row.getId(), emp.getId(), emp.getCode(), emp.getFullName(),
                 row.getBaseSalary(), row.getStandardDays(), row.getWorkDays(),
                 row.getAttendanceSalary(), row.getOtHours(), row.getOtAmount(),
                 row.getAllowance(), row.getBonus(),
                 row.getTotalIncome(), row.getInsuranceBase(), row.getInsuranceDeduction(),
+                selfDeduction, dependentDeduction, dependentsCount, probation,
                 row.getTaxableIncome(), row.getPitAmount(), row.getOtherDeduction(),
                 row.getNetSalary(), row.getStatus());
     }

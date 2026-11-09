@@ -217,10 +217,7 @@ const BankTransactionDetailModal = ({ detail, onClose, onAssign, onRefund }: Ban
                     )}
                   </Descriptions.Item>
                 </Descriptions>
-                {isMismatch &&
-                  transaction.status !== 'MATCHED' &&
-                  transaction.status !== 'REFUNDED' &&
-                (
+                {isMismatch && transaction.status !== 'MATCHED' && transaction.status !== 'REFUNDED' && (
                   <Alert
                     type='warning'
                     showIcon

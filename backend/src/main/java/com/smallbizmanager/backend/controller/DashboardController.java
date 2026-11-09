@@ -1,8 +1,10 @@
 package com.smallbizmanager.backend.controller;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -38,13 +40,16 @@ public class DashboardController {
 
     DashboardService dashboardService;
 
+    // period = CUSTOM thì bắt buộc truyền from và to (yyyy-MM-dd); các kỳ khác bỏ qua from, to
     @GetMapping("/revenue")
     public ApiResponse<RevenueSummaryResponse> getRevenue(
-            @RequestParam(name = "period", required = false, defaultValue = "THIS_MONTH") DashboardPeriod period) {
+            @RequestParam(name = "period", required = false, defaultValue = "THIS_MONTH") DashboardPeriod period,
+            @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return ApiResponse.<RevenueSummaryResponse>builder()
                 .code(200)
                 .message("Lấy doanh thu thành công")
-                .data(dashboardService.getRevenueSummary(period))
+                .data(dashboardService.getRevenueSummary(period, from, to))
                 .build();
     }
 
@@ -66,13 +71,17 @@ public class DashboardController {
                 .build();
     }
 
+    // period (kèm from, to nếu CUSTOM) để biểu đồ đi theo cùng kỳ với thẻ doanh thu
     @GetMapping("/revenue-chart")
     public ApiResponse<RevenueChartResponse> getRevenueChart(
-            @RequestParam(name = "days", required = false, defaultValue = "7") @Min(1) @Max(31) int days) {
+            @RequestParam(name = "period", required = false) DashboardPeriod period,
+            @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(name = "days", required = false) @Min(1) @Max(31) Integer days) {
         return ApiResponse.<RevenueChartResponse>builder()
                 .code(200)
                 .message("Lấy biểu đồ doanh thu thành công")
-                .data(dashboardService.getRevenueChart(days))
+                .data(dashboardService.getRevenueChart(period, from, to, days))
                 .build();
     }
 

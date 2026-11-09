@@ -21,6 +21,11 @@ public record PayrollRowResponse(
         BigDecimal totalIncome,
         BigDecimal insuranceBase,
         BigDecimal insuranceDeduction,
+        // Giảm trừ gia cảnh đang áp dụng khi tính dòng lương này (0 với hợp đồng thử việc).
+        BigDecimal selfDeduction,
+        BigDecimal dependentDeduction,
+        int dependentsCount,
+        boolean probation,
         BigDecimal taxableIncome,
         BigDecimal pitAmount,
         BigDecimal otherDeduction,

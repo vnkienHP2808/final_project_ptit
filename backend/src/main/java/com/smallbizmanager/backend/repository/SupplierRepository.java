@@ -112,6 +112,43 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long>{
             @Param("active") String active,
             Pageable pageable);
 
+    // Dashboard: top NCC còn nợ, sắp theo tổng nợ cuối kỳ giảm dần.
+    // Page.getTotalElements() là tổng số NCC còn nợ, dùng cho tag đếm trên dashboard.
+    @Query(value = """
+            SELECT s.id, s.code, s.name,
+                   s.opening_balance AS openingBalance,
+                   COALESCE(SUM(po.total_amount - po.paid_amount), 0) AS orderDebt,
+                   (s.opening_balance + COALESCE(SUM(po.total_amount - po.paid_amount), 0)) AS totalDebt,
+                   COALESCE(SUM(CASE WHEN po.due_date < CURRENT_DATE
+                                 THEN po.total_amount - po.paid_amount
+                                 ELSE 0 END), 0) AS overdueDebt
+            FROM suppliers s
+            LEFT JOIN purchase_orders po ON po.supplier_id = s.id
+              AND po.status = :completed
+              AND po.payment_status <> :paid
+            WHERE s.status = :active
+            GROUP BY s.id, s.code, s.name, s.opening_balance
+            HAVING (s.opening_balance + COALESCE(SUM(po.total_amount - po.paid_amount), 0)) > 0
+            ORDER BY totalDebt DESC, s.code ASC
+            """,
+        countQuery = """
+            SELECT COUNT(*) FROM (
+                SELECT s.id
+                FROM suppliers s
+                LEFT JOIN purchase_orders po ON po.supplier_id = s.id
+                  AND po.status = :completed
+                  AND po.payment_status <> :paid
+                WHERE s.status = :active
+                GROUP BY s.id, s.opening_balance
+                HAVING (s.opening_balance + COALESCE(SUM(po.total_amount - po.paid_amount), 0)) > 0
+            ) t
+            """, nativeQuery = true)
+    Page<SupplierDebtSummaryProjection> findTopSuppliersWithDebt(
+            @Param("completed") String completed,
+            @Param("paid") String paid,
+            @Param("active") String active,
+            Pageable pageable);
+
     // Tổng dư nợ đầu kỳ của NCC (cộng vào phải trả dashboard).
     @Query(value = "SELECT COALESCE(SUM(s.opening_balance), 0) FROM suppliers s", nativeQuery = true)
     BigDecimal sumOpeningBalanceTotal();
