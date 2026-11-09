@@ -1,9 +1,0 @@
-{
-  "written_before_running_utc": "2026-10-29",
-  "dataset": "tests/eval/supermarket_qa.v1.json (as_of_date 2026-10-26, dataset company_context)",
-  "chosen_ids": ["retail_001","retail_004","retail_013","retail_019","retail_024","retail_029","retail_035","retail_038","retail_039","retail_045","retail_049","retail_050"],
-  "groups": {"vat":["retail_001","retail_004"],"invoices":["retail_013","retail_019"],"cit_accounting":["retail_024","retail_029"],"pit":["retail_035","retail_038"],"foreign_services":["retail_039"],"source_gap":["retail_045","retail_049","retail_050"]},
-  "expected_clarification_or_refusal": {"retail_035":"hỏi số tiền/đơn vị mỗi lần trả","retail_045":"customs_gap: chỉ trả phần có nguồn, không gán HS/thuế suất NK","retail_049":"business_registration_gap: không tự kết luận đăng ký kinh doanh","retail_050":"hỏi dữ kiện chọn nhánh (chuyển địa chỉ vs đóng chi nhánh); phần ĐKKD thiếu nguồn"},
-  "cit_scenarios": ["docs/verification/CIT_TAXABLE_INCOME_SCENARIO_20261028.json","docs/verification/CIT_FOLLOWUP_TOPIC_SCENARIO_20261028.json"],
-  "arms": {"A":"openai/gpt-4.1","B":"openai/gpt-6-luna"}
-}
