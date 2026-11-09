@@ -72,7 +72,7 @@ components:
         discountAmount: { type: number }
         taxAmount: { type: number }
         totalAmount: { type: number }
-        paymentMethod: { type: string, enum: [CASH, TRANSFER], description: "Hình thức thanh toán" }
+        paymentMethod: { type: string, enum: [CASH, TRANSFER], nullable: true, description: "Hình thức thanh toán; null với phiếu trả hàng hoặc hóa đơn chưa xác định" }
         status: { type: string, enum: [DRAFT, COMPLETED, CANCELLED] }
         createdAt: { type: string, format: date-time }
         createdByName: { type: string }
@@ -97,7 +97,7 @@ components:
         customerPhone: { type: string }
         warehouseName: { type: string }
         type: { type: string, enum: [SALE, RETURN] }
-        paymentMethod: { type: string, enum: [CASH, TRANSFER] }
+        paymentMethod: { type: string, enum: [CASH, TRANSFER], nullable: true, description: "Hình thức thanh toán; null với phiếu trả hàng hoặc hóa đơn chưa xác định" }
         subtotal: { type: number }
         discountAmount: { type: number }
         taxAmount: { type: number }

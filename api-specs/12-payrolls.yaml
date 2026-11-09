@@ -45,6 +45,10 @@ components:
         totalIncome: { type: number }
         insuranceBase: { type: number, description: "Lương đóng BHXH áp sàn/trần" }
         insuranceDeduction: { type: number, description: "BHXH 8% + BHYT 1,5% + BHTN 1% trên insuranceBase" }
+        selfDeduction: { type: number, description: "Giảm trừ gia cảnh bản thân đang áp dụng (0 với hợp đồng thử việc)" }
+        dependentDeduction: { type: number, description: "Tổng giảm trừ người phụ thuộc = số người phụ thuộc × mức giảm trừ/người" }
+        dependentsCount: { type: integer, description: "Số người phụ thuộc của nhân viên" }
+        probation: { type: boolean, description: "true = hợp đồng thử việc, không áp dụng giảm trừ gia cảnh" }
         taxableIncome: { type: number, description: "Thu nhập chịu thuế sau giảm trừ (không gồm OT và thử việc nếu được miễn)" }
         pitAmount: { type: number, description: "Thuế TNCN 5 bậc lũy tiến" }
         otherDeduction: { type: number, description: "Khấu trừ khác (≤ 30% income), sửa tay" }

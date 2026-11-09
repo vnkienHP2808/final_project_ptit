@@ -4,32 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
 
 import com.smallbizmanager.backend.dto.response.DebtSummaryResponse;
 import com.smallbizmanager.backend.dto.response.InventorySummaryResponse;
+import com.smallbizmanager.backend.dto.response.RevenueChartResponse;
 import com.smallbizmanager.backend.dto.response.RevenueSummaryResponse;
 import com.smallbizmanager.backend.dto.response.StaffCostResponse;
+import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
+import com.smallbizmanager.backend.enums.ChartGranularity;
 import com.smallbizmanager.backend.enums.DashboardPeriod;
-import com.smallbizmanager.backend.enums.PayrollStatus;
-import com.smallbizmanager.backend.repository.EmployeeRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
-import com.smallbizmanager.backend.repository.PayrollRepository;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
 import com.smallbizmanager.backend.repository.PurchaseOrderRepository;
 import com.smallbizmanager.backend.repository.SupplierRepository;
@@ -46,45 +44,10 @@ class DashboardServiceTest {
     @Mock
     ProductVariantRepository productVariantRepository;
     @Mock
-    EmployeeRepository employeeRepository;
-    @Mock
-    PayrollRepository payrollRepository;
+    DashboardStaffCostService staffCostService;
 
     @InjectMocks
     DashboardService dashboardService;
-
-    // Giả lập 1 dòng lương: lương tháng, ngày vào, ngày nghỉ (null = còn làm)
-    private static EmployeeRepository.ActiveSalaryRow salaryRow(String base, LocalDate start, LocalDate end) {
-        EmployeeRepository.ActiveSalaryRow row = mock(EmployeeRepository.ActiveSalaryRow.class);
-        when(row.getBaseSalary()).thenReturn(new BigDecimal(base));
-        when(row.getStartDate()).thenReturn(start);
-        when(row.getEndDate()).thenReturn(end);
-        return row;
-    }
-
-    @Test
-    void resolveFromDate_CoversAllPeriods() {
-        LocalDate today = LocalDate.of(2026, 10, 12); // thứ 2
-        assertThat(DashboardService.resolveFromDate(DashboardPeriod.TODAY, today))
-                .isEqualTo(LocalDate.of(2026, 10, 12));
-        assertThat(DashboardService.resolveFromDate(DashboardPeriod.THIS_WEEK, today))
-                .isEqualTo(LocalDate.of(2026, 10, 12));
-        assertThat(DashboardService.resolveFromDate(DashboardPeriod.THIS_MONTH, today))
-                .isEqualTo(LocalDate.of(2026, 10, 1));
-        assertThat(DashboardService.resolveFromDate(DashboardPeriod.THIS_QUARTER, today))
-                .isEqualTo(LocalDate.of(2026, 10, 1));
-        assertThat(DashboardService.resolveFromDate(DashboardPeriod.THIS_YEAR, today))
-                .isEqualTo(LocalDate.of(2026, 1, 1));
-    }
-
-    @Test
-    void resolveFromDate_MidQuarterAndMidWeek() {
-        LocalDate friday = LocalDate.of(2026, 8, 14); // thứ 6, quý 3
-        assertThat(DashboardService.resolveFromDate(DashboardPeriod.THIS_WEEK, friday))
-                .isEqualTo(LocalDate.of(2026, 8, 10));
-        assertThat(DashboardService.resolveFromDate(DashboardPeriod.THIS_QUARTER, friday))
-                .isEqualTo(LocalDate.of(2026, 7, 1));
-    }
 
     @Test
     void getRevenueSummary_ProfitEqualsRevenueMinusCogsMinusStaffCost() {
@@ -94,168 +57,130 @@ class DashboardServiceTest {
                 .thenReturn(new BigDecimal("400"));
         when(invoiceRepository.countCompleted(any(), any(), eq("COMPLETED")))
                 .thenReturn(5L);
-        // Chưa chốt lương -> tạm tính theo lương cơ bản
-        when(payrollRepository.countPayrolled(any(), any())).thenReturn(0L);
-        YearMonth month = YearMonth.now(DashboardService.ZONE);
-        List<EmployeeRepository.ActiveSalaryRow> rows =
-                List.of(salaryRow("30000000", month.atDay(1), null));
-        when(employeeRepository.findActiveSalaries(eq(month.atDay(1)), eq(month.atEndOfMonth())))
-                .thenReturn(rows);
+        when(staffCostService.costForPeriod(any(), any())).thenReturn(new BigDecimal("100"));
 
-        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.TODAY);
+        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.TODAY, null, null);
 
-        BigDecimal expectedStaff = new BigDecimal("30000000")
-                .multiply(BigDecimal.ONE)
-                .divide(BigDecimal.valueOf(month.lengthOfMonth()), 2, RoundingMode.HALF_UP);
-        assertThat(result.staffCost()).isEqualByComparingTo(expectedStaff);
-        assertThat(result.profit()).isEqualByComparingTo(
-                new BigDecimal("1000").subtract(new BigDecimal("400")).subtract(expectedStaff));
+        assertThat(result.staffCost()).isEqualByComparingTo("100");
+        assertThat(result.profit()).isEqualByComparingTo("500");
         assertThat(result.orderCount()).isEqualTo(5L);
+        assertThat(result.previous()).isNotNull();
+        assertThat(result.previous().revenue()).isEqualByComparingTo("1000");
+        assertThat(result.previous().profit()).isEqualByComparingTo("500");
     }
 
     @Test
-    void getRevenueSummary_UsesFinalPayrollWhenAvailable() {
-        YearMonth month = YearMonth.now(DashboardService.ZONE);
+    void getRevenueSummary_PreviousPeriodUsesSameElapsedRangeForThisMonth() {
+        LocalDate today = LocalDate.now(DashboardService.ZONE);
+        YearMonth previousMonth = YearMonth.from(today).minusMonths(1);
         when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED")))
-                .thenReturn(new BigDecimal("1000"));
+                .thenReturn(BigDecimal.ZERO);
         when(invoiceRepository.sumNetCogs(any(), any(), eq("COMPLETED")))
-                .thenReturn(new BigDecimal("400"));
+                .thenReturn(BigDecimal.ZERO);
         when(invoiceRepository.countCompleted(any(), any(), eq("COMPLETED")))
-                .thenReturn(5L);
-        when(payrollRepository.countPayrolled(eq(month.toString()), any())).thenReturn(8L);
-        when(payrollRepository.sumNetSalary(eq(month.toString()), any()))
-                .thenReturn(new BigDecimal("31000000"));
+                .thenReturn(0L);
+        when(staffCostService.costForPeriod(any(), any())).thenReturn(BigDecimal.ZERO);
 
-        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.TODAY);
+        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.THIS_MONTH, null, null);
 
-        BigDecimal expectedStaff = new BigDecimal("31000000")
-                .divide(BigDecimal.valueOf(month.lengthOfMonth()), 2, RoundingMode.HALF_UP);
-        assertThat(result.staffCost()).isEqualByComparingTo(expectedStaff);
-        verify(employeeRepository, never()).findActiveSalaries(any(), any());
+        assertThat(result.fromDate()).isEqualTo(today.withDayOfMonth(1));
+        assertThat(result.toDate()).isEqualTo(today);
+        assertThat(result.previous().fromDate()).isEqualTo(previousMonth.atDay(1));
+        assertThat(result.previous().toDate()).isEqualTo(today.minusMonths(1));
     }
 
     @Test
-    void getRevenueSummary_ZeroStaffCostWhenNoEmployee() {
+    void getRevenueSummary_UsesCustomRange() {
+        LocalDate today = LocalDate.now(DashboardService.ZONE);
+        LocalDate from = today.minusDays(29);
         when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED")))
-                .thenReturn(new BigDecimal("500"));
+                .thenReturn(BigDecimal.ZERO);
         when(invoiceRepository.sumNetCogs(any(), any(), eq("COMPLETED")))
-                .thenReturn(new BigDecimal("200"));
+                .thenReturn(BigDecimal.ZERO);
         when(invoiceRepository.countCompleted(any(), any(), eq("COMPLETED")))
-                .thenReturn(2L);
-        when(payrollRepository.countPayrolled(any(), any())).thenReturn(0L);
-        when(employeeRepository.findActiveSalaries(any(), any())).thenReturn(List.of());
+                .thenReturn(0L);
+        when(staffCostService.costForPeriod(any(), any())).thenReturn(BigDecimal.ZERO);
 
-        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.THIS_MONTH);
+        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.CUSTOM, from, today);
 
-        assertThat(result.staffCost()).isEqualByComparingTo(BigDecimal.ZERO);
-        assertThat(result.profit()).isEqualByComparingTo(new BigDecimal("300"));
+        assertThat(result.fromDate()).isEqualTo(from);
+        assertThat(result.toDate()).isEqualTo(today);
+        assertThat(result.previous().fromDate()).isEqualTo(today.minusDays(59));
+        assertThat(result.previous().toDate()).isEqualTo(today.minusDays(30));
     }
 
     @Test
-    void staffCostForPeriod_ProratesByDaysInMonth() {
-        when(payrollRepository.countPayrolled(any(), any())).thenReturn(0L);
-        List<EmployeeRepository.ActiveSalaryRow> rows =
-                List.of(salaryRow("31000000", LocalDate.of(2026, 10, 1), null));
-        when(employeeRepository.findActiveSalaries(
-                eq(LocalDate.of(2026, 10, 1)), eq(LocalDate.of(2026, 10, 31))))
-                .thenReturn(rows);
+    void getRevenueChart_DailyGranularityIncludesStaffCostAndTotals() {
+        LocalDate today = LocalDate.now(DashboardService.ZONE);
+        YearMonth month = YearMonth.from(today);
+        InvoiceRepository.DailyRevenueRow row = revenueRow(today, "1000", "400", 2L);
+        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED")))
+                .thenReturn(List.of(row));
+        when(staffCostService.monthlyTotals(any(), any()))
+                .thenReturn(Map.of(month, new BigDecimal("31000000")));
+        when(staffCostService.dailyCost(any(), any(), any()))
+                .thenReturn(Map.of(today, new BigDecimal("1000000")));
+        when(staffCostService.costForPeriod(any(), any(), any()))
+                .thenReturn(new BigDecimal("1000000"));
 
-        LocalDate today = LocalDate.of(2026, 10, 12);
-        LocalDate fromDate = LocalDate.of(2026, 10, 1);
-        long periodDays = ChronoUnit.DAYS.between(fromDate, today) + 1; // 12 ngày
+        RevenueChartResponse result = dashboardService.getRevenueChart(DashboardPeriod.TODAY, null, null, null);
 
-        BigDecimal expected = new BigDecimal("31000000")
-                .multiply(BigDecimal.valueOf(periodDays))
-                .divide(BigDecimal.valueOf(31), 2, RoundingMode.HALF_UP);
-
-        assertThat(dashboardService.staffCostForPeriod(fromDate, today)).isEqualByComparingTo(expected);
+        assertThat(result.days()).isEqualTo(1);
+        assertThat(result.granularity()).isEqualTo(ChartGranularity.DAY);
+        assertThat(result.fromDate()).isEqualTo(today);
+        assertThat(result.toDate()).isEqualTo(today);
+        assertThat(result.totalRevenue()).isEqualByComparingTo("1000");
+        assertThat(result.totalProfit()).isEqualByComparingTo("-999400");
+        assertThat(result.totalOrders()).isEqualTo(2L);
+        assertThat(result.points()).hasSize(1);
+        assertThat(result.points().get(0).profit()).isEqualByComparingTo("-999400");
     }
 
     @Test
-    void staffCostForPeriod_OnlyCountsMonthsWithCost() {
-        when(payrollRepository.countPayrolled(any(), any())).thenReturn(0L);
-        when(payrollRepository.countPayrolled(eq("2026-10"), any())).thenReturn(2L);
-        when(payrollRepository.sumNetSalary(eq("2026-10"), any()))
-                .thenReturn(new BigDecimal("31000000"));
+    void getRevenueChart_SwitchesToMonthlyGranularityForLongRange() {
+        LocalDate today = LocalDate.now(DashboardService.ZONE);
+        LocalDate from = today.minusDays(100);
+        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED")))
+                .thenReturn(List.of());
+        when(staffCostService.monthlyTotals(any(), any())).thenReturn(Map.of());
+        when(staffCostService.dailyCost(any(), any(), any())).thenReturn(Map.of());
+        when(staffCostService.costForPeriod(any(), any(), any())).thenReturn(BigDecimal.ZERO);
 
-        // Kỳ năm: tháng 1-9 chưa có lương -> 0; tháng 10 chỉ tính 12 ngày giao với kỳ.
-        BigDecimal expected = new BigDecimal("31000000")
-                .multiply(BigDecimal.valueOf(12))
-                .divide(BigDecimal.valueOf(31), 2, RoundingMode.HALF_UP);
+        RevenueChartResponse result = dashboardService.getRevenueChart(DashboardPeriod.CUSTOM, from, today, null);
 
-        assertThat(dashboardService.staffCostForPeriod(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 10, 12)))
-                .isEqualByComparingTo(expected);
+        assertThat(result.days()).isEqualTo(101);
+        assertThat(result.granularity()).isEqualTo(ChartGranularity.MONTH);
+        assertThat(result.fromDate()).isEqualTo(from);
+        assertThat(result.toDate()).isEqualTo(today);
+        assertThat(result.points()).isNotEmpty();
+        assertThat(result.points().get(0).revenue()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
     @Test
-    void staffCostForPeriod_SumsPayrollAcrossMonths() {
-        when(payrollRepository.countPayrolled(eq("2026-09"), any())).thenReturn(1L);
-        when(payrollRepository.sumNetSalary(eq("2026-09"), any()))
-                .thenReturn(new BigDecimal("20000000"));
-        when(payrollRepository.countPayrolled(eq("2026-10"), any())).thenReturn(1L);
-        when(payrollRepository.sumNetSalary(eq("2026-10"), any()))
-                .thenReturn(new BigDecimal("31000000"));
+    void getRevenueChart_FallsBackToDaysWhenPeriodMissing() {
+        LocalDate today = LocalDate.now(DashboardService.ZONE);
+        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED")))
+                .thenReturn(List.of());
+        when(staffCostService.monthlyTotals(any(), any())).thenReturn(Map.of());
+        when(staffCostService.dailyCost(any(), any(), any())).thenReturn(Map.of());
+        when(staffCostService.costForPeriod(any(), any(), any())).thenReturn(BigDecimal.ZERO);
 
-        BigDecimal expected = new BigDecimal("20000000")
-                .add(new BigDecimal("31000000")
-                        .multiply(BigDecimal.valueOf(12))
-                        .divide(BigDecimal.valueOf(31), 2, RoundingMode.HALF_UP));
+        RevenueChartResponse result = dashboardService.getRevenueChart(null, null, null, 3);
 
-        assertThat(dashboardService.staffCostForPeriod(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 12)))
-                .isEqualByComparingTo(expected);
+        assertThat(result.days()).isEqualTo(3);
+        assertThat(result.granularity()).isEqualTo(ChartGranularity.DAY);
+        assertThat(result.fromDate()).isEqualTo(today.minusDays(2));
+        assertThat(result.toDate()).isEqualTo(today);
+        assertThat(result.points()).hasSize(3);
     }
 
     @Test
-    void estimateMonthlyBaseSalary_ProratesPartialMonth() {
-        // Tháng 9/2026 (30 ngày): 1 người làm cả tháng 12M, 1 người vào 15/09 lương 8M,
-        // 1 người nghỉ 20/09 lương 10M -> 12M + 8M×16/30 + 10M×20/30 = 22933333.34
-        YearMonth month = YearMonth.of(2026, 9);
-        List<EmployeeRepository.ActiveSalaryRow> rows = List.of(
-                salaryRow("12000000", LocalDate.of(2025, 1, 1), null),
-                salaryRow("8000000", LocalDate.of(2026, 9, 15), null),
-                salaryRow("10000000", LocalDate.of(2025, 6, 1), LocalDate.of(2026, 9, 20)));
-        when(employeeRepository.findActiveSalaries(month.atDay(1), month.atEndOfMonth()))
-                .thenReturn(rows);
-
-        assertThat(dashboardService.estimateMonthlyBaseSalary(month.atDay(1), month.atEndOfMonth()))
-                .isEqualByComparingTo(new BigDecimal("22933333.34"));
-    }
-
-    @Test
-    void getStaffCost_ReturnsFinalPayroll() {
+    void getStaffCost_DelegatesToStaffCostService() {
         YearMonth month = YearMonth.of(2026, 10);
-        when(payrollRepository.countPayrolled(eq("2026-10"), eq(finalPayroll())))
-                .thenReturn(10L);
-        when(payrollRepository.sumNetSalary(eq("2026-10"), eq(finalPayroll())))
-                .thenReturn(new BigDecimal("95000000"));
+        StaffCostResponse expected = new StaffCostResponse(month, 10L, new BigDecimal("95000000"), false);
+        when(staffCostService.getStaffCost(month)).thenReturn(expected);
 
-        StaffCostResponse result = dashboardService.getStaffCost(month);
-
-        assertThat(result.month()).isEqualTo(month);
-        assertThat(result.employeeCount()).isEqualTo(10L);
-        assertThat(result.totalCost()).isEqualByComparingTo(new BigDecimal("95000000"));
-        assertThat(result.estimated()).isFalse();
-    }
-
-    @Test
-    void getStaffCost_FallsBackToBaseSalary() {
-        // Tháng 9 chưa chốt lương -> tạm tính theo ngày công thực tế (như test prorate trên)
-        YearMonth month = YearMonth.of(2026, 9);
-        when(payrollRepository.countPayrolled(eq("2026-09"), any())).thenReturn(0L);
-        List<EmployeeRepository.ActiveSalaryRow> rows = List.of(
-                salaryRow("12000000", LocalDate.of(2025, 1, 1), null),
-                salaryRow("8000000", LocalDate.of(2026, 9, 15), null),
-                salaryRow("10000000", LocalDate.of(2025, 6, 1), LocalDate.of(2026, 9, 20)));
-        when(employeeRepository.findActiveSalaries(month.atDay(1), month.atEndOfMonth()))
-                .thenReturn(rows);
-        when(employeeRepository.countActive(month.atDay(1), month.atEndOfMonth())).thenReturn(3L);
-
-        StaffCostResponse result = dashboardService.getStaffCost(month);
-
-        assertThat(result.month()).isEqualTo(month);
-        assertThat(result.employeeCount()).isEqualTo(3L);
-        assertThat(result.totalCost()).isEqualByComparingTo(new BigDecimal("22933333.34"));
-        assertThat(result.estimated()).isTrue();
+        assertThat(dashboardService.getStaffCost(month)).isSameAs(expected);
     }
 
     @Test
@@ -289,16 +214,45 @@ class DashboardServiceTest {
                 .thenReturn(new BigDecimal("1000000"));
         when(supplierRepository.sumOpeningBalanceTotal()).thenReturn(new BigDecimal("3000000"));
 
+        SupplierRepository.SupplierDebtSummaryProjection supplier =
+                mock(SupplierRepository.SupplierDebtSummaryProjection.class);
+        when(supplier.getId()).thenReturn(11L);
+        when(supplier.getCode()).thenReturn("NCC-01");
+        when(supplier.getName()).thenReturn("Nhà cung cấp A");
+        when(supplier.getTotalDebt()).thenReturn(new BigDecimal("3000000"));
+        when(supplier.getOverdueDebt()).thenReturn(new BigDecimal("1000000"));
+        when(supplier.getOpeningBalance()).thenReturn(new BigDecimal("1000000"));
+        when(supplier.getOrderDebt()).thenReturn(new BigDecimal("2000000"));
+        @SuppressWarnings("unchecked")
+        Page<SupplierRepository.SupplierDebtSummaryProjection> supplierPage = mock(Page.class);
+        when(supplierPage.getContent()).thenReturn(List.of(supplier));
+        when(supplierPage.getTotalElements()).thenReturn(3L);
+        when(supplierRepository.findTopSuppliersWithDebt(
+                eq("COMPLETED"), eq("PAID"), eq("ACTIVE"), any()))
+                .thenReturn(supplierPage);
+
         DebtSummaryResponse result = dashboardService.getDebtSummary();
 
-        assertThat(result.totalReceivable()).isEqualByComparingTo(BigDecimal.ZERO);
-        assertThat(result.receivableCount()).isZero();
         assertThat(result.totalPayable()).isEqualByComparingTo(new BigDecimal("8000000"));
         assertThat(result.payableCount()).isEqualTo(2L);
         assertThat(result.payableOverdue()).isEqualByComparingTo(new BigDecimal("1000000"));
+        assertThat(result.supplierCount()).isEqualTo(3L);
+        assertThat(result.topSuppliers()).hasSize(1);
+
+        SupplierDebtSummaryResponse top = result.topSuppliers().get(0);
+        assertThat(top.code()).isEqualTo("NCC-01");
+        assertThat(top.openingBalance()).isEqualByComparingTo(new BigDecimal("1000000"));
+        assertThat(top.orderDebt()).isEqualByComparingTo(new BigDecimal("2000000"));
+        assertThat(top.totalDebt()).isEqualByComparingTo(new BigDecimal("3000000"));
     }
 
-    private static List<PayrollStatus> finalPayroll() {
-        return List.of(PayrollStatus.APPROVED, PayrollStatus.PAID);
+    private static InvoiceRepository.DailyRevenueRow revenueRow(
+            LocalDate day, String revenue, String cogs, Long orderCount) {
+        InvoiceRepository.DailyRevenueRow row = mock(InvoiceRepository.DailyRevenueRow.class);
+        when(row.getDay()).thenReturn(day);
+        when(row.getRevenue()).thenReturn(new BigDecimal(revenue));
+        when(row.getCogs()).thenReturn(new BigDecimal(cogs));
+        when(row.getOrderCount()).thenReturn(orderCount);
+        return row;
     }
 }

@@ -28,6 +28,7 @@ const STOCKTAKE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
 // Đối soát tiền về là việc của kế toán; chủ doanh nghiệp xem và xử lý được toàn bộ
 const BANK_TRANSACTION_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 const SALARY_RULE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
+const PAYROLL_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 const ADMIN_USER_ROLES: RoleCode[] = ['ADMIN', 'OWNER', 'HR_STAFF']
 const EMPLOYEE_ROLES: RoleCode[] = ['HR_STAFF', 'OWNER']
 const ATTENDANCE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
@@ -44,6 +45,7 @@ const MENU_ITEMS: MenuItemConfig[] = [
   { path: '/purchase-orders', label: 'Phiếu nhập hàng', roles: PURCHASE_ORDER_READ_ROLES },
   { path: '/tax-categories', label: 'Mức thuế VAT', roles: TAX_CATEGORY_ROLES },
   { path: '/salary-rules', label: 'Quy tắc lương', roles: SALARY_RULE_ROLES },
+  { path: '/payrolls', label: 'Bảng lương', roles: PAYROLL_ROLES },
   { path: '/employees', label: 'Nhân viên', roles: EMPLOYEE_ROLES },
   { path: '/attendances', label: 'Chấm công', roles: ATTENDANCE_ROLES },
   { path: '/leave-requests', label: 'Nghỉ phép' },
@@ -68,6 +70,7 @@ export {
   STOCKTAKE_ROLES,
   BANK_TRANSACTION_ROLES,
   SALARY_RULE_ROLES,
+  PAYROLL_ROLES,
   ADMIN_USER_ROLES,
   EMPLOYEE_ROLES,
   ATTENDANCE_ROLES

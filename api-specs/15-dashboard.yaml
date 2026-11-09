@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: >
     Dashboard tổng hợp cho chủ doanh nghiệp và quản trị viên: doanh thu/lợi nhuận,
-    tồn kho, công nợ, biểu đồ doanh thu và chi phí nhân sự. Chỉ ADMIN và OWNER
-    được truy cập.
+    tồn kho, phải trả nhà cung cấp, biểu đồ doanh thu và chi phí nhân sự. Chỉ ADMIN
+    và OWNER được truy cập.
 servers:
   - url: http://localhost:8080
 tags:
@@ -24,8 +24,20 @@ components:
         timestamp: { type: string, format: date-time }
     DashboardPeriod:
       type: string
-      enum: [TODAY, THIS_WEEK, THIS_MONTH, THIS_QUARTER, THIS_YEAR]
+      enum: [TODAY, YESTERDAY, THIS_WEEK, LAST_WEEK, THIS_MONTH, LAST_MONTH, THIS_QUARTER, LAST_QUARTER, THIS_YEAR, LAST_YEAR, CUSTOM]
       default: THIS_MONTH
+      description: >-
+        Kỳ thống kê doanh thu. Các kỳ YESTERDAY/LAST_* xem kỳ đã khép lại.
+        CUSTOM xem khoảng ngày tự chọn và phải truyền kèm from, to.
+    PreviousPeriodResponse:
+      type: object
+      description: Số liệu kỳ liền trước cùng độ dài để so sánh
+      properties:
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        revenue: { type: number, description: "Doanh thu thuần kỳ trước (VND)" }
+        profit: { type: number, description: "Lợi nhuận kỳ trước (VND)" }
+        orderCount: { type: integer, format: int64, description: "Số hóa đơn COMPLETED kỳ trước" }
     RevenueSummaryResponse:
       type: object
       properties:
@@ -37,6 +49,7 @@ components:
         staffCost: { type: number, description: "Chi phí nhân sự trong kỳ (VND)" }
         profit: { type: number, description: "revenue - cogs - staffCost (VND)" }
         orderCount: { type: integer, format: int64, description: "Số hóa đơn COMPLETED" }
+        previous: { $ref: '#/components/schemas/PreviousPeriodResponse' }
     LowStockItem:
       type: object
       properties:
@@ -55,25 +68,51 @@ components:
           type: array
           description: "Tối đa 10 biến thể sắp hết hàng"
           items: { $ref: '#/components/schemas/LowStockItem' }
+    DashboardSupplierDebt:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string }
+        name: { type: string }
+        totalDebt: { type: number, description: "Nợ cuối kỳ = nợ đầu kỳ + phát sinh" }
+        overdueDebt: { type: number, description: "Nợ quá hạn từ phiếu nhập" }
+        openingBalance: { type: number, description: "Nợ đầu kỳ còn lại của nhà cung cấp" }
+        orderDebt: { type: number, description: "Nợ phát sinh từ phiếu nhập COMPLETED còn nợ" }
     DebtSummaryResponse:
       type: object
       properties:
-        totalReceivable: { type: number, description: "Phải thu khách hàng (hiện luôn 0)" }
-        receivableCount: { type: integer, format: int64 }
-        totalPayable: { type: number, description: "Phải trả nhà cung cấp" }
-        payableCount: { type: integer, format: int64 }
+        totalPayable: { type: number, description: "Tổng phải trả nhà cung cấp" }
+        payableCount: { type: integer, format: int64, description: "Số phiếu nhập còn nợ" }
         payableOverdue: { type: number, description: "Phải trả quá hạn" }
+        supplierCount: { type: integer, format: int64, description: "Tổng số nhà cung cấp còn nợ" }
+        topSuppliers:
+          type: array
+          description: "Tối đa 5 nhà cung cấp còn nợ, sắp theo nợ cuối kỳ giảm dần"
+          items: { $ref: '#/components/schemas/DashboardSupplierDebt' }
+    ChartGranularity:
+      type: string
+      enum: [DAY, MONTH]
+      description: "DAY nếu kỳ tối đa 92 ngày; dài hơn thì gộp theo MONTH"
     DailyRevenuePoint:
       type: object
       properties:
-        date: { type: string, format: date }
+        date:
+          type: string
+          format: date
+          description: "Ngày của điểm, hoặc ngày đầu của tháng khi granularity=MONTH"
         revenue: { type: number }
-        profit: { type: number }
+        profit: { type: number, description: "Đã trừ giá vốn và chi phí nhân sự phân bổ" }
         orderCount: { type: integer, format: int64 }
     RevenueChartResponse:
       type: object
       properties:
-        days: { type: integer, description: "Số ngày của biểu đồ" }
+        days: { type: integer, description: "Số ngày của kỳ" }
+        granularity: { $ref: '#/components/schemas/ChartGranularity' }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        totalRevenue: { type: number, description: "Tổng doanh thu cả kỳ (VND)" }
+        totalProfit: { type: number, description: "Tổng lợi nhuận cả kỳ (VND)" }
+        totalOrders: { type: integer, format: int64, description: "Tổng số hóa đơn bán hoàn tất" }
         points:
           type: array
           items: { $ref: '#/components/schemas/DailyRevenuePoint' }
@@ -88,7 +127,7 @@ paths:
   /api/dashboard/revenue:
     get:
       tags: [Dashboard]
-      summary: Doanh thu và lợi nhuận theo kỳ
+      summary: Doanh thu và lợi nhuận theo kỳ hiện tại, kỳ quá khứ hoặc khoảng tự chọn
       operationId: getDashboardRevenue
       security: [ { bearerAuth: [] } ]
       x-required-roles: [ADMIN, OWNER]
@@ -97,6 +136,20 @@ paths:
           in: query
           required: false
           schema: { $ref: '#/components/schemas/DashboardPeriod' }
+        - name: from
+          in: query
+          required: false
+          description: >-
+            Ngày bắt đầu, định dạng yyyy-MM-dd. Bắt buộc khi period=CUSTOM
+            và không được lớn hơn hôm nay.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: >-
+            Ngày kết thúc, định dạng yyyy-MM-dd. Bắt buộc khi period=CUSTOM;
+            nếu lớn hơn hôm nay sẽ được giới hạn về hôm nay. Khoảng tối đa 366 ngày.
+          schema: { type: string, format: date }
       responses:
         '200':
           description: Lấy doanh thu thành công
@@ -108,6 +161,7 @@ paths:
                   code: { type: integer, example: 200 }
                   message: { type: string, example: "Lấy doanh thu thành công" }
                   data: { $ref: '#/components/schemas/RevenueSummaryResponse' }
+        '400': { description: Khoảng ngày thiếu/không hợp lệ hoặc quá 366 ngày (INVALID_DATE_RANGE) }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
   /api/dashboard/inventory:
@@ -133,7 +187,7 @@ paths:
   /api/dashboard/debts:
     get:
       tags: [Dashboard]
-      summary: Tổng công nợ phải thu/phải trả
+      summary: Tổng phải trả nhà cung cấp và top nhà cung cấp còn nợ
       operationId: getDashboardDebts
       security: [ { bearerAuth: [] } ]
       x-required-roles: [ADMIN, OWNER]
@@ -153,14 +207,32 @@ paths:
   /api/dashboard/revenue-chart:
     get:
       tags: [Dashboard]
-      summary: Biểu đồ doanh thu N ngày gần nhất
+      summary: Biểu đồ doanh thu theo kỳ đang chọn (hoặc N ngày gần nhất)
       operationId: getDashboardRevenueChart
       security: [ { bearerAuth: [] } ]
       x-required-roles: [ADMIN, OWNER]
       parameters:
+        - name: period
+          in: query
+          required: false
+          description: >-
+            Kỳ cần vẽ biểu đồ, dùng cùng giá trị với thẻ doanh thu.
+            Không truyền thì biểu đồ lấy days ngày gần nhất.
+          schema: { $ref: '#/components/schemas/DashboardPeriod' }
+        - name: from
+          in: query
+          required: false
+          description: Ngày bắt đầu khi period=CUSTOM (yyyy-MM-dd)
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: Ngày kết thúc khi period=CUSTOM (yyyy-MM-dd)
+          schema: { type: string, format: date }
         - name: days
           in: query
           required: false
+          description: Chỉ dùng khi không truyền period; mặc định 7
           schema: { type: integer, minimum: 1, maximum: 31, default: 7 }
       responses:
         '200':
@@ -173,7 +245,7 @@ paths:
                   code: { type: integer, example: 200 }
                   message: { type: string, example: "Lấy biểu đồ doanh thu thành công" }
                   data: { $ref: '#/components/schemas/RevenueChartResponse' }
-        '400': { description: days ngoài khoảng 1-31 }
+        '400': { description: Khoảng ngày không hợp lệ hoặc days ngoài khoảng 1-31 }
         '401': { description: Chưa đăng nhập }
         '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
   /api/dashboard/staff-cost:

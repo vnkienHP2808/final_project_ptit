@@ -34,9 +34,7 @@ const useCategoryActions = ({ onReload, onGoToFirstPage, onChanged }: UseCategor
 
   const handleSave = async (payload: CreateCategoryRequest, id?: number) => {
     try {
-      const response = id
-        ? await categoryService.update(id, payload)
-        : await categoryService.create(payload)
+      const response = id ? await categoryService.update(id, payload) : await categoryService.create(payload)
       showSuccess(response.data.message)
       if (!id) onGoToFirstPage()
       onReload()
