@@ -1,23 +1,23 @@
-import { Button, Card, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
 import {
-  AuditOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-  PlusOutlined,
-  SendOutlined
-} from '@ant-design/icons'
+  Button,
+  DataTable,
+  IconButton,
+  Pagination,
+  StateView,
+  StatusBadge,
+  type DataColumn
+} from '@/shared/design-system'
 import type { StocktakeSummary } from '@/shared/types/stocktake.type'
-import { formatStocktakeDate, isEditableStatus, STOCKTAKE_STATUS_META } from '../../stocktake.util'
+import { formatStocktakeDate, isEditableStatus } from '../../stocktake.util'
 
 interface StocktakeTableProps {
   data: StocktakeSummary[]
   isLoading: boolean
+  /** Trang hiện tại, đếm từ 0 như API */
   page: number
   pageSize: number
   total: number
+  /** Trang đếm từ 1 (giống Ant Design trước đây) để giữ nguyên handler của use-stocktake-list */
   onPageChange: (page: number, size: number) => void
   onCreate: () => void
   onDetail: (stocktake: StocktakeSummary) => void
@@ -27,6 +27,7 @@ interface StocktakeTableProps {
   onDelete: (stocktake: StocktakeSummary) => void
 }
 
+// Phần bảng và phân trang; khung Card flush cùng thanh lọc nằm ở trang cha
 const StocktakeTable = ({
   data,
   isLoading,
@@ -41,169 +42,131 @@ const StocktakeTable = ({
   onReject,
   onDelete
 }: StocktakeTableProps) => {
-  const columns: ColumnsType<StocktakeSummary> = [
+  const columns: DataColumn<StocktakeSummary>[] = [
     {
-      title: 'Mã phiếu',
       key: 'code',
+      title: 'Mã phiếu',
       width: 180,
-      render: (_, stocktake) => (
-        <div>
-          <Typography.Text strong className='text-slate-800'>
-            {stocktake.code}
-          </Typography.Text>
-          <div className='mt-1'>
-            <Tag color={STOCKTAKE_STATUS_META[stocktake.status].color} className='!mr-0'>
-              {STOCKTAKE_STATUS_META[stocktake.status].label}
-            </Tag>
-          </div>
-        </div>
+      render: (stocktake) => <span className='sb-mono text-text-strong font-semibold'>{stocktake.code}</span>
+    },
+    {
+      key: 'status',
+      title: 'Trạng thái',
+      width: 140,
+      render: (stocktake) => <StatusBadge kind='stocktake' status={stocktake.status} size='sm' />
+    },
+    {
+      key: 'warehouseName',
+      title: 'Kho',
+      width: 170,
+      render: (stocktake) => <span className='text-text-secondary'>{stocktake.warehouseName}</span>
+    },
+    {
+      key: 'stocktakeDate',
+      title: 'Ngày kiểm kê',
+      width: 130,
+      render: (stocktake) => (
+        <span className='sb-num text-text-secondary'>{formatStocktakeDate(stocktake.stocktakeDate)}</span>
       )
     },
     {
-      title: 'Kho',
-      dataIndex: 'warehouseName',
-      key: 'warehouseName',
-      width: 170,
-      render: (value: string) => <span className='text-sm text-slate-600'>{value}</span>
-    },
-    {
-      title: 'Ngày kiểm kê',
-      dataIndex: 'stocktakeDate',
-      key: 'stocktakeDate',
-      width: 130,
-      render: (value: string) => <span className='text-sm text-slate-600'>{formatStocktakeDate(value)}</span>
-    },
-    {
-      title: 'Ghi chú',
       key: 'note',
-      render: (_, stocktake) => (
+      title: 'Ghi chú',
+      width: 240,
+      render: (stocktake) => (
         <div className='max-w-[320px]'>
-          <div className='line-clamp-2 text-sm text-slate-600'>{stocktake.note || 'Không có ghi chú'}</div>
+          <div className='text-text-secondary line-clamp-2'>{stocktake.note || 'Không có ghi chú'}</div>
           {stocktake.status === 'REJECTED' && stocktake.rejectReason && (
-            <div className='mt-1 line-clamp-2 text-xs text-rose-500'>Lý do: {stocktake.rejectReason}</div>
+            <div className='text-status-danger-fg mt-1 line-clamp-2 text-xs'>Lý do: {stocktake.rejectReason}</div>
           )}
         </div>
       )
     },
     {
-      title: 'Người lập',
       key: 'createdByName',
+      title: 'Người lập',
       width: 160,
-      render: (_, stocktake) => (
-        <div className='text-sm text-slate-600'>
+      render: (stocktake) => (
+        <div className='text-text-secondary'>
           <div>{stocktake.createdByName || '—'}</div>
-          {stocktake.approvedByName && <div className='text-xs text-slate-400'>Duyệt: {stocktake.approvedByName}</div>}
+          {stocktake.approvedByName && <div className='text-text-muted text-xs'>Duyệt: {stocktake.approvedByName}</div>}
         </div>
       )
     },
     {
-      title: 'Thao tác',
       key: 'actions',
+      title: 'Thao tác',
       width: 150,
       align: 'right',
-      render: (_, stocktake) => (
-        <Flex justify='flex-end' gap={2}>
-          <Tooltip title='Xem chi tiết / nhập số đếm'>
-            <Button
-              type='text'
-              icon={<EyeOutlined />}
-              onClick={() => onDetail(stocktake)}
-              aria-label='Xem chi tiết phiếu kiểm kê'
-            />
-          </Tooltip>
+      render: (stocktake) => (
+        <div className='flex justify-end gap-0.5'>
+          <IconButton icon='eye' label='Xem chi tiết phiếu kiểm kê' size='sm' onClick={() => onDetail(stocktake)} />
           {isEditableStatus(stocktake.status) && (
-            <Tooltip title='Gửi duyệt'>
-              <Button
-                type='text'
-                icon={<SendOutlined className='text-sky-600' />}
-                onClick={() => onSubmit(stocktake.id)}
-                aria-label='Gửi duyệt phiếu kiểm kê'
-              />
-            </Tooltip>
+            <IconButton icon='send' label='Gửi duyệt phiếu kiểm kê' size='sm' onClick={() => onSubmit(stocktake.id)} />
           )}
           {stocktake.status === 'DRAFT' && (
-            <Tooltip title='Xóa phiếu nháp'>
-              <Button
-                type='text'
-                danger
-                icon={<DeleteOutlined />}
-                onClick={() => onDelete(stocktake)}
-                aria-label='Xóa phiếu kiểm kê nháp'
-              />
-            </Tooltip>
+            <IconButton
+              icon='delete'
+              label='Xóa phiếu kiểm kê nháp'
+              size='sm'
+              variant='danger-ghost'
+              onClick={() => onDelete(stocktake)}
+            />
           )}
           {stocktake.status === 'PENDING_APPROVAL' && (
             <>
-              <Tooltip title='Duyệt phiếu'>
-                <Button
-                  type='text'
-                  icon={<CheckCircleOutlined className='text-emerald-600' />}
-                  onClick={() => onApprove(stocktake.id)}
-                  aria-label='Duyệt phiếu kiểm kê'
-                />
-              </Tooltip>
-              <Tooltip title='Từ chối phiếu'>
-                <Button
-                  type='text'
-                  danger
-                  icon={<CloseCircleOutlined />}
-                  onClick={() => onReject(stocktake)}
-                  aria-label='Từ chối phiếu kiểm kê'
-                />
-              </Tooltip>
+              <IconButton
+                icon='check-circle'
+                label='Duyệt phiếu kiểm kê'
+                size='sm'
+                onClick={() => onApprove(stocktake.id)}
+              />
+              <IconButton
+                icon='close-circle'
+                label='Từ chối phiếu kiểm kê'
+                size='sm'
+                variant='danger-ghost'
+                onClick={() => onReject(stocktake)}
+              />
             </>
           )}
-        </Flex>
+        </div>
       )
     }
   ]
 
   return (
-    <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={8}>
-          <AuditOutlined className='text-emerald-500' />
-          <span>Danh sách phiếu kiểm kê</span>
-          <Tag className='!mr-0' color='green'>
-            {total}
-          </Tag>
-        </Flex>
-      }
-    >
-      <Table<StocktakeSummary>
+    <>
+      <DataTable<StocktakeSummary>
+        layout='fit'
         rowKey='id'
         columns={columns}
-        dataSource={data}
+        rows={data}
         loading={isLoading}
-        scroll={{ x: 980 }}
-        locale={{
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <Flex vertical gap={8} align='center'>
-                  <span className='text-slate-500'>Chưa có phiếu kiểm kê nào</span>
-                  <Button type='primary' ghost icon={<PlusOutlined />} onClick={onCreate}>
-                    Tạo phiếu kiểm kê đầu tiên
-                  </Button>
-                </Flex>
-              }
-            />
-          )
-        }}
-        pagination={{
-          current: page + 1,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 20, 50],
-          showTotal: (count, range) => `${range[0]}-${range[1]} trong ${count} phiếu`,
-          onChange: onPageChange,
-          className: '!mb-0 !mt-4'
-        }}
+        empty={
+          <StateView
+            compact
+            kind='empty'
+            title='Chưa có phiếu kiểm kê nào'
+            actions={
+              <Button size='sm' icon='plus' onClick={onCreate}>
+                Tạo phiếu kiểm kê đầu tiên
+              </Button>
+            }
+          />
+        }
       />
-    </Card>
+      <div className='border-border-subtle border-t px-[18px] py-3'>
+        <Pagination
+          page={page + 1}
+          pageSize={pageSize}
+          total={total}
+          unit='phiếu'
+          onChange={(nextPage) => onPageChange(nextPage, pageSize)}
+          onPageSizeChange={(nextSize) => onPageChange(1, nextSize)}
+        />
+      </div>
+    </>
   )
 }
 

@@ -22,7 +22,6 @@ const TAX_CATEGORY_WRITE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 const PRODUCT_READ_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'ACCOUNTANT', 'OWNER']
 // Kế toán chỉ xem sản phẩm để gắn mức thuế; nhân viên kho/quản lý mới được sửa
 const PRODUCT_WRITE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
-const PRODUCT_POS_ROLES: RoleCode[] = ['SALES_STAFF', 'OWNER']
 const INVOICE_ROLES: RoleCode[] = ['SALES_STAFF', 'OWNER']
 const STOCKTAKE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
 // Đối soát tiền về là việc của kế toán; chủ doanh nghiệp xem và xử lý được toàn bộ
@@ -35,6 +34,7 @@ const ATTENDANCE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 
 const MENU_ITEMS: MenuItemConfig[] = [
   { path: '/', label: 'Trang chủ' },
+  { path: '/assistant', label: 'Trợ lý thuế' },
   { path: '/company', label: 'Doanh nghiệp', roles: COMPANY_ROLES },
   { path: '/customers', label: 'Khách hàng', roles: CUSTOMER_ROLES },
   { path: '/suppliers', label: 'Nhà cung cấp', roles: SUPPLIER_READ_ROLES },
@@ -65,7 +65,6 @@ export {
   TAX_CATEGORY_WRITE_ROLES,
   PRODUCT_READ_ROLES,
   PRODUCT_WRITE_ROLES,
-  PRODUCT_POS_ROLES,
   INVOICE_ROLES,
   STOCKTAKE_ROLES,
   BANK_TRANSACTION_ROLES,

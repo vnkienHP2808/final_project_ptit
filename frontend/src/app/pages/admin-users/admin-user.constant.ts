@@ -1,10 +1,12 @@
-import { ROLE_COLORS, ROLE_LABELS } from '@/shared/constants/role.constant'
+import type { IconName, Tone } from '@/shared/design-system'
+import { ROLE_LABELS } from '@/shared/constants/role.constant'
 import type { RoleCode } from '@/shared/types/auth.type'
 import type { UserStatus } from '@/shared/types/admin-user.type'
 
 interface UserStatusMeta {
   label: string
-  color: string
+  tone: Tone
+  icon: IconName
   description: string
 }
 
@@ -23,22 +25,35 @@ const ROLE_DESCRIPTIONS: Record<RoleCode, string> = {
   WAREHOUSE_STAFF: 'Nhập xuất kho và quản lý hàng hoá'
 }
 
+// Màu thẻ vai trò theo tone của design system (thay bảng màu Ant Design ROLE_COLORS)
+const ROLE_TONES: Record<RoleCode, Tone> = {
+  ADMIN: 'warning',
+  OWNER: 'info',
+  HR_STAFF: 'attention',
+  ACCOUNTANT: 'ai',
+  SALES_STAFF: 'success',
+  WAREHOUSE_STAFF: 'neutral'
+}
+
 const USER_STATUSES: UserStatus[] = ['ACTIVE', 'INACTIVE', 'LOCKED']
 
 const USER_STATUS_META: Record<UserStatus, UserStatusMeta> = {
   ACTIVE: {
     label: 'Đang hoạt động',
-    color: 'success',
+    tone: 'success',
+    icon: 'check-circle',
     description: 'Có thể đăng nhập hệ thống'
   },
   INACTIVE: {
     label: 'Đã vô hiệu hoá',
-    color: 'default',
+    tone: 'neutral',
+    icon: 'stop',
     description: 'Tài khoản đã bị vô hiệu hoá, có thể kích hoạt lại'
   },
   LOCKED: {
     label: 'Đã khóa',
-    color: 'error',
+    tone: 'danger',
+    icon: 'lock',
     description: 'Không thể đăng nhập'
   }
 }
@@ -51,7 +66,7 @@ const USER_STATUS_OPTIONS = USER_STATUSES.map((status) => ({
 const ROLE_OPTIONS = ALL_ROLES.map((role) => ({
   value: role,
   label: ROLE_LABELS[role],
-  color: ROLE_COLORS[role],
+  tone: ROLE_TONES[role],
   description: ROLE_DESCRIPTIONS[role]
 }))
 
@@ -60,6 +75,7 @@ export {
   HR_ASSIGNABLE_ROLES,
   ALL_ROLES,
   ROLE_DESCRIPTIONS,
+  ROLE_TONES,
   ROLE_OPTIONS,
   USER_STATUSES,
   USER_STATUS_META,

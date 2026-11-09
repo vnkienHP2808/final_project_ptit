@@ -1,26 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
-import { Button, Card, Flex, Input, Typography } from 'antd'
-import { LockOutlined, UserOutlined } from '@ant-design/icons'
-import { Controller, useForm } from 'react-hook-form'
+import { useEffect, useRef } from 'react'
+import { useForm } from 'react-hook-form'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Button, Field, Input, PasswordInput } from '@/shared/design-system'
+import loginBg from '@/shared/design-system/assets/login-bg.jpg'
+import lockupSrc from '@/shared/design-system/assets/smallbiz-lockup.png'
+import markSrc from '@/shared/design-system/assets/smallbiz-mark.png'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
+import useThemeMode from '@/shared/hook/useThemeMode'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import type { LoginRequest } from '@/shared/types/auth.type'
-import loginBg from '@/assets/images/login-bg.jpg'
 
 const LoginPage = () => {
   const {
-    control,
+    register,
     handleSubmit,
-    formState: { errors }
+    formState: { errors, isSubmitting }
   } = useForm<LoginRequest>()
   const { login, isLogin } = useAuthenHook()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
   const { showSuccess, showInfo, showError } = useNotificationHook()
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { mode } = useThemeMode()
   const didNotifyExpired = useRef(false)
 
   // Interceptor đưa về đây kèm ?expired=1 khi phiên hết hạn — báo một lần rồi dọn URL
@@ -37,16 +39,14 @@ const LoginPage = () => {
     navigate(redirect, { replace: true })
   }
 
+  // Nút ở trạng thái loading thì bị khóa, nên không gửi hai lần trong lúc chờ API
   const onLogin = handleSubmit(async (values: LoginRequest) => {
     try {
-      setIsSubmitting(true)
       await login(values)
       showSuccess('Đăng nhập thành công')
       redirectToOrigin()
     } catch (error) {
       showError(getErrorMessage(error))
-    } finally {
-      setIsSubmitting(false)
     }
   })
 
@@ -55,95 +55,63 @@ const LoginPage = () => {
 
   return (
     <div
-      className='flex min-h-dvh w-full items-center justify-center px-4 md:px-0'
-      style={{
-        backgroundImage: `url(${loginBg})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat'
-      }}
+      className='relative grid min-h-dvh w-full place-items-center px-4'
+      style={{ backgroundImage: `url(${loginBg})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
     >
-      {/* Overlay tối nhẹ để chữ dễ đọc trên ảnh nền */}
-      <div className='absolute inset-0 bg-black/40' />
+      {/* Lớp phủ tối để thẻ đăng nhập nổi trên ảnh nền */}
+      <div className='absolute inset-0' style={{ background: 'rgba(15,23,42,.55)' }} />
 
-      <Card
-        className='relative z-10 w-full max-w-sm rounded-3xl border border-white/40 bg-white/90 p-8 shadow-2xl backdrop-blur-md md:p-12'
-        bodyStyle={{ padding: 0 }}
+      <form
+        onSubmit={onLogin}
+        noValidate
+        className='rounded-dialog bg-surface-card relative flex w-full max-w-[380px] flex-col gap-[18px] px-8 pt-8 pb-6 shadow-[var(--shadow-lg)]'
       >
-        <div className='px-6 pt-6 text-center'>
-          <Flex align='center' justify='center' className='mb-4'>
-            <Typography.Title level={2} className='font-bold tracking-tight text-slate-900'>
-              SmallBiz Manager
-            </Typography.Title>
-          </Flex>
-          <Typography.Text type='secondary' className='text-sm text-slate-600'>
-            Hệ thống hỗ trợ quản lý doanh nghiệp
-          </Typography.Text>
+        <div className='mb-1 flex flex-col items-center gap-2.5'>
+          {mode === 'dark' ? (
+            // Chữ của logo ghép là màu tối; trên nền tối dùng biểu tượng kèm chữ sáng
+            <div className='flex items-center gap-3'>
+              <img src={markSrc} alt='' className='h-12' />
+              <span className='text-text-strong text-[22px] leading-[1.05] font-bold tracking-[-0.02em]'>
+                SmallBiz
+                <br />
+                Manager
+              </span>
+            </div>
+          ) : (
+            <img src={lockupSrc} alt='SmallBiz Manager' className='h-14' />
+          )}
+          <p className='text-text-muted text-[13px]'>Hệ thống hỗ trợ quản lý doanh nghiệp</p>
         </div>
 
-        <div className='px-6 pb-8'>
-          <form onSubmit={onLogin} noValidate className='flex flex-col gap-5'>
-            <label className='flex flex-col gap-2'>
-              <span className='text-sm font-medium text-slate-700'>Tên đăng nhập</span>
-              <Controller
-                control={control}
-                name='username'
-                rules={{ required: 'Vui lòng nhập tên đăng nhập' }}
-                render={({ field }) => (
-                  <Input
-                    size='large'
-                    placeholder='admin'
-                    autoFocus
-                    status={errors.username ? 'error' : undefined}
-                    prefix={<UserOutlined />}
-                    className='text-slate-900 placeholder:text-slate-400'
-                    {...field}
-                  />
-                )}
-              />
-              {errors.username && <span className='text-xs font-medium text-red-500'>{errors.username.message}</span>}
-            </label>
+        <Field label='Tên đăng nhập' htmlFor='login-username' error={errors.username?.message}>
+          <Input
+            id='login-username'
+            size='lg'
+            icon='user'
+            placeholder='admin'
+            autoComplete='username'
+            autoFocus
+            error={!!errors.username}
+            {...register('username', { required: 'Vui lòng nhập tên đăng nhập' })}
+          />
+        </Field>
 
-            <label className='flex flex-col gap-2'>
-              <span className='text-sm font-medium text-slate-700'>Mật khẩu</span>
-              <Controller
-                control={control}
-                name='password'
-                rules={{ required: 'Vui lòng nhập mật khẩu' }}
-                render={({ field }) => (
-                  <Input.Password
-                    size='large'
-                    placeholder='••••••'
-                    status={errors.password ? 'error' : undefined}
-                    prefix={<LockOutlined />}
-                    className='text-slate-900 placeholder:text-slate-400'
-                    {...field}
-                  />
-                )}
-              />
-              {errors.password && <span className='text-xs font-medium text-red-500'>{errors.password.message}</span>}
-            </label>
+        <Field label='Mật khẩu' htmlFor='login-password' error={errors.password?.message}>
+          <PasswordInput
+            id='login-password'
+            size='lg'
+            placeholder='••••••'
+            error={!!errors.password}
+            {...register('password', { required: 'Vui lòng nhập mật khẩu' })}
+          />
+        </Field>
 
-            {/* loading của Button đã kèm disabled, chống double-submit */}
-            <Button
-              type='primary'
-              htmlType='submit'
-              size='large'
-              block
-              loading={isSubmitting}
-              className='font-semibold text-slate-900'
-            >
-              Đăng nhập
-            </Button>
-          </form>
-        </div>
+        <Button variant='primary' size='lg' block type='submit' loading={isSubmitting}>
+          Đăng nhập
+        </Button>
 
-        <div className='border-t border-slate-200/40 px-6 pb-6 text-center'>
-          <Typography.Text type='secondary' className='text-xs text-slate-500'>
-            © {new Date().getFullYear()} SmallBiz
-          </Typography.Text>
-        </div>
-      </Card>
+        <p className='text-text-muted text-center text-[11px]'>© {new Date().getFullYear()} SmallBiz</p>
+      </form>
     </div>
   )
 }

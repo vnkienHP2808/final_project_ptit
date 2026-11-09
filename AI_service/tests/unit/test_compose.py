@@ -22,7 +22,7 @@ def test_platform_services_and_internal_only_ai_ports():
         assert "ports" not in svc[name], name
     assert svc["ai-postgres"]["image"] == "pgvector/pgvector:pg16"
     assert svc["ai-worker"]["command"] == ["python", "-m", "app.workers.consumer"]
-    assert svc["backend"]["environment"]["AI_BASE_URL"] == "http://ai-service:8000"
+    assert svc["backend"]["environment"]["AI_BASE_URL"] == "${AI_BASE_URL:-http://ai-service:8000}"
 
 
 def test_ai_environment_points_at_platform_services_and_references_secrets():

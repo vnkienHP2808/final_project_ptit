@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, DatePicker, Flex, Input, Modal, Select, Typography } from 'antd'
-import { AuditOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
+import { Alert, Button, DatePicker, Dialog, Field, Select, Textarea } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import type { CreateStocktakeRequest } from '@/shared/types/stocktake.type'
 import type { Warehouse } from '@/shared/types/warehouse.type'
@@ -15,6 +14,8 @@ interface StocktakeCreateModalProps {
   onSubmit: (payload: CreateStocktakeRequest) => Promise<boolean>
 }
 
+const NOTE_MAX_LENGTH = 500
+
 const StocktakeCreateModal = ({
   open,
   warehouses,
@@ -25,7 +26,8 @@ const StocktakeCreateModal = ({
 }: StocktakeCreateModalProps) => {
   const { showError } = useNotificationHook()
   const [warehouseId, setWarehouseId] = useState<number | undefined>(undefined)
-  const [stocktakeDate, setStocktakeDate] = useState<Dayjs>(dayjs())
+  // null khi ô ngày trống, gõ sai hoặc là ngày tương lai: chặn tạo phiếu thay vì gửi ngày cũ
+  const [stocktakeDate, setStocktakeDate] = useState<Dayjs | null>(dayjs())
   const [note, setNote] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -46,6 +48,10 @@ const StocktakeCreateModal = ({
       showError('Vui lòng chọn kho kiểm kê')
       return
     }
+    if (!stocktakeDate) {
+      showError('Vui lòng chọn ngày kiểm kê hợp lệ')
+      return
+    }
 
     setIsSubmitting(true)
     try {
@@ -60,77 +66,62 @@ const StocktakeCreateModal = ({
   }
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={560}
-      title={
-        <Flex align='center' gap={8}>
-          <AuditOutlined className='text-emerald-500' />
-          <span>Tạo phiếu kiểm kê</span>
-        </Flex>
-      }
+      onClose={onCancel}
+      size='md'
+      icon='audit'
+      title='Tạo phiếu kiểm kê'
       footer={
-        <Flex justify='flex-end' gap={8}>
+        <>
           <Button onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button type='primary' loading={isSubmitting} onClick={handleSubmit}>
+          <Button variant='primary' loading={isSubmitting} onClick={() => void handleSubmit()}>
             Tạo phiếu
           </Button>
-        </Flex>
+        </>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
-        <Alert
-          type='info'
-          showIcon
-          message='Hệ thống sẽ chốt tồn hiện tại của toàn bộ biến thể trong kho'
-          description='Sau khi tạo, bạn nhập số đếm thực tế cho từng biến thể rồi gửi duyệt.'
-        />
+      <div className='flex flex-col gap-4'>
+        <Alert tone='info' title='Hệ thống sẽ chốt tồn hiện tại của toàn bộ biến thể trong kho'>
+          Sau khi tạo, bạn nhập số đếm thực tế cho từng biến thể rồi gửi duyệt.
+        </Alert>
 
-        <div>
-          <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Kho kiểm kê</Typography.Text>
-          <Select<number>
-            value={warehouseId}
-            onChange={setWarehouseId}
-            loading={isWarehouseLoading}
-            placeholder='Chọn kho kiểm kê'
-            className='w-full'
+        <Field label='Kho kiểm kê' htmlFor='stocktake-create-warehouse'>
+          <Select
+            id='stocktake-create-warehouse'
+            value={warehouseId ?? ''}
+            onChange={(event) => setWarehouseId(event.target.value ? Number(event.target.value) : undefined)}
+            placeholder={isWarehouseLoading ? 'Đang tải danh sách kho…' : 'Chọn kho kiểm kê'}
             options={warehouses.map((warehouse) => ({
               value: warehouse.id,
               label: warehouse.isDefault ? `${warehouse.name} (mặc định)` : warehouse.name
             }))}
           />
-        </div>
+        </Field>
 
-        <div>
-          <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Ngày kiểm kê</Typography.Text>
+        <Field label='Ngày kiểm kê' htmlFor='stocktake-create-date'>
           <DatePicker
-            className='w-full'
-            format='DD/MM/YYYY'
+            id='stocktake-create-date'
             value={stocktakeDate}
-            onChange={(value) => value && setStocktakeDate(value)}
-            disabledDate={(current) => current.isAfter(dayjs(), 'day')}
-            allowClear={false}
+            onChange={setStocktakeDate}
+            maxDate={dayjs().endOf('day')}
           />
-        </div>
+        </Field>
 
-        <div>
-          <div className='mb-1.5 flex items-center justify-between gap-3'>
-            <Typography.Text className='text-xs font-medium text-slate-500'>Ghi chú</Typography.Text>
-            <span className='text-xs text-slate-400 tabular-nums'>{note.length}/500</span>
-          </div>
-          <Input.TextArea
+        <Field label='Ghi chú' htmlFor='stocktake-create-note' hint={`${note.length}/${NOTE_MAX_LENGTH}`}>
+          <Textarea
+            id='stocktake-create-note'
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder='Ví dụ: Kiểm kê định kỳ cuối tháng'
-            maxLength={500}
-            autoSize={{ minRows: 3, maxRows: 5 }}
+            maxLength={NOTE_MAX_LENGTH}
+            rows={3}
           />
-        </div>
+        </Field>
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

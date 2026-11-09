@@ -237,7 +237,17 @@ public class AdminUserService {
             changed = true;
         }
 
-        if (request.employeeId() != null) {
+        if (Boolean.TRUE.equals(request.unlinkEmployee()) && request.employeeId() != null) {
+            throw new AppException("INVALID_EMPLOYEE_LINK", "Không thể vừa liên kết vừa bỏ liên kết nhân viên", HttpStatus.BAD_REQUEST);
+        }
+        if (Boolean.TRUE.equals(request.unlinkEmployee())) {
+            Employee current = employeeRepository.findByUserId(userId).orElse(null);
+            if (current != null) {
+                current.setUser(null);
+                employeeRepository.save(current);
+                changed = true;
+            }
+        } else if (request.employeeId() != null) {
             Employee target = employeeRepository.findByIdForUpdate(request.employeeId())
                     .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
 
@@ -278,6 +288,9 @@ public class AdminUserService {
 
             if (!oldRoleCodes.equals(newRoleCodes)) {
                 userRoleRepository.deleteAllByUser_Id(userId);
+                // Flush the deletes before inserting the new rows; Hibernate
+                // otherwise queues inserts first and hits uk_user_roles_user_role.
+                userRoleRepository.flush();
 
                 List<UserRole> userRoles = roles.stream()
                     .map(role -> {

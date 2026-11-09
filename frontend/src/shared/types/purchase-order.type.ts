@@ -17,6 +17,8 @@ interface PurchaseOrderListItem {
 }
 
 interface PurchaseOrderItem {
+  productName?: string
+  variantName?: string
   variantId: number
   sku: string
   quantity: number

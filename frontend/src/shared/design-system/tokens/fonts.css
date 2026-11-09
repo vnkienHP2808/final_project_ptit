@@ -1,0 +1,9 @@
+/* Font tự host qua @fontsource (có bộ ký tự tiếng Việt), không tải từ Google Fonts:
+   app chạy được cả khi mạng nội bộ chặn Google và không lộ IP người dùng ra ngoài. */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/400-italic.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';

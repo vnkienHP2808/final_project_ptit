@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Select } from 'antd'
-import { LinkOutlined } from '@ant-design/icons'
 import { Controller, type Control, type UseFormSetValue } from 'react-hook-form'
+import { Button, Combobox, Field, Icon } from '@/shared/design-system'
 import adminUserService from '@/shared/services/admin-user.service'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import type { EmployeeLinkOption } from '@/shared/types/admin-user.type'
 import type { AdminUserFormValues } from '../../admin-user-form.type'
-import { FormField, SectionTitle } from '../form-layout'
+import { FormSection } from '../form-layout'
 
 interface EmployeeLinkPickerProps {
   control: Control<AdminUserFormValues>
@@ -16,6 +15,12 @@ interface EmployeeLinkPickerProps {
   targetUserId?: number
   onSelectEmployee: (employee: EmployeeLinkOption | null) => void
   error?: string
+}
+
+interface EmployeeOption {
+  value: number
+  label: string
+  employee: EmployeeLinkOption
 }
 
 const EmployeeLinkPicker = ({
@@ -60,7 +65,7 @@ const EmployeeLinkPicker = ({
     }
   }, [open, isEditing, targetUserId, setValue])
 
-  const options = useMemo(
+  const options = useMemo<EmployeeOption[]>(
     () =>
       employees
         .filter((employee) => !employee.userId || (isEditing && employee.userId === targetUserId))
@@ -72,49 +77,63 @@ const EmployeeLinkPicker = ({
     [employees, isEditing, targetUserId]
   )
 
-  return (
-    <div className='rounded-2xl border border-slate-200/80 bg-white p-4'>
-      <SectionTitle
-        icon={<LinkOutlined />}
-        title='Liên kết hồ sơ nhân viên'
-        description='Gắn tài khoản này với hồ sơ nhân sự để đồng bộ họ tên, email và chấm công.'
-      />
+  const fieldError = error ?? loadError ?? undefined
 
-      <div className='mt-3'>
-        <FormField
-          label='Hồ sơ nhân viên'
-          error={error ?? loadError ?? undefined}
-          hint={
-            isEditing
-              ? 'Có thể gắn tài khoản với một hồ sơ chưa có tài khoản. Email tài khoản phải trùng email hồ sơ.'
-              : 'Chỉ hiển thị nhân viên chưa có tài khoản. Chọn hồ sơ để tự điền họ tên và email.'
-          }
-        >
-          <Controller
-            control={control}
-            name='employeeId'
-            render={({ field }) => (
-              <Select
-                {...field}
-                value={field.value ?? undefined}
-                showSearch
-                allowClear={!isEditing}
-                loading={loading}
-                placeholder='Chọn hồ sơ nhân viên (không bắt buộc)'
-                optionFilterProp='label'
-                options={options}
-                status={error || loadError ? 'error' : undefined}
-                onChange={(employeeId) => {
-                  field.onChange(employeeId ?? null)
-                  const selected = options.find((option) => option.value === employeeId)?.employee ?? null
-                  onSelectEmployee(selected)
-                }}
-              />
-            )}
-          />
-        </FormField>
-      </div>
-    </div>
+  return (
+    <FormSection
+      icon={<Icon name='link' size={16} />}
+      title='Liên kết hồ sơ nhân viên'
+      description='Gắn tài khoản này với hồ sơ nhân sự để đồng bộ họ tên, email và chấm công.'
+    >
+      <Field
+        label='Hồ sơ nhân viên'
+        error={fieldError}
+        hint={
+          isEditing
+            ? 'Có thể gắn tài khoản với một hồ sơ chưa có tài khoản. Email tài khoản phải trùng email hồ sơ.'
+            : 'Chỉ hiển thị nhân viên chưa có tài khoản. Chọn hồ sơ để tự điền họ tên và email.'
+        }
+      >
+        <Controller
+          control={control}
+          name='employeeId'
+          render={({ field }) => (
+            <div className='flex min-w-0 items-center gap-2'>
+              <div className='min-w-0 flex-1'>
+                <Combobox<EmployeeOption>
+                  aria-label='Hồ sơ nhân viên'
+                  value={options.find((option) => option.value === field.value) ?? null}
+                  options={options}
+                  getKey={(option) => option.value}
+                  getLabel={(option) => option.label}
+                  loading={loading}
+                  placeholder='Chọn hồ sơ nhân viên (không bắt buộc)'
+                  error={Boolean(fieldError)}
+                  onChange={(option) => {
+                    field.onChange(option?.value ?? null)
+                    setValue('unlinkEmployee', isEditing && !option, { shouldDirty: true })
+                    onSelectEmployee(option?.employee ?? null)
+                  }}
+                />
+              </div>
+              {field.value != null && (
+                <Button
+                  size='sm'
+                  variant='link'
+                  onClick={() => {
+                    field.onChange(null)
+                    setValue('unlinkEmployee', isEditing, { shouldDirty: true })
+                    onSelectEmployee(null)
+                  }}
+                >
+                  Bỏ chọn
+                </Button>
+              )}
+            </div>
+          )}
+        />
+      </Field>
+    </FormSection>
   )
 }
 

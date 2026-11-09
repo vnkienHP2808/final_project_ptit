@@ -1,7 +1,5 @@
-import { Card, Flex, Tag } from 'antd'
-import type { ReactNode } from 'react'
+import { Money, StatCard, Tag } from '@/shared/design-system'
 import type { PayrollTable } from '@/shared/types/payroll.type'
-import { formatCurrency } from '@/shared/utils/number.util'
 import { PAYROLL_STAGE_META, type PayrollStage, formatPayrollNumber, getPayrollDeductions } from '../../payroll.util'
 
 interface PayrollStatsProps {
@@ -10,20 +8,7 @@ interface PayrollStatsProps {
   isLoading: boolean
 }
 
-interface StatCardProps {
-  label: string
-  value: ReactNode
-  hint: string
-  accent?: string
-}
-
-const StatCard = ({ label, value, hint, accent = 'text-slate-800' }: StatCardProps) => (
-  <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
-    <div className='text-xs font-medium tracking-wide text-slate-500 uppercase'>{label}</div>
-    <div className={`mt-1 text-2xl font-semibold ${accent}`}>{value}</div>
-    <div className='mt-1 text-xs text-slate-400'>{hint}</div>
-  </Card>
-)
+const Hint = ({ children }: { children: string }) => <span className='text-text-muted text-xs'>{children}</span>
 
 const PayrollStats = ({ table, stage, isLoading }: PayrollStatsProps) => {
   const rows = table?.rows ?? []
@@ -37,44 +22,42 @@ const PayrollStats = ({ table, stage, isLoading }: PayrollStatsProps) => {
     <div className='grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6'>
       <StatCard
         label='Nhân viên'
+        icon='team'
         value={isLoading ? '—' : rows.length}
-        hint={`${formatPayrollNumber(table?.standardDays ?? 0)} ngày công chuẩn`}
+        footer={<Hint>{`${formatPayrollNumber(table?.standardDays ?? 0)} ngày công chuẩn`}</Hint>}
       />
       <StatCard
         label='Tổng thu nhập'
-        value={isLoading ? '—' : formatCurrency(totalIncome)}
-        hint='Trước khi khấu trừ'
-        accent='text-sky-700'
+        icon='rise'
+        value={isLoading ? '—' : <Money value={totalIncome} />}
+        footer={<Hint>Trước khi khấu trừ</Hint>}
       />
       <StatCard
         label='Tổng khấu trừ'
-        value={isLoading ? '—' : `−${formatCurrency(totalDeductions)}`}
-        hint='Bảo hiểm + thuế TNCN + khác'
-        accent='text-rose-600'
+        icon='fall'
+        value={isLoading ? '—' : <Money value={-totalDeductions} tone='negative' />}
+        footer={<Hint>Bảo hiểm + thuế TNCN + khác</Hint>}
       />
       <StatCard
         label='Tổng thuế TNCN'
-        value={isLoading ? '—' : formatCurrency(totalTax)}
-        hint='Của tất cả nhân viên trong kỳ'
-        accent='text-amber-600'
+        icon='audit'
+        value={isLoading ? '—' : <Money value={totalTax} />}
+        footer={<Hint>Của tất cả nhân viên trong kỳ</Hint>}
       />
       <StatCard
         label='Tổng thực nhận'
-        value={isLoading ? '—' : formatCurrency(Number(table?.totalNet ?? 0))}
-        hint='Sau khi trừ các khoản'
-        accent='text-emerald-600'
+        icon='wallet'
+        value={isLoading ? '—' : <Money value={Number(table?.totalNet ?? 0)} tone='positive' />}
+        footer={<Hint>Sau khi trừ các khoản</Hint>}
       />
-      <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 18 } }}>
-        <div className='text-xs font-medium tracking-wide text-slate-500 uppercase'>Trạng thái</div>
-        <Flex align='center' gap={8} className='mt-1 min-h-8'>
-          <Tag color={meta.color} className='!mr-0'>
-            {meta.label}
-          </Tag>
-        </Flex>
-        <div className='mt-1 text-xs text-slate-400'>
-          {isLoading ? 'Đang tải dữ liệu' : `${formatPayrollNumber(totalOtHours)} giờ làm thêm ban ngày`}
-        </div>
-      </Card>
+      <StatCard
+        label='Trạng thái'
+        icon='file-done'
+        value={<Tag tone={meta.tone}>{meta.label}</Tag>}
+        footer={
+          <Hint>{isLoading ? 'Đang tải dữ liệu' : `${formatPayrollNumber(totalOtHours)} giờ làm thêm ban ngày`}</Hint>
+        }
+      />
     </div>
   )
 }

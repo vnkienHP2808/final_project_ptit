@@ -30,6 +30,8 @@ const router: RouteObject[] = [
     ),
     children: [
       { index: true, lazy: () => import('./pages/dashboard').then((m) => ({ Component: m.default })) },
+      // Trợ lý thuế: mọi vai trò đã đăng nhập (nhóm quyền chat của AI là *)
+      { path: 'assistant', lazy: () => import('./pages/assistant').then((m) => ({ Component: m.default })) },
       {
         // Route chặn theo vai trò, trang con vẫn lazy-load bình thường
         element: <ProtectedRoute roles={COMPANY_ROLES} />,
@@ -59,6 +61,10 @@ const router: RouteObject[] = [
           {
             path: 'products',
             lazy: () => import('./pages/products').then((m) => ({ Component: m.default }))
+          },
+          {
+            path: 'products/:id',
+            lazy: () => import('./pages/products/detail').then((m) => ({ Component: m.default }))
           }
         ]
       },

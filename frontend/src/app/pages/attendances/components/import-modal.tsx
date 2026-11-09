@@ -1,7 +1,6 @@
-import { Alert, Button, Modal, Table, Upload } from 'antd'
-import type { TableColumnsType } from 'antd'
 import dayjs from 'dayjs'
 import { useEffect, useState } from 'react'
+import { Alert, Button, DataTable, Dialog, FileUpload, type DataColumn } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import attendanceService from '@/shared/services/attendance.service'
 import type {
@@ -19,26 +18,42 @@ interface ImportModalProps {
   onImported: () => void
 }
 
-const validRowColumns: TableColumnsType<AttendanceUpsertItem> = [
-  { title: 'Dòng', dataIndex: 'rowNumber', width: 60 },
-  { title: 'Mã NV', dataIndex: 'employeeCode', width: 110 },
-  { title: 'Ngày', dataIndex: 'workDate', width: 100, render: (value: string) => dayjs(value).format('DD/MM/YYYY') },
-  { title: 'Công', dataIndex: 'workAmount', width: 64, render: (value: number | null) => value ?? '-' },
-  { title: 'OT', dataIndex: 'otHours', width: 64, render: (value: number | null) => value ?? '-' },
-  { title: 'Trạng thái', dataIndex: 'status', render: (value: string | null) => value ?? '-' }
+// Chỉ nhận file Excel (spec Đợt 5 §3)
+// Như bản cũ: backend đọc cả Excel và CSV/TXT
+const IMPORT_ACCEPT = '.xlsx,.xls,.csv,.txt'
+
+const validRowColumns: DataColumn<AttendanceUpsertItem>[] = [
+  { key: 'rowNumber', title: 'Dòng', width: 60, align: 'num', render: (row) => row.rowNumber ?? '-' },
+  {
+    key: 'employeeCode',
+    title: 'Mã NV',
+    width: 110,
+    render: (row) => <span className='sb-mono'>{row.employeeCode}</span>
+  },
+  { key: 'workDate', title: 'Ngày', width: 100, render: (row) => dayjs(row.workDate).format('DD/MM/YYYY') },
+  { key: 'workAmount', title: 'Công', width: 64, align: 'num', render: (row) => row.workAmount ?? '-' },
+  { key: 'otHours', title: 'OT', width: 64, align: 'num', render: (row) => row.otHours ?? '-' },
+  { key: 'status', title: 'Trạng thái', render: (row) => row.status ?? '-' }
 ]
 
-const errorRowColumns: TableColumnsType<AttendanceImportErrorRow> = [
-  { title: 'Dòng', dataIndex: 'rowNumber', width: 60 },
-  { title: 'Mã NV', dataIndex: 'employeeCode', width: 110, render: (value: string | null) => value ?? '-' },
+const errorRowColumns: DataColumn<AttendanceImportErrorRow>[] = [
+  { key: 'rowNumber', title: 'Dòng', width: 60, align: 'num' },
   {
-    title: 'Ngày',
-    dataIndex: 'workDate',
-    width: 100,
-    render: (value: string | null) => (value ? dayjs(value).format('DD/MM/YYYY') : '-')
+    key: 'employeeCode',
+    title: 'Mã NV',
+    width: 110,
+    render: (row) => (row.employeeCode ? <span className='sb-mono'>{row.employeeCode}</span> : '-')
   },
-  { title: 'Lỗi', dataIndex: 'message' }
+  {
+    key: 'workDate',
+    title: 'Ngày',
+    width: 100,
+    render: (row) => (row.workDate ? dayjs(row.workDate).format('DD/MM/YYYY') : '-')
+  },
+  { key: 'message', title: 'Lỗi' }
 ]
+
+const validRowKey = (row: AttendanceUpsertItem) => row.rowNumber ?? `${row.employeeCode}|${row.workDate}`
 
 const ImportModal = ({ open, month, onClose, onImported }: ImportModalProps) => {
   const { showSuccess, showError } = useNotificationHook()
@@ -56,6 +71,13 @@ const ImportModal = ({ open, month, onClose, onImported }: ImportModalProps) => 
       setResult(null)
     }
   }, [open])
+
+  const handleFilesChange = (files: File[]) => {
+    // chưa gửi lên ngay, chờ bấm "Xem trước"
+    setFile(files[0] ?? null)
+    setPreview(null)
+    setResult(null)
+  }
 
   const handleDownloadTemplate = async () => {
     setDownloading(true)
@@ -108,109 +130,87 @@ const ImportModal = ({ open, month, onClose, onImported }: ImportModalProps) => 
   }
 
   return (
-    <Modal
-      title={`Nhập chấm công từ Excel/CSV — tháng ${month}`}
+    <Dialog
       open={open}
-      onCancel={onClose}
-      width={760}
-      footer={[
-        <Button key='close' onClick={onClose}>
-          Đóng
-        </Button>,
-        <Button key='preview' onClick={handlePreview} loading={previewing} disabled={!file}>
-          Xem trước
-        </Button>,
-        <Button
-          key='confirm'
-          type='primary'
-          onClick={handleConfirm}
-          loading={confirming}
-          disabled={!preview || preview.validRows.length === 0}
-        >
-          Xác nhận nhập
-        </Button>
-      ]}
+      title={`Nhập chấm công từ Excel/CSV — tháng ${month}`}
+      size='lg'
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Đóng</Button>
+          <Button onClick={handlePreview} loading={previewing} disabled={!file}>
+            Xem trước
+          </Button>
+          <Button
+            variant='primary'
+            onClick={handleConfirm}
+            loading={confirming}
+            disabled={!preview || preview.validRows.length === 0}
+          >
+            Xác nhận nhập
+          </Button>
+        </>
+      }
     >
-      <div className='mb-3 flex items-center justify-between'>
-        <span className='text-sm text-slate-500'>Tải file mẫu, điền số công rồi tải lên để xem trước.</span>
-        <Button onClick={handleDownloadTemplate} loading={downloading}>
+      <div className='mb-3 flex items-center justify-between gap-3'>
+        <span className='text-text-muted text-sm'>Tải file mẫu, điền số công rồi tải lên để xem trước.</span>
+        <Button icon='download' onClick={handleDownloadTemplate} loading={downloading}>
           Tải file mẫu
         </Button>
       </div>
 
-      <Upload.Dragger
-        key={open ? 'upload-open' : 'upload-closed'}
-        accept='.xlsx,.xls,.csv,.txt'
-        maxCount={1}
-        beforeUpload={(selected) => {
-          setFile(selected)
-          setPreview(null)
-          setResult(null)
-          return false // chặn upload tự động, chờ bấm "Xem trước"
-        }}
-        onRemove={() => {
-          setFile(null)
-          setPreview(null)
-          setResult(null)
-        }}
-      >
-        <p className='text-sm text-slate-600'>Kéo thả file vào đây hoặc bấm để chọn</p>
-        <p className='text-xs text-slate-400'>Hỗ trợ .xlsx, .xls, .csv, .txt</p>
-      </Upload.Dragger>
+      <FileUpload
+        accept={IMPORT_ACCEPT}
+        files={file ? [file] : []}
+        onChange={handleFilesChange}
+        hint='Hỗ trợ .xlsx, .xls, .csv, .txt'
+      />
 
       {preview && (
-        <div className='mt-4'>
+        <div className='mt-4 flex flex-col gap-2'>
           <Alert
-            type={preview.errorCount > 0 ? 'warning' : 'success'}
-            showIcon
-            message={`Hợp lệ ${preview.validCount} dòng, lỗi ${preview.errorCount} dòng`}
+            tone={preview.errorCount > 0 ? 'warning' : 'success'}
+            title={`Hợp lệ ${preview.validCount} dòng, lỗi ${preview.errorCount} dòng`}
           />
           {preview.validRows.length > 0 && (
-            <Table<AttendanceUpsertItem>
-              className='mt-2'
-              size='small'
-              rowKey='rowNumber'
+            <DataTable<AttendanceUpsertItem>
+              compact
+              maxHeight={200}
+              rowKey={validRowKey}
               columns={validRowColumns}
-              dataSource={preview.validRows}
-              pagination={false}
-              scroll={{ y: 200 }}
+              rows={preview.validRows}
             />
           )}
           {preview.errorRows.length > 0 && (
-            <Table<AttendanceImportErrorRow>
-              className='mt-2'
-              size='small'
-              rowKey={(row) => row.rowNumber}
+            <DataTable<AttendanceImportErrorRow>
+              compact
+              maxHeight={160}
+              rowKey='rowNumber'
               columns={errorRowColumns}
-              dataSource={preview.errorRows}
-              pagination={false}
-              scroll={{ y: 160 }}
+              rows={preview.errorRows}
             />
           )}
         </div>
       )}
 
       {result && (
-        <div className='mt-4'>
+        <div className='mt-4 flex flex-col gap-2'>
           <Alert
-            type={result.errors.length > 0 ? 'warning' : 'success'}
-            showIcon
-            message={`Đã nhập ${result.importedCount} dòng, bỏ qua ${result.skippedCount} dòng`}
+            tone={result.errors.length > 0 ? 'warning' : 'success'}
+            title={`Đã nhập ${result.importedCount} dòng, bỏ qua ${result.skippedCount} dòng`}
           />
           {result.errors.length > 0 && (
-            <Table<AttendanceImportErrorRow>
-              className='mt-2'
-              size='small'
-              rowKey={(row) => row.rowNumber}
+            <DataTable<AttendanceImportErrorRow>
+              compact
+              maxHeight={160}
+              rowKey='rowNumber'
               columns={errorRowColumns}
-              dataSource={result.errors}
-              pagination={false}
-              scroll={{ y: 160 }}
+              rows={result.errors}
             />
           )}
         </div>
       )}
-    </Modal>
+    </Dialog>
   )
 }
 

@@ -2,39 +2,25 @@ import { useEffect, useState } from 'react'
 import {
   Alert,
   Button,
-  Descriptions,
-  Empty,
-  Flex,
-  InputNumber,
-  Modal,
+  DataTable,
+  DescriptionList,
+  Dialog,
+  Field,
+  Icon,
+  NumberInput,
   Select,
-  Spin,
-  Table,
+  StateView,
+  StatusBadge,
   Tag,
-  Typography
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import {
-  AuditOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  DeleteOutlined,
-  SaveOutlined,
-  SendOutlined
-} from '@ant-design/icons'
+  type DataColumn
+} from '@/shared/design-system'
 import categoryService from '@/shared/services/category.service'
 import stocktakeService from '@/shared/services/stocktake.service'
 import type { Category } from '@/shared/types/category.type'
 import type { StocktakeDetail, StocktakeItem, StocktakeSummary } from '@/shared/types/stocktake.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
-import {
-  formatStocktakeDate,
-  formatStocktakeQuantity,
-  getDifferenceTone,
-  isEditableStatus,
-  STOCKTAKE_STATUS_META
-} from '../../stocktake.util'
+import { formatStocktakeDate, formatStocktakeQuantity, getDifferenceTone, isEditableStatus } from '../../stocktake.util'
 
 interface StocktakeDetailModalProps {
   stocktakeId: number | null
@@ -46,6 +32,9 @@ interface StocktakeDetailModalProps {
   onDelete: (stocktake: StocktakeSummary) => void
   onSaved: () => void
 }
+
+/** Số đếm thực tế giữ tối đa 3 chữ số thập phân như InputNumber precision={3} trước đây */
+const COUNT_DECIMALS = 3
 
 const StocktakeDetailModal = ({
   stocktakeId,
@@ -60,6 +49,8 @@ const StocktakeDetailModal = ({
   const { showSuccess, showError } = useNotificationHook()
   const [detail, setDetail] = useState<StocktakeDetail | null>(null)
   const [entries, setEntries] = useState<Record<number, number | null>>({})
+  // Câu lỗi của ô số đếm đang gõ sai, theo variantId: còn lỗi thì không cho lưu và gửi duyệt
+  const [countErrors, setCountErrors] = useState<Record<number, string>>({})
   const [categories, setCategories] = useState<Category[]>([])
   const [categoryId, setCategoryId] = useState<number | undefined>(undefined)
   const [isLoading, setIsLoading] = useState(false)
@@ -74,9 +65,10 @@ const StocktakeDetailModal = ({
       .catch(() => setCategories([]))
   }, [])
 
-  // Mỗi phiếu mở lại bắt đầu từ bộ lọc nhóm mặc định
+  // Mỗi phiếu mở lại bắt đầu từ bộ lọc nhóm mặc định và không còn lỗi của phiếu trước
   useEffect(() => {
     setCategoryId(undefined)
+    setCountErrors({})
   }, [stocktakeId])
 
   useEffect(() => {
@@ -126,12 +118,40 @@ const StocktakeDetailModal = ({
       : detail.items
     : []
 
+  const countErrorItems = detail?.items.filter((item) => countErrors[item.variantId]) ?? []
+  const hasCountError = countErrorItems.length > 0
+
   const updateEntry = (variantId: number, value: number | null) => {
     setEntries((current) => ({ ...current, [variantId]: value }))
   }
 
+  const setCountError = (variantId: number, message: string | null) => {
+    setCountErrors((current) => {
+      if ((current[variantId] ?? null) === message) return current
+      const next = { ...current }
+      if (message === null) delete next[variantId]
+      else next[variantId] = message
+      return next
+    })
+  }
+
+  const changeCategory = (value: string) => {
+    const nextCategoryId = value ? Number(value) : undefined
+    setCategoryId(nextCategoryId)
+    // Dòng bị ẩn thì ô nhập bị gỡ, chữ gõ sai mất theo (số đếm của dòng đó đang là trống): bỏ lỗi của dòng ẩn
+    if (nextCategoryId && detail) {
+      const hiddenIds = detail.items.filter((item) => item.categoryId !== nextCategoryId).map((item) => item.variantId)
+      setCountErrors((current) => {
+        if (!hiddenIds.some((id) => current[id])) return current
+        const next = { ...current }
+        hiddenIds.forEach((id) => delete next[id])
+        return next
+      })
+    }
+  }
+
   const handleSave = async () => {
-    if (!stocktakeId || !detail) return
+    if (!stocktakeId || !detail || hasCountError) return
 
     const itemsToSave = detail.items.map((item) => ({
       variantId: item.variantId,
@@ -158,60 +178,60 @@ const StocktakeDetailModal = ({
     }
   }
 
-  const columns: ColumnsType<StocktakeItem> = [
+  const columns: DataColumn<StocktakeItem>[] = [
     {
-      title: 'SKU',
-      dataIndex: 'sku',
       key: 'sku',
+      title: 'SKU',
       width: 140,
-      render: (value: string) => <Typography.Text strong>{value}</Typography.Text>
+      render: (item) => <span className='sb-mono text-text-strong font-semibold'>{item.sku}</span>
     },
     {
-      title: 'Biến thể',
       key: 'variantName',
-      render: (_, item) => (
+      title: 'Biến thể',
+      render: (item) => (
         <div className='min-w-0'>
-          <div className='font-medium text-slate-800'>{item.variantName}</div>
-          <div className='text-xs text-slate-500'>
+          <div className='sb-table__primary'>{item.variantName}</div>
+          <div className='sb-table__secondary'>
             {item.categoryName || 'Chưa phân nhóm'} · {item.unit}
           </div>
         </div>
       )
     },
     {
-      title: 'Tồn hệ thống',
-      dataIndex: 'systemQuantity',
       key: 'systemQuantity',
-      width: 140,
-      align: 'right',
-      render: (value: number) => (
-        <span className='font-medium text-slate-700'>{formatStocktakeQuantity(Number(value))}</span>
+      title: 'Tồn hệ thống',
+      width: 130,
+      align: 'num',
+      render: (item) => (
+        <span className='text-text-body font-medium'>{formatStocktakeQuantity(Number(item.systemQuantity))}</span>
       )
     },
     {
-      title: 'Số đếm thực tế',
       key: 'actualQuantity',
-      width: 170,
-      render: (_, item) => (
-        <InputNumber
+      title: 'Số đếm thực tế',
+      width: 160,
+      render: (item) => (
+        <NumberInput
+          size='sm'
+          decimals={COUNT_DECIMALS}
           min={0}
-          precision={3}
-          value={entries[item.variantId] ?? undefined}
+          value={entries[item.variantId] ?? null}
           onChange={(value) => updateEntry(item.variantId, value)}
+          onInvalidChange={(message) => setCountError(item.variantId, message)}
           disabled={!isEditable || isSaving}
           placeholder='Chưa nhập'
-          className='w-full'
           aria-label={`Số đếm thực tế ${item.variantName}`}
         />
       )
     },
     {
-      title: 'Chênh lệch',
       key: 'difference',
-      width: 130,
-      align: 'right',
-      render: (_, item) => {
+      title: 'Chênh lệch',
+      width: 120,
+      align: 'num',
+      render: (item) => {
         const actual = entries[item.variantId]
+        // Chênh lệch = thực tế − hệ thống; dòng chưa nhập không có chênh lệch
         const difference = actual === null || actual === undefined ? null : Number(actual) - Number(item.systemQuantity)
         const prefix = difference !== null && difference > 0 ? '+' : ''
 
@@ -224,54 +244,49 @@ const StocktakeDetailModal = ({
     }
   ]
 
-  const canSubmit = isEditable && !hasChanges && enteredCount > 0
-  const submitHint = hasChanges
-    ? 'Hãy lưu số đếm trước khi gửi duyệt'
-    : enteredCount === 0
-      ? 'Cần nhập ít nhất một số đếm thực tế'
-      : ''
+  const canSubmit = isEditable && !hasChanges && !hasCountError && enteredCount > 0
+  const submitHint = hasCountError
+    ? 'Sửa số đếm đang nhập sai trước khi gửi duyệt'
+    : hasChanges
+      ? 'Hãy lưu số đếm trước khi gửi duyệt'
+      : enteredCount === 0
+        ? 'Cần nhập ít nhất một số đếm thực tế'
+        : ''
 
   return (
-    <Modal
+    <Dialog
       open={Boolean(stocktakeId)}
-      onCancel={onClose}
-      width={1050}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-emerald-50 text-emerald-600'>
-            <AuditOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Chi tiết phiếu kiểm kê</div>
-            <div className='text-xs font-normal text-slate-500'>{summary?.code ?? 'Đang tải phiếu kiểm kê'}</div>
-          </div>
-        </Flex>
-      }
+      onClose={onClose}
+      size='xl'
+      icon='audit'
+      title='Chi tiết phiếu kiểm kê'
+      description={summary ? <span className='sb-mono'>{summary.code}</span> : 'Đang tải phiếu kiểm kê'}
       footer={
-        <Flex justify='space-between' gap={8} wrap>
-          <Flex gap={8} wrap>
+        <>
+          {/* Nhóm bên trái: đóng và xóa nháp; nhóm bên phải: thao tác chính đặt cuối */}
+          <div className='mr-auto flex flex-wrap gap-2'>
             <Button onClick={onClose}>Đóng</Button>
             {summary?.status === 'DRAFT' && (
-              <Button danger icon={<DeleteOutlined />} onClick={() => onDelete(summary)}>
+              <Button variant='danger-ghost' icon='delete' onClick={() => onDelete(summary)}>
                 Xóa phiếu nháp
               </Button>
             )}
-          </Flex>
+          </div>
           {summary && (
-            <Flex gap={8} wrap>
+            <div className='flex flex-wrap gap-2'>
               {isEditable && (
                 <>
                   <Button
-                    icon={<SaveOutlined />}
+                    icon='save'
                     loading={isSaving}
-                    disabled={!hasChanges}
+                    disabled={!hasChanges || hasCountError}
                     onClick={() => void handleSave()}
                   >
                     Lưu số đếm
                   </Button>
                   <Button
-                    type='primary'
-                    icon={<SendOutlined />}
+                    variant='primary'
+                    icon='send'
                     disabled={!canSubmit}
                     title={submitHint || undefined}
                     onClick={() => onSubmit(summary.id)}
@@ -282,114 +297,121 @@ const StocktakeDetailModal = ({
               )}
               {summary.status === 'PENDING_APPROVAL' && (
                 <>
-                  <Button danger icon={<CloseCircleOutlined />} onClick={() => onReject(summary)}>
+                  <Button variant='danger' icon='close-circle' onClick={() => onReject(summary)}>
                     Từ chối
                   </Button>
-                  <Button type='primary' icon={<CheckCircleOutlined />} onClick={() => onApprove(summary.id)}>
+                  <Button variant='primary' icon='check-circle' onClick={() => onApprove(summary.id)}>
                     Duyệt và điều chỉnh tồn
                   </Button>
                 </>
               )}
-            </Flex>
+            </div>
           )}
-        </Flex>
+        </>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         {isLoading && !detail ? (
-          <Flex justify='center' className='py-12'>
-            <Spin />
-          </Flex>
+          <StateView kind='loading' compact />
         ) : loadError ? (
           <Alert
-            type='error'
-            showIcon
-            message='Không tải được chi tiết phiếu kiểm kê'
-            description={loadError}
-            action={
-              <Button size='small' onClick={() => setReloadKey((key) => key + 1)}>
+            tone='danger'
+            title='Không tải được chi tiết phiếu kiểm kê'
+            actions={
+              <Button size='sm' icon='reload' onClick={() => setReloadKey((key) => key + 1)}>
                 Thử lại
               </Button>
             }
-          />
+          >
+            {loadError}
+          </Alert>
         ) : detail && summary ? (
           <>
-            <Descriptions bordered size='small' column={{ xs: 1, sm: 2 }}>
-              <Descriptions.Item label='Mã phiếu'>
-                <Typography.Text strong>{summary.code}</Typography.Text>
-              </Descriptions.Item>
-              <Descriptions.Item label='Trạng thái'>
-                <Tag color={STOCKTAKE_STATUS_META[summary.status].color}>
-                  {STOCKTAKE_STATUS_META[summary.status].label}
-                </Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label='Kho'>{summary.warehouseName}</Descriptions.Item>
-              <Descriptions.Item label='Ngày kiểm kê'>{formatStocktakeDate(summary.stocktakeDate)}</Descriptions.Item>
-              <Descriptions.Item label='Người lập'>{summary.createdByName || '—'}</Descriptions.Item>
-              <Descriptions.Item label='Người duyệt'>{summary.approvedByName || '—'}</Descriptions.Item>
-              <Descriptions.Item label='Ghi chú' span={2}>
-                {summary.note || 'Không có ghi chú'}
-              </Descriptions.Item>
-            </Descriptions>
+            <DescriptionList
+              layout='stacked'
+              items={[
+                { label: 'Mã phiếu', value: <span className='sb-mono font-semibold'>{summary.code}</span> },
+                { label: 'Trạng thái', value: <StatusBadge kind='stocktake' status={summary.status} /> },
+                { label: 'Kho', value: summary.warehouseName },
+                {
+                  label: 'Ngày kiểm kê',
+                  value: <span className='sb-num'>{formatStocktakeDate(summary.stocktakeDate)}</span>
+                },
+                { label: 'Người lập', value: summary.createdByName || '—' },
+                { label: 'Người duyệt', value: summary.approvedByName || '—' },
+                { label: 'Ghi chú', value: summary.note || 'Không có ghi chú' }
+              ]}
+            />
 
             {summary.status === 'REJECTED' && summary.rejectReason && (
-              <Alert type='error' showIcon message='Phiếu đã bị từ chối' description={summary.rejectReason} />
+              <Alert tone='danger' title='Phiếu đã bị từ chối'>
+                {summary.rejectReason}
+              </Alert>
             )}
 
             {isEditable && (
               <Alert
-                type={hasChanges ? 'warning' : 'info'}
-                showIcon
-                message={hasChanges ? 'Có số đếm chưa được lưu' : 'Nhập số đếm thực tế cho từng biến thể'}
-                description={
-                  hasChanges
-                    ? 'Bấm "Lưu số đếm" trước khi gửi duyệt để tránh mất dữ liệu vừa nhập.'
-                    : 'Dòng để trống được xem là chưa kiểm kê và sẽ không điều chỉnh tồn kho khi duyệt.'
-                }
-              />
+                tone={hasChanges ? 'warning' : 'info'}
+                title={hasChanges ? 'Có số đếm chưa được lưu' : 'Nhập số đếm thực tế cho từng biến thể'}
+              >
+                {hasChanges
+                  ? 'Bấm "Lưu số đếm" trước khi gửi duyệt để tránh mất dữ liệu vừa nhập.'
+                  : 'Dòng để trống được xem là chưa kiểm kê và sẽ không điều chỉnh tồn kho khi duyệt.'}
+              </Alert>
             )}
 
-            <Flex align='center' justify='space-between' gap={8} wrap>
-              <Flex align='center' gap={8}>
-                <Typography.Text strong>Danh sách biến thể</Typography.Text>
-                <Tag className='!mr-0' color='green'>
+            <div className='flex flex-wrap items-end justify-between gap-2'>
+              <div className='flex items-center gap-2'>
+                <span className='text-text-strong font-semibold'>Danh sách biến thể</span>
+                <Tag tone='success'>
                   {enteredCount}/{detail.items.length} đã nhập
                 </Tag>
-              </Flex>
-              <Select<number>
-                allowClear
-                value={categoryId}
-                onChange={setCategoryId}
-                placeholder='Tất cả nhóm sản phẩm'
-                className='w-full sm:w-64'
-                options={categories.map((category) => ({ value: category.id, label: category.name }))}
-              />
-            </Flex>
+              </div>
+              <Field label='Nhóm sản phẩm' htmlFor='stocktake-detail-category' className='w-full sm:w-64'>
+                <Select
+                  id='stocktake-detail-category'
+                  value={categoryId ?? ''}
+                  onChange={(event) => changeCategory(event.target.value)}
+                  placeholder='Tất cả nhóm sản phẩm'
+                  options={categories.map((category) => ({ value: category.id, label: category.name }))}
+                />
+              </Field>
+            </div>
 
-            <Table<StocktakeItem>
-              rowKey='id'
-              columns={columns}
-              dataSource={visibleItems}
-              pagination={false}
-              size='small'
-              scroll={{ x: 820, y: 380 }}
-              locale={{
-                emptyText: (
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={
+            <div className='rounded-card border-border-subtle overflow-hidden border'>
+              <DataTable<StocktakeItem>
+                rowKey='id'
+                columns={columns}
+                rows={visibleItems}
+                compact
+                maxHeight={380}
+                empty={
+                  <StateView
+                    compact
+                    kind={categoryId ? 'no-results' : 'empty'}
+                    title={
                       categoryId
                         ? 'Không có biến thể nào thuộc nhóm sản phẩm đã chọn'
                         : 'Kho chưa có biến thể sản phẩm nào để kiểm kê'
                     }
                   />
-                )
-              }}
-            />
+                }
+              />
+              {hasCountError && (
+                <div className='border-border-subtle flex flex-col gap-1 border-t px-[18px] py-2' role='alert'>
+                  {countErrorItems.map((item) => (
+                    <span key={item.variantId} className='sb-field__error'>
+                      <Icon name='exclamation-circle' size={12} />
+                      Số đếm {item.variantName}: {countErrors[item.variantId]}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </>
         ) : null}
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

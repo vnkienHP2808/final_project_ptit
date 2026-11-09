@@ -1,13 +1,14 @@
 import dayjs from 'dayjs'
+import type { Tone } from '@/shared/design-system'
 import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
 import type { SalaryRule, SalaryRuleUnit } from '@/shared/types/salary-rule.type'
 
 type SalaryRuleStatus = 'ACTIVE' | 'UPCOMING' | 'EXPIRED'
 
-const SALARY_RULE_STATUS_META: Record<SalaryRuleStatus, { label: string; color: string }> = {
-  ACTIVE: { label: 'Đang hiệu lực', color: 'success' },
-  UPCOMING: { label: 'Sắp hiệu lực', color: 'processing' },
-  EXPIRED: { label: 'Đã hết hiệu lực', color: 'default' }
+const SALARY_RULE_STATUS_META: Record<SalaryRuleStatus, { label: string; tone: Tone }> = {
+  ACTIVE: { label: 'Đang hiệu lực', tone: 'success' },
+  UPCOMING: { label: 'Sắp hiệu lực', tone: 'info' },
+  EXPIRED: { label: 'Đã hết hiệu lực', tone: 'neutral' }
 }
 
 const getSalaryRuleStatus = (rule: SalaryRule): SalaryRuleStatus => {

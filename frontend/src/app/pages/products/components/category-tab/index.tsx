@@ -1,6 +1,17 @@
-import { Alert, Button, Card, Empty, Flex, Input, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, EditOutlined, FolderOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  Button,
+  Card,
+  DataTable,
+  Field,
+  FilterBar,
+  IconButton,
+  Pagination,
+  SearchInput,
+  StateView,
+  Tag,
+  type DataColumn
+} from '@/shared/design-system'
 import type { Category } from '@/shared/types/category.type'
 import { formatNumber } from '@/shared/utils/number.util'
 
@@ -10,10 +21,12 @@ interface CategoryTabProps {
   loadError: string | null
   canWrite: boolean
   search: string
+  /** Trang hiện tại của hook, đếm từ 0 */
   page: number
   pageSize: number
   total: number
   onSearchChange: (value: string) => void
+  /** Chữ ký của hook: trang đếm từ 1 và số dòng mỗi trang */
   onPageChange: (page: number, size: number) => void
   onReload: () => void
   onCreate: () => void
@@ -37,136 +50,126 @@ const CategoryTab = ({
   onEdit,
   onDelete
 }: CategoryTabProps) => {
-  const columns: ColumnsType<Category> = [
+  const columns: DataColumn<Category>[] = [
     {
-      title: 'Tên nhóm hàng',
-      dataIndex: 'name',
       key: 'name',
-      render: (name: string) => <Typography.Text strong>{name}</Typography.Text>
+      title: 'Tên nhóm hàng',
+      render: (category) => <span className='sb-table__primary'>{category.name}</span>
     },
     {
-      title: 'Trần chiết khấu',
-      dataIndex: 'maxDiscountRate',
       key: 'maxDiscountRate',
+      title: 'Trần chiết khấu',
       width: 160,
       align: 'center',
-      render: (rate: number | null) =>
-        rate === null ? <Tag>Không giới hạn</Tag> : <Tag color='blue'>{formatNumber(Number(rate))}%</Tag>
+      render: (category) =>
+        category.maxDiscountRate === null ? (
+          <Tag>Không giới hạn</Tag>
+        ) : (
+          <Tag tone='info'>{formatNumber(Number(category.maxDiscountRate))}%</Tag>
+        )
     },
     {
-      title: 'Sản phẩm',
-      dataIndex: 'productCount',
       key: 'productCount',
+      title: 'Sản phẩm',
       width: 110,
       align: 'center',
-      render: (count: number) => <Tag color={count > 0 ? 'orange' : 'default'}>{count ?? 0}</Tag>
+      render: (category) => (
+        <Tag tone={category.productCount > 0 ? 'warning' : undefined}>{category.productCount ?? 0}</Tag>
+      )
     }
   ]
 
   if (canWrite) {
     columns.push({
-      title: 'Thao tác',
       key: 'actions',
+      title: 'Thao tác',
       width: 110,
       align: 'right',
-      render: (_, category) => (
-        <Flex justify='flex-end' gap={2}>
-          <Tooltip title='Sửa nhóm hàng'>
-            <Button type='text' icon={<EditOutlined />} onClick={() => onEdit(category)} aria-label='Sửa nhóm hàng' />
-          </Tooltip>
-          <Tooltip title='Xóa nhóm hàng'>
-            <Button
-              type='text'
-              danger
-              icon={<DeleteOutlined />}
-              onClick={() => onDelete(category)}
-              aria-label='Xóa nhóm hàng'
-            />
-          </Tooltip>
-        </Flex>
+      render: (category) => (
+        <div className='flex justify-end gap-0.5'>
+          <IconButton icon='edit' label='Sửa nhóm hàng' size='sm' onClick={() => onEdit(category)} />
+          <IconButton
+            icon='delete'
+            label='Xóa nhóm hàng'
+            size='sm'
+            variant='danger-ghost'
+            onClick={() => onDelete(category)}
+          />
+        </div>
       )
     })
   }
 
   return (
-    <div className='flex flex-col gap-4'>
-      <div className='flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'>
-        <div className='min-w-[240px] flex-1'>
-          <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Tìm nhóm hàng</Typography.Text>
-          <Input
-            allowClear
+    <Card flush>
+      <FilterBar resultLabel={`${total.toLocaleString('vi-VN')} nhóm hàng`}>
+        <Field label='Tìm nhóm hàng' htmlFor='category-search' style={{ flex: '1 1 280px', maxWidth: 360 }}>
+          <SearchInput
+            id='category-search'
             value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            prefix={<SearchOutlined className='text-slate-400' />}
+            onChange={onSearchChange}
             placeholder='Tìm theo tên nhóm hàng...'
           />
-        </div>
-        <Tag className='!mr-0' color='orange'>
-          {total} nhóm hàng
-        </Tag>
-      </div>
+        </Field>
+      </FilterBar>
 
       {loadError ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được danh sách nhóm hàng'
-          description={loadError}
-          action={
-            <Button size='small' onClick={onReload}>
-              Thử lại
-            </Button>
-          }
-        />
+        <div className='p-4'>
+          <Alert
+            tone='danger'
+            title='Không tải được danh sách nhóm hàng'
+            actions={
+              <Button size='sm' onClick={onReload}>
+                Thử lại
+              </Button>
+            }
+          >
+            {loadError}
+          </Alert>
+        </div>
       ) : (
-        <Card
-          className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-          title={
-            <Flex align='center' gap={8}>
-              <FolderOutlined className='text-orange-500' />
-              <span>Danh sách nhóm hàng</span>
-            </Flex>
-          }
-        >
-          <Table<Category>
+        <>
+          <DataTable<Category>
+            layout='fit'
             rowKey='id'
             columns={columns}
-            dataSource={data}
+            rows={data}
             loading={isLoading}
-            scroll={{ x: 620 }}
-            locale={{
-              emptyText: (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={
-                    <Flex vertical gap={8} align='center'>
-                      <span className='text-slate-500'>
-                        {search ? 'Không tìm thấy nhóm hàng phù hợp' : 'Chưa có nhóm hàng nào được tạo'}
-                      </span>
-                      {canWrite && !search && (
-                        <Button type='primary' ghost icon={<PlusOutlined />} onClick={onCreate}>
-                          Thêm nhóm hàng đầu tiên
-                        </Button>
-                      )}
-                    </Flex>
+            empty={
+              search ? (
+                <StateView compact kind='no-results' title='Không tìm thấy nhóm hàng phù hợp' />
+              ) : (
+                <StateView
+                  compact
+                  kind='empty'
+                  title='Chưa có nhóm hàng nào được tạo'
+                  actions={
+                    canWrite && (
+                      <Button size='sm' icon='plus' onClick={onCreate}>
+                        Thêm nhóm hàng đầu tiên
+                      </Button>
+                    )
                   }
                 />
               )
-            }}
-            pagination={{
-              current: page + 1,
-              pageSize,
-              total,
-              showSizeChanger: true,
-              pageSizeOptions: [10, 20, 50],
-              showTotal: (count, range) => `${range[0]}–${range[1]} trong ${count} nhóm hàng`,
-              onChange: onPageChange,
-              className: '!mb-0 !mt-4'
-            }}
+            }
           />
-        </Card>
+          {total > 0 && (
+            <div className='border-border-subtle border-t px-[18px] py-3'>
+              {/* Hook giữ trang đếm từ 0, Pagination đếm từ 1; đổi số dòng thì quay về trang đầu */}
+              <Pagination
+                page={page + 1}
+                pageSize={pageSize}
+                total={total}
+                unit='nhóm hàng'
+                onChange={(nextPage) => onPageChange(nextPage, pageSize)}
+                onPageSizeChange={(nextSize) => onPageChange(1, nextSize)}
+              />
+            </div>
+          )}
+        </>
       )}
-    </div>
+    </Card>
   )
 }
 

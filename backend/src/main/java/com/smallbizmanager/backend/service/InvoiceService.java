@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,6 +30,7 @@ import com.smallbizmanager.backend.dto.request.InitTransferRequest;
 import com.smallbizmanager.backend.dto.response.InitTransferResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetailResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceSummaryResponse;
+import com.smallbizmanager.backend.dto.response.StockWarningResponse;
 import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.entity.Customer;
 import com.smallbizmanager.backend.entity.CustomerGroupPolicy;
@@ -129,6 +131,14 @@ public class InvoiceService {
             stockMovements.add(movement);
         }
         stockMovementRepository.saveAll(stockMovements);
+        stockMovementRepository.flush();
+
+        // báo vượt tồn
+        Map<Long, BigDecimal> requestedByVariant = new LinkedHashMap<>();
+        for (InvoiceItemCalc calc : cart.itemCalcs()) {
+            requestedByVariant.merge(calc.variant().getId(), calc.quantity(), BigDecimal::add);
+        }
+        List<StockWarningResponse> stockWarnings = buildStockWarnings(cart.warehouse().getId(), cart.variantMap(), requestedByVariant);
 
         Integer earnedPoints = 0;
         if (cart.customer() != null) {
@@ -138,11 +148,18 @@ public class InvoiceService {
             }
         }
 
-        return toInvoiceDetailResponse(savedInvoice, invoiceItems, creator.getFullName(), earnedPoints, cart.stockWarnings());
+        return toInvoiceDetailResponse(savedInvoice, invoiceItems, creator.getFullName(), earnedPoints, stockWarnings);
     }
 
     @Transactional
     public InitTransferResponse initInvoiceTransfer(InitTransferRequest request, Long creatorId){
+        CompanyInfo company = companyInfoRepository.findById(1L)
+                .orElseThrow(() -> new AppException("COMPANY_NOT_FOUND", "Thông tin công ty không tồn tại", HttpStatus.NOT_FOUND));
+        if (company.getBankBin() == null || company.getBankBin().isBlank()
+                || company.getBankAccountNo() == null || company.getBankAccountNo().isBlank()) {
+            throw new AppException("BANK_NOT_CONFIGURED", "Chưa cấu hình tài khoản nhận chuyển khoản", HttpStatus.CONFLICT);
+        }
+
         List<CartLine> lines = request.items().stream()
                 .map(item -> new CartLine(item.variantId(), item.quantity(), item.discountRate()))
                 .toList();
@@ -174,11 +191,6 @@ public class InvoiceService {
         buildInvoiceItems(savedInvoice, cart.itemCalcs());
 
         // tạo QR
-        CompanyInfo company = companyInfoRepository.findById(1L)
-                .orElseThrow(() -> new AppException("COMPANY_NOT_FOUND", "Thông tin công ty không tồn tại", HttpStatus.NOT_FOUND));
-        if (company.getBankBin() == null || company.getBankAccountNo() == null) {
-            throw new AppException("BANK_NOT_CONFIGURED", "Chưa cấu hình tài khoản nhận chuyển khoản", HttpStatus.CONFLICT);
-        }
         String qrPayload = VietQrUtil.buildDynamicQr(company.getBankBin(), company.getBankAccountNo(), cart.grandTotal(), "SEVQR " + invoiceCode);
 
         Instant createdAt = savedInvoice.getCreatedAt() != null ? savedInvoice.getCreatedAt() : Instant.now();
@@ -196,7 +208,7 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceDetailResponse confirmInvoiceTransfer(Long invoiceId, Long userId){
-        Invoice invoice = lockTransferDraft(invoiceId);
+        Invoice invoice = lockTransferDraft(invoiceId, true);
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
@@ -206,11 +218,11 @@ public class InvoiceService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public InvoiceDetailResponse autoConfirmTransfer(Long invoiceId) {
-        Invoice invoice = lockTransferDraft(invoiceId);
+        Invoice invoice = lockTransferDraft(invoiceId, false);
         return completeTransferInvoice(invoice, invoice.getCreatedBy());
     }
 
-    private Invoice lockTransferDraft(Long invoiceId) {
+    private Invoice lockTransferDraft(Long invoiceId, boolean enforceQrExpiry) {
         Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
                 .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
 
@@ -222,9 +234,11 @@ public class InvoiceService {
             throw new AppException("STATUS_NOT_CORRECT", "Hóa đơn đã được xử lý trước đó", HttpStatus.CONFLICT);
         }
 
-        Instant expiresAt = invoice.getCreatedAt().plus(Duration.ofMinutes(TRANSFER_QR_TIMEOUT_MINUTES));
-        if(Instant.now().isAfter(expiresAt)){
-            throw new AppException("INVOICE_EXPIRED", "QR đã hết hạn, vui lòng tạo đơn mới", HttpStatus.BAD_REQUEST);
+        if(enforceQrExpiry){
+            Instant expiresAt = invoice.getCreatedAt().plus(Duration.ofMinutes(TRANSFER_QR_TIMEOUT_MINUTES));
+            if(Instant.now().isAfter(expiresAt)){
+                throw new AppException("INVOICE_EXPIRED", "QR đã hết hạn, vui lòng tạo đơn mới", HttpStatus.BAD_REQUEST);
+            }
         }
 
         return invoice;
@@ -250,6 +264,17 @@ public class InvoiceService {
             stockMovements.add(movement);
         }
         stockMovementRepository.saveAll(stockMovements);
+        stockMovementRepository.flush();
+
+        // báo vượt tồn
+        Map<Long, ProductVariant> variantMap = new LinkedHashMap<>();
+        Map<Long, BigDecimal> requestedByVariant = new LinkedHashMap<>();
+        for (InvoiceItem item : items) {
+            Long variantId = item.getVariant().getId();
+            variantMap.putIfAbsent(variantId, item.getVariant());
+            requestedByVariant.merge(variantId, item.getQuantity(), BigDecimal::add);
+        }
+        List<StockWarningResponse> stockWarnings = buildStockWarnings(invoice.getWarehouse().getId(), variantMap, requestedByVariant);
 
         Integer earnedPoints = 0;
         if (invoice.getCustomer() != null) {
@@ -264,7 +289,7 @@ public class InvoiceService {
             items,
             user.getFullName(),
             earnedPoints,
-            List.of());
+            stockWarnings);
     }
 
     @Transactional 
@@ -409,30 +434,6 @@ public class InvoiceService {
             }
         }
 
-        // cho stock_movements lưu dù âm vì sau này kiểm kê ra 
-        // (bởi mua trực tiếp tại quầy -> có sp vật lý thì chỉ có thể lỗi ở đâu đó kiểm kê lại)
-        Map<Long, BigDecimal> stockMap = productVariantRepository.findStockByVariantIdsAndWarehouse(variantIds, warehouse.getId())
-                .stream()
-                .collect(Collectors.toMap(
-                        row -> ((Number) row[0]).longValue(),
-                        row -> (BigDecimal) row[1]
-                ));
-
-        List<InvoiceDetailResponse.StockWarningResponse> stockWarnings = new ArrayList<>();
-        for (CartLine line : lines) {
-            BigDecimal availableStock = stockMap.getOrDefault(line.variantId(), BigDecimal.ZERO);
-            if (line.quantity().compareTo(availableStock) > 0) {
-                ProductVariant variant = variantMap.get(line.variantId());
-                stockWarnings.add(new InvoiceDetailResponse.StockWarningResponse(
-                        variant.getId(),
-                        variant.getSku(),
-                        variant.getVariantName(),
-                        line.quantity(),
-                        availableStock
-                ));
-            }
-        }
-
         // tính tiền 
         List<InvoiceItemCalc> itemCalcs = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -450,7 +451,41 @@ public class InvoiceService {
         BigDecimal grandTotal = subtotal.subtract(totalDiscount).add(totalTax);
 
         return new ValidatedCart(warehouse, customer, variantMap, itemCalcs,
-                subtotal, totalDiscount, totalTax, grandTotal, stockWarnings);
+                subtotal, totalDiscount, totalTax, grandTotal);
+    }
+
+    private List<StockWarningResponse> buildStockWarnings(
+            Long warehouseId,
+            Map<Long, ProductVariant> variantMap,
+            Map<Long, BigDecimal> requestedByVariant) {
+
+        if (requestedByVariant.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, BigDecimal> remainingStockMap = productVariantRepository
+                .findStockByVariantIdsAndWarehouse(List.copyOf(requestedByVariant.keySet()), warehouseId)
+                .stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> row[1] != null ? (BigDecimal) row[1] : BigDecimal.ZERO
+                ));
+
+        List<StockWarningResponse> warnings = new ArrayList<>();
+        for (Map.Entry<Long, BigDecimal> entry : requestedByVariant.entrySet()) {
+            BigDecimal remainingStock = remainingStockMap.getOrDefault(entry.getKey(), BigDecimal.ZERO);
+
+            if (remainingStock.signum() < 0) {
+                ProductVariant variant = variantMap.get(entry.getKey());
+                warnings.add(new StockWarningResponse(
+                        variant.getId(),
+                        variant.getSku(),
+                        variant.getVariantName(),
+                        remainingStock
+                ));
+            }
+        }
+        return warnings;
     }
 
     private List<InvoiceItem> buildInvoiceItems(Invoice invoice, List<InvoiceItemCalc> itemCalcs) {
@@ -516,7 +551,7 @@ public class InvoiceService {
         }
 
         // tính tiền theo chiết khấu %
-        BigDecimal lineSubtotal = unitPrice.multiply(quantity);
+        BigDecimal lineSubtotal = unitPrice.multiply(quantity).setScale(0, RoundingMode.HALF_UP);
         BigDecimal discountPercent = effectiveDiscountRate.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
         BigDecimal lineDiscount = lineSubtotal.multiply(discountPercent)
                 .setScale(0, RoundingMode.HALF_UP);
@@ -558,7 +593,7 @@ public class InvoiceService {
             List<InvoiceItem> invoiceItems,
             String creatorName,
             Integer earnedPoints,
-            List<InvoiceDetailResponse.StockWarningResponse> stockWarnings) {
+            List<StockWarningResponse> stockWarnings) {
 
         List<InvoiceDetailResponse.InvoiceItemDetailResponse> itemResponses = invoiceItems.stream()
                 .map(item -> new InvoiceDetailResponse.InvoiceItemDetailResponse(

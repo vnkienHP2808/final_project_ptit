@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.request.CreateStocktakeRequest;
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.RejectStocktakeRequest;
 import com.smallbizmanager.backend.dto.request.UpdateStocktakeItemsRequest;
 import com.smallbizmanager.backend.dto.response.StocktakeDetailResponse;
@@ -58,6 +60,7 @@ public class StocktakeService {
     ProductVariantRepository productVariantRepository;
     StocktakeItemRepository stocktakeItemRepository;
     StockMovementRepository stockMovementRepository;
+    Clock businessClock;
 
     @Transactional(readOnly = true)
     public Page<StocktakeResponse> getStocktakes(Long warehouseId, StocktakeStatus status, Pageable pageable){
@@ -70,7 +73,7 @@ public class StocktakeService {
 
     @Transactional
     public StocktakeDetailResponse createStocktake(CreateStocktakeRequest request, Long createdById){
-        if (request.stocktakeDate().isAfter(LocalDate.now())) {
+        if (request.stocktakeDate().isAfter(LocalDate.now(businessClock.withZone(BusinessClockConfig.ZONE)))) {
             throw new AppException("DATE_NOT_ACCEPTABLE", "Ngày kiểm kê không được là ngày tương lai", HttpStatus.BAD_REQUEST);
         }
 

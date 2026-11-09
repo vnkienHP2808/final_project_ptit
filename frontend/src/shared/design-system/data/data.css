@@ -1,0 +1,361 @@
+.sb-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  min-width: 0;
+}
+.sb-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.sb-card__title {
+  font: var(--type-h3);
+  font-size: var(--text-md);
+  color: var(--text-strong);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sb-card__sub {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.sb-card__body {
+  padding: 18px;
+}
+.sb-card__body--flush {
+  padding: 0;
+}
+.sb-card__foot {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.sb-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+}
+.sb-table--fit {
+  table-layout: fixed;
+}
+.sb-table.sb-table--fit th,
+.sb-table.sb-table--fit td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sb-table.sb-table--fit .sb-mono,
+.sb-table.sb-table--fit .sb-badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sb-table.sb-table--fit .sb-badge,
+.sb-table.sb-table--fit .sb-tag {
+  height: auto;
+  min-height: 22px;
+  max-width: 100%;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  line-height: 1.3;
+  white-space: normal;
+}
+.sb-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+.sb-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-subtle);
+  text-align: left;
+  font: var(--weight-semibold) var(--text-xs) / 1.3 var(--font-sans);
+  color: var(--text-muted);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+.sb-table th[data-sortable] {
+  cursor: pointer;
+  user-select: none;
+}
+.sb-table th[data-sortable]:hover {
+  color: var(--text-strong);
+}
+.sb-table td {
+  padding: 0 14px;
+  height: var(--row-h-default);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-body);
+  vertical-align: middle;
+}
+.sb-table--compact td {
+  height: var(--row-h-compact);
+}
+.sb-table tbody tr {
+  transition: background-color var(--duration-fast);
+}
+.sb-table tbody tr:hover td {
+  background: var(--slate-50);
+}
+.sb-table tbody tr[data-clickable] {
+  cursor: pointer;
+}
+/* Dòng mở được bằng bàn phím (Đợt 8): viền focus nằm trong dòng để không bị khung bảng cắt */
+.sb-table tbody tr[data-clickable]:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+/* Cột mũi tên › cuối dòng bấm được (theo UI kit Sản phẩm) */
+.sb-table .sb-table__chevron {
+  width: 40px;
+  padding-left: 0;
+  text-align: right;
+  color: var(--slate-400);
+}
+.sb-table tbody tr[data-clickable]:hover .sb-table__chevron {
+  color: var(--text-secondary);
+}
+.sb-table tbody tr[aria-selected='true'] td {
+  background: var(--blue-50);
+}
+.sb-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.sb-table .sb-col-right {
+  text-align: right;
+}
+.sb-table .sb-col-center {
+  text-align: center;
+}
+.sb-table .sb-col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sb-table__check {
+  width: 36px;
+  padding-right: 0 !important;
+}
+/* Ô nhập sửa trực tiếp trong bảng: rộng đúng bằng ô, <input> bỏ chiều rộng mặc định (~20 ký tự)
+   để cột giữ đúng `width` đã đặt thay vì bị đẩy rộng ra, làm bảng tràn ngang */
+.sb-table td > .sb-input {
+  width: 100%;
+  min-width: 0;
+}
+.sb-table td .sb-input__control {
+  width: 0;
+}
+.sb-table__primary {
+  font-weight: var(--weight-medium);
+  color: var(--text-strong);
+}
+.sb-table__secondary {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.sb-filterbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.sb-filterbar__fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.sb-filterbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sb-filterbar__chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  width: 100%;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.sb-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  min-width: 0;
+}
+.sb-stat__label {
+  font: var(--type-label);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-stat__value {
+  font: var(--type-figure-lg);
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+}
+.sb-stat__unit {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+.sb-stat__delta {
+  flex-wrap: wrap;
+  font: var(--weight-medium) var(--text-xs) / 1.3 var(--font-sans);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+.sb-stat__delta--up {
+  color: var(--green-700);
+}
+.sb-stat__delta--down {
+  color: var(--red-700);
+}
+.sb-dl {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  column-gap: 24px;
+  row-gap: 12px;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.sb-dl--2col {
+  grid-template-columns: repeat(2, minmax(120px, max-content) minmax(0, 1fr));
+}
+.sb-dl dt {
+  color: var(--text-muted);
+}
+.sb-dl dd {
+  margin: 0;
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sb-dl--stacked {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  row-gap: 16px;
+}
+.sb-dl--stacked > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sb-txsum {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-sm);
+}
+.sb-txsum__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  color: var(--text-secondary);
+}
+.sb-txsum__row strong {
+  font-weight: var(--weight-medium);
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+.sb-txsum__row--sub {
+  padding-left: 12px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.sb-txsum__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0 4px;
+  margin-top: 6px;
+  border-top: 1px dashed var(--border-strong);
+}
+.sb-txsum__total span {
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+.sb-txsum__total strong {
+  font: var(--weight-bold) var(--text-2xl) / 1.2 var(--font-sans);
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+}
+.sb-txsum__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.sb-thumb {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--slate-100);
+  color: var(--slate-400);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+.sb-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Hàng tổng cuối bảng (bổ sung cho app: tổng tiền hóa đơn, phiếu nhập…) */
+.sb-table tfoot .sb-table__summary {
+  background: var(--surface-subtle);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+  border-top: 1px solid var(--border-default);
+  padding: 10px 12px;
+  height: auto;
+}
+/* Cột dính mép phải (Thao tác) khi bảng nhiều cột phải cuộn ngang */
+.sb-table .sb-col-sticky-right {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--surface-card);
+  box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.12);
+}
+.sb-table thead .sb-col-sticky-right {
+  z-index: 2;
+  background: var(--surface-subtle);
+}
+.sb-table tbody tr:hover .sb-col-sticky-right {
+  background: var(--slate-50);
+}

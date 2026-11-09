@@ -1,4 +1,4 @@
-import { Alert, Button } from 'antd'
+import { Alert, Button, Card } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import { PURCHASE_ORDER_READ_ROLES, PURCHASE_ORDER_WRITE_ROLES } from '@/shared/constants/menu.constant'
 import PurchaseOrderHeader from './components/purchase-order-header'
@@ -47,7 +47,7 @@ const PurchaseOrdersPage = () => {
   const canWrite = user?.roles.some((role) => PURCHASE_ORDER_WRITE_ROLES.includes(role)) ?? false
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <PurchaseOrderHeader
         isLoading={isLoading}
         canWrite={canWrite && canRead}
@@ -55,44 +55,48 @@ const PurchaseOrdersPage = () => {
         onCreate={openCreateModal}
       />
 
-      <PurchaseOrderToolbar
-        supplierId={supplierId}
-        date={date}
-        total={total}
-        onSupplierChange={handleSupplierChange}
-        onDateChange={handleDateChange}
-        onReset={handleResetFilters}
-      />
-
-      {loadError ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được danh sách phiếu nhập'
-          description={loadError}
-          action={
-            <Button size='small' onClick={reload}>
-              Thử lại
-            </Button>
-          }
-        />
-      ) : (
-        <PurchaseOrderTable
-          data={orders}
-          isLoading={isLoading}
-          canWrite={canWrite}
-          loadingActionId={loadingActionId}
-          page={page}
-          pageSize={pageSize}
+      <Card flush title='Danh sách phiếu nhập' icon='inbox'>
+        <PurchaseOrderToolbar
+          supplierId={supplierId}
+          date={date}
           total={total}
-          onPageChange={handlePageChange}
-          onCreate={openCreateModal}
-          onDetail={openDetailModal}
-          onEdit={openEditModal}
-          onComplete={handleComplete}
-          onCancelOrder={handleCancel}
+          onSupplierChange={handleSupplierChange}
+          onDateChange={handleDateChange}
+          onReset={handleResetFilters}
         />
-      )}
+
+        {loadError ? (
+          <div className='p-4'>
+            <Alert
+              tone='danger'
+              title='Không tải được danh sách phiếu nhập'
+              actions={
+                <Button size='sm' onClick={reload}>
+                  Thử lại
+                </Button>
+              }
+            >
+              {loadError}
+            </Alert>
+          </div>
+        ) : (
+          <PurchaseOrderTable
+            data={orders}
+            isLoading={isLoading}
+            canWrite={canWrite}
+            loadingActionId={loadingActionId}
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={handlePageChange}
+            onCreate={openCreateModal}
+            onDetail={openDetailModal}
+            onEdit={openEditModal}
+            onComplete={handleComplete}
+            onCancelOrder={handleCancel}
+          />
+        )}
+      </Card>
 
       <PurchaseOrderCreateModal
         open={isCreateOpen || Boolean(editingOrder)}

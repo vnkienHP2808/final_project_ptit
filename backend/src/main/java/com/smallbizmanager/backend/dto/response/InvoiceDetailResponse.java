@@ -37,12 +37,4 @@ public record InvoiceDetailResponse(
         BigDecimal taxAmount,
         BigDecimal lineTotal
     ) {}
-
-    public record StockWarningResponse(
-        Long variantId,
-        String sku,
-        String variantName,
-        BigDecimal requestedQuantity,
-        BigDecimal availableStock
-    ) {}
 }

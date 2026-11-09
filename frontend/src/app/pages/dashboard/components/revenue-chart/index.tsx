@@ -1,5 +1,3 @@
-import { Alert, Button, Card, Empty, Flex, Skeleton } from 'antd'
-import { LineChartOutlined } from '@ant-design/icons'
 import {
   Area,
   CartesianGrid,
@@ -12,10 +10,13 @@ import {
   YAxis
 } from 'recharts'
 import dayjs from 'dayjs'
+import { Card, Money, StateView, formatMoney } from '@/shared/design-system'
 import type { RevenueChart } from '@/shared/types/dashboard.type'
-import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
+import { formatNumber } from '@/shared/utils/number.util'
 import type { DashboardResource } from '../../hooks/use-dashboard'
-import { formatCompactMoney, formatPeriodRange, roundMoney } from '../../dashboard.util'
+import useChartColors from '../../hooks/use-chart-colors'
+import { formatPeriodRange } from '../../dashboard.util'
+import { BlockError, BlockLoading } from '../block-state'
 
 interface RevenueChartCardProps {
   resource: DashboardResource<RevenueChart>
@@ -24,107 +25,120 @@ interface RevenueChartCardProps {
 
 // Biểu đồ đi theo kỳ đang chọn ở thẻ doanh thu, không còn ô chọn số ngày riêng
 const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
+  const colors = useChartColors()
   const data = resource.data
   const points = data?.points ?? []
   const isMonthly = data?.granularity === 'MONTH'
   const totalProfit = Number(data?.totalProfit ?? 0)
+  const axisTick = { fontSize: 10, fill: colors.axisText }
 
   return (
     <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={10}>
-          <span className='flex size-8 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600'>
-            <LineChartOutlined />
-          </span>
-          <span>Diễn biến doanh thu</span>
-        </Flex>
-      }
-      extra={
+      className='min-w-0'
+      title='Diễn biến doanh thu'
+      icon='line-chart'
+      actions={
         data ? (
-          <span className='text-xs text-slate-500'>
+          <span className='text-text-muted text-xs'>
             {formatPeriodRange(data.fromDate, data.toDate)} · theo {isMonthly ? 'tháng' : 'ngày'}
           </span>
         ) : null
       }
     >
       {resource.error ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được biểu đồ doanh thu'
-          description={resource.error}
-          action={
-            <Button size='small' onClick={onRetry}>
-              Thử lại
-            </Button>
-          }
-        />
+        <BlockError title='Không tải được biểu đồ doanh thu' message={resource.error} onRetry={onRetry} />
       ) : resource.isLoading && !data ? (
-        <Skeleton active paragraph={{ rows: 6 }} />
+        <BlockLoading label='Đang tải biểu đồ doanh thu' lines={6} />
       ) : data ? (
         <div>
           <div className='mb-3 flex flex-wrap gap-2 text-xs'>
-            <div className='rounded-lg bg-blue-50 px-3 py-1.5 text-blue-700'>
-              <span className='text-blue-500'>Doanh thu</span>
-              <span className='ml-1 font-semibold'>{formatCurrency(roundMoney(data.totalRevenue))}</span>
+            <div className='bg-status-info-bg text-status-info-fg rounded-control px-3 py-1.5'>
+              <span>Doanh thu</span>
+              <span className='sb-num ml-1 font-semibold'>{formatMoney(Number(data.totalRevenue))}</span>
             </div>
             <div
-              className={`rounded-lg px-3 py-1.5 ${totalProfit < 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}
+              className={`rounded-control px-3 py-1.5 ${totalProfit < 0 ? 'bg-status-danger-bg text-status-danger-fg' : 'bg-status-success-bg text-status-success-fg'}`}
             >
-              <span className={totalProfit < 0 ? 'text-rose-500' : 'text-emerald-500'}>Lợi nhuận</span>
-              <span className='ml-1 font-semibold'>{formatCurrency(roundMoney(totalProfit))}</span>
+              <span>Lợi nhuận</span>
+              <span className='sb-num ml-1 font-semibold'>{formatMoney(totalProfit)}</span>
             </div>
-            <div className='rounded-lg bg-slate-100 px-3 py-1.5 text-slate-600'>
+            <div className='bg-surface-subtle text-text-secondary rounded-control px-3 py-1.5'>
               {formatNumber(data.totalOrders)} hóa đơn
             </div>
-            <div className='rounded-lg bg-slate-100 px-3 py-1.5 text-slate-600'>{data.days} ngày</div>
+            <div className='bg-surface-subtle text-text-secondary rounded-control px-3 py-1.5'>{data.days} ngày</div>
           </div>
 
-          {points.length > 0 ? (
-            <ResponsiveContainer width='100%' height={300}>
+          {points.length === 1 ? (
+            <div className='border-border-subtle bg-surface-subtle rounded-menu border px-4 py-5'>
+              <p className='text-text-secondary mb-3 text-xs'>
+                {isMonthly
+                  ? `Tháng ${dayjs(points[0].date).format('MM/YYYY')}`
+                  : dayjs(points[0].date).format('DD/MM/YYYY')}
+              </p>
+              <dl className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+                <div>
+                  <dt className='text-text-muted text-xs'>Doanh thu</dt>
+                  <dd className='text-text-strong mt-1 text-xl font-semibold'>
+                    <Money value={Number(points[0].revenue)} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className='text-text-muted text-xs'>Lợi nhuận</dt>
+                  <dd className='mt-1 text-xl font-semibold'>
+                    <Money value={Number(points[0].profit)} tone='auto' />
+                  </dd>
+                </div>
+              </dl>
+              <p className='text-text-muted mt-4 text-xs'>
+                Chỉ có một điểm dữ liệu trong kỳ. Biểu đồ xu hướng sẽ hiển thị khi có từ hai điểm.
+              </p>
+            </div>
+          ) : points.length > 1 ? (
+            <ResponsiveContainer width='100%' height={240}>
               <ComposedChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
-                <defs>
-                  <linearGradient id='dashboardRevenueFill' x1='0' y1='0' x2='0' y2='1'>
-                    <stop offset='0%' stopColor='#3b82f6' stopOpacity={0.24} />
-                    <stop offset='100%' stopColor='#3b82f6' stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray='4 4' vertical={false} stroke='#e2e8f0' />
+                <CartesianGrid strokeDasharray='4 4' vertical={false} stroke={colors.grid} />
                 <XAxis
                   dataKey='date'
                   tickLine={false}
-                  axisLine={{ stroke: '#cbd5e1' }}
-                  tick={{ fontSize: 10, fill: '#94a3b8' }}
+                  axisLine={{ stroke: colors.grid }}
+                  tick={axisTick}
                   minTickGap={24}
                   tickFormatter={(value) => dayjs(String(value)).format(isMonthly ? 'MM/YYYY' : 'DD/MM')}
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  width={64}
-                  tick={{ fontSize: 10, fill: '#94a3b8' }}
-                  tickFormatter={(value) => formatCompactMoney(Number(value))}
+                  width={76}
+                  tick={axisTick}
+                  tickFormatter={(value) => formatMoney(Number(value), { compact: true })}
                 />
                 {/* Lợi nhuận đã trừ chi phí nhân sự nên có thể âm; vạch 0 giúp dễ nhìn */}
-                <ReferenceLine y={0} stroke='#cbd5e1' />
+                <ReferenceLine y={0} stroke={colors.reference} />
                 <RechartsTooltip
-                  cursor={{ stroke: '#94a3b8', strokeDasharray: '4 4' }}
-                  contentStyle={{ borderRadius: 12, borderColor: '#e2e8f0', fontSize: 12 }}
+                  cursor={{ stroke: colors.reference, strokeDasharray: '4 4' }}
+                  contentStyle={{
+                    borderRadius: 8,
+                    borderColor: colors.grid,
+                    backgroundColor: colors.tooltipBg,
+                    color: colors.tooltipText,
+                    fontSize: 12
+                  }}
+                  labelStyle={{ color: colors.tooltipText }}
                   labelFormatter={(label) =>
                     isMonthly
                       ? `Tháng ${dayjs(String(label)).format('MM/YYYY')}`
                       : dayjs(String(label)).format('DD/MM/YYYY')
                   }
-                  formatter={(value) => formatCurrency(roundMoney(Number(value)))}
+                  formatter={(value) => formatMoney(Number(value))}
                 />
                 <Area
                   type='monotone'
                   dataKey='revenue'
                   name='Doanh thu'
-                  stroke='#2563eb'
+                  stroke={colors.revenue}
                   strokeWidth={2.5}
-                  fill='url(#dashboardRevenueFill)'
+                  fill={colors.revenue}
+                  fillOpacity={0.06}
                   dot={false}
                   activeDot={{ r: 4 }}
                 />
@@ -132,7 +146,7 @@ const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
                   type='monotone'
                   dataKey='profit'
                   name='Lợi nhuận'
-                  stroke='#10b981'
+                  stroke={colors.profit}
                   strokeWidth={2}
                   strokeDasharray='5 4'
                   dot={false}
@@ -141,33 +155,30 @@ const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
               </ComposedChart>
             </ResponsiveContainer>
           ) : (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Chưa có điểm dữ liệu để vẽ biểu đồ' />
+            <StateView compact kind='empty' title='Chưa có điểm dữ liệu để vẽ biểu đồ' />
           )}
 
-          <Flex align='center' gap={16} wrap='wrap' className='mt-2 text-xs text-slate-500'>
+          <div className='text-text-muted mt-2 flex flex-wrap items-center gap-4 text-xs'>
             <span className='inline-flex items-center gap-1.5'>
-              <span className='size-2 rounded-full bg-blue-500' />
+              <span className='size-2 rounded-full' style={{ background: colors.revenue }} />
               Doanh thu
             </span>
             <span className='inline-flex items-center gap-1.5'>
-              <span className='size-2 rounded-full bg-emerald-500' />
+              <span className='size-2 rounded-full' style={{ background: colors.profit }} />
               Lợi nhuận
             </span>
-          </Flex>
-          <div className='mt-1 text-xs text-slate-400'>
+          </div>
+          <div className='text-text-muted mt-1 text-xs'>
             Lợi nhuận đã trừ giá vốn và chi phí nhân sự phân bổ theo ngày (tháng chưa chốt lương tạm tính theo lương cơ
             bản)
           </div>
 
           {Number(data.totalRevenue) === 0 && (
-            <div className='mt-2 text-xs text-slate-400'>Chưa có hóa đơn hoàn tất trong kỳ này.</div>
+            <div className='text-text-muted mt-2 text-xs'>Chưa có hóa đơn hoàn tất trong kỳ này.</div>
           )}
         </div>
       ) : (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={resource.isLoading ? 'Đang tải biểu đồ' : 'Chưa có dữ liệu biểu đồ'}
-        />
+        <StateView compact kind='empty' title={resource.isLoading ? 'Đang tải biểu đồ' : 'Chưa có dữ liệu biểu đồ'} />
       )}
     </Card>
   )

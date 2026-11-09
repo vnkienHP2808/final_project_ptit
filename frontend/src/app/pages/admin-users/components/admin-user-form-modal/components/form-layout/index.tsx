@@ -1,14 +1,4 @@
 import type { ReactNode } from 'react'
-import { Flex } from 'antd'
-
-interface FormFieldProps {
-  label: string
-  required?: boolean
-  error?: string
-  hint?: string
-  extra?: ReactNode
-  children: ReactNode
-}
 
 interface SectionTitleProps {
   icon: ReactNode
@@ -16,35 +6,29 @@ interface SectionTitleProps {
   description: string
 }
 
-const FormField = ({ label, required, error, hint, extra, children }: FormFieldProps) => (
-  <div className='flex flex-col gap-1.5'>
-    <div className='flex items-center justify-between gap-2'>
-      <span className='text-sm font-medium text-slate-700'>
-        {label}
-        {required && <span className='ml-0.5 text-red-500'>*</span>}
-      </span>
-      {extra}
+interface FormSectionProps extends SectionTitleProps {
+  children: ReactNode
+}
+
+const SectionTitle = ({ icon, title, description }: SectionTitleProps) => (
+  <div className='flex items-start gap-2.5'>
+    <span className='rounded-control bg-status-info-bg text-status-info-fg mt-0.5 flex size-8 shrink-0 items-center justify-center'>
+      {icon}
+    </span>
+    <div>
+      <div className='text-text-strong text-sm font-semibold'>{title}</div>
+      <div className='text-text-secondary text-xs'>{description}</div>
     </div>
-    {children}
-    {error ? (
-      <span className='text-xs text-red-500'>{error}</span>
-    ) : hint ? (
-      <span className='text-xs text-slate-400'>{hint}</span>
-    ) : null}
   </div>
 )
 
-const SectionTitle = ({ icon, title, description }: SectionTitleProps) => (
-  <Flex align='flex-start' gap={10}>
-    <Flex align='center' justify='center' className='mt-0.5 size-8 shrink-0 rounded-lg bg-blue-50 text-blue-600'>
-      {icon}
-    </Flex>
-    <div>
-      <div className='text-sm font-semibold text-slate-800'>{title}</div>
-      <div className='text-xs text-slate-500'>{description}</div>
-    </div>
-  </Flex>
+// Khung một nhóm trường trong form tài khoản (thay khối bo góc Ant Design cũ)
+const FormSection = ({ icon, title, description, children }: FormSectionProps) => (
+  <section className='rounded-card border-border-subtle bg-surface-card border p-4'>
+    <SectionTitle icon={icon} title={title} description={description} />
+    <div className='mt-3'>{children}</div>
+  </section>
 )
 
-export { FormField, SectionTitle }
-export type { FormFieldProps, SectionTitleProps }
+export { SectionTitle, FormSection }
+export type { SectionTitleProps, FormSectionProps }
