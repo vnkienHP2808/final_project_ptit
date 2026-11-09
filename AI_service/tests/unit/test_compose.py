@@ -1,20 +1,23 @@
-"""The platform overlay never publishes AI ports or inlines secrets (spec 7.1)."""
+"""The unified platform keeps AI internal and credentials in the environment."""
 
 from pathlib import Path
 
 import yaml
 
-OVERLAY = Path(__file__).parents[2] / "deploy" / "docker-compose.platform.yml"
+ROOT = Path(__file__).resolve().parents[3]
+COMPOSE = ROOT / "docker-compose.yml"
 SECRET_WORDS = ("SECRET", "PASSWORD", "API_KEY", "ACCESS_KEY", "SECRET_KEY")
 
 
 def services() -> dict:
-    return yaml.safe_load(OVERLAY.read_text(encoding="utf-8"))["services"]
+    return yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))["services"]
 
 
-def test_overlay_services_and_internal_only_ports():
+def test_platform_services_and_internal_only_ai_ports():
     svc = services()
-    assert {"ai-postgres", "ai-service", "ai-worker", "backend"} <= set(svc)
+    assert {
+        "postgres", "redis", "minio", "backend", "frontend", "ai-postgres", "ai-service", "ai-worker"
+    } == set(svc)
     for name in ("ai-postgres", "ai-service", "ai-worker"):
         assert "ports" not in svc[name], name
     assert svc["ai-postgres"]["image"] == "pgvector/pgvector:pg16"

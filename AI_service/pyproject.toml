@@ -45,7 +45,7 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-markers = ["integration: needs PostgreSQL/Redis from docker-compose.dev.yml"]
+markers = ["integration: needs PostgreSQL/Redis configured for the test environment"]
 
 [tool.ruff]
 line-length = 120
