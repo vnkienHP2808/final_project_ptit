@@ -37,7 +37,7 @@ const BankTransactionTable = ({
     {
       key: 'referenceCode',
       title: 'Mã giao dịch',
-      width: 170,
+      width: 190,
       render: (transaction) => (
         <div className='min-w-0'>
           <div className='sb-mono text-text-strong truncate font-semibold'>{transactionLabel(transaction)}</div>
@@ -63,6 +63,7 @@ const BankTransactionTable = ({
     {
       key: 'content',
       title: 'Nội dung chuyển khoản',
+      width: 300,
       render: (transaction) => (
         <div className='min-w-0'>
           <div
@@ -97,7 +98,7 @@ const BankTransactionTable = ({
     {
       key: 'actions',
       title: 'Thao tác',
-      width: 90,
+      width: 100,
       align: 'right',
       render: (transaction) => (
         <IconButton

@@ -202,7 +202,7 @@ const ProductDetailPage = () => {
                   <ul className='flex flex-wrap gap-3'>
                     {images.map((image, index) => (
                       <li key={image.id} className='relative flex w-[120px] flex-col items-center gap-1'>
-                        <ImagePreview images={rotateFrom(images, index)} size={120} />
+                        <ImagePreview images={rotateFrom(images, index)} size={120} showCount={false} />
                         {image.isPrimary && (
                           <Tag tone='attention' className='absolute top-1 left-1'>
                             Đại diện

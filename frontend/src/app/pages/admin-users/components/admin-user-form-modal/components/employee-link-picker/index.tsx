@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Controller, type Control, type UseFormSetValue } from 'react-hook-form'
-import { Combobox, Field, Icon } from '@/shared/design-system'
+import { Button, Combobox, Field, Icon } from '@/shared/design-system'
 import adminUserService from '@/shared/services/admin-user.service'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import type { EmployeeLinkOption } from '@/shared/types/admin-user.type'
@@ -98,22 +98,38 @@ const EmployeeLinkPicker = ({
           control={control}
           name='employeeId'
           render={({ field }) => (
-            <Combobox<EmployeeOption>
-              aria-label='Hồ sơ nhân viên'
-              value={options.find((option) => option.value === field.value) ?? null}
-              options={options}
-              getKey={(option) => option.value}
-              getLabel={(option) => option.label}
-              loading={loading}
-              placeholder='Chọn hồ sơ nhân viên (không bắt buộc)'
-              error={Boolean(fieldError)}
-              onChange={(option) => {
-                // Khi sửa không cho bỏ liên kết (bản cũ tắt allowClear lúc sửa)
-                if (!option && isEditing) return
-                field.onChange(option?.value ?? null)
-                onSelectEmployee(option?.employee ?? null)
-              }}
-            />
+            <div className='flex min-w-0 items-center gap-2'>
+              <div className='min-w-0 flex-1'>
+                <Combobox<EmployeeOption>
+                  aria-label='Hồ sơ nhân viên'
+                  value={options.find((option) => option.value === field.value) ?? null}
+                  options={options}
+                  getKey={(option) => option.value}
+                  getLabel={(option) => option.label}
+                  loading={loading}
+                  placeholder='Chọn hồ sơ nhân viên (không bắt buộc)'
+                  error={Boolean(fieldError)}
+                  onChange={(option) => {
+                    field.onChange(option?.value ?? null)
+                    setValue('unlinkEmployee', isEditing && !option, { shouldDirty: true })
+                    onSelectEmployee(option?.employee ?? null)
+                  }}
+                />
+              </div>
+              {field.value != null && (
+                <Button
+                  size='sm'
+                  variant='link'
+                  onClick={() => {
+                    field.onChange(null)
+                    setValue('unlinkEmployee', isEditing, { shouldDirty: true })
+                    onSelectEmployee(null)
+                  }}
+                >
+                  Bỏ chọn
+                </Button>
+              )}
+            </div>
           )}
         />
       </Field>

@@ -123,16 +123,17 @@ describe('POS bán hàng', () => {
     svc.createCash.mockResolvedValue({ data: { message: 'ok', data: { id: 1 } } })
     renderPos()
     await scan()
-    expect(await screen.findByText(/Tồn hiện tại: 12/)).toBeInTheDocument()
-    expect(screen.queryByText(/vượt tồn kho hiện tại/)).toBeNull()
+    expect(screen.queryByText(/sản phẩm bán vượt tồn kho/)).toBeNull()
 
     const qty = screen.getByRole('textbox', { name: 'Số lượng' })
     await userEvent.clear(qty)
     await userEvent.type(qty, '13')
 
-    expect(await screen.findByText(/Có 1 sản phẩm vượt tồn kho hiện tại/)).toBeInTheDocument()
-    expect(screen.getByText(/lấy 13 cái, tồn 12 cái/)).toBeInTheDocument()
-    expect(qty).toHaveAttribute('aria-invalid', 'true')
+    const warningTitle = await screen.findByText('1 sản phẩm bán vượt tồn kho')
+    const warning = warningTitle.closest('[role="status"]') as HTMLElement
+    expect(within(warning).getByRole('listitem')).toHaveTextContent('Áo thun trắng M: tồn 12 cái')
+    expect(qty).toHaveValue('13')
+    expect(qty).not.toHaveAttribute('aria-invalid')
 
     // Cảnh báo chỉ để nhắc, không chặn bán
     const submit = screen.getByRole('button', { name: 'Thu tiền mặt' })
@@ -149,11 +150,15 @@ describe('POS bán hàng', () => {
     renderPos()
     await scan()
     const qty = screen.getByRole('textbox', { name: 'Số lượng' })
+    // Cảnh báo đã hiện phải biến mất khi người bán hạ số lượng về đúng tồn kho.
+    await userEvent.clear(qty)
+    await userEvent.type(qty, '13')
+    expect(await screen.findByText('1 sản phẩm bán vượt tồn kho')).toBeInTheDocument()
     await userEvent.clear(qty)
     await userEvent.type(qty, '12')
 
-    expect(await screen.findByText(/Tồn hiện tại: 12/)).toBeInTheDocument()
-    expect(screen.queryByText(/vượt tồn kho hiện tại/)).toBeNull()
+    expect(qty).toHaveValue('12')
+    expect(screen.queryByText(/sản phẩm bán vượt tồn kho/)).toBeNull()
     expect(qty).not.toHaveAttribute('aria-invalid')
   })
 

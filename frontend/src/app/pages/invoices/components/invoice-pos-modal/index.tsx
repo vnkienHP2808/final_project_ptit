@@ -618,6 +618,7 @@ const InvoicePosModal = ({ open, onCancel, onCashCreated, onTransferCreated }: I
 
                 <Field label='Hình thức thanh toán'>
                   <SegmentedControl
+                    block
                     ariaLabel='Hình thức thanh toán'
                     value={paymentMethod}
                     onChange={(value) => setPaymentMethod(value as InvoicePaymentMethod)}

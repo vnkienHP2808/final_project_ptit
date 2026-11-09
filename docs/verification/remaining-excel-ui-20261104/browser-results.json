@@ -1,0 +1,4168 @@
+{
+  "mode": "Chromium UI with API fixtures extracted from repository tests; fixed date 15/11/2026",
+  "layouts": [
+    {
+      "label": "/invoices",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả hình thức",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tiền mặt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chuyển khoản",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/products",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "product-detail",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 651,
+          "scroll": 651,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả kho",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kho phụ",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kho chính (mặc định)",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nháp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Bị từ chối",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ đối soát",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã khớp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Lệch số tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Cần hoàn tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã hoàn tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/leave-requests",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Từ chối",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/admin/users",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đang hoạt động",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã vô hiệu hoá",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã khóa",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tất cả vai trò",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Quản trị viên",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chủ doanh nghiệp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân sự",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kế toán",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân viên bán hàng",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân viên kho",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 2954,
+          "excess": 1987,
+          "fit": false
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả hình thức",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tiền mặt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chuyển khoản",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/products",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "product-detail",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 811,
+          "scroll": 811,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả kho",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kho phụ",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kho chính (mặc định)",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nháp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Bị từ chối",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ đối soát",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã khớp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Lệch số tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Cần hoàn tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã hoàn tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/leave-requests",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Từ chối",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/admin/users",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đang hoạt động",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã vô hiệu hoá",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã khóa",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tất cả vai trò",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Quản trị viên",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chủ doanh nghiệp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân sự",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kế toán",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân viên bán hàng",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân viên kho",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 2954,
+          "excess": 1827,
+          "fit": false
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả hình thức",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tiền mặt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chuyển khoản",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/products",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "product-detail",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1291,
+          "scroll": 1291,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả kho",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kho phụ",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kho chính (mặc định)",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nháp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Bị từ chối",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ đối soát",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã khớp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Lệch số tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Cần hoàn tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã hoàn tiền",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/leave-requests",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Từ chối",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "/admin/users",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đang hoạt động",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã vô hiệu hoá",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Đã khóa",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Tất cả vai trò",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Quản trị viên",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Chủ doanh nghiệp",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân sự",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Kế toán",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân viên bán hàng",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "Nhân viên kho",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(15, 23, 42)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 2954,
+          "excess": 1347,
+          "fit": false
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả hình thức",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tiền mặt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chuyển khoản",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/products",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "product-detail",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 651,
+          "scroll": 651,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả kho",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kho phụ",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kho chính (mặc định)",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nháp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Bị từ chối",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ đối soát",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã khớp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Lệch số tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Cần hoàn tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã hoàn tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/leave-requests",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Từ chối",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/admin/users",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đang hoạt động",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã vô hiệu hoá",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã khóa",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tất cả vai trò",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Quản trị viên",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chủ doanh nghiệp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân sự",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kế toán",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân viên bán hàng",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân viên kho",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "document": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 2954,
+          "excess": 1987,
+          "fit": false
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả hình thức",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tiền mặt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chuyển khoản",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/products",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "product-detail",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 811,
+          "scroll": 811,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả kho",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kho phụ",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kho chính (mặc định)",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nháp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Bị từ chối",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ đối soát",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã khớp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Lệch số tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Cần hoàn tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã hoàn tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/leave-requests",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Từ chối",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/admin/users",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đang hoạt động",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã vô hiệu hoá",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã khóa",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tất cả vai trò",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Quản trị viên",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chủ doanh nghiệp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân sự",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kế toán",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân viên bán hàng",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân viên kho",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "document": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 2954,
+          "excess": 1827,
+          "fit": false
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả hình thức",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tiền mặt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chuyển khoản",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/products",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "product-detail",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1291,
+          "scroll": 1291,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả kho",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kho phụ",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kho chính (mặc định)",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nháp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Bị từ chối",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ đối soát",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã khớp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Lệch số tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Cần hoàn tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã hoàn tiền",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "/leave-requests",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chờ duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã duyệt",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Từ chối",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "20 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "50 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "/admin/users",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": [
+        {
+          "text": "Tất cả trạng thái",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đang hoạt động",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã vô hiệu hoá",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Đã khóa",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Tất cả vai trò",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Quản trị viên",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Chủ doanh nghiệp",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân sự",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Kế toán",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân viên bán hàng",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "Nhân viên kho",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        },
+        {
+          "text": "10 / trang",
+          "color": "rgb(235, 239, 245)",
+          "background": "rgb(18, 26, 41)"
+        }
+      ]
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": [],
+      "optionColors": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "document": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 2954,
+          "excess": 1347,
+          "fit": false
+        }
+      ],
+      "actionOverflow": [],
+      "optionColors": []
+    }
+  ],
+  "checks": [
+    {
+      "label": "select option colors light 1280",
+      "pass": true,
+      "detail": [
+        {
+          "foreground": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            }
+          ]
+        },
+        {
+          "foreground": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "equal payment widths light 1280",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "products explicit action without arrow",
+      "pass": true
+    },
+    {
+      "label": "gallery without repeated count",
+      "pass": true
+    },
+    {
+      "label": "only summary thumbnail shows remaining count",
+      "pass": true
+    },
+    {
+      "label": "gallery opens clicked image",
+      "pass": true
+    },
+    {
+      "label": "gallery still navigates all images",
+      "pass": true
+    },
+    {
+      "label": "stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "stocktake code without status",
+      "pass": true
+    },
+    {
+      "label": "leave without duplicate arrow",
+      "pass": true
+    },
+    {
+      "label": "name and phone aligned light 1280",
+      "pass": true,
+      "detail": [
+        296.7134704589844,
+        296.7134704589844
+      ]
+    },
+    {
+      "label": "cleared employee selection",
+      "pass": true
+    },
+    {
+      "label": "explicit unlink payload",
+      "pass": true,
+      "detail": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "label": "unlink preserved after reopening",
+      "pass": true
+    },
+    {
+      "label": "calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "table future work disabled",
+      "pass": true
+    },
+    {
+      "label": "table future OT disabled",
+      "pass": true
+    },
+    {
+      "label": "table past work enabled",
+      "pass": true
+    },
+    {
+      "label": "select option colors light 1440",
+      "pass": true,
+      "detail": [
+        {
+          "foreground": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            }
+          ]
+        },
+        {
+          "foreground": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "equal payment widths light 1440",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "products explicit action without arrow",
+      "pass": true
+    },
+    {
+      "label": "gallery without repeated count",
+      "pass": true
+    },
+    {
+      "label": "only summary thumbnail shows remaining count",
+      "pass": true
+    },
+    {
+      "label": "gallery opens clicked image",
+      "pass": true
+    },
+    {
+      "label": "gallery still navigates all images",
+      "pass": true
+    },
+    {
+      "label": "stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "stocktake code without status",
+      "pass": true
+    },
+    {
+      "label": "leave without duplicate arrow",
+      "pass": true
+    },
+    {
+      "label": "name and phone aligned light 1440",
+      "pass": true,
+      "detail": [
+        297.6297912597656,
+        297.6297912597656
+      ]
+    },
+    {
+      "label": "cleared employee selection",
+      "pass": true
+    },
+    {
+      "label": "explicit unlink payload",
+      "pass": true,
+      "detail": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "label": "unlink preserved after reopening",
+      "pass": true
+    },
+    {
+      "label": "calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "table future work disabled",
+      "pass": true
+    },
+    {
+      "label": "table future OT disabled",
+      "pass": true
+    },
+    {
+      "label": "table past work enabled",
+      "pass": true
+    },
+    {
+      "label": "select option colors light 1920",
+      "pass": true,
+      "detail": [
+        {
+          "foreground": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            }
+          ]
+        },
+        {
+          "foreground": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            },
+            {
+              "foreground": "rgb(15, 23, 42)",
+              "background": "rgb(255, 255, 255)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "equal payment widths light 1920",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "products explicit action without arrow",
+      "pass": true
+    },
+    {
+      "label": "gallery without repeated count",
+      "pass": true
+    },
+    {
+      "label": "only summary thumbnail shows remaining count",
+      "pass": true
+    },
+    {
+      "label": "gallery opens clicked image",
+      "pass": true
+    },
+    {
+      "label": "gallery still navigates all images",
+      "pass": true
+    },
+    {
+      "label": "stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "stocktake code without status",
+      "pass": true
+    },
+    {
+      "label": "leave without duplicate arrow",
+      "pass": true
+    },
+    {
+      "label": "name and phone aligned light 1920",
+      "pass": true,
+      "detail": [
+        297.6284484863281,
+        297.6284484863281
+      ]
+    },
+    {
+      "label": "cleared employee selection",
+      "pass": true
+    },
+    {
+      "label": "explicit unlink payload",
+      "pass": true,
+      "detail": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "label": "unlink preserved after reopening",
+      "pass": true
+    },
+    {
+      "label": "calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "table future work disabled",
+      "pass": true
+    },
+    {
+      "label": "table future OT disabled",
+      "pass": true
+    },
+    {
+      "label": "table past work enabled",
+      "pass": true
+    },
+    {
+      "label": "select option colors dark 1280",
+      "pass": true,
+      "detail": [
+        {
+          "foreground": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            }
+          ]
+        },
+        {
+          "foreground": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "equal payment widths dark 1280",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "products explicit action without arrow",
+      "pass": true
+    },
+    {
+      "label": "gallery without repeated count",
+      "pass": true
+    },
+    {
+      "label": "only summary thumbnail shows remaining count",
+      "pass": true
+    },
+    {
+      "label": "gallery opens clicked image",
+      "pass": true
+    },
+    {
+      "label": "gallery still navigates all images",
+      "pass": true
+    },
+    {
+      "label": "stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "stocktake code without status",
+      "pass": true
+    },
+    {
+      "label": "leave without duplicate arrow",
+      "pass": true
+    },
+    {
+      "label": "name and phone aligned dark 1280",
+      "pass": true,
+      "detail": [
+        296.7139892578125,
+        296.7139892578125
+      ]
+    },
+    {
+      "label": "cleared employee selection",
+      "pass": true
+    },
+    {
+      "label": "explicit unlink payload",
+      "pass": true,
+      "detail": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "label": "unlink preserved after reopening",
+      "pass": true
+    },
+    {
+      "label": "calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "table future work disabled",
+      "pass": true
+    },
+    {
+      "label": "table future OT disabled",
+      "pass": true
+    },
+    {
+      "label": "table past work enabled",
+      "pass": true
+    },
+    {
+      "label": "select option colors dark 1440",
+      "pass": true,
+      "detail": [
+        {
+          "foreground": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            }
+          ]
+        },
+        {
+          "foreground": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "equal payment widths dark 1440",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "products explicit action without arrow",
+      "pass": true
+    },
+    {
+      "label": "gallery without repeated count",
+      "pass": true
+    },
+    {
+      "label": "only summary thumbnail shows remaining count",
+      "pass": true
+    },
+    {
+      "label": "gallery opens clicked image",
+      "pass": true
+    },
+    {
+      "label": "gallery still navigates all images",
+      "pass": true
+    },
+    {
+      "label": "stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "stocktake code without status",
+      "pass": true
+    },
+    {
+      "label": "leave without duplicate arrow",
+      "pass": true
+    },
+    {
+      "label": "name and phone aligned dark 1440",
+      "pass": true,
+      "detail": [
+        296.71319580078125,
+        296.71319580078125
+      ]
+    },
+    {
+      "label": "cleared employee selection",
+      "pass": true
+    },
+    {
+      "label": "explicit unlink payload",
+      "pass": true,
+      "detail": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "label": "unlink preserved after reopening",
+      "pass": true
+    },
+    {
+      "label": "calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "table future work disabled",
+      "pass": true
+    },
+    {
+      "label": "table future OT disabled",
+      "pass": true
+    },
+    {
+      "label": "table past work enabled",
+      "pass": true
+    },
+    {
+      "label": "select option colors dark 1920",
+      "pass": true,
+      "detail": [
+        {
+          "foreground": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            }
+          ]
+        },
+        {
+          "foreground": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            },
+            {
+              "foreground": "rgb(235, 239, 245)",
+              "background": "rgb(18, 26, 41)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "equal payment widths dark 1920",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "products explicit action without arrow",
+      "pass": true
+    },
+    {
+      "label": "gallery without repeated count",
+      "pass": true
+    },
+    {
+      "label": "only summary thumbnail shows remaining count",
+      "pass": true
+    },
+    {
+      "label": "gallery opens clicked image",
+      "pass": true
+    },
+    {
+      "label": "gallery still navigates all images",
+      "pass": true
+    },
+    {
+      "label": "stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "stocktake code without status",
+      "pass": true
+    },
+    {
+      "label": "leave without duplicate arrow",
+      "pass": true
+    },
+    {
+      "label": "name and phone aligned dark 1920",
+      "pass": true,
+      "detail": [
+        297.6305236816406,
+        297.6305236816406
+      ]
+    },
+    {
+      "label": "cleared employee selection",
+      "pass": true
+    },
+    {
+      "label": "explicit unlink payload",
+      "pass": true,
+      "detail": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "label": "unlink preserved after reopening",
+      "pass": true
+    },
+    {
+      "label": "calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "table future work disabled",
+      "pass": true
+    },
+    {
+      "label": "table future OT disabled",
+      "pass": true
+    },
+    {
+      "label": "table past work enabled",
+      "pass": true
+    },
+    {
+      "label": "no browser errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "label": "no unexpected API calls",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "unexpected": [],
+  "writes": [
+    {
+      "p": "/api/admin/users/2",
+      "body": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "p": "/api/admin/users/2",
+      "body": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "p": "/api/admin/users/2",
+      "body": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "p": "/api/admin/users/2",
+      "body": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "p": "/api/admin/users/2",
+      "body": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    },
+    {
+      "p": "/api/admin/users/2",
+      "body": {
+        "fullname": "Trần Thị Bình",
+        "roles": [
+          "SALES_STAFF",
+          "ACCOUNTANT"
+        ],
+        "employeeId": null,
+        "unlinkEmployee": true
+      }
+    }
+  ],
+  "finished": "2026-11-04T09:20:42.870Z"
+}

@@ -1,0 +1,68 @@
+{
+  "mode": "real backend; final employee column widths with sticky actions",
+  "cases": [
+    {
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "editOpens": true,
+      "mainExcess": 0,
+      "tableExcess": 0,
+      "overflow": 0,
+      "sticky": true
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "editOpens": true,
+      "mainExcess": 0,
+      "tableExcess": 0,
+      "overflow": 0,
+      "sticky": true
+    },
+    {
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "editOpens": true,
+      "mainExcess": 0,
+      "tableExcess": 0,
+      "overflow": 0,
+      "sticky": true
+    },
+    {
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "editOpens": true,
+      "mainExcess": 0,
+      "tableExcess": 0,
+      "overflow": 0,
+      "sticky": true
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "editOpens": true,
+      "mainExcess": 0,
+      "tableExcess": 0,
+      "overflow": 0,
+      "sticky": true
+    },
+    {
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "editOpens": true,
+      "mainExcess": 0,
+      "tableExcess": 0,
+      "overflow": 0,
+      "sticky": true
+    }
+  ],
+  "errors": [],
+  "apiErrors": [],
+  "finished": "2026-11-04T10:05:00.466Z"
+}

@@ -109,6 +109,19 @@ const typeInto = async (input: HTMLElement, text: string) => {
   await userEvent.tab()
 }
 
+it('chặn nhập công và OT ngày tương lai ở cả lịch và bảng công', async () => {
+  renderPage()
+  expect(await dayButton('16/11/2026')).toBeDisabled()
+  expect(await dayButton('15/11/2026')).toBeEnabled()
+  await userEvent.click(await dayButton('16/11/2026'))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Bảng công' }))
+  expect(screen.getByLabelText('Công ngày 16/11 của NV001')).toBeDisabled()
+  expect(screen.getByLabelText('OT ngày 16/11 của NV001')).toBeDisabled()
+  expect(screen.getByLabelText('Công ngày 05/11 của NV001')).toBeEnabled()
+  expect(svc.saveManual).not.toHaveBeenCalled()
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -196,7 +209,7 @@ describe('lịch tháng', () => {
 
     await userEvent.click(screen.getByLabelText('Chọn nhân viên'))
     await userEvent.click(await screen.findByRole('option', { name: 'NV002 — Trần Thị Bình' }))
-    await userEvent.click(await dayButton('17/11/2026'))
+    await userEvent.click(await dayButton('13/11/2026'))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '1 công' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xong' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -205,7 +218,7 @@ describe('lịch tháng', () => {
     await waitFor(() =>
       expect(svc.saveManual).toHaveBeenCalledWith({
         month: '2026-11',
-        items: [{ employeeCode: 'NV002', workDate: '2026-11-17', workAmount: 1, otHours: null, status: null }]
+        items: [{ employeeCode: 'NV002', workDate: '2026-11-13', workAmount: 1, otHours: null, status: null }]
       })
     )
   })

@@ -183,6 +183,7 @@ const AttendancePage = () => {
   }
 
   const handleCellChange = (row: AttendanceRow, cell: AttendanceCell, patch: AttendanceCellPatch) => {
+    if (cell.date > dayjs().format('YYYY-MM-DD')) return
     const key = buildCellKey(row.employeeCode, cell.date)
     // Giá trị mới của ô (bấm nút nhanh, đổi loại ngày, gõ số hợp lệ) thay cho chữ gõ sai trước đó;
     // gõ sai thì NumberInput báo lại lỗi ngay sau lần đổi này

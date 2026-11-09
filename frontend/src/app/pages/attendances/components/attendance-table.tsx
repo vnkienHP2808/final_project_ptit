@@ -98,6 +98,7 @@ const AttendanceTable = ({
     const workError = fieldErrors[buildFieldKey(key, 'work')]
     const otError = fieldErrors[buildFieldKey(key, 'ot')]
     const label = `ngày ${dayjs(cell.date).format('DD/MM')} của ${row.employeeCode}`
+    const futureDate = cell.date > todayStr
     const ringClass = workError || otError ? ERROR_RING : edit ? DIRTY_RING : ''
 
     return (
@@ -112,7 +113,7 @@ const AttendanceTable = ({
           placeholder={isHolidayType && workAmount === null ? '—' : 'Công'}
           value={workAmount}
           // ngày lễ luôn 1 công hưởng nguyên lương, không sửa tay
-          disabled={locked || isHolidayType}
+          disabled={locked || isHolidayType || futureDate}
           error={Boolean(workError)}
           resetKey={resetKey}
           onChange={(value) => onCellChange(row, cell, { workAmount: value })}
@@ -127,13 +128,14 @@ const AttendanceTable = ({
           max={otLimit}
           placeholder='OT'
           value={otHours === 0 ? null : otHours}
-          disabled={locked}
+          disabled={locked || futureDate}
           error={Boolean(otError)}
           resetKey={resetKey}
           onChange={(value) => onCellChange(row, cell, { otHours: value })}
           onInvalidChange={(message) => onFieldInvalid(row, cell, 'ot', message)}
         />
         {note && <span className={`text-center text-[10px] leading-none ${tone.label}`}>{note}</span>}
+        {futureDate && <span className='text-text-muted text-center text-[10px]'>Chưa đến ngày</span>}
       </div>
     )
   }

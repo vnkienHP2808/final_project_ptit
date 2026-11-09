@@ -42,6 +42,8 @@ interface UpdateAdminUserRequest {
   roles?: RoleCode[]
   // Gắn tài khoản với hồ sơ nhân viên (optional)
   employeeId?: number | null
+  /** Bỏ liên kết hiện tại; employeeId=null một mình vẫn có nghĩa giữ nguyên. */
+  unlinkEmployee?: boolean
 }
 
 // Hồ sơ nhân viên dùng cho picker liên kết tài khoản

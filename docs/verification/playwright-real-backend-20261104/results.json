@@ -1,0 +1,3028 @@
+{
+  "mode": "Playwright Chromium, real Spring Boot/Postgres/Redis/MinIO, no API mocks",
+  "started": "2026-11-04T10:01:30.068Z",
+  "layouts": [
+    {
+      "label": "/",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/customers",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/products",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/suppliers",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/tax-categories",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/payrolls",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/employees",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/admin/users",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "product-gallery",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 651,
+          "scroll": 651,
+          "excess": 0,
+          "fit": true,
+          "rows": 1
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "light",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 2954,
+          "excess": 1987,
+          "fit": false,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/customers",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/products",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/suppliers",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/tax-categories",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/payrolls",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/employees",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/admin/users",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "product-gallery",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 811,
+          "scroll": 811,
+          "excess": 0,
+          "fit": true,
+          "rows": 1
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "light",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 2954,
+          "excess": 1827,
+          "fit": false,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/customers",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/products",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/suppliers",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/tax-categories",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/payrolls",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/employees",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/admin/users",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "product-gallery",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1291,
+          "scroll": 1291,
+          "excess": 0,
+          "fit": true,
+          "rows": 1
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "light",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 2954,
+          "excess": 1347,
+          "fit": false,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/customers",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/products",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/suppliers",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/tax-categories",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/payrolls",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/employees",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/admin/users",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 967,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "product-gallery",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 651,
+          "scroll": 651,
+          "excess": 0,
+          "fit": true,
+          "rows": 1
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "dark",
+      "width": 1280,
+      "pass": true,
+      "root": {
+        "client": 1280,
+        "scroll": 1280,
+        "excess": 0
+      },
+      "main": {
+        "client": 1017,
+        "scroll": 1017,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 967,
+          "scroll": 2954,
+          "excess": 1987,
+          "fit": false,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/customers",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/products",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/suppliers",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/tax-categories",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/payrolls",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/employees",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/admin/users",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 1127,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "product-gallery",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 811,
+          "scroll": 811,
+          "excess": 0,
+          "fit": true,
+          "rows": 1
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "dark",
+      "width": 1440,
+      "pass": true,
+      "root": {
+        "client": 1440,
+        "scroll": 1440,
+        "excess": 0
+      },
+      "main": {
+        "client": 1177,
+        "scroll": 1177,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1127,
+          "scroll": 2954,
+          "excess": 1827,
+          "fit": false,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/invoices",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/customers",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/products",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/purchase-orders",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/stocktakes",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/suppliers",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/bank-transactions",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/tax-categories",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 4
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/salary-rules",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 10
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/payrolls",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "/employees",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "/admin/users",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 1607,
+          "excess": 0,
+          "fit": true,
+          "rows": 5
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "product-gallery",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1291,
+          "scroll": 1291,
+          "excess": 0,
+          "fit": true,
+          "rows": 1
+        }
+      ],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-calendar",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [],
+      "actionOverflow": []
+    },
+    {
+      "label": "attendance-table",
+      "theme": "dark",
+      "width": 1920,
+      "pass": true,
+      "root": {
+        "client": 1920,
+        "scroll": 1920,
+        "excess": 0
+      },
+      "main": {
+        "client": 1657,
+        "scroll": 1657,
+        "excess": 0
+      },
+      "tables": [
+        {
+          "client": 1607,
+          "scroll": 2954,
+          "excess": 1347,
+          "fit": false,
+          "rows": 6
+        }
+      ],
+      "actionOverflow": []
+    }
+  ],
+  "checks": [
+    {
+      "label": "Logged in through real login UI",
+      "pass": true
+    },
+    {
+      "label": "GET /tax-categories?page=0&size=50 succeeded",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "message": "Lấy danh sách thuế thành công"
+      }
+    },
+    {
+      "label": "Found active VAT for disposable QA product",
+      "pass": true
+    },
+    {
+      "label": "Created disposable product with four real MinIO uploads",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "message": "Tạo mới sản phẩm thành công"
+      }
+    },
+    {
+      "label": "Backend stored four image attachments",
+      "pass": true
+    },
+    {
+      "label": "Real select colors light 1280",
+      "pass": true,
+      "detail": [
+        {
+          "color": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            }
+          ]
+        },
+        {
+          "color": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Real payment options equal light 1280",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "Real products use explicit detail action",
+      "pass": true
+    },
+    {
+      "label": "Real stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "Real gallery has no repeated +3",
+      "pass": true
+    },
+    {
+      "label": "Real product summary has one remaining-count",
+      "pass": true
+    },
+    {
+      "label": "Real MinIO gallery navigates",
+      "pass": true
+    },
+    {
+      "label": "Real calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "Real calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "Real future work cells disabled",
+      "pass": true
+    },
+    {
+      "label": "Real select colors light 1440",
+      "pass": true,
+      "detail": [
+        {
+          "color": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            }
+          ]
+        },
+        {
+          "color": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Real payment options equal light 1440",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "Real products use explicit detail action",
+      "pass": true
+    },
+    {
+      "label": "Real stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "Real gallery has no repeated +3",
+      "pass": true
+    },
+    {
+      "label": "Real product summary has one remaining-count",
+      "pass": true
+    },
+    {
+      "label": "Real MinIO gallery navigates",
+      "pass": true
+    },
+    {
+      "label": "Real calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "Real calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "Real future work cells disabled",
+      "pass": true
+    },
+    {
+      "label": "Real select colors light 1920",
+      "pass": true,
+      "detail": [
+        {
+          "color": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            }
+          ]
+        },
+        {
+          "color": "rgb(15, 23, 42)",
+          "options": [
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            },
+            {
+              "color": "rgb(15, 23, 42)",
+              "bg": "rgb(255, 255, 255)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Real payment options equal light 1920",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "Real products use explicit detail action",
+      "pass": true
+    },
+    {
+      "label": "Real stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "Real gallery has no repeated +3",
+      "pass": true
+    },
+    {
+      "label": "Real product summary has one remaining-count",
+      "pass": true
+    },
+    {
+      "label": "Real MinIO gallery navigates",
+      "pass": true
+    },
+    {
+      "label": "Real calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "Real calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "Real future work cells disabled",
+      "pass": true
+    },
+    {
+      "label": "Real select colors dark 1280",
+      "pass": true,
+      "detail": [
+        {
+          "color": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            }
+          ]
+        },
+        {
+          "color": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Real payment options equal dark 1280",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "Real products use explicit detail action",
+      "pass": true
+    },
+    {
+      "label": "Real stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "Real gallery has no repeated +3",
+      "pass": true
+    },
+    {
+      "label": "Real product summary has one remaining-count",
+      "pass": true
+    },
+    {
+      "label": "Real MinIO gallery navigates",
+      "pass": true
+    },
+    {
+      "label": "Real calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "Real calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "Real future work cells disabled",
+      "pass": true
+    },
+    {
+      "label": "Real select colors dark 1440",
+      "pass": true,
+      "detail": [
+        {
+          "color": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            }
+          ]
+        },
+        {
+          "color": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Real payment options equal dark 1440",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "Real products use explicit detail action",
+      "pass": true
+    },
+    {
+      "label": "Real stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "Real gallery has no repeated +3",
+      "pass": true
+    },
+    {
+      "label": "Real product summary has one remaining-count",
+      "pass": true
+    },
+    {
+      "label": "Real MinIO gallery navigates",
+      "pass": true
+    },
+    {
+      "label": "Real calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "Real calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "Real future work cells disabled",
+      "pass": true
+    },
+    {
+      "label": "Real select colors dark 1920",
+      "pass": true,
+      "detail": [
+        {
+          "color": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            }
+          ]
+        },
+        {
+          "color": "rgb(235, 239, 245)",
+          "options": [
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            },
+            {
+              "color": "rgb(235, 239, 245)",
+              "bg": "rgb(18, 26, 41)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Real payment options equal dark 1920",
+      "pass": true,
+      "detail": [
+        147,
+        147
+      ]
+    },
+    {
+      "label": "Real products use explicit detail action",
+      "pass": true
+    },
+    {
+      "label": "Real stocktake status column",
+      "pass": true,
+      "detail": [
+        "Mã phiếu",
+        "Trạng thái",
+        "Kho",
+        "Ngày kiểm kê",
+        "Ghi chú",
+        "Người lập",
+        "Thao tác"
+      ]
+    },
+    {
+      "label": "Real gallery has no repeated +3",
+      "pass": true
+    },
+    {
+      "label": "Real product summary has one remaining-count",
+      "pass": true
+    },
+    {
+      "label": "Real MinIO gallery navigates",
+      "pass": true
+    },
+    {
+      "label": "Real calendar future date disabled",
+      "pass": true
+    },
+    {
+      "label": "Real calendar today enabled",
+      "pass": true
+    },
+    {
+      "label": "Real future work cells disabled",
+      "pass": true
+    },
+    {
+      "label": "GET /admin/users/linkable-employees succeeded",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "message": "Lấy danh sách nhân viên có thể liên kết thành công"
+      }
+    },
+    {
+      "label": "Found linked seed employee for persistence check",
+      "pass": true
+    },
+    {
+      "label": "GET /admin/users?page=0&size=50 succeeded",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "message": "Lấy danh sách người dùng thành công"
+      }
+    },
+    {
+      "label": "Found linked seed account",
+      "pass": true
+    },
+    {
+      "label": "Existing employee loaded in real form",
+      "pass": true
+    },
+    {
+      "label": "Real account name/phone same row",
+      "pass": true,
+      "detail": [
+        297.6279602050781,
+        297.6279602050781
+      ]
+    },
+    {
+      "label": "GET /admin/users/linkable-employees succeeded",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "message": "Lấy danh sách nhân viên có thể liên kết thành công"
+      }
+    },
+    {
+      "label": "Real backend persisted unlink",
+      "pass": true
+    },
+    {
+      "label": "Real unlink remains after reopening form",
+      "pass": true
+    },
+    {
+      "label": "GET /admin/users/linkable-employees succeeded",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "message": "Lấy danh sách nhân viên có thể liên kết thành công"
+      }
+    },
+    {
+      "label": "Restored original seed employee link",
+      "pass": true
+    },
+    {
+      "label": "real-purchase-tooltip",
+      "pass": true,
+      "detail": {
+        "inViewport": true,
+        "unobscured": true,
+        "outsideTable": true
+      }
+    },
+    {
+      "label": "real-header-tooltip",
+      "pass": true,
+      "detail": {
+        "inViewport": true,
+        "unobscured": true,
+        "outsideTable": true
+      }
+    },
+    {
+      "label": "No browser JavaScript errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "label": "No app API errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "label": "DELETE /products/11 succeeded",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "message": "Xóa sản phẩm thành công"
+      }
+    }
+  ],
+  "errors": [],
+  "apiErrors": [],
+  "cleanup": [
+    "Soft-deleted disposable QA product 11"
+  ],
+  "finished": "2026-11-04T10:03:00.401Z"
+}

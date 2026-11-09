@@ -226,7 +226,11 @@ describe('quyền thao tác', () => {
     expect(within(admin).getByRole('button', { name: 'Chỉnh sửa tài khoản Phan Quản Trị' })).toBeDisabled()
     expect(within(admin).getByRole('button', { name: 'Mở khóa tài khoản Phan Quản Trị' })).toBeDisabled()
     expect(within(admin).getByRole('button', { name: 'Vô hiệu hoá tài khoản Phan Quản Trị' })).toBeDisabled()
-    expect(within(admin).getAllByText('Chỉ ADMIN/OWNER được thao tác tài khoản quản trị')).toHaveLength(3)
+    for (const button of within(admin).getAllByRole('button')) {
+      await userEvent.hover(button.parentElement!)
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Chỉ ADMIN/OWNER được thao tác tài khoản quản trị')
+      await userEvent.unhover(button.parentElement!)
+    }
 
     const owner = await rowOf('Lê Chủ Shop')
     expect(within(owner).getByRole('button', { name: 'Chỉnh sửa tài khoản Lê Chủ Shop' })).toBeDisabled()
@@ -256,9 +260,16 @@ describe('quyền thao tác', () => {
     renderPage()
     const self = await rowOf('Lê Chủ Shop')
     expect(within(self).getByRole('button', { name: 'Khóa tài khoản Lê Chủ Shop' })).toBeDisabled()
-    expect(within(self).getByText('Bạn không thể tự khóa tài khoản đang đăng nhập')).toBeInTheDocument()
+    const lock = within(self).getByRole('button', { name: 'Khóa tài khoản Lê Chủ Shop' })
+    await userEvent.hover(lock.parentElement!)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Bạn không thể tự khóa tài khoản đang đăng nhập')
+    await userEvent.unhover(lock.parentElement!)
     expect(within(self).getByRole('button', { name: 'Vô hiệu hoá tài khoản Lê Chủ Shop' })).toBeDisabled()
-    expect(within(self).getByText('Bạn không thể tự vô hiệu hoá tài khoản đang đăng nhập')).toBeInTheDocument()
+    const deactivate = within(self).getByRole('button', { name: 'Vô hiệu hoá tài khoản Lê Chủ Shop' })
+    await userEvent.hover(deactivate.parentElement!)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Bạn không thể tự vô hiệu hoá tài khoản đang đăng nhập'
+    )
     expect(within(self).getByRole('button', { name: 'Chỉnh sửa tài khoản Lê Chủ Shop' })).toBeEnabled()
   })
 })
@@ -391,6 +402,22 @@ describe('form tạo tài khoản', () => {
 })
 
 describe('form sửa tài khoản', () => {
+  it('bỏ chọn hồ sơ đã liên kết và gửi yêu cầu gỡ liên kết rõ ràng', async () => {
+    svc.update.mockImplementation(() => ok(USERS[1], 'Cập nhật tài khoản thành công'))
+    renderPage()
+    const row = await rowOf('Trần Thị Bình')
+    await userEvent.click(within(row).getByRole('button', { name: 'Chỉnh sửa tài khoản Trần Thị Bình' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Cập nhật tài khoản' })
+    const employee = within(dialog).getByRole('combobox', { name: 'Hồ sơ nhân viên' })
+    await waitFor(() => expect(employee).toHaveValue('NV002 · Trần Thị Bình · binh@congty.vn'))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Bỏ chọn' }))
+    expect(employee).toHaveValue('')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(() =>
+      expect(svc.update).toHaveBeenCalledWith(2, expect.objectContaining({ employeeId: null, unlinkEmployee: true }))
+    )
+  })
+
   it('điền sẵn dữ liệu, báo khi đổi vai trò và gửi update', async () => {
     svc.update.mockImplementation(() => ok(USERS[1], 'Cập nhật tài khoản thành công'))
     renderPage()

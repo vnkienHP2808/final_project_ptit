@@ -306,6 +306,7 @@ const AttendanceCalendar = ({
           const display = resolveAttendanceCellDisplay(cell, workAmount, status)
           const tone = DAY_TONE_CLASSES[resolveDayTone(cell, workAmount, status)]
           const isToday = cell.date === todayStr
+          const futureDate = cell.date > todayStr
           const hasError = Boolean(fieldErrors[buildFieldKey(key, 'work')] || fieldErrors[buildFieldKey(key, 'ot')])
           const ringClass = hasError ? ERROR_RING : edit ? DIRTY_RING : isToday ? TODAY_RING : ''
 
@@ -313,14 +314,16 @@ const AttendanceCalendar = ({
             <Popover
               key={cell.date}
               placement='bottom-start'
-              open={openDate === cell.date}
-              onOpenChange={(open) => setOpenDate(open ? cell.date : null)}
+              open={!futureDate && openDate === cell.date}
+              onOpenChange={(open) => setOpenDate(open && !futureDate ? cell.date : null)}
               trigger={
                 <button
                   type='button'
                   aria-label={`Ngày ${dayjs(cell.date).format('DD/MM/YYYY')}`}
+                  disabled={futureDate}
+                  title={futureDate ? 'Chưa thể chấm công ngày tương lai' : undefined}
                   className={`rounded-control flex min-h-[92px] flex-col gap-1 border p-1.5 text-left ${tone.cell} ${ringClass} ${
-                    locked ? 'cursor-not-allowed' : 'cursor-pointer hover:shadow-md'
+                    locked || futureDate ? 'cursor-not-allowed' : 'cursor-pointer hover:shadow-md'
                   }`}
                 >
                   <span className='flex w-full items-center justify-between'>
@@ -350,6 +353,7 @@ const AttendanceCalendar = ({
                   </span>
 
                   {display.label && <span className={`text-[11px] leading-tight ${tone.label}`}>{display.label}</span>}
+                  {futureDate && <span className='text-text-muted text-[10px]'>Chưa đến ngày</span>}
                 </button>
               }
             >
