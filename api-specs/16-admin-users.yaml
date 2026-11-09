@@ -92,6 +92,15 @@ components:
             type: string
             enum: [ADMIN, OWNER, HR_STAFF, WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT]
           description: "Truyền danh sách mới để thay toàn bộ role; bỏ trống để giữ nguyên"
+        employeeId:
+          type: integer
+          format: int64
+          nullable: true
+          description: "Liên kết với hồ sơ nhân viên; null/bỏ trống giữ nguyên liên kết hiện tại"
+        unlinkEmployee:
+          type: boolean
+          default: false
+          description: "Bỏ liên kết hồ sơ nhân viên hiện tại; không truyền cùng employeeId khác null"
 paths:
   /api/admin/users:
     get:

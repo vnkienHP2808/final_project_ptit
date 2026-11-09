@@ -110,15 +110,16 @@ beforeEach(() => {
 })
 
 describe('Products tab', () => {
-  it('lists the products without an actions column; a writer can add products', () => {
+  it('lists products with an explicit detail action; a writer can add products', async () => {
     renderPage()
     const table = screen.getByRole('table')
     expect(within(table).getByText('Nước suối')).toBeInTheDocument()
     expect(within(table).getByText('Đồ uống')).toBeInTheDocument()
     expect(within(table).getByText('120')).toBeInTheDocument()
-    expect(within(table).queryByRole('columnheader', { name: 'Thao tác' })).toBeNull()
-    expect(within(table).queryByRole('button')).toBeNull()
+    expect(within(table).getByRole('columnheader', { name: 'Thao tác' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Thêm sản phẩm' })).toBeInTheDocument()
+    await userEvent.click(within(table).getByRole('button', { name: 'Xem chi tiết' }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/products/1')
   })
 
   it('clicking a product row or pressing Enter on it opens the product page (Đợt 8)', async () => {

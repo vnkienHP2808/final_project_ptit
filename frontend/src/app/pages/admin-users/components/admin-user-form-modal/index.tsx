@@ -92,7 +92,8 @@ const AdminUserFormModal = ({
         fullname: values.fullname.trim(),
         phone: values.phone.trim() || undefined,
         roles: values.roles,
-        employeeId: values.employeeId ?? null
+        employeeId: values.employeeId ?? null,
+        ...(values.unlinkEmployee ? { unlinkEmployee: true } : {})
       })
       if (isSaved) onCancel()
       return

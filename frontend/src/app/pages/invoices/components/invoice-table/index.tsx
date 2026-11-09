@@ -45,7 +45,7 @@ const InvoiceTable = ({
     {
       key: 'code',
       title: 'Mã hóa đơn',
-      width: 160,
+      width: 150,
       render: (invoice) => (
         <div className='flex flex-col items-start gap-1'>
           <span className='sb-mono text-text-strong font-semibold'>{invoice.code}</span>
@@ -62,6 +62,7 @@ const InvoiceTable = ({
     {
       key: 'customer',
       title: 'Khách hàng',
+      width: 210,
       render: (invoice) => (
         <div className='min-w-0'>
           <div className='text-text-strong truncate font-medium'>{invoice.customerName || 'Khách lẻ'}</div>
@@ -72,13 +73,13 @@ const InvoiceTable = ({
     {
       key: 'warehouseName',
       title: 'Kho',
-      width: 150,
+      width: 130,
       render: (invoice) => <span className='text-text-secondary'>{invoice.warehouseName}</span>
     },
     {
       key: 'paymentMethod',
       title: 'Thanh toán',
-      width: 130,
+      width: 150,
       render: (invoice) => (
         <StatusBadge
           kind='payment'
@@ -110,7 +111,7 @@ const InvoiceTable = ({
     {
       key: 'actions',
       title: 'Thao tác',
-      width: 130,
+      width: 140,
       align: 'right',
       render: (invoice) => {
         const canResolveTransfer = invoice.status === 'DRAFT' && invoice.paymentMethod === 'TRANSFER'

@@ -13,11 +13,12 @@ export interface SegmentedControlProps {
   value: string
   onChange?: (value: string) => void
   ariaLabel?: string
+  block?: boolean
 }
 
-export function SegmentedControl({ options = [], value, onChange, ariaLabel }: SegmentedControlProps) {
+export function SegmentedControl({ options = [], value, onChange, ariaLabel, block = false }: SegmentedControlProps) {
   return (
-    <div className='sb-seg' role='group' aria-label={ariaLabel}>
+    <div className={'sb-seg' + (block ? ' sb-seg--block' : '')} role='group' aria-label={ariaLabel}>
       {options.map((o) => (
         <button
           key={o.value}

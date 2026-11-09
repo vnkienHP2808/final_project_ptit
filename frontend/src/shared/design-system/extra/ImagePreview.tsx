@@ -14,10 +14,12 @@ export interface ImagePreviewProps {
   /** Cạnh ảnh nhỏ (px) */
   size?: number
   className?: string
+  /** Ẩn số ảnh còn lại khi thumbnail đã nằm trong danh sách hiển thị đủ ảnh. */
+  showCount?: boolean
 }
 
 /** Ảnh nhỏ bấm để xem lớn; nhiều ảnh thì chuyển bằng ← →; Esc hoặc bấm nền để đóng */
-export function ImagePreview({ images, size = 96, className = '' }: ImagePreviewProps) {
+export function ImagePreview({ images, size = 96, className = '', showCount = true }: ImagePreviewProps) {
   const [index, setIndex] = useState<number | null>(null)
   const [broken, setBroken] = useState(false)
   const open = index !== null
@@ -48,7 +50,7 @@ export function ImagePreview({ images, size = 96, className = '' }: ImagePreview
         onClick={() => setIndex(0)}
       >
         <img src={first.src} alt={first.alt ?? ''} onError={() => setBroken(true)} />
-        {images.length > 1 && <span className='sb-imgprev__count'>+{images.length - 1}</span>}
+        {showCount && images.length > 1 && <span className='sb-imgprev__count'>+{images.length - 1}</span>}
       </button>
       {current &&
         createPortal(

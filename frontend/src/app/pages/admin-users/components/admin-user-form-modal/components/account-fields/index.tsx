@@ -18,13 +18,7 @@ const AccountFields = ({ control, errors, isEditing, onGeneratePassword, onCopyP
     description='Họ tên hiển thị và thông tin liên hệ của người dùng.'
   >
     <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-      <Field
-        label='Họ và tên'
-        htmlFor='admin-user-fullname'
-        required
-        error={errors.fullname?.message}
-        className='sm:col-span-2'
-      >
+      <Field label='Họ và tên' htmlFor='admin-user-fullname' required error={errors.fullname?.message}>
         <Controller
           control={control}
           name='fullname'
@@ -42,6 +36,34 @@ const AccountFields = ({ control, errors, isEditing, onGeneratePassword, onCopyP
               autoComplete='off'
               data-autofocus
               error={!!errors.fullname}
+            />
+          )}
+        />
+      </Field>
+
+      <Field
+        label='Số điện thoại'
+        htmlFor='admin-user-phone'
+        error={errors.phone?.message}
+        hint={isEditing ? 'Để trống để giữ nguyên số điện thoại hiện tại.' : 'Không bắt buộc.'}
+      >
+        <Controller
+          control={control}
+          name='phone'
+          rules={{
+            validate: (value) =>
+              !value.trim() || /^0\d{9}$/.test(value.trim()) || 'Số điện thoại phải bắt đầu bằng 0 và có đúng 10 chữ số'
+          }}
+          render={({ field }) => (
+            <Input
+              {...field}
+              id='admin-user-phone'
+              icon='phone'
+              placeholder='Ví dụ: 0912345678'
+              maxLength={10}
+              inputMode='tel'
+              autoComplete='off'
+              error={!!errors.phone}
             />
           )}
         />
@@ -115,34 +137,6 @@ const AccountFields = ({ control, errors, isEditing, onGeneratePassword, onCopyP
           </Field>
         </>
       )}
-
-      <Field
-        label='Số điện thoại'
-        htmlFor='admin-user-phone'
-        error={errors.phone?.message}
-        hint={isEditing ? 'Để trống để giữ nguyên số điện thoại hiện tại.' : 'Không bắt buộc.'}
-      >
-        <Controller
-          control={control}
-          name='phone'
-          rules={{
-            validate: (value) =>
-              !value.trim() || /^0\d{9}$/.test(value.trim()) || 'Số điện thoại phải bắt đầu bằng 0 và có đúng 10 chữ số'
-          }}
-          render={({ field }) => (
-            <Input
-              {...field}
-              id='admin-user-phone'
-              icon='phone'
-              placeholder='Ví dụ: 0912345678'
-              maxLength={10}
-              inputMode='tel'
-              autoComplete='off'
-              error={!!errors.phone}
-            />
-          )}
-        />
-      </Field>
 
       {!isEditing && (
         <Field

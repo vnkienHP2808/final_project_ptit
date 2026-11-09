@@ -58,6 +58,7 @@ const PurchaseOrderTable = ({
     {
       key: 'supplier',
       title: 'Nhà cung cấp',
+      width: 240,
       render: (order) => (
         <div className='min-w-0'>
           <div className='text-text-strong truncate font-medium'>{order.nameSupplier}</div>
@@ -116,17 +117,15 @@ const PurchaseOrderTable = ({
     },
     {
       key: 'actions',
-      // Bảng nhiều cột phải cuộn ngang: giữ nút thao tác luôn nhìn thấy
-      sticky: 'right',
       title: 'Thao tác',
-      width: canWrite ? 132 : 72,
+      width: canWrite ? 112 : 80,
       align: 'right',
       render: (order) => {
         const isDraft = order.status === 'DRAFT'
         const isLoadingAction = loadingActionId === order.id
 
         return (
-          <div className='flex justify-end gap-0.5'>
+          <div className={canWrite && isDraft ? 'ml-auto grid w-fit grid-cols-2 gap-0.5 py-1' : 'flex justify-end'}>
             <IconButton icon='eye' label='Xem chi tiết' size='sm' onClick={() => onDetail(order)} />
             {canWrite && isDraft && (
               <>

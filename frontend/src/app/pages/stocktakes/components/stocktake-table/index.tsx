@@ -47,12 +47,13 @@ const StocktakeTable = ({
       key: 'code',
       title: 'Mã phiếu',
       width: 180,
-      render: (stocktake) => (
-        <div className='flex flex-col items-start gap-1'>
-          <span className='sb-mono text-text-strong font-semibold'>{stocktake.code}</span>
-          <StatusBadge kind='stocktake' status={stocktake.status} size='sm' />
-        </div>
-      )
+      render: (stocktake) => <span className='sb-mono text-text-strong font-semibold'>{stocktake.code}</span>
+    },
+    {
+      key: 'status',
+      title: 'Trạng thái',
+      width: 140,
+      render: (stocktake) => <StatusBadge kind='stocktake' status={stocktake.status} size='sm' />
     },
     {
       key: 'warehouseName',
@@ -71,6 +72,7 @@ const StocktakeTable = ({
     {
       key: 'note',
       title: 'Ghi chú',
+      width: 240,
       render: (stocktake) => (
         <div className='max-w-[320px]'>
           <div className='text-text-secondary line-clamp-2'>{stocktake.note || 'Không có ghi chú'}</div>

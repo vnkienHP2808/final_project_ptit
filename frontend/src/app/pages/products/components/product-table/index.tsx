@@ -32,6 +32,7 @@ const ProductTable = ({
     {
       key: 'name',
       title: 'Sản phẩm',
+      width: 320,
       render: (product) => (
         <div className='flex min-w-0 items-center gap-3'>
           <Thumb size={40} src={product.imageUrl || undefined} alt={product.name} />
@@ -84,6 +85,17 @@ const ProductTable = ({
           <span className='text-text-muted text-xs font-normal'>{product.unit}</span>
         </span>
       )
+    },
+    {
+      key: 'actions',
+      title: 'Thao tác',
+      width: 160,
+      align: 'right',
+      render: (product) => (
+        <Button size='sm' icon='eye' onClick={() => onOpen(product)}>
+          Xem chi tiết
+        </Button>
+      )
     }
   ]
 
@@ -93,8 +105,8 @@ const ProductTable = ({
         layout='fit'
         rowKey='productId'
         columns={columns}
-        // Theo UI kit: không có cột Thao tác, bấm dòng sang trang chi tiết (cuối dòng có mũi tên ›)
         onRowClick={onOpen}
+        chevron={false}
         rows={data}
         loading={isLoading}
         empty={

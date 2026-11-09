@@ -44,6 +44,7 @@ const SalaryRuleTable = ({
     {
       key: 'rule',
       title: 'Quy tắc',
+      width: 360,
       render: (rule) => (
         <div className='min-w-0'>
           <div className='sb-table__primary'>{rule.label}</div>
@@ -54,7 +55,7 @@ const SalaryRuleTable = ({
     {
       key: 'ruleType',
       title: 'Nhóm',
-      width: 170,
+      width: 150,
       render: (rule) => {
         const meta = SALARY_RULE_TYPE_META[rule.ruleType]
         return <Tag tone={meta.tone}>{meta.label}</Tag>
@@ -74,7 +75,7 @@ const SalaryRuleTable = ({
     {
       key: 'effective',
       title: 'Hiệu lực',
-      width: 200,
+      width: 170,
       render: (rule) => (
         <div className='flex flex-col gap-0.5 text-sm'>
           <span className='text-text-body'>
@@ -95,7 +96,7 @@ const SalaryRuleTable = ({
     {
       key: 'status',
       title: 'Trạng thái',
-      width: 150,
+      width: 140,
       render: (rule) => {
         const status = SALARY_RULE_STATUS_META[getSalaryRuleStatus(rule)]
         return <Badge tone={status.tone}>{status.label}</Badge>
@@ -104,7 +105,7 @@ const SalaryRuleTable = ({
     {
       key: 'actions',
       title: 'Thao tác',
-      width: 100,
+      width: 110,
       align: 'right',
       render: (rule) => (
         <div className='flex justify-end gap-0.5'>

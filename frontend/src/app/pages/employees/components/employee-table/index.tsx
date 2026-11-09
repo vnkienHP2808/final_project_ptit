@@ -46,6 +46,7 @@ const EmployeeTable = ({
     {
       key: 'employee',
       title: 'Nhân viên',
+      width: 240,
       render: (employee) => (
         <div className='flex items-center gap-2.5'>
           <Avatar name={employee.fullName} src={employee.photoUrl ?? undefined} />
@@ -65,6 +66,7 @@ const EmployeeTable = ({
     {
       key: 'department',
       title: 'Phòng ban / Chức vụ',
+      width: 160,
       render: (employee) => (
         <div>
           <div className='text-text-body'>{employee.department ?? '—'}</div>
@@ -75,6 +77,7 @@ const EmployeeTable = ({
     {
       key: 'contractType',
       title: 'Loại HĐ',
+      width: 140,
       render: (employee) => {
         const meta = CONTRACT_TYPE_META[employee.contractType]
         return <Tag tone={meta.tone}>{meta.label}</Tag>
@@ -83,7 +86,7 @@ const EmployeeTable = ({
     {
       key: 'contract',
       title: 'Hợp đồng',
-      width: 120,
+      width: 110,
       render: (employee) =>
         employee.urlContract ? (
           <a
@@ -102,7 +105,7 @@ const EmployeeTable = ({
     {
       key: 'account',
       title: 'Tài khoản',
-      width: 160,
+      width: 150,
       render: (employee) =>
         employee.userId ? (
           <div>
@@ -117,7 +120,7 @@ const EmployeeTable = ({
               <Button
                 variant='link'
                 size='sm'
-                className='mt-1 !h-auto !p-0 text-xs'
+                className='mt-1 !h-auto !p-0 text-left text-xs !whitespace-normal'
                 onClick={() => (employee.email ? onLink(employee) : onEdit(employee))}
               >
                 {employee.email ? 'Liên kết tài khoản' : 'Bổ sung email'}
@@ -129,20 +132,21 @@ const EmployeeTable = ({
     {
       key: 'startDate',
       title: 'Ngày bắt đầu',
+      width: 150,
       render: (employee) => <DateText value={employee.startDate} />
     },
     {
       key: 'baseSalary',
       title: 'Lương cơ bản',
+      width: 190,
       align: 'num',
       render: (employee) => <Money value={employee.baseSalary} strong />
     },
     {
       key: 'actions',
       title: 'Thao tác',
-      width: 120,
+      width: 180,
       align: 'right',
-      // Bảng 9 cột rộng hơn khung ở màn 1440 px: giữ nút thao tác luôn thấy được khi cuộn ngang
       sticky: 'right',
       render: (employee) => (
         <div className='flex justify-end gap-0.5'>

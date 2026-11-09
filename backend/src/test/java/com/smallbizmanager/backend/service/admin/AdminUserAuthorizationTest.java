@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.service.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,6 +28,7 @@ import com.smallbizmanager.backend.dto.request.CreateUserRequest;
 import com.smallbizmanager.backend.dto.request.UpdateUserRequest;
 import com.smallbizmanager.backend.dto.response.AdminUserResponse;
 import com.smallbizmanager.backend.entity.Role;
+import com.smallbizmanager.backend.entity.Employee;
 import com.smallbizmanager.backend.entity.User;
 import com.smallbizmanager.backend.enums.UserStatus;
 import com.smallbizmanager.backend.exception.AppException;
@@ -183,6 +185,49 @@ class AdminUserAuthorizationTest {
 
         assertTrue(response.roles().contains("ADMIN"));
         verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void explicitUnlinkClearsEmployeeWithoutChangingRoles() {
+        Employee employee = new Employee();
+        employee.setUser(target);
+        when(userRepository.findById(5L)).thenReturn(Optional.of(target));
+        when(userRepository.findRoleCodesByUsername("sales1")).thenReturn(List.of("SALES_STAFF"));
+        when(employeeRepository.findByUserId(5L)).thenReturn(Optional.of(employee));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        AdminUserResponse response = adminUserService.updateUser(1L, Set.of("ADMIN"),
+                new UpdateUserRequest(null, null, null, null, true), 5L);
+
+        assertNull(employee.getUser());
+        assertEquals(List.of("SALES_STAFF"), response.roles());
+        verify(employeeRepository).save(employee);
+        verify(jwtUtil, never()).deleteAllRefreshTokens(any());
+    }
+
+    @Test
+    void omittedUnlinkKeepsExistingEmployeeLink() {
+        when(userRepository.findById(5L)).thenReturn(Optional.of(target));
+        when(userRepository.findRoleCodesByUsername("sales1")).thenReturn(List.of("SALES_STAFF"));
+
+        adminUserService.updateUser(1L, Set.of("ADMIN"),
+                new UpdateUserRequest(null, null, null, null), 5L);
+
+        verify(employeeRepository, never()).findByUserId(any());
+        verify(employeeRepository, never()).save(any());
+    }
+
+    @Test
+    void linkingAndUnlinkingTogetherIsRejected() {
+        when(userRepository.findById(5L)).thenReturn(Optional.of(target));
+        when(userRepository.findRoleCodesByUsername("sales1")).thenReturn(List.of("SALES_STAFF"));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> adminUserService.updateUser(1L, Set.of("ADMIN"),
+                        new UpdateUserRequest(null, null, null, 8L, true), 5L));
+
+        assertEquals("INVALID_EMPLOYEE_LINK", ex.getCode());
+        verify(employeeRepository, never()).save(any());
     }
 
     private User user(Long id, String username, String fullName) {

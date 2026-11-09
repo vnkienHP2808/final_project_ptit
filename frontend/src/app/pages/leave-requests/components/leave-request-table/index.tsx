@@ -39,6 +39,7 @@ const LeaveRequestTable = ({
     {
       key: 'employee',
       title: 'Nhân viên',
+      width: 240,
       render: (record) => (
         <div className='flex items-center gap-2.5'>
           <Avatar name={record.employee.fullName} />
@@ -74,6 +75,7 @@ const LeaveRequestTable = ({
     {
       key: 'reason',
       title: 'Lý do',
+      width: 260,
       render: (record) => (
         <Tooltip content={record.reason}>
           <span className='text-text-secondary line-clamp-1 max-w-[280px]'>{record.reason}</span>
@@ -116,6 +118,7 @@ const LeaveRequestTable = ({
         rows={data}
         loading={isLoading}
         onRowClick={onOpenDetail}
+        chevron={false}
         empty={<StateView compact kind='empty' title='Chưa có đơn nghỉ phép' />}
       />
       <div className='border-border-subtle border-t px-[18px] py-3'>

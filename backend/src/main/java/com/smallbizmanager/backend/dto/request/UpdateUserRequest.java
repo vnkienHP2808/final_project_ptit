@@ -16,7 +16,12 @@ public record UpdateUserRequest(
     List<String> roles,
 
     // Liên kết tài khoản với hồ sơ nhân viên (optional)
-    Long employeeId
-) {
+    Long employeeId,
 
+    // Chỉ gỡ liên kết khi được yêu cầu rõ ràng; null employeeId vẫn giữ nguyên như trước.
+    Boolean unlinkEmployee
+) {
+    public UpdateUserRequest(String fullname, String phone, List<String> roles, Long employeeId) {
+        this(fullname, phone, roles, employeeId, false);
+    }
 }
