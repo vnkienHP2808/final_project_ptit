@@ -1,8 +1,0 @@
-INFO:     127.0.0.1:53485 - "GET /ready HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53489 - "GET /ready HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53491 - "POST /ai/chat HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53499 - "POST /ai/chat HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53504 - "POST /ai/chat HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53539 - "POST /ai/chat HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53562 - "POST /ai/chat HTTP/1.1" 200 OK
-INFO:     127.0.0.1:53569 - "POST /ai/chat HTTP/1.1" 200 OK

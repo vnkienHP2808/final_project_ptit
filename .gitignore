@@ -51,3 +51,44 @@ htmlcov/
 # Database backups and transient integration-test artifacts
 AI_service/backups/
 AI_service/.test-tmp*/
+
+# Documentation, review exports and run output stay on the local machine.
+docs/
+doc/
+*.md
+*.markdown
+*.mdx
+*.rst
+*.doc
+*.docx
+*.pdf
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.log
+*.log.*
+*.pid
+*.stdout
+*.stderr
+*.trace
+*.har
+/reports/
+/artifacts/
+/screenshots/
+/test-results/
+/playwright-report/
+/AI_service/tests/eval/results/
+/AI_service/tests/eval/artifacts/
+/AI_service/tests/eval/figures/
+/AI_service/tests/eval/reviews/
+
+# Runtime prompts, corpus/test input and the tested API schema are source assets.
+!/AI_service/app/prompts/*.md
+!/AI_service/app/data/**
+!/AI_service/tests/fixtures/**
+!/AI_service/docs/
+/AI_service/docs/*
+!/AI_service/docs/integration/
+/AI_service/docs/integration/*
+!/AI_service/docs/integration/openapi.json
