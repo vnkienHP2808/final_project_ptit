@@ -1,8 +1,7 @@
-import { Button, Flex, Select, Tag, Typography } from 'antd'
-import { UndoOutlined } from '@ant-design/icons'
+import { Field, FilterBar, Select, type FilterChip } from '@/shared/design-system'
 import type { Warehouse } from '@/shared/types/warehouse.type'
 import type { StocktakeListFilters, StocktakeStatus } from '@/shared/types/stocktake.type'
-import { STOCKTAKE_STATUS_OPTIONS } from '../../stocktake.util'
+import { STOCKTAKE_STATUS_META, STOCKTAKE_STATUS_OPTIONS } from '../../stocktake.util'
 
 interface StocktakeToolbarProps {
   filters: StocktakeListFilters
@@ -13,6 +12,8 @@ interface StocktakeToolbarProps {
   onReset: () => void
 }
 
+const warehouseLabel = (warehouse: Warehouse) => (warehouse.isDefault ? `${warehouse.name} (mặc định)` : warehouse.name)
+
 const StocktakeToolbar = ({
   filters,
   warehouses,
@@ -21,49 +22,44 @@ const StocktakeToolbar = ({
   onChange,
   onReset
 }: StocktakeToolbarProps) => {
-  const hasFilter = Boolean(filters.warehouseId || filters.status)
+  // FilterBar chỉ bật "Xóa lọc" khi có chip, nên mỗi bộ lọc đang dùng là một chip bỏ được
+  const chips: FilterChip[] = []
+  if (filters.warehouseId) {
+    const warehouse = warehouses.find((item) => item.id === filters.warehouseId)
+    chips.push({
+      key: 'warehouse',
+      label: `Kho: ${warehouse?.name ?? filters.warehouseId}`,
+      onRemove: () => onChange({ warehouseId: undefined })
+    })
+  }
+  if (filters.status)
+    chips.push({
+      key: 'status',
+      label: `Trạng thái: ${STOCKTAKE_STATUS_META[filters.status].label}`,
+      onRemove: () => onChange({ status: undefined })
+    })
 
   return (
-    <div className='flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'>
-      <Flex gap={12} wrap className='min-w-0 flex-1'>
-        <div className='w-full sm:w-64'>
-          <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Kho kiểm kê</Typography.Text>
-          <Select<number>
-            allowClear
-            value={filters.warehouseId}
-            onChange={(value) => onChange({ warehouseId: value })}
-            loading={isWarehouseLoading}
-            placeholder='Tất cả kho'
-            className='w-full'
-            options={warehouses.map((warehouse) => ({
-              value: warehouse.id,
-              label: warehouse.isDefault ? `${warehouse.name} (mặc định)` : warehouse.name
-            }))}
-          />
-        </div>
-
-        <div className='w-full sm:w-52'>
-          <Typography.Text className='mb-1.5 block text-xs font-medium text-slate-500'>Trạng thái</Typography.Text>
-          <Select<StocktakeStatus>
-            allowClear
-            value={filters.status}
-            onChange={(value) => onChange({ status: value })}
-            placeholder='Tất cả trạng thái'
-            className='w-full'
-            options={STOCKTAKE_STATUS_OPTIONS}
-          />
-        </div>
-      </Flex>
-
-      <Flex align='center' gap={8}>
-        <Tag className='!mr-0' color='green'>
-          {total} phiếu
-        </Tag>
-        <Button icon={<UndoOutlined />} onClick={onReset} disabled={!hasFilter}>
-          Xóa lọc
-        </Button>
-      </Flex>
-    </div>
+    <FilterBar chips={chips} onReset={onReset} resultLabel={`${total.toLocaleString('vi-VN')} phiếu`}>
+      <Field label='Kho kiểm kê' htmlFor='stocktake-warehouse' className='w-full sm:w-64'>
+        <Select
+          id='stocktake-warehouse'
+          value={filters.warehouseId ?? ''}
+          onChange={(event) => onChange({ warehouseId: event.target.value ? Number(event.target.value) : undefined })}
+          placeholder={isWarehouseLoading ? 'Đang tải danh sách kho…' : 'Tất cả kho'}
+          options={warehouses.map((warehouse) => ({ value: warehouse.id, label: warehouseLabel(warehouse) }))}
+        />
+      </Field>
+      <Field label='Trạng thái' htmlFor='stocktake-status' className='w-full sm:w-52'>
+        <Select
+          id='stocktake-status'
+          value={filters.status ?? ''}
+          onChange={(event) => onChange({ status: (event.target.value || undefined) as StocktakeStatus | undefined })}
+          placeholder='Tất cả trạng thái'
+          options={STOCKTAKE_STATUS_OPTIONS}
+        />
+      </Field>
+    </FilterBar>
   )
 }
 

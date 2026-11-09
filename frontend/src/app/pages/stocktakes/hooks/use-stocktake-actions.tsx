@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { CheckCircleOutlined, DeleteOutlined, SendOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import stocktakeService from '@/shared/services/stocktake.service'
 import type { CreateStocktakeRequest, StocktakeSummary } from '@/shared/types/stocktake.type'
@@ -14,7 +13,7 @@ interface UseStocktakeActionsOptions {
 
 const useStocktakeActions = ({ onReload, onGoToFirstPage }: UseStocktakeActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isCreateOpen, setCreateOpen] = useState(false)
   const [detailId, setDetailId] = useState<number | null>(null)
@@ -47,66 +46,62 @@ const useStocktakeActions = ({ onReload, onGoToFirstPage }: UseStocktakeActionsO
   const openDetail = (stocktake: StocktakeSummary) => setDetailId(stocktake.id)
   const closeDetail = () => setDetailId(null)
 
-  const handleSubmit = (id: number) => {
-    modal.confirm({
+  // Hỏi xác nhận bằng hộp thoại của design system; Hủy, Esc hoặc bấm ra ngoài thì không làm gì
+  const handleSubmit = async (id: number) => {
+    const isConfirmed = await confirm({
       title: 'Gửi phiếu kiểm kê để duyệt?',
-      icon: <SendOutlined className='text-sky-500' />,
-      content: 'Sau khi gửi, phiếu sẽ chuyển sang Chờ duyệt và không thể sửa số đếm nữa.',
-      okText: 'Gửi duyệt',
-      cancelText: 'Để sau',
-      onOk: async () => {
-        try {
-          const response = await stocktakeService.submit(id)
-          showSuccess(response.data.message)
-          notifyChanged()
-        } catch (error) {
-          showError(getErrorMessage(error))
-          throw error
-        }
-      }
+      description: 'Sau khi gửi, phiếu sẽ chuyển sang Chờ duyệt và không thể sửa số đếm nữa.',
+      confirmText: 'Gửi duyệt',
+      cancelText: 'Để sau'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = await stocktakeService.submit(id)
+      showSuccess(response.data.message)
+      notifyChanged()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
-  const handleDelete = (stocktake: StocktakeSummary) => {
-    modal.confirm({
+  const handleDelete = async (stocktake: StocktakeSummary) => {
+    const isConfirmed = await confirm({
       title: `Xóa phiếu kiểm kê ${stocktake.code}?`,
-      icon: <DeleteOutlined className='text-rose-500' />,
-      content: 'Phiếu nháp và toàn bộ số đếm đã nhập sẽ bị xóa vĩnh viễn.',
-      okText: 'Xóa phiếu',
+      description: 'Phiếu nháp và toàn bộ số đếm đã nhập sẽ bị xóa vĩnh viễn.',
+      confirmText: 'Xóa phiếu',
       cancelText: 'Giữ lại',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          const response = await stocktakeService.remove(stocktake.id)
-          showSuccess(response.data.message)
-          if (detailId === stocktake.id) closeDetail()
-          notifyChanged()
-        } catch (error) {
-          showError(getErrorMessage(error))
-          throw error
-        }
-      }
+      tone: 'danger'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = await stocktakeService.remove(stocktake.id)
+      showSuccess(response.data.message)
+      // Đóng chi tiết nếu đang xem đúng phiếu vừa xóa (đọc lại state mới nhất, không dùng giá trị lúc mở hộp)
+      setDetailId((current) => (current === stocktake.id ? null : current))
+      notifyChanged()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
-  const handleApprove = (id: number) => {
-    modal.confirm({
+  const handleApprove = async (id: number) => {
+    const isConfirmed = await confirm({
       title: 'Duyệt phiếu kiểm kê?',
-      icon: <CheckCircleOutlined className='text-emerald-500' />,
-      content: 'Tồn kho sẽ được điều chỉnh theo chênh lệch thực tế - hệ thống của từng biến thể đã nhập.',
-      okText: 'Duyệt và điều chỉnh tồn',
-      cancelText: 'Hủy',
-      onOk: async () => {
-        try {
-          const response = await stocktakeService.approve(id)
-          showSuccess(response.data.message)
-          notifyChanged()
-        } catch (error) {
-          showError(getErrorMessage(error))
-          throw error
-        }
-      }
+      description: 'Tồn kho sẽ được điều chỉnh theo chênh lệch thực tế - hệ thống của từng biến thể đã nhập.',
+      confirmText: 'Duyệt và điều chỉnh tồn',
+      cancelText: 'Hủy'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = await stocktakeService.approve(id)
+      showSuccess(response.data.message)
+      notifyChanged()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
   const openReject = (stocktake: StocktakeSummary) => setRejectTarget(stocktake)

@@ -1,19 +1,12 @@
-import dayjs from 'dayjs'
-import type { BankTransactionStatus } from '@/shared/types/bank-transaction.type'
-import type { InvoiceStatus } from '@/shared/types/invoice.type'
+import type { BankTransactionStatus, BankTransactionSummary } from '@/shared/types/bank-transaction.type'
 
-const BANK_TRANSACTION_STATUS_META: Record<BankTransactionStatus, { label: string; color: string }> = {
-  UNMATCHED: { label: 'Chờ đối soát', color: 'gold' },
-  MATCHED: { label: 'Đã khớp', color: 'green' },
-  AMOUNT_MISMATCH: { label: 'Lệch số tiền', color: 'orange' },
-  NEEDS_REFUND: { label: 'Cần hoàn tiền', color: 'red' },
-  REFUNDED: { label: 'Đã hoàn tiền', color: 'blue' }
-}
-
-const INVOICE_STATUS_LABELS: Record<InvoiceStatus, { label: string; color: string }> = {
-  DRAFT: { label: 'Chờ thanh toán', color: 'gold' },
-  COMPLETED: { label: 'Hoàn tất', color: 'green' },
-  CANCELLED: { label: 'Đã hủy', color: 'red' }
+// Nhãn cho ô lọc trạng thái; khi hiển thị dùng StatusBadge kind='bank' (cùng nhãn, có màu)
+const BANK_TRANSACTION_STATUS_META: Record<BankTransactionStatus, { label: string }> = {
+  UNMATCHED: { label: 'Chờ đối soát' },
+  MATCHED: { label: 'Đã khớp' },
+  AMOUNT_MISMATCH: { label: 'Lệch số tiền' },
+  NEEDS_REFUND: { label: 'Cần hoàn tiền' },
+  REFUNDED: { label: 'Đã hoàn tiền' }
 }
 
 // Ba trạng thái backend cho phép xử lý tay
@@ -21,12 +14,11 @@ const RESOLVABLE_STATUSES: BankTransactionStatus[] = ['UNMATCHED', 'AMOUNT_MISMA
 
 const isResolvableStatus = (status: BankTransactionStatus) => RESOLVABLE_STATUSES.includes(status)
 
-const formatBankTransactionTime = (value: string | null) => (value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—')
+// Lệch dưới nửa xu coi như khớp (số tiền backend là BigDecimal)
+const isAmountMismatch = (difference: number | null) => difference !== null && Math.abs(difference) > 0.005
 
-export {
-  BANK_TRANSACTION_STATUS_META,
-  INVOICE_STATUS_LABELS,
-  RESOLVABLE_STATUSES,
-  isResolvableStatus,
-  formatBankTransactionTime
-}
+// Giao dịch chưa có mã tham chiếu thì gọi bằng id
+const transactionLabel = (transaction: Pick<BankTransactionSummary, 'id' | 'referenceCode'>) =>
+  transaction.referenceCode || `#${transaction.id}`
+
+export { BANK_TRANSACTION_STATUS_META, RESOLVABLE_STATUSES, isResolvableStatus, isAmountMismatch, transactionLabel }

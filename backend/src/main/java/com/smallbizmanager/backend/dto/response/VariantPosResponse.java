@@ -10,7 +10,8 @@ public record VariantPosResponse(
     BigDecimal salePrice,
     String unit,
     BigDecimal maxDiscountRate,
-    BigDecimal taxRate
+    BigDecimal taxRate,
+    BigDecimal instock
 ) {
 
 }

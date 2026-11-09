@@ -1,0 +1,56 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import aiService from '@/shared/services/ai.service'
+import { describeAiError } from '@/shared/services/ai-errors'
+import type { ChatSessionSummary } from '@/shared/types/ai.type'
+
+const SESSION_PAGE_SIZE = 20
+
+/**
+ * Danh sách phiên cho thanh lịch sử. API không có total: trang trả về ít hơn `size` là hết.
+ * `refresh()` tải lại trang đầu (sau mỗi câu hỏi, phiên vừa hỏi lên đầu danh sách).
+ */
+export function useAssistantSessions(onUnavailable: () => void) {
+  const [sessions, setSessions] = useState<ChatSessionSummary[]>([])
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const unavailableRef = useRef(onUnavailable)
+  unavailableRef.current = onUnavailable
+
+  const fetchPage = useCallback(async (target: number) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { data } = await aiService.listSessions(target, SESSION_PAGE_SIZE)
+      setSessions((list) => {
+        if (target === 1) return data.items
+        const seen = new Set(list.map((s) => s.id))
+        return [...list, ...data.items.filter((s) => !seen.has(s.id))]
+      })
+      setPage(target)
+      setHasMore(data.items.length >= SESSION_PAGE_SIZE)
+    } catch (e) {
+      const info = describeAiError(e)
+      if (info.kind === 'proxy_missing') unavailableRef.current()
+      else setError(info.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void fetchPage(1)
+  }, [fetchPage])
+
+  return {
+    sessions,
+    hasMore,
+    loading,
+    error,
+    loadMore: () => fetchPage(page + 1),
+    refresh: () => fetchPage(1)
+  }
+}
+
+export { SESSION_PAGE_SIZE }

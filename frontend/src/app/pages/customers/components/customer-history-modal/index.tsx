@@ -1,12 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Descriptions, Empty, Flex, Modal, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { EyeOutlined, HistoryOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  DataTable,
+  DateText,
+  DescriptionList,
+  Dialog,
+  IconButton,
+  Money,
+  Pagination,
+  StateView,
+  StatusBadge,
+  Tag,
+  type DataColumn
+} from '@/shared/design-system'
 import customerService from '@/shared/services/customer.service'
 import type { Customer, CustomerInvoiceHistory, CustomerInvoiceSummary } from '@/shared/types/customer.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import { formatCurrency } from '@/shared/utils/number.util'
-import { formatCustomerDate, INVOICE_PAYMENT_META, INVOICE_STATUS_META, INVOICE_TYPE_META } from '../../customer.util'
+import { INVOICE_PAYMENT_META, INVOICE_STATUS_META, INVOICE_TYPE_META } from '../../customer.util'
 import CustomerInvoiceDetailModal from '../customer-invoice-detail-modal'
 
 interface CustomerHistoryModalProps {
@@ -57,160 +67,136 @@ const CustomerHistoryModal = ({ open, customer, onCancel }: CustomerHistoryModal
     }
   }, [open, customer, page, pageSize])
 
-  const columns: ColumnsType<CustomerInvoiceSummary> = [
+  const columns: DataColumn<CustomerInvoiceSummary>[] = [
     {
-      title: 'Mã hóa đơn',
-      dataIndex: 'code',
       key: 'code',
+      title: 'Mã hóa đơn',
       width: 160,
-      render: (code: string) => (
-        <Typography.Text strong className='text-slate-800'>
-          {code}
-        </Typography.Text>
+      render: (invoice) => <span className='sb-mono text-text-strong font-medium'>{invoice.code}</span>
+    },
+    {
+      key: 'createdAt',
+      title: 'Thời gian',
+      width: 150,
+      render: (invoice) => <DateText value={invoice.createdAt} mode='datetime' />
+    },
+    {
+      key: 'type',
+      title: 'Loại',
+      width: 110,
+      render: (invoice) => {
+        const meta = INVOICE_TYPE_META[invoice.type]
+        return <Tag tone={meta.tone}>{meta.label}</Tag>
+      }
+    },
+    {
+      key: 'paymentMethod',
+      title: 'Thanh toán',
+      width: 130,
+      render: (invoice) =>
+        invoice.paymentMethod ? (
+          <StatusBadge
+            kind='payment'
+            status={invoice.paymentMethod}
+            label={INVOICE_PAYMENT_META[invoice.paymentMethod]}
+          />
+        ) : (
+          <span className='text-text-muted'>—</span>
+        )
+    },
+    { key: 'itemCount', title: 'Số món', width: 90, align: 'num' },
+    {
+      key: 'totalAmount',
+      title: 'Tổng tiền',
+      width: 140,
+      align: 'num',
+      render: (invoice) => <Money value={Number(invoice.totalAmount)} strong />
+    },
+    {
+      key: 'status',
+      title: 'Trạng thái',
+      width: 120,
+      render: (invoice) => (
+        <StatusBadge kind='invoice' status={invoice.status} label={INVOICE_STATUS_META[invoice.status].label} />
       )
     },
     {
-      title: 'Thời gian',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 150,
-      render: (createdAt: string) => formatCustomerDate(createdAt)
-    },
-    {
-      title: 'Loại',
-      dataIndex: 'type',
-      key: 'type',
-      width: 110,
-      render: (type: CustomerInvoiceSummary['type']) => {
-        const meta = INVOICE_TYPE_META[type]
-        return <Tag color={meta.color}>{meta.label}</Tag>
-      }
-    },
-    {
-      title: 'Thanh toán',
-      dataIndex: 'paymentMethod',
-      key: 'paymentMethod',
-      width: 130,
-      render: (method: CustomerInvoiceSummary['paymentMethod']) =>
-        method ? INVOICE_PAYMENT_META[method] : <span className='text-slate-400'>—</span>
-    },
-    {
-      title: 'Số món',
-      dataIndex: 'itemCount',
-      key: 'itemCount',
-      width: 90,
-      align: 'right'
-    },
-    {
-      title: 'Tổng tiền',
-      dataIndex: 'totalAmount',
-      key: 'totalAmount',
-      width: 140,
-      align: 'right',
-      render: (amount: number) => <span className='font-medium'>{formatCurrency(Number(amount))}</span>
-    },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      width: 120,
-      render: (status: CustomerInvoiceSummary['status']) => {
-        const meta = INVOICE_STATUS_META[status]
-        return <Tag color={meta.color}>{meta.label}</Tag>
-      }
-    },
-    {
-      title: 'Thao tác',
       key: 'actions',
+      title: 'Thao tác',
       width: 72,
       align: 'right',
-      fixed: 'right',
-      render: (_, invoice) => (
-        <Tooltip title='Xem chi tiết hóa đơn'>
-          <Button
-            type='text'
-            icon={<EyeOutlined />}
-            onClick={() => setDetailInvoiceId(invoice.invoiceId)}
-            aria-label='Xem chi tiết hóa đơn'
-          />
-        </Tooltip>
+      render: (invoice) => (
+        <IconButton
+          icon='eye'
+          label='Xem chi tiết hóa đơn'
+          size='sm'
+          onClick={() => setDetailInvoiceId(invoice.invoiceId)}
+        />
       )
     }
   ]
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      footer={null}
-      width={960}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-sky-50 text-sky-600'>
-            <HistoryOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Lịch sử hóa đơn</div>
-            <div className='text-xs font-normal text-slate-500'>Các hóa đơn của khách, mới nhất hiển thị trước</div>
-          </div>
-        </Flex>
-      }
+      size='xl'
+      icon='history'
+      title='Lịch sử hóa đơn'
+      description='Các hóa đơn của khách hàng'
+      onClose={onCancel}
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         {customer && (
-          <Descriptions
-            size='small'
-            column={2}
-            bordered
+          <DescriptionList
+            layout='stacked'
             items={[
-              { key: 'name', label: 'Khách hàng', children: customer.name },
-              { key: 'code', label: 'Mã khách', children: customer.code },
-              { key: 'phone', label: 'Điện thoại', children: customer.phone || '—' },
-              { key: 'email', label: 'Email', children: customer.email || '—' }
+              { label: 'Khách hàng', value: customer.name },
+              { label: 'Mã khách', value: <span className='sb-mono'>{customer.code}</span> },
+              { label: 'Điện thoại', value: customer.phone ? <span className='sb-num'>{customer.phone}</span> : '—' },
+              { label: 'Email', value: customer.email || '—' }
             ]}
           />
         )}
 
         {loadError ? (
-          <Alert type='error' showIcon message='Không tải được lịch sử hóa đơn' description={loadError} />
+          <Alert tone='danger' title='Không tải được lịch sử hóa đơn'>
+            {loadError}
+          </Alert>
         ) : (
-          <Table<CustomerInvoiceSummary>
-            rowKey='invoiceId'
-            columns={columns}
-            dataSource={history?.invoices ?? []}
-            loading={isLoading}
-            scroll={{ x: 900 }}
-            locale={{
-              emptyText: (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={<span className='text-slate-500'>Khách hàng chưa có hóa đơn nào</span>}
-                />
-              )
-            }}
-            pagination={{
-              current: page + 1,
-              pageSize,
-              total: history?.totalElements ?? 0,
-              showSizeChanger: true,
-              pageSizeOptions: [10, 20, 50],
-              showTotal: (count, range) => `${range[0]}–${range[1]} trong ${count} hóa đơn`,
-              onChange: (nextPage, nextSize) => {
-                setPage(nextSize !== pageSize ? 0 : nextPage - 1)
-                setPageSize(nextSize)
-              },
-              className: '!mb-0 !mt-4'
-            }}
-          />
+          <div className='rounded-card border-border-subtle overflow-hidden border'>
+            <DataTable<CustomerInvoiceSummary>
+              layout='fit'
+              rowKey='invoiceId'
+              columns={columns}
+              rows={history?.invoices ?? []}
+              loading={isLoading}
+              empty={<StateView compact kind='empty' title='Khách hàng chưa có hóa đơn nào' />}
+            />
+            <div className='border-border-subtle border-t px-[18px] py-3'>
+              <Pagination
+                page={page + 1}
+                pageSize={pageSize}
+                total={history?.totalElements ?? 0}
+                unit='hóa đơn'
+                onChange={(nextPage) => setPage(nextPage - 1)}
+                // Đổi số dòng thì quay về trang đầu, như Table cũ
+                onPageSizeChange={(nextSize) => {
+                  setPage(0)
+                  setPageSize(nextSize)
+                }}
+              />
+            </div>
+          </div>
         )}
 
+        {/* Hộp chi tiết mở chồng lên: Esc chỉ đóng lớp trên cùng là hộp chi tiết */}
         <CustomerInvoiceDetailModal
           open={Boolean(detailInvoiceId)}
           invoiceId={detailInvoiceId}
           onCancel={() => setDetailInvoiceId(null)}
         />
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

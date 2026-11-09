@@ -1,11 +1,10 @@
-import { Checkbox, Flex, Tag } from 'antd'
-import { SafetyCertificateOutlined } from '@ant-design/icons'
 import { Controller, type Control } from 'react-hook-form'
-import { ROLE_COLORS, ROLE_LABELS } from '@/shared/constants/role.constant'
+import { Checkbox, Icon, Tag } from '@/shared/design-system'
+import { ROLE_LABELS } from '@/shared/constants/role.constant'
 import type { RoleCode } from '@/shared/types/auth.type'
-import { PRIVILEGED_ROLES, ROLE_DESCRIPTIONS } from '../../../../admin-user.constant'
+import { PRIVILEGED_ROLES, ROLE_DESCRIPTIONS, ROLE_TONES } from '../../../../admin-user.constant'
 import type { AdminUserFormValues } from '../../admin-user-form.type'
-import { SectionTitle } from '../form-layout'
+import { FormSection } from '../form-layout'
 
 interface RolePickerProps {
   control: Control<AdminUserFormValues>
@@ -14,65 +13,76 @@ interface RolePickerProps {
   error?: string
 }
 
-const RolePicker = ({ control, availableRoles, actorIsPrivileged, error }: RolePickerProps) => (
-  <div className='rounded-2xl border border-slate-200/80 bg-white p-4'>
-    <SectionTitle
-      icon={<SafetyCertificateOutlined />}
-      title='Vai trò & quyền truy cập'
-      description={
-        actorIsPrivileged
-          ? 'Chọn một hoặc nhiều vai trò phù hợp với công việc của người dùng.'
-          : 'Vai trò Nhân sự chỉ được gán các vai trò nghiệp vụ, không gán quyền quản trị.'
-      }
-    />
+// Bật/tắt một vai trò; kết quả xếp theo thứ tự availableRoles và bỏ vai trò không có trong danh sách,
+// giống Checkbox.Group của Ant Design trước đây
+const toggleRole = (selected: RoleCode[], availableRoles: RoleCode[], role: RoleCode, checked: boolean) =>
+  availableRoles.filter((item) => (item === role ? checked : selected.includes(item)))
 
-    <div className='mt-3'>
-      <Controller
-        control={control}
-        name='roles'
-        rules={{
-          validate: (value) => (value?.length ?? 0) > 0 || 'Vui lòng chọn ít nhất một vai trò'
-        }}
-        render={({ field }) => (
-          <Checkbox.Group
-            value={field.value}
-            onChange={(value) => field.onChange(value as RoleCode[])}
-            className='!block !w-full'
-          >
-            <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
-              {availableRoles.map((role) => {
-                const isChecked = (field.value ?? []).includes(role)
-                return (
+const RolePicker = ({ control, availableRoles, actorIsPrivileged, error }: RolePickerProps) => (
+  <FormSection
+    icon={<Icon name='safety-certificate' size={16} />}
+    title='Vai trò & quyền truy cập'
+    description={
+      actorIsPrivileged
+        ? 'Chọn một hoặc nhiều vai trò phù hợp với công việc của người dùng.'
+        : 'Vai trò Nhân sự chỉ được gán các vai trò nghiệp vụ, không gán quyền quản trị.'
+    }
+  >
+    <Controller
+      control={control}
+      name='roles'
+      rules={{
+        validate: (value) => (value?.length ?? 0) > 0 || 'Vui lòng chọn ít nhất một vai trò'
+      }}
+      render={({ field }) => {
+        const selected = field.value ?? []
+        return (
+          <div role='group' aria-label='Vai trò' className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
+            {availableRoles.map((role) => {
+              const isChecked = selected.includes(role)
+              return (
+                <div
+                  key={role}
+                  className={`rounded-control border px-3 py-2.5 transition-colors ${
+                    isChecked
+                      ? 'border-status-info-border bg-surface-selected'
+                      : 'border-border-subtle hover:bg-surface-hover'
+                  }`}
+                >
                   <Checkbox
-                    key={role}
+                    name={field.name}
                     value={role}
-                    className={`!m-0 !flex !items-start gap-2 rounded-xl px-3 py-2.5 transition-colors ${
-                      isChecked ? '!bg-blue-50/70' : 'hover:!bg-slate-50'
-                    }`}
-                  >
-                    <div className='min-w-0'>
-                      <Flex align='center' gap={6} wrap>
-                        <Tag color={ROLE_COLORS[role]} className='!mr-0'>
-                          {ROLE_LABELS[role]}
-                        </Tag>
+                    checked={isChecked}
+                    onChange={(event) =>
+                      field.onChange(toggleRole(selected, availableRoles, role, event.target.checked))
+                    }
+                    onBlur={field.onBlur}
+                    label={
+                      <span className='inline-flex flex-wrap items-center gap-1.5'>
+                        <Tag tone={ROLE_TONES[role]}>{ROLE_LABELS[role]}</Tag>
                         {PRIVILEGED_ROLES.includes(role) && (
-                          <span className='text-[10px] font-semibold tracking-wide text-amber-600 uppercase'>
+                          <span className='text-status-warning-fg text-[10px] font-semibold tracking-wide uppercase'>
                             Quản trị
                           </span>
                         )}
-                      </Flex>
-                      <div className='mt-1 text-xs leading-snug text-slate-500'>{ROLE_DESCRIPTIONS[role]}</div>
-                    </div>
-                  </Checkbox>
-                )
-              })}
-            </div>
-          </Checkbox.Group>
-        )}
-      />
-      {error && <div className='mt-1.5 text-xs text-red-500'>{error}</div>}
-    </div>
-  </div>
+                      </span>
+                    }
+                    description={ROLE_DESCRIPTIONS[role]}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        )
+      }}
+    />
+    {error && (
+      <div className='text-status-danger-fg mt-1.5 flex items-center gap-1 text-xs' role='alert'>
+        <Icon name='exclamation-circle' size={12} />
+        {error}
+      </div>
+    )}
+  </FormSection>
 )
 
 export default RolePicker

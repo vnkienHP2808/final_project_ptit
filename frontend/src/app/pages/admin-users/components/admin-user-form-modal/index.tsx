@@ -1,13 +1,7 @@
 import { useEffect } from 'react'
-import { Alert, App, Button, Flex, Modal, Typography } from 'antd'
-import {
-  EditOutlined,
-  ExclamationCircleOutlined,
-  InfoCircleOutlined,
-  MailOutlined,
-  UserAddOutlined
-} from '@ant-design/icons'
 import { useForm } from 'react-hook-form'
+import { Alert, Button, Dialog } from '@/shared/design-system'
+import useNotificationHook from '@/shared/hook/useNotificationHook'
 import type {
   AdminUser,
   CreateAdminUserRequest,
@@ -42,7 +36,7 @@ const AdminUserFormModal = ({
   onUpdate
 }: AdminUserFormModalProps) => {
   const isEditing = Boolean(user)
-  const { message } = App.useApp()
+  const { showSuccess, showError } = useNotificationHook()
   const {
     control,
     handleSubmit,
@@ -68,7 +62,7 @@ const AdminUserFormModal = ({
 
   const handleGeneratePassword = () => {
     setValue('password', generatePassword(), { shouldDirty: true, shouldValidate: true })
-    message.success('Đã tạo mật khẩu ngẫu nhiên')
+    showSuccess('Đã tạo mật khẩu ngẫu nhiên')
   }
 
   const handleCopyPassword = async () => {
@@ -77,9 +71,9 @@ const AdminUserFormModal = ({
 
     try {
       await navigator.clipboard.writeText(password)
-      message.success('Đã sao chép mật khẩu')
+      showSuccess('Đã sao chép mật khẩu')
     } catch {
-      message.error('Không thể sao chép mật khẩu')
+      showError('Không thể sao chép mật khẩu')
     }
   }
 
@@ -98,7 +92,8 @@ const AdminUserFormModal = ({
         fullname: values.fullname.trim(),
         phone: values.phone.trim() || undefined,
         roles: values.roles,
-        employeeId: values.employeeId ?? null
+        employeeId: values.employeeId ?? null,
+        ...(values.unlinkEmployee ? { unlinkEmployee: true } : {})
       })
       if (isSaved) onCancel()
       return
@@ -117,107 +112,86 @@ const AdminUserFormModal = ({
   })
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={720}
-      maskClosable={!isSubmitting}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-10 rounded-xl bg-blue-50 text-lg text-blue-600'>
-            {isEditing ? <EditOutlined /> : <UserAddOutlined />}
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>{isEditing ? 'Cập nhật tài khoản' : 'Thêm tài khoản mới'}</div>
-            <div className='text-xs font-normal text-slate-500'>
-              {isEditing
-                ? 'Thay đổi hồ sơ và vai trò của người dùng'
-                : 'Tạo tài khoản đăng nhập và gửi mật khẩu qua email'}
-            </div>
-          </div>
-        </Flex>
+      size='lg'
+      icon={isEditing ? 'edit' : 'user-add'}
+      title={isEditing ? 'Cập nhật tài khoản' : 'Thêm tài khoản mới'}
+      description={
+        isEditing ? 'Thay đổi hồ sơ và vai trò của người dùng' : 'Tạo tài khoản đăng nhập và gửi mật khẩu qua email'
       }
+      // Đang lưu thì không cho đóng bằng Esc, nền hay nút X (thay maskClosable của Modal cũ)
+      onClose={isSubmitting ? undefined : onCancel}
       footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
           <Button
-            type='primary'
+            variant='primary'
+            type='submit'
+            form='admin-user-form'
             loading={isSubmitting}
-            onClick={handleSave}
-            icon={isEditing ? <EditOutlined /> : <UserAddOutlined />}
+            icon={isEditing ? 'edit' : 'user-add'}
           >
             {isEditing ? 'Lưu thay đổi' : 'Tạo tài khoản'}
           </Button>
-        </Flex>
+        </>
       }
     >
-      <div className='mt-4 max-h-[65vh] overflow-y-auto pr-1'>
-        <form onSubmit={handleSave} noValidate className='flex flex-col gap-4'>
-          <AccountSummary user={user} fullname={fullname} />
+      <form id='admin-user-form' onSubmit={handleSave} noValidate className='flex flex-col gap-4'>
+        <AccountSummary user={user} fullname={fullname} />
 
-          <AccountFields
-            control={control}
-            errors={errors}
-            isEditing={isEditing}
-            onGeneratePassword={handleGeneratePassword}
-            onCopyPassword={handleCopyPassword}
-          />
+        <AccountFields
+          control={control}
+          errors={errors}
+          isEditing={isEditing}
+          onGeneratePassword={handleGeneratePassword}
+          onCopyPassword={handleCopyPassword}
+        />
 
-          <EmployeeLinkPicker
-            control={control}
-            setValue={setValue}
-            open={open}
-            isEditing={isEditing}
-            targetUserId={user?.id}
-            onSelectEmployee={handleSelectEmployee}
-            error={errors.employeeId?.message}
-          />
+        <EmployeeLinkPicker
+          control={control}
+          setValue={setValue}
+          open={open}
+          isEditing={isEditing}
+          targetUserId={user?.id}
+          onSelectEmployee={handleSelectEmployee}
+          error={errors.employeeId?.message}
+        />
 
-          <RolePicker
-            control={control}
-            availableRoles={availableRoles}
-            actorIsPrivileged={actorIsPrivileged}
-            error={errors.roles?.message}
-          />
+        <RolePicker
+          control={control}
+          availableRoles={availableRoles}
+          actorIsPrivileged={actorIsPrivileged}
+          error={errors.roles?.message}
+        />
 
-          {isEditing && isEditingSelf && (
-            <Alert
-              type='warning'
-              showIcon
-              icon={<ExclamationCircleOutlined />}
-              message='Bạn đang cập nhật tài khoản của chính mình'
-              description='Hãy cân nhắc khi thay đổi vai trò, vì có thể làm mất quyền truy cập màn hình quản trị sau khi phiên hiện tại kết thúc.'
-            />
-          )}
+        {isEditing && isEditingSelf && (
+          <Alert tone='warning' title='Bạn đang cập nhật tài khoản của chính mình'>
+            Hãy cân nhắc khi thay đổi vai trò, vì có thể làm mất quyền truy cập màn hình quản trị sau khi phiên hiện tại
+            kết thúc.
+          </Alert>
+        )}
 
-          {isEditing && rolesChanged && (
-            <Alert
-              type='info'
-              showIcon
-              icon={<InfoCircleOutlined />}
-              message='Thay đổi vai trò sẽ thu hồi phiên đăng nhập cũ'
-              description='Người dùng cần đăng nhập lại để nhận quyền mới. Họ tên và số điện thoại được cập nhật ngay.'
-            />
-          )}
+        {isEditing && rolesChanged && (
+          <Alert tone='info' title='Thay đổi vai trò sẽ thu hồi phiên đăng nhập cũ'>
+            Người dùng cần đăng nhập lại để nhận quyền mới. Họ tên và số điện thoại được cập nhật ngay.
+          </Alert>
+        )}
 
-          {!isEditing && (
-            <Alert
-              type='info'
-              showIcon
-              icon={<MailOutlined />}
-              message='Tài khoản mới nhận mật khẩu qua email'
-              description='Sau khi tạo, hệ thống tự gửi thông tin đăng nhập tới email đã nhập. Hãy kiểm tra kỹ địa chỉ email trước khi lưu.'
-            />
-          )}
+        {!isEditing && (
+          <Alert tone='info' icon='mail' title='Tài khoản mới nhận mật khẩu qua email'>
+            Sau khi tạo, hệ thống tự gửi thông tin đăng nhập tới email đã nhập. Hãy kiểm tra kỹ địa chỉ email trước khi
+            lưu.
+          </Alert>
+        )}
 
-          <Typography.Text className='text-xs text-slate-400'>
-            Tên đăng nhập và email không thể thay đổi sau khi tạo. Liên hệ Quản trị viên nếu cần cấp lại tài khoản.
-          </Typography.Text>
-        </form>
-      </div>
-    </Modal>
+        <p className='text-text-muted text-xs'>
+          Tên đăng nhập và email không thể thay đổi sau khi tạo. Liên hệ Quản trị viên nếu cần cấp lại tài khoản.
+        </p>
+      </form>
+    </Dialog>
   )
 }
 

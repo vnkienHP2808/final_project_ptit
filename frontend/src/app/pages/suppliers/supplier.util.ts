@@ -1,4 +1,4 @@
-import dayjs from 'dayjs'
+import type { Tone } from '@/shared/design-system'
 import type {
   PaymentTerm,
   SupplierPaymentKind,
@@ -14,9 +14,10 @@ const PAYMENT_TERM_META: Record<PaymentTerm, { label: string; description: strin
   NET_60: { label: 'NET 60', description: 'Công nợ 60 ngày' }
 }
 
-const SUPPLIER_STATUS_META: Record<SupplierStatus, { label: string; color: string }> = {
-  ACTIVE: { label: 'Đang hợp tác', color: 'success' },
-  INACTIVE: { label: 'Đã khóa', color: 'default' }
+// Nhãn giữ nguyên như trước; màu Ant Design cũ đổi sang tông của design system
+const SUPPLIER_STATUS_META: Record<SupplierStatus, { label: string; tone: Tone }> = {
+  ACTIVE: { label: 'Đang hợp tác', tone: 'success' },
+  INACTIVE: { label: 'Đã khóa', tone: 'neutral' }
 }
 
 const SUPPLIER_PAYMENT_METHOD_META: Record<SupplierPaymentMethod, string> = {
@@ -24,26 +25,24 @@ const SUPPLIER_PAYMENT_METHOD_META: Record<SupplierPaymentMethod, string> = {
   TRANSFER: 'Chuyển khoản'
 }
 
-const SUPPLIER_PAYMENT_KIND_META: Record<SupplierPaymentKind, { label: string; color: string }> = {
-  ORDER: { label: 'Trả phiếu nhập', color: 'blue' },
-  OPENING: { label: 'Trả nợ đầu kỳ', color: 'purple' }
+const SUPPLIER_PAYMENT_KIND_META: Record<SupplierPaymentKind, { label: string; tone: Tone }> = {
+  ORDER: { label: 'Trả phiếu nhập', tone: 'info' },
+  OPENING: { label: 'Trả nợ đầu kỳ', tone: 'ai' }
 }
 
-const SUPPLIER_PO_STATUS_META: Record<SupplierPurchaseOrderStatus, { label: string; color: string }> = {
-  DRAFT: { label: 'Nháp', color: 'default' },
-  COMPLETED: { label: 'Hoàn tất', color: 'success' },
-  CANCELLED: { label: 'Đã hủy', color: 'error' }
+// Trạng thái phiếu nhập (vòng đời). STATUS_MAP 'purchase' không có COMPLETED nên giữ tông riêng ở đây
+const SUPPLIER_PO_STATUS_META: Record<SupplierPurchaseOrderStatus, { label: string; tone: Tone }> = {
+  DRAFT: { label: 'Nháp', tone: 'neutral' },
+  COMPLETED: { label: 'Hoàn tất', tone: 'success' },
+  CANCELLED: { label: 'Đã hủy', tone: 'danger' }
 }
 
-const SUPPLIER_PAYMENT_STATUS_META: Record<SupplierPaymentStatus, { label: string; color: string }> = {
-  UNPAID: { label: 'Chưa trả', color: 'error' },
-  PARTIAL: { label: 'Trả một phần', color: 'warning' },
-  PAID: { label: 'Đã trả đủ', color: 'success' }
+// Trạng thái thanh toán: tông lấy từ StatusBadge kind='purchase', nhãn giữ chữ cũ của trang
+const SUPPLIER_PAYMENT_STATUS_META: Record<SupplierPaymentStatus, { label: string }> = {
+  UNPAID: { label: 'Chưa trả' },
+  PARTIAL: { label: 'Trả một phần' },
+  PAID: { label: 'Đã trả đủ' }
 }
-
-const formatSupplierDate = (value?: string | null) => (value ? dayjs(value).format('DD/MM/YYYY') : '—')
-
-const formatSupplierDateTime = (value?: string | null) => (value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—')
 
 export {
   PAYMENT_TERM_META,
@@ -51,7 +50,5 @@ export {
   SUPPLIER_PAYMENT_METHOD_META,
   SUPPLIER_PAYMENT_KIND_META,
   SUPPLIER_PO_STATUS_META,
-  SUPPLIER_PAYMENT_STATUS_META,
-  formatSupplierDate,
-  formatSupplierDateTime
+  SUPPLIER_PAYMENT_STATUS_META
 }

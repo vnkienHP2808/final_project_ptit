@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { ExclamationCircleOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import categoryService from '@/shared/services/category.service'
 import type { Category, CreateCategoryRequest } from '@/shared/types/category.type'
@@ -15,7 +14,7 @@ interface UseCategoryActionsOptions {
 
 const useCategoryActions = ({ onReload, onGoToFirstPage, onChanged }: UseCategoryActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isFormOpen, setFormOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<Category | null>(null)
@@ -46,28 +45,26 @@ const useCategoryActions = ({ onReload, onGoToFirstPage, onChanged }: UseCategor
     }
   }
 
-  const handleDelete = (category: Category) => {
-    modal.confirm({
+  const handleDelete = async (category: Category) => {
+    const isConfirmed = await confirm({
       title: `Xóa nhóm hàng "${category.name}"?`,
-      icon: <ExclamationCircleOutlined />,
-      content:
+      description:
         category.productCount > 0
           ? `Nhóm hàng đang có ${category.productCount} sản phẩm. Chuyển các sản phẩm sang nhóm khác trước khi xóa.`
           : 'Nhóm hàng sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.',
-      okText: 'Xóa',
+      confirmText: 'Xóa',
       cancelText: 'Hủy',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          const response = await categoryService.remove(category.id)
-          showSuccess(response.data.message)
-          onReload()
-          onChanged()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        }
-      }
+      tone: 'danger'
     })
+    if (!isConfirmed) return
+    try {
+      const response = await categoryService.remove(category.id)
+      showSuccess(response.data.message)
+      onReload()
+      onChanged()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
   return {

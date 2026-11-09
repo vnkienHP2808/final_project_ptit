@@ -18,8 +18,8 @@ const PERIOD_LABELS: Record<DashboardPeriod, string> = {
 const toOptions = (periods: DashboardPeriod[]) =>
   periods.map((period) => ({ value: period, label: PERIOD_LABELS[period] }))
 
-// Gom nhóm trong ô chọn: kỳ đang chạy / kỳ đã khép lại / tự chọn
-const PERIOD_OPTIONS = [
+// Gom nhóm trong ô chọn (optgroup): kỳ đang chạy / kỳ đã khép lại / tự chọn
+const PERIOD_OPTIONS: { label: string; options: { value: DashboardPeriod; label: string }[] }[] = [
   { label: 'Kỳ hiện tại', options: toOptions(['TODAY', 'THIS_WEEK', 'THIS_MONTH', 'THIS_QUARTER', 'THIS_YEAR']) },
   { label: 'Kỳ trước', options: toOptions(['YESTERDAY', 'LAST_WEEK', 'LAST_MONTH', 'LAST_QUARTER', 'LAST_YEAR']) },
   { label: 'Khác', options: toOptions(['CUSTOM']) }
@@ -36,19 +36,7 @@ const formatPeriodRange = (fromDate: string, toDate: string) =>
 const formatDecimal = (value: number, digits: number) =>
   value.toLocaleString('vi-VN', { maximumFractionDigits: digits })
 
-// Nhãn trục biểu đồ cần ngắn; số tiền đầy đủ vẫn dùng formatCurrency khi hiện tooltip
-const formatCompactMoney = (value: number) => {
-  const absolute = Math.abs(value)
-  if (absolute >= 1_000_000_000) return `${formatDecimal(value / 1_000_000_000, 1)} tỷ`
-  if (absolute >= 1_000_000) return `${formatDecimal(value / 1_000_000, 1)} tr`
-  if (absolute >= 1_000) return `${formatDecimal(value / 1_000, 0)} k`
-  return formatDecimal(value, 0)
-}
-
 const formatPercent = (value: number) => `${formatDecimal(value * 100, 1)}%`
-
-// Tiền đồng không có số lẻ; phần lẻ chỉ sinh ra do phân bổ chi phí nhân sự theo ngày
-const roundMoney = (value: number) => Math.round(Number(value))
 
 // Tỷ lệ thay đổi so với kỳ trước; null khi kỳ trước bằng 0 (không chia được)
 const calcChangeRate = (current: number, previous: number): number | null =>
@@ -58,10 +46,8 @@ export {
   PERIOD_LABELS,
   PERIOD_OPTIONS,
   calcChangeRate,
-  formatCompactMoney,
   formatDashboardDate,
   formatDecimal,
   formatPercent,
-  formatPeriodRange,
-  roundMoney
+  formatPeriodRange
 }

@@ -1,0 +1,75 @@
+/* Các lưới dựa vào chiều rộng nội dung thực tế, kể cả khi sidebar hoặc panel AI đang mở. */
+.app-page-content {
+  container-type: inline-size;
+}
+.app-page-scroll {
+  scrollbar-gutter: stable;
+}
+.app-products-page .sb-pagehead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-products-page .sb-pagehead__main {
+  flex-basis: auto;
+}
+.app-products-page .sb-pagehead__actions {
+  min-height: var(--control-h-md);
+  justify-content: flex-end;
+}
+
+.app-detail-grid,
+.app-dashboard-primary,
+.app-dashboard-secondary {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-dashboard-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.app-dashboard-primary > .sb-card {
+  min-width: 0;
+}
+
+.app-dashboard-primary .sb-card__head {
+  flex-wrap: wrap;
+}
+
+.app-assistant-panel {
+  max-width: 100vw;
+}
+
+.app-assistant-panel > .sb-aipanel {
+  max-width: 100vw;
+}
+
+@container (min-width: 480px) {
+  .app-dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 880px) {
+  .app-dashboard-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .app-dashboard-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 960px) {
+  .app-products-page .sb-pagehead {
+    grid-template-columns: minmax(0, 1fr) 350px;
+  }
+  .app-detail-grid--aside {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .app-dashboard-primary {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}

@@ -18,6 +18,21 @@ UPDATE tax_categories SET code = 'LEGACY_' || id WHERE code IS NULL;
 ALTER TABLE tax_categories ALTER COLUMN code SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_tax_categories_code ON tax_categories (code);
 
+-- ERP tạo danh mục thuế mà không gửi code (entity không map cột này), nên phải có
+-- default sinh mã để INSERT không vi phạm NOT NULL. Sequence được đẩy vượt các mã
+-- TAX_n đã tồn tại để chạy lại migration không sinh trùng.
+CREATE SEQUENCE IF NOT EXISTS tax_categories_code_seq;
+ALTER TABLE tax_categories
+    ALTER COLUMN code SET DEFAULT 'TAX_' || nextval('tax_categories_code_seq');
+DO $$
+DECLARE max_n INTEGER;
+BEGIN
+    SELECT COALESCE(MAX(substring(code FROM '^TAX_([0-9]+)$')::INTEGER), 0)
+      INTO max_n
+      FROM tax_categories;
+    PERFORM setval('tax_categories_code_seq', GREATEST(max_n, 1), max_n > 0);
+END $$;
+
 ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS lead_time_days INTEGER;
 
 CREATE TABLE IF NOT EXISTS categories (

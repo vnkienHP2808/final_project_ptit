@@ -1,9 +1,10 @@
-import { Alert, Button, Card, DatePicker, Empty, Flex, Skeleton, Tag, Tooltip } from 'antd'
-import { CheckCircleOutlined, ClockCircleOutlined, TeamOutlined } from '@ant-design/icons'
+import { useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
+import { Card, Money, MonthPicker, StateView, Tag, Tooltip } from '@/shared/design-system'
 import type { StaffCost } from '@/shared/types/dashboard.type'
-import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
+import { formatNumber } from '@/shared/utils/number.util'
 import type { DashboardResource } from '../../hooks/use-dashboard'
+import { BlockError, BlockLoading } from '../block-state'
 
 interface StaffCostCardProps {
   resource: DashboardResource<StaffCost>
@@ -14,92 +15,99 @@ interface StaffCostCardProps {
 
 const StaffCostCard = ({ resource, month, onMonthChange, onRetry }: StaffCostCardProps) => {
   const data = resource.data
+  // Ô tháng gõ sai hoặc bị xóa trống thì hiện lại tháng đang xem (như DatePicker cũ không cho xóa),
+  // câu lỗi giữ lại dưới ô để người dùng biết vì sao chữ vừa gõ không được nhận
+  const [monthError, setMonthError] = useState<string | null>(null)
+  const [resetKey, setResetKey] = useState(0)
+
+  const handleMonthChange = (value: Dayjs | null) => {
+    if (value) {
+      setMonthError(null)
+      onMonthChange(value)
+      return
+    }
+    setResetKey((key) => key + 1)
+  }
 
   return (
     <Card
-      className='!h-full !rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={10}>
-          <span className='flex size-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600'>
-            <TeamOutlined />
-          </span>
-          <span>Chi phí nhân sự</span>
-        </Flex>
-      }
-      extra={
-        <DatePicker
-          picker='month'
-          size='small'
-          value={month}
-          format='MM/YYYY'
-          allowClear={false}
-          onChange={(value) => value && onMonthChange(value)}
-          className='w-[120px]'
-          aria-label='Chọn tháng xem chi phí nhân sự'
-        />
+      className='h-full'
+      title='Chi phí nhân sự'
+      icon='team'
+      actions={
+        <div className='w-[132px]'>
+          <MonthPicker
+            aria-label='Chọn tháng xem chi phí nhân sự'
+            value={month.startOf('month')}
+            onChange={handleMonthChange}
+            error={monthError !== null}
+            resetKey={resetKey}
+            // Lần reset gọi lại với null: bỏ qua để câu lỗi vừa báo không bị xóa
+            onInvalidChange={(message) => {
+              if (message) setMonthError(message)
+            }}
+          />
+        </div>
       }
     >
+      {monthError && (
+        <div className='text-status-danger-fg mb-3 text-xs' role='alert'>
+          {monthError}
+        </div>
+      )}
+
       {resource.error ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được chi phí nhân sự'
-          description={resource.error}
-          action={
-            <Button size='small' onClick={onRetry}>
-              Thử lại
-            </Button>
-          }
-        />
+        <BlockError title='Không tải được chi phí nhân sự' message={resource.error} onRetry={onRetry} />
       ) : resource.isLoading && !data ? (
-        <Skeleton active paragraph={{ rows: 4 }} />
+        <BlockLoading label='Đang tải chi phí nhân sự' lines={4} />
       ) : data ? (
         <div>
-          <div className='rounded-xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-4'>
-            <Flex align='center' justify='space-between' gap={8} wrap='wrap'>
-              <span className='text-xs font-medium text-violet-700'>Tổng chi phí nhân sự</span>
+          <div className='flex flex-col gap-3'>
+            <span className='text-text-muted flex w-full flex-wrap items-center justify-between gap-2 text-xs'>
+              Tổng chi phí nhân sự
               <Tooltip
-                title={
+                content={
                   data.estimated
                     ? 'Tháng chưa có bảng lương APPROVED/PAID nên backend tạm tính theo lương cơ bản và số ngày làm việc.'
                     : 'Lấy tổng lương thực nhận từ bảng lương đã duyệt hoặc đã chi.'
                 }
               >
                 <Tag
-                  color={data.estimated ? 'gold' : 'green'}
-                  icon={data.estimated ? <ClockCircleOutlined /> : <CheckCircleOutlined />}
-                  className='!mr-0 !cursor-help'
+                  tone={data.estimated ? 'warning' : 'success'}
+                  icon={data.estimated ? 'clock-circle' : 'check-circle'}
+                  className='cursor-help'
                 >
                   {data.estimated ? 'Tạm tính' : 'Đã chốt lương'}
                 </Tag>
               </Tooltip>
-            </Flex>
-            <div className='mt-1 text-2xl font-semibold text-violet-700'>{formatCurrency(Number(data.totalCost))}</div>
-
-            <div className='mt-3 grid grid-cols-2 gap-3 text-xs'>
+            </span>
+            <div className='sb-stat__value'>
+              <Money value={Number(data.totalCost)} compact />
+            </div>
+            <div className='mt-2 grid grid-cols-2 gap-3 text-xs'>
               <div>
-                <div className='text-slate-400'>Nhân viên trong tháng</div>
-                <div className='mt-0.5 text-sm font-medium text-slate-700'>
+                <div className='text-text-muted'>Nhân viên trong tháng</div>
+                <div className='text-text-body sb-num mt-0.5 text-sm font-medium'>
                   {formatNumber(Number(data.employeeCount))}
                 </div>
               </div>
               <div>
-                <div className='text-slate-400'>Tháng</div>
-                <div className='mt-0.5 text-sm font-medium text-slate-700'>
+                <div className='text-text-muted'>Tháng</div>
+                <div className='text-text-body sb-num mt-0.5 text-sm font-medium'>
                   {dayjs(`${data.month}-01`).format('MM/YYYY')}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className='mt-3 text-xs leading-relaxed text-slate-500'>
+          <div className='text-text-muted mt-3 text-xs leading-relaxed'>
             {data.estimated
               ? 'Tháng chưa chốt lương nên số liệu đang tạm tính theo lương cơ bản. Vào Bảng lương để tính và duyệt số chính thức.'
               : 'Số liệu lấy từ bảng lương đã duyệt/đã chi của tháng.'}
           </div>
         </div>
       ) : (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Chưa có dữ liệu chi phí nhân sự' />
+        <StateView compact kind='empty' title='Chưa có dữ liệu chi phí nhân sự' />
       )}
     </Card>
   )

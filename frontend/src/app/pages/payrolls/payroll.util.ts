@@ -1,21 +1,23 @@
 import dayjs from 'dayjs'
 import type { PayrollRow, PayrollStatus, PayrollTable } from '@/shared/types/payroll.type'
+import type { Tone } from '@/shared/design-system'
 import { formatNumber } from '@/shared/utils/number.util'
 
 type PayrollStage = 'EMPTY' | PayrollStatus | 'MIXED'
 
-const PAYROLL_STATUS_META: Record<PayrollStatus, { label: string; color: string }> = {
-  DRAFT: { label: 'Bản nháp', color: 'gold' },
-  APPROVED: { label: 'Đã duyệt', color: 'blue' },
-  PAID: { label: 'Đã chi lương', color: 'green' }
+// Màu cũ của Ant Design: gold → warning, blue → info, green → success, red → danger, default → neutral
+const PAYROLL_STATUS_META: Record<PayrollStatus, { label: string; tone: Tone }> = {
+  DRAFT: { label: 'Bản nháp', tone: 'warning' },
+  APPROVED: { label: 'Đã duyệt', tone: 'info' },
+  PAID: { label: 'Đã chi lương', tone: 'success' }
 }
 
-const PAYROLL_STAGE_META: Record<PayrollStage, { label: string; color: string }> = {
-  EMPTY: { label: 'Chưa tính lương', color: 'default' },
-  DRAFT: { label: 'Bản nháp', color: 'gold' },
-  APPROVED: { label: 'Đã duyệt', color: 'blue' },
-  PAID: { label: 'Đã chi lương', color: 'green' },
-  MIXED: { label: 'Chưa đồng nhất', color: 'red' }
+const PAYROLL_STAGE_META: Record<PayrollStage, { label: string; tone: Tone }> = {
+  EMPTY: { label: 'Chưa tính lương', tone: 'neutral' },
+  DRAFT: { label: 'Bản nháp', tone: 'warning' },
+  APPROVED: { label: 'Đã duyệt', tone: 'info' },
+  PAID: { label: 'Đã chi lương', tone: 'success' },
+  MIXED: { label: 'Chưa đồng nhất', tone: 'danger' }
 }
 
 // Công có thể lẻ (nửa công) nên bỏ số 0 thừa thay vì ép về số nguyên
