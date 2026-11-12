@@ -113,6 +113,30 @@ async def test_all_models_failing_raises_unavailable(gateway: LLMGateway) -> Non
         await gateway.structured_completion("intent", "s", "u", IntentOut)
 
 
+def broken_body() -> httpx.Response:
+    # feedback 12/11 turn 10: OpenRouter answered 200 with a body that is not JSON; the client raised
+    # json.JSONDecodeError, which escaped the retry loop and became an HTTP 500 for the user.
+    return httpx.Response(200, content=b"\n\n   ", headers={"content-type": "application/json"})
+
+
+@respx.mock
+async def test_a_response_body_that_is_not_json_is_retried(gateway: LLMGateway) -> None:
+    route = respx.post(CHAT_URL).mock(
+        side_effect=[broken_body(), httpx.Response(200, json=chat_completion_json('{"intent": "x", "confidence": 1}'))]
+    )
+    result = await gateway.structured_completion("intent", "s", "u", IntentOut)
+    assert result.intent == "x"
+    assert route.call_count == 2
+
+
+@respx.mock
+async def test_bodies_that_are_never_json_end_as_unavailable(gateway: LLMGateway) -> None:
+    route = respx.post(CHAT_URL).mock(side_effect=lambda request: broken_body())
+    with pytest.raises(LLMUnavailableError):
+        await gateway.structured_completion("answer", "s", "u", IntentOut)
+    assert route.call_count == 2 * (gateway.settings.llm_max_retries + 1)  # primary and fallback, each retried
+
+
 @respx.mock
 async def test_invalid_json_triggers_one_repair_call(gateway: LLMGateway) -> None:
     route = respx.post(CHAT_URL).mock(

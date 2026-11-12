@@ -68,7 +68,10 @@ def test_the_conditional_rate_reaches_the_agent_with_its_condition():
 def test_the_assumption_is_shown_and_qualifies_the_amount():
     view = calculation_view(COMPUTED, 2026, ["C7", "C8", "C9"], assumed=PER_YEAR["quote"])
     assert view["assumption"] == {"quote": PER_YEAR["quote"], "year": 2025}
-    assert "máy tính coi đó là tổng doanh thu năm 2025" in calculation_block(view)
+    block = calculation_block(view)
+    assert "coi đó là tổng doanh thu năm 2025" in block
+    # only the header (line 1) names the internal part, to tell the agent not to
+    assert not any("máy tính" in line.lower() for line in block.splitlines()[2:])
     assert f"nếu «{PER_YEAR['quote']}» là tổng doanh thu năm 2025" in view["qualifier"]
     chunks = [{"label": "C9", "quotes": [BASIS[-1].source_quote]}]
     statement = guaranteed_statement(view, [], chunks)
@@ -104,3 +107,11 @@ async def test_the_response_records_the_conditional_rate_and_assumption():
     out = await respond(calculation_view(CONDITIONAL, 2026, ["C7", "C8"], assumed=PER_YEAR["quote"]))
     record = out["citation_check"]["calculator"]
     assert record["conditional_rate"] == "17%" and record["assumption"]["year"] == 2025
+
+
+def test_the_block_tells_the_agent_not_to_name_the_internal_calculator():
+    # feedback 12/11: the answer said "Máy tính đang giả định…", naming an internal part to the user
+    for view in (calculation_view(COMPUTED, 2026, ["C7", "C8", "C9"], assumed=PER_YEAR["quote"]),
+                 calculation_view(CONDITIONAL, 2026, ["C7", "C8"])):
+        header = calculation_block(view).splitlines()[1]
+        assert "không nhắc tới code, máy tính" in header
