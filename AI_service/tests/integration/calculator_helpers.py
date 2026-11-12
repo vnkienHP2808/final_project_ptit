@@ -1,4 +1,5 @@
-"""Seeds the six CIT rules with their legal documents, versions and chunks directly through the ORM (ai_test)."""
+"""Seeds the six CIT rules with their legal documents, versions and chunks directly through the ORM (ai_test), and
+the source of the seed file's provisional-payment rule."""
 
 from datetime import date
 from decimal import Decimal
@@ -31,8 +32,14 @@ SOURCES = {
         "113", "Điều 11",
         "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế "
         "nhân với thuế suất"),
+    # in the seed file only (plan 2026-11-12-cit-calculator-chat-phase2 step 5b); `with_rules` seeds FALLBACK's six
+    "cit.payment.quarterly_provisional": (
+        "252", "Điều 24",
+        "Người nộp thuế phải tự xác định số thuế, khoản thu khác tạm nộp hằng quý nhưng tổng số thuế, khoản thu "
+        "khác đã tạm nộp của 04 quý không được thấp hơn 80% số thuế, khoản thu khác phải nộp theo quyết toán năm "
+        "của người nộp thuế tự kê khai"),
 }
-DOCUMENTS = {"113": "113/VBHN-VPQH", "19": "19/VBHN-BTC"}
+DOCUMENTS = {"113": "113/VBHN-VPQH", "19": "19/VBHN-BTC", "252": "252/2026/NĐ-CP"}
 
 
 async def seed_cit_rules(

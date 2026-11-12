@@ -12,6 +12,9 @@ REVENUE_BASIS = "cit.revenue_basis.prior_year"
 RELATED_PARTY_EXCLUSION = "cit.exclusion.related_party"
 FORMULA = "cit.formula.taxable_income_times_rate"
 REQUIRED_KEYS = (STANDARD, REVENUE_BASIS, RELATED_PARTY_EXCLUSION, FORMULA)
+# Optional, never used in a computation: where the law says how a quarter's provisional payment is set (plan
+# 2026-11-12-cit-calculator-chat-phase2 step 5b). The calculator computes no quarterly number.
+PROVISIONAL_PAYMENT = "cit.payment.quarterly_provisional"
 
 # expert_reasons codes (spec 5.1 and 8)
 NO_RULE_FOR_PERIOD = "no_rule_for_period"

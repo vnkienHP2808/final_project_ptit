@@ -22,7 +22,7 @@ x-ai-environment: &ai-environment
   LOCAL_EMBEDDING_FILES_ONLY: "true"
   EMBEDDING_WARMUP_TIMEOUT_SECONDS: ${AI_EMBEDDING_WARMUP_TIMEOUT_SECONDS:-600}
   RERANKER_DEVICE: cpu
-  MODEL_ANSWER: ${AI_MODEL_ANSWER:-openai/gpt-4.1}
+  MODEL_ANSWER: ${AI_MODEL_ANSWER:-openai/gpt-6-luna}
 
 x-ai-image: &ai-image
   image: ${AI_IMAGE:-smallbiz-ai:local}
