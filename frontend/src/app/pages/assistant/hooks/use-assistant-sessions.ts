@@ -23,13 +23,17 @@ export function useAssistantSessions(onUnavailable: () => void) {
     setError(null)
     try {
       const { data } = await aiService.listSessions(target, SESSION_PAGE_SIZE)
+      // A misrouted SPA request can return HTML with HTTP 200. Validate before
+      // scheduling the state update so rendering never receives undefined.
+      if (!Array.isArray(data?.items)) throw new Error('Invalid chat session response')
+      const items = data.items
       setSessions((list) => {
-        if (target === 1) return data.items
+        if (target === 1) return items
         const seen = new Set(list.map((s) => s.id))
-        return [...list, ...data.items.filter((s) => !seen.has(s.id))]
+        return [...list, ...items.filter((s) => !seen.has(s.id))]
       })
       setPage(target)
-      setHasMore(data.items.length >= SESSION_PAGE_SIZE)
+      setHasMore(items.length >= SESSION_PAGE_SIZE)
     } catch (e) {
       const info = describeAiError(e)
       if (info.kind === 'proxy_missing') unavailableRef.current()
