@@ -134,10 +134,13 @@ def calculation_block(view: dict | None) -> str:
     """The data block appended after the company profile, beside the pinned VAT rules hint (no prompt version)."""
     provisional = view.get("provisional_source") if view else None
     if not shown(view):
-        return "\n".join(["", "DỮ LIỆU THUẾ TNDN TỪ CODE:", provisional_line(provisional)]) if provisional else ""
+        return "\n".join(["", "DỮ LIỆU THUẾ TNDN TỪ CODE (khi viết cho người dùng, không nhắc tới code, máy tính "
+                          "hay hệ thống tính):", provisional_line(provisional)]) if provisional else ""
     year = view["tax_year"]
     lines = ["", "KẾT QUẢ TÍNH THUẾ TNDN BẰNG CODE (máy tính của hệ thống, từ dữ kiện người dùng; dùng đúng các số "
-             "này, không tự tính số khác; statement nêu số thuế dẫn [C#] của bước tính):", f"- Năm tính thuế: {year}"]
+             "này, không tự tính số khác; statement nêu số thuế dẫn [C#] của bước tính; khi viết cho người dùng, "
+             "không nhắc tới code, máy tính hay hệ thống tính: nêu kết quả và giả định như cách bạn tính):",
+             f"- Năm tính thuế: {year}"]
     lines += [f"- {s['label']}: {s['substituted']} = {s['result']}" + (f" [{s['source']}]" if s["source"] else "")
               for s in view["steps"]]
     if view["status"] == "computed":
@@ -150,15 +153,15 @@ def calculation_block(view: dict | None) -> str:
                      "là công ty con và không có quan hệ liên kết (người dùng chưa cho biết; nêu rõ điều kiện này)"
                      + (f" [{view['rate_source']}]" if view["rate_source"] else ""))
     if view.get("assumption"):
-        lines.append(f"- Giả định của máy tính: người dùng nêu «{view['assumption']['quote']}» mà không nói năm nào; "
-                     f"máy tính coi đó là tổng doanh thu năm {view['assumption']['year']} (năm trước liền kề, căn cứ "
+        lines.append(f"- Giả định khi tính: người dùng nêu «{view['assumption']['quote']}» mà không nói năm nào; "
+                     f"phép tính coi đó là tổng doanh thu năm {view['assumption']['year']} (năm trước liền kề, căn cứ "
                      "chọn thuế suất). Câu trả lời phải nêu rõ giả định này và mời người dùng xác nhận.")
     if view["missing"]:
         names = [MISSING_NAMES.get(m, m).format(year=year, prior=year - 1) for m in view["missing"]]
         lines.append("- Chưa tính được số thuế, còn thiếu: " + "; ".join(names)
                      + ". Chỉ hỏi lại các dữ kiện này khi người dùng cần số tiền.")
     if view["status"] == "needs_expert":
-        lines.append("- Máy tính không ra số vì: " + "; ".join(expert_reasons(view)) + ".")
+        lines.append("- Không ra được số thuế vì: " + "; ".join(expert_reasons(view)) + ".")
     if provisional:
         lines.append(provisional_line(provisional))
     return "\n".join(lines)
@@ -167,7 +170,7 @@ def calculation_block(view: dict | None) -> str:
 def provisional_line(label: str) -> str:
     """No rule text in code: the passage says how a quarter's provisional payment is set; code only points at it."""
     return (f"- Tạm nộp theo quý: câu hỏi nhắc tới một quý hoặc tháng; quy định về số thuế TNDN tạm nộp theo quý ở "
-            f"[{label}], nêu quy định đó và dẫn [{label}]. Số tính bằng code (nếu có) là số của cả năm; không tự đặt "
+            f"[{label}], nêu quy định đó và dẫn [{label}]. Số đã tính ở trên (nếu có) là số của cả năm; không tự đặt "
             "ra công thức tính số tạm nộp của một quý hoặc tháng mà nguồn không nêu.")
 
 

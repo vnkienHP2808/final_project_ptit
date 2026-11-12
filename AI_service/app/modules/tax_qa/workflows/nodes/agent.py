@@ -17,7 +17,12 @@ from app.modules.tax_qa.domain.cit_calculation import (
     expert_reasons,
     guaranteed_statement,
 )
-from app.modules.tax_qa.domain.products import product_context, product_identity, uncovered_products
+from app.modules.tax_qa.domain.products import (
+    candidate_context,
+    product_context,
+    product_identity,
+    uncovered_products,
+)
 from app.modules.tax_qa.domain.query import agent_question
 from app.modules.tax_qa.domain.vat_rules import VAT_RULES_CAVEAT, has_lists, has_rules, rules_block
 from app.modules.tax_qa.workflows.agent_answer import (
@@ -117,6 +122,7 @@ def company(state: TaxQAState) -> str:
     # the ERP database for each turn (bind_task_context re-reads them by id), so no copy goes stale. Empty without one.
     # Then the hint naming the pinned VAT rules (spec 2026-11-02 §4), empty when none were pinned.
     return (json.dumps(state.get("company_context", {}), ensure_ascii=False) + product_context(state)
+            + candidate_context(state)
             + rules_block(state.get("vat_rules")) + calculation_block(state.get("cit_calculation")))
 
 

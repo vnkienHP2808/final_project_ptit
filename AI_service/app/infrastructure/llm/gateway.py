@@ -391,6 +391,11 @@ class LLMGateway:
                     break
                 except (APIConnectionError, RateLimitError) as exc:
                     last_error = exc
+                except json.JSONDecodeError as exc:
+                    # The HTTP body itself is not JSON (feedback 12/11 turn 10: OpenRouter answered 200 with one);
+                    # transient like a dropped connection. Not the model's output, which _parse repairs instead.
+                    last_error = exc
+                    log.warning("response body from model %s is not JSON (task=%s)", model, task)
                 except APIStatusError as exc:
                     last_error = exc
                     if exc.status_code not in RETRYABLE_STATUS:
