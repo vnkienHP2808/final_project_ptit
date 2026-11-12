@@ -68,7 +68,7 @@ def get_chat_service() -> ChatService:
     reader = ERPDataTool() if get_settings().erp_read_database_url else None
     deps = TaxQADeps(
         gateway=get_gateway(), retrieval=get_retrieval_service(), settings=get_settings(), jev=get_jev_guard(),
-        product_reader=reader,
+        product_reader=reader, cit_calculator=get_cit_calculator(),
     )
 
     async def workflow(request, trace):

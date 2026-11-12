@@ -438,3 +438,27 @@ async def test_a_claim_search_adds_passages_without_dropping_the_verified_ones()
     assert {c.chunk_id for c in update["candidates"]} == {"formula-article", "rate-article"}
     assert service.searches == [[UNITS[0]["fallback_query"], "Số thuế là 800 triệu × 15%."]]
     assert update["retrieval_repair_claims"] == [] and update["retrieval_repair_count"] == 1
+
+
+# 11/11 (ERP_MULTI_PRODUCT_20261111): "Cả 3 sản phẩm … thuế suất bao nhiêu?" is one user clause and three pieces of
+# work, one per product; only a true copy (same clause and same query) is duplicate work.
+def test_one_clause_may_carry_one_unit_per_entity():
+    from app.modules.tax_qa.workflows.request_units import resolved_units
+
+    state = {"current_turn_id": "u0", "question": QUESTION}
+    value = rewrite()
+    first = value["units"][0]
+    value["units"] = [{**first, "query": f"Thuế suất GTGT khi bán {name} trong nước"}
+                      for name in ("trà xanh", "bánh quy bơ", "thẻ điện thoại")]
+    parsed = bound_unit_schema(state).model_validate(value)
+    units = resolved_units(parsed, state)
+    assert [u["unit_id"] for u in units] == ["U1", "U2", "U3"]
+    assert len({u["request_quote"] for u in units}) == 1 and len({u["query"] for u in units}) == 3
+
+
+def test_the_same_clause_with_the_same_query_is_still_duplicate_work():
+    value = rewrite()
+    copy = {**value["units"][0], "query": "  " + value["units"][0]["query"].upper() + " "}
+    value["units"] = [value["units"][0], copy]
+    with pytest.raises(ValidationError, match="distinct UNIT_SOURCES"):
+        bound_unit_schema({"current_turn_id": "u0", "question": QUESTION}).model_validate(value)
