@@ -9,7 +9,7 @@ class CitCalculator:
     def __init__(self, source: RuleSnapshotSource) -> None:
         self.source = source
 
-    async def compute(self, facts: list[CitFact], tax_year: int) -> CitResult:
+    async def compute(self, facts: list[CitFact], tax_year: int, current_year: int | None = None) -> CitResult:
         try:
             rows = await self.source.snapshot("CIT", tax_year)
         except ValueError:
@@ -18,4 +18,4 @@ class CitCalculator:
             raise
         except Exception as exc:
             raise CalculatorUnavailable("calculator rules could not be read") from exc
-        return evaluate_cit(facts, tax_year, rows)
+        return evaluate_cit(facts, tax_year, rows, current_year)

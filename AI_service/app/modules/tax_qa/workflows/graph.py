@@ -11,6 +11,7 @@ from uuid import uuid4
 from langgraph.graph import END, START, StateGraph
 
 from app.modules.tax_qa.domain.applicability import confirmed_company_context
+from app.modules.tax_qa.domain.cit_calculation import cit_applies
 from app.modules.tax_qa.domain.conversation_memory import completed_memory, with_failed_replies_marked
 from app.modules.tax_qa.workflows.nodes import TaxQADeps, make_nodes, response
 from app.modules.tax_qa.workflows.state import TaxQAState
@@ -33,6 +34,26 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
         # User-guide questions are not tax advice: they keep the old path (spec 3.1).
         return agent and state.get("source_type") != "user_guide" and state.get("intent") != "system_action"
 
+    def pins(state: TaxQAState) -> bool:
+        # A turn about an ERP product gets the passages that decide its VAT rate (spec 2026-11-02 §4).
+        return bool(deps.settings.tax_qa_vat_rules_enabled and state.get("selected_products"))
+
+    def pins_without_search(state: TaxQAState) -> bool:
+        # The pinned rules alone can answer a VAT (or untyped) question about a product, so an empty search must not
+        # stop it before pinning (09/11: "Bánh quy bơ" ended insufficient_evidence). Other taxes keep asking back.
+        return pins(state) and state.get("tax_type") in {None, "VAT"}
+
+    def calculates(state: TaxQAState) -> bool:
+        # plan 2026-11-12: a CIT turn with a figure gets the calculator's result and its pinned passages, which can
+        # answer it even when the search found nothing (the same reason pins_without_search exists).
+        return bool(deps.settings.tax_qa_cit_calculator_enabled and deps.cit_calculator is not None
+                    and cit_applies(state))
+
+    def without_search(state: TaxQAState) -> str:
+        if pins_without_search(state):
+            return "pin_vat_rules"
+        return "cit_calculate" if calculates(state) else "ask_clarification"
+
     def route_intent(state: TaxQAState) -> str:
         if state.get("response"):
             return END
@@ -51,7 +72,9 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
         if use_agent(state):
             # The agent searches again by itself (spec §3.1), like spike 2: any passage found is a start. The unit
             # relevance retry belongs to the old answer path and would lead back into it.
-            return "expand_context" if state.get("candidates") else "ask_clarification"
+            if state.get("candidates"):
+                return "expand_context"
+            return without_search(state)
         if state.get("request_units") and not state.get("retrieval_relevance", {}).get("passed"):
             return "prepare_retry"
         return "expand_context" if state.get("retrieval_relevance", {}).get("passed") else "ask_clarification"
@@ -91,22 +114,32 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     graph.add_conditional_edges("bind_task_context", lambda state: END if state.get("response") else "retrieve",
                                 [END, "retrieve"])
     graph.add_conditional_edges("retrieve", route_relevance,
-                                ["expand_context", "ask_clarification", "prepare_retry", END])
+                                ["expand_context", "pin_vat_rules", "cit_calculate", "ask_clarification",
+                                 "prepare_retry", END])
     graph.add_edge("ask_clarification", END)
     def after_expand(state: TaxQAState) -> str:
         if state.get("response"):
             return END
         if not use_agent(state):
             return "plan_cases"
-        # An agent with no source to cite can only guess: ask instead.
-        return "agent_research" if state.get("context_chunks") else "ask_clarification"
+        if not state.get("context_chunks"):
+            return without_search(state)
+        return "pin_vat_rules" if pins(state) else "cit_calculate"
 
     graph.add_conditional_edges("expand_context", after_expand,
-                                [END, "plan_cases", "agent_research", "ask_clarification"])
+                                [END, "plan_cases", "pin_vat_rules", "cit_calculate", "ask_clarification"])
+    # cit_calculate does nothing on a turn it does not apply to, so every agent turn passes it.
+    graph.add_edge("pin_vat_rules", "cit_calculate")
+    # An agent with no source to cite can only guess: ask instead (nothing found and nothing pinned).
+    graph.add_conditional_edges("cit_calculate", lambda state: "agent_research" if state.get("context_chunks")
+                                else "ask_clarification", ["agent_research", "ask_clarification"])
     graph.add_conditional_edges("agent_research", lambda state: END if state.get("response") else "agent_check",
                                 [END, "agent_check"])
     graph.add_conditional_edges(
-        "agent_check", lambda state: "agent_revise" if (state.get("agent_review") or {}).get("flagged")
+        # A checker flag, a selected product no statement names or a statement code removed: one revision by the
+        # model that holds the task.
+        "agent_check", lambda state: "agent_revise" if any(
+            (state.get("agent_review") or {}).get(key) for key in ("flagged", "uncovered", "dropped"))
         else "agent_respond", ["agent_revise", "agent_respond"])
     graph.add_edge("agent_revise", "agent_respond")
     graph.add_edge("agent_respond", END)
