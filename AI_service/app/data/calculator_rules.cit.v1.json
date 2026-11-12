@@ -23,6 +23,9 @@
      "source_quote": "Thuế suất 15% và 17% quy định tại Điều này không áp dụng đối với doanh nghiệp được thành lập theo quy định của pháp luật Việt Nam là công ty con hoặc công ty có quan hệ liên kết"},
     {"rule_key": "cit.formula.taxable_income_times_rate", "value": null, "unit": "none", "conditions": {},
      "period_from": 2025, "document_number": "113/VBHN-VPQH", "structure_path": "Điều 11",
-     "source_quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất"}
+     "source_quote": "Số thuế thu nhập doanh nghiệp phải nộp trong kỳ tính thuế được tính bằng thu nhập tính thuế nhân với thuế suất"},
+    {"rule_key": "cit.payment.quarterly_provisional", "value": null, "unit": "none", "conditions": {},
+     "period_from": 2026, "document_number": "252/2026/NĐ-CP", "structure_path": "Điều 24",
+     "source_quote": "Người nộp thuế phải tự xác định số thuế, khoản thu khác tạm nộp hằng quý nhưng tổng số thuế, khoản thu khác đã tạm nộp của 04 quý không được thấp hơn 80% số thuế, khoản thu khác phải nộp theo quyết toán năm của người nộp thuế tự kê khai"}
   ]
 }

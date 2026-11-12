@@ -164,9 +164,9 @@ async def test_plain_text_requests_also_carry_the_provider_policy(gateway: LLMGa
     assert body["provider"]["data_collection"] == "deny"
 
 
-def test_answer_route_defaults_to_gpt41_with_a_different_vendor_fallback() -> None:
+def test_answer_route_defaults_to_the_measured_model_with_a_different_vendor_fallback() -> None:
     route = build_routes(Settings(_env_file=None))["answer"]
-    assert route.primary == "openai/gpt-4.1"
+    assert route.primary == "openai/gpt-6-luna"
     assert route.fallback == "anthropic/claude-sonnet-4.5"
 
 

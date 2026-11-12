@@ -61,6 +61,11 @@ class CitResult:
     legal_basis: list[LegalBasis] = field(default_factory=list)
     steps: list[CalculationStep] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    # missing_inputs only: the revenue tier's rate, which applies once the missing related_party is ruled out
+    conditional_rate: Decimal | None = None
+    # any status: the passage on quarterly provisional payment valid for the tax year, when a usable rule row
+    # names one. It is no step of the computation: callers show it for a question about a quarter or a month.
+    provisional_basis: LegalBasis | None = None
 
 
 class CalculatorUnavailable(Exception):
@@ -68,4 +73,5 @@ class CalculatorUnavailable(Exception):
 
 
 class CitCalculatorPort(Protocol):
-    async def compute(self, facts: list[CitFact], tax_year: int) -> CitResult: ...
+    async def compute(self, facts: list[CitFact], tax_year: int, current_year: int | None = None) -> CitResult:
+        """current_year: the year the user spoke in; given, relative years and "per year" figures are read."""

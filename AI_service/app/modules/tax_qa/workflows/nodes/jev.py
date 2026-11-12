@@ -30,6 +30,11 @@ class JevRetrieval:
             return await augment(chunks, *args, **kwargs)
         return chunks
 
+    async def passages_by_path(self, *args, **kwargs):
+        if lookup := getattr(self.real, "passages_by_path", None):
+            return await lookup(*args, **kwargs)
+        return []
+
     async def augment_tax_basis(self, chunks, *args, **kwargs):
         if augment := getattr(self.real, "augment_tax_basis", None):
             return await augment(chunks, *args, **kwargs)

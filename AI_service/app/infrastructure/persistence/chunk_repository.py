@@ -168,6 +168,27 @@ class PgVectorChunkRepository:
         return [as_passage(c, d, context_role="explanation") for c, d in rows]
 
     @storage_errors
+    async def passages_by_path(self, targets: set[tuple[str, str]], on_date: date) -> list[RetrievedChunk]:
+        """Direct, date-filtered passages by (document, structure path), any level; used to pin the VAT rate and
+        reduction rules for a product question (spec 2026-11-02 §3)."""
+        if not targets:
+            return []
+        async with self.session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(LegalChunk, LegalDocument)
+                    .join(LegalDocument)
+                    .where(
+                        tuple_(LegalDocument.document_number, LegalChunk.structure_path).in_(sorted(targets)),
+                        LegalDocument.source_type == "legal",
+                        *validity_filters(on_date),
+                    )
+                    .order_by(LegalDocument.document_number, LegalChunk.structure_path, LegalChunk.id)
+                )
+            ).all()
+        return [as_passage(c, d, context_role="pinned") for c, d in rows]
+
+    @storage_errors
     async def form_search(self, lookup, on_date: date, top_k: int = 4) -> list[RetrievedChunk]:
         from app.infrastructure.persistence.form_repository import search_forms
 

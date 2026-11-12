@@ -1,9 +1,12 @@
 """Pure CIT evaluation (calculator spec 8). No I/O: rules and facts come in, a CitResult goes out.
 
 Warnings are deduplicated and returned in a fixed order: approximate_input, incentives_not_considered, loss_no_tax.
+
+`current_year` (plan 2026-11-12-cit-calculator-chat-phase2) is the year the user spoke in. Given, relative years
+("năm trước", "năm nay") and "per year" figures are read (app.shared.periods, quotes.read_amount); absent, the reading
+is the strict one of the spec. A period naming a quarter or month is never a year, with or without it.
 """
 
-import re
 from dataclasses import replace
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
@@ -19,6 +22,7 @@ from app.modules.calculators.domain.rules import (
     LOSS_NO_TAX,
     NEW_BUSINESS,
     NO_RULE_FOR_PERIOD,
+    PROVISIONAL_PAYMENT,
     RATE_PREFIX,
     RELATED_PARTY_CONDITION,
     RELATED_PARTY_EXCLUSION,
@@ -30,15 +34,10 @@ from app.modules.calculators.domain.rules import (
 )
 from app.shared.calculation import MISSING_ORDER, CalculationStep, CitFact, CitResult, UsedInput
 from app.shared.money import format_rate, format_vnd
+from app.shared.periods import period_year, undated
 
-_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 _APPROX_MARGIN = Decimal("0.10")
 WARNING_ORDER = (APPROXIMATE_INPUT, INCENTIVES_NOT_CONSIDERED, LOSS_NO_TAX)
-
-
-def period_year(period: str | None) -> int | None:
-    years = set(_YEAR.findall(period or ""))
-    return int(years.pop()) if len(years) == 1 else None
 
 
 def _undated(period: str | None) -> bool:
@@ -154,7 +153,23 @@ def _fits(interval: tuple[Decimal, bool, Decimal | None], minimum: Decimal | Non
     return maximum is None or (high is not None and high <= maximum)
 
 
-def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> CitResult:
+def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow],
+                 current_year: int | None = None) -> CitResult:
+    result = _evaluate(facts, tax_year, rules, current_year)
+    # the provisional-payment passage rides along whatever the status; a row with a layer-a problem is left out
+    payment = next((r for r in rules if r.rule_key == PROVISIONAL_PAYMENT and r.covers(tax_year)
+                    and not r.problems), None)
+    return replace(result, provisional_basis=payment.basis) if payment is not None else result
+
+
+def _evaluate(facts: list[CitFact], tax_year: int, rules: list[RuleRow],
+              current_year: int | None = None) -> CitResult:
+    def year_of(period: str | None) -> int | None:
+        return period_year(period, current_year, tax_year)
+
+    def no_year(period: str | None) -> bool:
+        return undated(period) if current_year is not None else _undated(period)
+
     usable = [f for f in facts if not _is_superseded(f)]
     rows = {r.rule_key: r for r in rules if r.covers(tax_year)}
     if not _valid_rows(rows):
@@ -185,7 +200,7 @@ def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> C
         out = []
         for f in usable:
             if f["field"] == field and accepts(f["period"]):
-                amount = read_amount(f["quote"], field)
+                amount = read_amount(f["quote"], field, current_year, tax_year)
                 # a year in the quote must be the period's year ("doanh thu năm 2024" is not the 2025 revenue)
                 if amount is None or len(amount.years) > 1 or amount.years - {year}:
                     return None
@@ -199,7 +214,7 @@ def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> C
     thresholds += [Decimal(str(t.conditions["revenue_min_exclusive"])) for t in tiers
                    if t.conditions.get("revenue_min_exclusive") is not None]
     standard_min = Decimal(str(rows[STANDARD].conditions["revenue_min_exclusive"]))
-    revenue = _reading(parsed("revenue", lambda p: period_year(p) == tax_year - 1, tax_year - 1))
+    revenue = _reading(parsed("revenue", lambda p: year_of(p) == tax_year - 1, tax_year - 1))
     rate_row: RuleRow | None = None
     revenue_amount: QuoteAmount | None = None
     tier_chosen = False
@@ -222,7 +237,7 @@ def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> C
             if revenue_amount.bound != "exact":
                 warn(APPROXIMATE_INPUT)
             used_facts.append(revenue_fact)
-            inputs.append(UsedInput(revenue_fact["fact_id"], "revenue", period_year(revenue_fact["period"]),
+            inputs.append(UsedInput(revenue_fact["fact_id"], "revenue", year_of(revenue_fact["period"]),
                                     revenue_amount.value, revenue_amount.approximate))
     if rate_row is None:
         missing.append("revenue")
@@ -243,7 +258,7 @@ def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> C
             used_rows.append(rows[RELATED_PARTY_EXCLUSION])
         if related is not None:
             used_facts += related_facts
-            inputs += [UsedInput(f["fact_id"], "related_party", period_year(f["period"]), related)
+            inputs += [UsedInput(f["fact_id"], "related_party", year_of(f["period"]), related)
                        for f in related_facts]
 
     # --- incentives and new business
@@ -262,7 +277,7 @@ def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> C
     # --- taxable income
     income_value: Decimal | None = None
     # an undated fact counts for the tax year asked; an unreadable period ("năm ngoái", "2025-2026") never does
-    income = _reading(parsed("taxable_income", lambda p: _undated(p) or period_year(p) == tax_year, tax_year))
+    income = _reading(parsed("taxable_income", lambda p: no_year(p) or year_of(p) == tax_year, tax_year))
     if income is not None:
         income_fact, income_amount = income
         # a loss is only read right before an exact amount ("lỗ 200 triệu"); it gives no tax
@@ -271,7 +286,7 @@ def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> C
             if income_amount.approximate:
                 warn(APPROXIMATE_INPUT)
             used_facts.append(income_fact)
-            inputs.append(UsedInput(income_fact["fact_id"], "taxable_income", period_year(income_fact["period"]),
+            inputs.append(UsedInput(income_fact["fact_id"], "taxable_income", year_of(income_fact["period"]),
                                     income_value, income_amount.approximate))
     if income_value is None:
         missing.append("taxable_income")
@@ -285,6 +300,8 @@ def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> C
     reasons = [c for c in LAYER_A_CODES if c in problems] + reasons
     ordered_missing = [m for m in MISSING_ORDER if m in missing]
     rate = rate_row.value if rate_row is not None and "related_party" not in missing else None
+    # the tier's rate when the only thing it waits for is the related-party answer: shown as conditional
+    conditional = rate_row.value if rate_row is not None and "related_party" in missing and not reasons else None
     legal = [row.basis for row in used_rows]
     rule_ids = [row.id for row in used_rows]  # stored answers keep the DB row ids (spec 4.1)
     basis = _basis(used_facts, frozenset(marked))
@@ -294,7 +311,7 @@ def evaluate_cit(facts: list[CitFact], tax_year: int, rules: list[RuleRow]) -> C
                          [], warnings)
     if ordered_missing:
         return CitResult("missing_inputs", rate, None, inputs, ordered_missing, [], basis, rule_ids, legal,
-                         [], warnings)
+                         [], warnings, conditional)
 
     assert rate_row is not None and rate is not None and income_value is not None and revenue_amount is not None
     if income_value <= 0:
