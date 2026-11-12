@@ -10,6 +10,8 @@ from app.modules.tax_qa.domain.task_context import (
     task_for_turn,
 )
 
+DEPENDENT = {"follow_up", "clarification", "correction", "summary"}  # modes that continue named earlier turns
+
 
 def conversation_view(state: dict) -> dict:
     previous = state.get("conversation_memory") or {}
@@ -31,6 +33,8 @@ def conversation_view(state: dict) -> dict:
                 requests[current]["status"] = saved_request["status"]
             if saved_request.get("cancelled_turn_ids"):
                 requests[current]["cancelled_turn_ids"] = saved_request["cancelled_turn_ids"]
+            if saved_request.get("fact_ids"):
+                requests[current]["fact_ids"] = saved_request["fact_ids"]
             if not saved_request.get("task") and saved.get("product_selection"):
                 # Compatibility with already saved chats; never mine assistant prose for entities.
                 requests[current]["task"] = task_for_turn(current,
@@ -138,7 +142,7 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
     mode = plan["mode"]
     if mode == "new_topic" and related:
         raise ValueError("A new topic cannot inherit a previous request or its evidence")
-    if mode in {"follow_up", "clarification", "correction", "summary"} and not related:
+    if mode in DEPENDENT and not related:
         raise ValueError("A dependent request must identify its source turns")
     cancelled = validated_cancellation(state, plan)
     task = resolve_task(state, plan, view["requests"])
@@ -191,18 +195,27 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
         raise ValueError("Selected facts must exist and must not have been superseded")
     if any(facts[f]["source_turn_id"] not in task_turns for f in selected_facts):
         raise ValueError("Selected facts must belong to the current or explicitly related task")
+    other_product_turns: set[str] = set()
     if state.get("selected_products"):
         current_entities = {(r["kind"], r["id"]) for r in task["entity_refs"]}
         other_product_turns = {r["turn_id"] for r in view["requests"]
             if r.get("task", {}).get("entity_refs") and
             {(ref["kind"], ref["id"]) for ref in r["task"]["entity_refs"]} != current_entities}
-        if any(f["source_turn_id"] in other_product_turns and
-               f["field"] in {"product_form", "product_composition", "purpose", "other"}
-               for f in facts.values() if f["fact_id"] in set(selected_facts) | proposed_ids):
-            raise ValueError("A changed product cannot inherit facts from another product task")
+
+    def other_products(f: dict) -> bool:
+        return (f["source_turn_id"] in other_product_turns
+                and f["field"] in {"product_form", "product_composition", "purpose", "other"})
+
+    if any(other_products(f) for f in facts.values() if f["fact_id"] in set(selected_facts) | proposed_ids):
+        raise ValueError("A changed product cannot inherit facts from another product task")
+    # A dependent turn keeps the facts its related turns were answered with; the model's fact_ids add to them.
+    # Live 12/11 (accounting turn 09) the rewrite related the turn to turn 08 but listed no fact_ids, and the
+    # revenue turn 08 had used was lost. A correction supersedes a fact; a new topic relates to no turn.
+    inherited = {i for key in related for i in prior[key].get("fact_ids", [])} if mode in DEPENDENT else set()
+    inherited = {i for i in inherited if i in facts and not other_products(facts[i])}
     # Fresh facts are available immediately, without asking the model to invent their generated IDs.
     active = [f for f in facts.values() if not f.get("superseded_by") and
-              (f["fact_id"] in selected_facts or f["fact_id"] in proposed_ids)]
+              (f["fact_id"] in selected_facts or f["fact_id"] in proposed_ids or f["fact_id"] in inherited)]
     evidence_ids = list(dict.fromkeys(c for key in related for c in prior[key].get("citation_ids", [])))[:12]
     inherited_date = None
     date_source = plan["inherit_date_from"]
@@ -233,7 +246,9 @@ def completed_memory(state: dict, result: dict) -> dict:
                "request_units": [{k: u[k] for k in ("unit_id", "request_quote", "source_turn_id",
                                   "application_intent") if k in u} for u in state.get("request_units", [])][:4],
                "citation_ids": list(dict.fromkeys(c["chunk_id"] for c in result.get("citations", [])))[:8]
-               if result.get("status") == "answered" else []}
+               if result.get("status") == "answered" else [],
+               # the facts this turn was answered with, inherited by a later turn that continues it
+               "fact_ids": [f["fact_id"] for f in decision.get("active_facts", [])][:12]}
     if decision.get("cancelled_turn_ids"):
         request["cancelled_turn_ids"] = decision["cancelled_turn_ids"][:8]
     if choice := unit_accounting_choice(state):

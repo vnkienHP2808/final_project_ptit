@@ -13,6 +13,7 @@ from langgraph.graph import END, START, StateGraph
 from app.modules.tax_qa.domain.applicability import confirmed_company_context
 from app.modules.tax_qa.domain.cit_calculation import cit_applies
 from app.modules.tax_qa.domain.conversation_memory import completed_memory, with_failed_replies_marked
+from app.modules.tax_qa.domain.products import offered_picker
 from app.modules.tax_qa.workflows.nodes import TaxQADeps, make_nodes, response
 from app.modules.tax_qa.workflows.state import TaxQAState
 from app.shared.errors import JevUnavailableError
@@ -221,13 +222,11 @@ async def run_tax_qa(
     finally:
         trace.record("qa_graph_total", graph_started, output_excerpt="finished")
     result = final["response"]
-    hints = state["product_candidates"]
-    if (hints and not final.get("selected_products") and not final.get("product_resolution")
-            and result.get("status") == "needs_clarification" and result.get("clarification_field") == "product"):
-        # The analysis, not a word match, decided a product is needed: offer the partial matches as the picker.
-        final = {**final, "product_resolution": {"status": "ambiguous", "matched_by": "partial", "products": [],
-                                                 "candidates": hints[:10], "more_candidates": len(hints) > 10}}
-        result = {**result, "product_resolution": final["product_resolution"]}
+    # The analysis, not a word match, decides a product is needed (older path), or the agent answered on the
+    # candidates as unconfirmed hints: offer the partial matches as the picker.
+    if picker := offered_picker(state["product_candidates"], final, result, deps.settings.tax_qa_agent_answer_enabled):
+        final = {**final, "product_resolution": picker}
+        result = {**result, "product_resolution": picker}
     if memory_enabled:
         result = {**result, "_conversation_state": completed_memory(final, result)}
         if final.get("product_resolution"):
