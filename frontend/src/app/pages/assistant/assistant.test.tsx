@@ -4,7 +4,7 @@ import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { ToastProvider } from '@/shared/design-system'
 import aiService from '@/shared/services/ai.service'
-import { AI_ERROR_MESSAGES, AI_PROXY_MISSING_MESSAGE } from '@/shared/services/ai-errors'
+import { AI_ERROR_MESSAGES, AI_GENERIC_ERROR, AI_PROXY_MISSING_MESSAGE } from '@/shared/services/ai-errors'
 import type { ChatProduct, ChatResponse, ChatSessionDetail } from '@/shared/types/ai.type'
 import AssistantPage from './index'
 import AssistantConversation from './components/conversation'
@@ -212,6 +212,18 @@ it('creates a new session id in the URL and shows the empty state', async () => 
   expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
   // Phiên mới do FE tạo thì không cần tải lịch sử
   expect(ai.getSession).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['HTML from the frontend fallback', '<!doctype html><html><body>SPA</body></html>'],
+  ['an object without items', {}],
+  ['a null body', null]
+])('keeps the chatbot usable when the session API returns %s with HTTP 200', async (_, body) => {
+  ai.listSessions.mockResolvedValue(ok(body) as never)
+  renderPage()
+  expect(await screen.findByText(AI_GENERIC_ERROR)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Cuộc trò chuyện mới' })).toBeEnabled()
+  expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
 })
 
 it('sending shows the question and a waiting bubble, then the answer with citations and caveats', async () => {
