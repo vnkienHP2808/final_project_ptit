@@ -42,6 +42,7 @@ async def ready() -> JSONResponse:
             "scope": "embedding",
             "local_model_warmed": warmed,
             "warmup_ms": getattr(app.state, "embedding_warmup_ms", None),
+            "connection_warmup": getattr(app.state, "connection_warmup", None),
         },
         status_code=200 if is_ready else 503,
     )
