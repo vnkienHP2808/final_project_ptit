@@ -15,7 +15,7 @@ import asyncpg
 from dotenv import set_key
 from sqlalchemy.engine import make_url
 
-from app.config import get_settings
+from app.config import PROJECT_ROOT, get_settings
 
 ROOT = Path(__file__).resolve().parents[1]
 SECRET = ROOT / ".run/erp-local-credentials.json"
@@ -113,16 +113,17 @@ async def main(apply=False):
         await admin.execute("ALTER ROLE ai_reader IN DATABASE erp SET default_transaction_read_only=on")
         reader_url = url.set(database="erp", username=credentials["reader"],
                              password=credentials["reader_password"]).render_as_string(hide_password=False)
-        env = ROOT / ".env"
-        if not (SECRET.parent / "before-erp-setup.env").exists():
-            (SECRET.parent / "before-erp-setup.env").write_bytes(env.read_bytes())
+        # The project's one .env at the repository root (13/11); the legacy AI_service/.env only when no root file
+        # exists yet. The backend reads the same root file, so its local DB settings go there too (never committed).
+        env = PROJECT_ROOT / ".env" if (PROJECT_ROOT / ".env").exists() else ROOT / ".env"
+        backup = SECRET.parent / "before-erp-setup.env"
+        if not backup.exists():
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            backup.write_bytes(env.read_bytes())
         set_key(str(env), "ERP_READ_DATABASE_URL", reader_url, quote_mode="always")
-        # Optional Java connection settings for this local sample instance;
-        # never edit the Java code or a shared team environment.
-        java_env = SECRET.parent / "erp-platform.local.env"
-        java_env.write_text(
-            f"DB_URL=jdbc:postgresql://{url.host}:{url.port}/erp\n"
-            f"DB_USERNAME={credentials['owner']}\nDB_PASSWORD={credentials['owner_password']}\n", encoding="utf-8")
+        set_key(str(env), "DB_URL", f"jdbc:postgresql://{url.host}:{url.port}/erp", quote_mode="never")
+        set_key(str(env), "DB_USERNAME", credentials["owner"], quote_mode="never")
+        set_key(str(env), "DB_PASSWORD", credentials["owner_password"], quote_mode="never")
         after = await ai_snapshot(admin)
         if before != after:
             raise ValueError("AI corpus snapshot changed during setup; investigate before declaring success")

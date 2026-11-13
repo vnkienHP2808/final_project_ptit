@@ -101,7 +101,14 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
 
         return route
 
-    graph.add_edge(START, "classify_intent")
+    if "screen_conversation" in nodes:
+        # plan 2026-11-13-conversation-fast-path: clear dialogue skips the paid router; the rest is routed as before.
+        graph.add_edge(START, "screen_conversation")
+        graph.add_conditional_edges("screen_conversation", lambda state: "generate_conversation"
+                                    if state.get("intent") == "conversation" else "classify_intent",
+                                    ["generate_conversation", "classify_intent"])
+    else:
+        graph.add_edge(START, "classify_intent")
     graph.add_conditional_edges(
         "classify_intent", route_intent, ["out_of_scope", "resolve_date", "generate_conversation", END]
     )
