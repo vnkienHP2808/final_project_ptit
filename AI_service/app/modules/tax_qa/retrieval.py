@@ -191,6 +191,11 @@ class RetrievalService:
         rescored = [replace(c, rerank_score=float(s)) for c, s in zip(pool, scores, strict=True)]
         return select(sorted(rescored, key=lambda c: c.rerank_score or 0.0, reverse=True))
 
+    async def passages_by_path(self, targets: set[tuple[str, str]], on_date):
+        """Passages pinned by path (spec 2026-11-02 §3); none when the repository cannot read them."""
+        lookup = getattr(self.repository, "passages_by_path", None)
+        return await lookup(targets, on_date) if lookup else []
+
     async def expand_context(
         self, chunks: list[RetrievedChunk], max_tokens: int | None = None, on_date: date | None = None
     ) -> list[RetrievedChunk]:

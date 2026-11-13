@@ -79,8 +79,12 @@ def bound_unit_schema(state: dict, *, case_resolution: bool = False, normalize_s
         @model_validator(mode="after")
         def valid_units(self):
             chosen = [sources[u.source_id] for u in self.units]
-            if len(set(u.source_id for u in self.units)) != len(self.units):
-                raise ValueError("Select distinct UNIT_SOURCES IDs; do not duplicate the same requested work")
+            # One clause may carry one unit per entity ("Cả 3 sản phẩm … bao nhiêu?", 11/11); only the same clause
+            # with the same query is the same requested work.
+            work = {(u.source_id, " ".join(u.query.lower().split())) for u in self.units}
+            if len(work) != len(self.units):
+                raise ValueError("Select distinct UNIT_SOURCES IDs or distinct queries; do not duplicate the same "
+                                 "requested work")
             if self.conversation.mode == "summary":
                 related = list(dict.fromkeys(s["source_turn_id"] for s in chosen
                                              if s["source_turn_id"] != state["current_turn_id"]))

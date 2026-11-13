@@ -8,6 +8,12 @@ The calculator computes from a quote only when it understands every word of it:
   after "năm"/"kỳ", and "năm"/"kỳ" only before a year; any other number refuses;
 - after the amount only currency words and "năm <year>" may follow.
 Anything else is None, and the caller asks the user again. The caller checks the years against the period.
+
+Conversation reading (plan 2026-11-12-cit-calculator-chat-phase2), only when the caller passes `current_year`, the
+year the user spoke in: a relative year ("năm nay", "năm ngoái", "năm trước") counts as the year
+app.shared.periods resolves it to (an unanchored "năm trước" refuses), and one "per year" phrase ("năm" not before
+a year, "hằng năm", "mỗi năm", ...) may stand before or after the amount without naming a year. Without
+`current_year` the reading is the strict one above.
 """
 
 import re
@@ -17,6 +23,7 @@ from decimal import Decimal
 from typing import Literal
 
 from app.shared.money import locate_vnd
+from app.shared.periods import RELATIVE_YEARS, relative_year
 
 Field = Literal["revenue", "taxable_income"]
 Bound = Literal["exact", "upper", "upper_exclusive", "lower", "lower_inclusive"]
@@ -58,6 +65,8 @@ QUALIFIERS: tuple[tuple[tuple[str, ...], Bound, bool], ...] = (
 )
 LOSS_WORDS = frozenset({"lỗ", "âm"})  # taxable_income only, optionally after "bị", right before the amount
 LOSS_PREFIX = "bị"
+RELATIVE_PHRASES = _phrases("|".join(RELATIVE_YEARS))
+ANNUAL_WORDS = _phrases("năm|hằng năm|hàng năm|mỗi năm|một năm|cả năm")
 
 _TOKEN = re.compile(r"(?P<number>\d[\d.,]*\d|\d)|(?P<word>[^\W\d_]+)|(?P<sep>[,.;:()!\n\r])|(?P<other>\S)")
 _YEAR = re.compile(r"(?:19|20)\d{2}")
@@ -117,12 +126,51 @@ def _phrase_at(tokens: list[_Token], i: int, vocabulary: frozenset[tuple[str, ..
     return 0
 
 
-def read_amount(quote: str, field: Field) -> QuoteAmount | None:
+class _Periods:
+    """Conversation reading of relative years and one "per year" phrase; inert without current_year."""
+
+    def __init__(self, current_year: int | None, tax_year: int | None) -> None:
+        self.current_year, self.tax_year, self.annual_seen = current_year, tax_year, False
+
+    def at(self, tokens: list[_Token], i: int) -> tuple[int, int | None] | None:
+        """(tokens used, year or None) of a relative year or a "per year" phrase at i; None when there is none.
+        Raises _Refused for an unanchored relative year or a second "per year" phrase ("năm năm" is "five years")."""
+        if self.current_year is None:
+            return None
+        size = _phrase_at(tokens, i, RELATIVE_PHRASES)
+        if size:
+            year = relative_year(" ".join(t.text for t in tokens[i:i + size]), self.current_year, self.tax_year)
+            if year is None:
+                raise _Refused
+            return size, year
+        size = _phrase_at(tokens, i, ANNUAL_WORDS)
+        if size and _year_at(tokens, i + size - 1) is None:
+            if self.annual_seen:
+                raise _Refused
+            self.annual_seen = True
+            return size, None
+        return None
+
+
+class _Refused(Exception):
+    pass
+
+
+def read_amount(quote: str, field: Field, current_year: int | None = None,
+                tax_year: int | None = None) -> QuoteAmount | None:
     """The single amount of a user quote for that field, or None when any word of it is not understood.
 
     The amount is located with app.shared.money.locate_vnd, and its extra refusals are kept deliberately: they only
     ever turn a reading into a refusal. The years seen are returned for the caller to check against the period.
+    `current_year` (and the `tax_year` asked) turn on the conversation reading of the module doc.
     """
+    try:
+        return _read_amount(quote, field, _Periods(current_year, tax_year))
+    except _Refused:
+        return None
+
+
+def _read_amount(quote: str, field: Field, periods: _Periods) -> QuoteAmount | None:
     text = unicodedata.normalize("NFC", quote or "").lower()
     if "?" in text:
         return None  # a question is not an answer
@@ -168,6 +216,11 @@ def read_amount(quote: str, field: Field) -> QuoteAmount | None:
             years.add(year)
             i += 2
             continue
+        period = periods.at(before, i)
+        if period is not None:
+            years.update({period[1]} - {None})
+            i += period[0]
+            continue
         size = _phrase_at(before, i, vocabulary)
         if not size:
             return None  # an unknown word or fragment, a stray qualifier or loss word, a symbol, a bare number
@@ -182,9 +235,13 @@ def read_amount(quote: str, field: Field) -> QuoteAmount | None:
     while i < len(after):
         token = after[i]
         year = _year_at(after, i, frozenset({"năm"}))  # after the amount only "năm <year>"
+        period = periods.at(after, i) if year is None else None
         if year is not None:
             years.add(year)
             i += 2
+        elif period is not None:
+            years.update({period[1]} - {None})
+            i += period[0]
         elif token.kind == "sep" or (token.kind == "word" and token.text in CURRENCY_WORDS):
             i += 1
         else:

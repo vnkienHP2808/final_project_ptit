@@ -182,3 +182,46 @@ def test_summary_selection_is_scoped_and_can_return_to_an_older_topic():
     out = resolve_conversation(s, plan(mode="summary", related_turn_ids=["u1"]))
     assert out["memory_chunk_ids"] == ["law"]
     assert "vat-law" not in out["memory_chunk_ids"]
+
+
+# ---------------------------------------------------------------- facts the related turn was answered with
+def answered_turn_two():
+    """u1 states the revenue; u2 (a follow-up of u1) is answered with that fact; u3 follows u2."""
+    s = state()
+    s["conversation_resolution"] = resolve_conversation(
+        s, plan(facts=[fact("u1", "Doanh thu năm trước 30 tỷ", "năm trước")]))
+    memory = completed_memory(s, {"status": "answered"})
+    later = {**state(), "current_turn_id": "u3", "question": "Tôi chưa có số lợi nhuận, cần thêm số liệu nào?",
+             "conversation_memory": memory,
+             "history": state()["history"] + [{"message_id": "u2", "role": "user", "content": state()["question"]},
+                                               {"message_id": "a2", "role": "assistant", "content": "Trả lời."}]}
+    return memory, later
+
+
+def test_the_answered_turn_records_the_facts_it_used():
+    memory, _ = answered_turn_two()
+    assert memory["requests"][-1]["fact_ids"] == [memory["facts"][0]["fact_id"]]
+
+
+def test_a_follow_up_keeps_the_facts_its_related_turn_used():
+    # accounting turn 09, live 12/11: the rewrite related the turn to turn 08 but listed no fact_ids, so the
+    # revenue turn 08 had been answered with was lost and the CIT calculator did not run
+    memory, later = answered_turn_two()
+    out = resolve_conversation(later, plan(related_turn_ids=["u2"]))
+    assert [f["quote"] for f in out["active_facts"]] == ["Doanh thu năm trước 30 tỷ"]
+
+
+def test_a_new_topic_or_a_superseded_fact_is_not_inherited():
+    memory, later = answered_turn_two()
+    assert resolve_conversation(later, plan(mode="new_topic", related_turn_ids=[]))["active_facts"] == []
+    old_id = memory["facts"][0]["fact_id"]
+    later["question"] = "Tôi sửa lại, doanh thu năm trước 25 tỷ."
+    corrected = fact("u3", "doanh thu năm trước 25 tỷ", "năm trước", replaces_fact_ids=[old_id])
+    out = resolve_conversation(later, plan(mode="correction", related_turn_ids=["u2"], facts=[corrected]))
+    assert [f["quote"] for f in out["active_facts"]] == ["doanh thu năm trước 25 tỷ"]
+
+
+def test_an_unrelated_turns_facts_are_not_inherited():
+    _, later = answered_turn_two()
+    out = resolve_conversation(later, plan(related_turn_ids=["u1"]))  # u1 itself was answered with no saved fact
+    assert out["active_facts"] == []

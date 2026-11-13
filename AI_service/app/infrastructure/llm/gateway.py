@@ -64,7 +64,7 @@ def build_routes(settings: Settings) -> dict[str, ModelRoute]:
         "clarify": ModelRoute(settings.model_intent, settings.model_fallback_fast, 5, 2000),
         "tag_document": ModelRoute(settings.model_intent, settings.model_fallback_fast, 20, 6000),
         "answer": ModelRoute(settings.model_answer, settings.model_answer_fallback, 25, 12000),
-        "conversation": ModelRoute(settings.model_answer, settings.model_answer_fallback, 20, 2000),
+        "conversation": ModelRoute(settings.model_conversation, settings.model_conversation_fallback, 20, 2000),
         "verify": ModelRoute(settings.model_verify, settings.model_fallback_lite, 20, 8000),
         "missing_info": ModelRoute(settings.model_missing_info, settings.model_fallback_lite, 20, 8000),
         "classify": ModelRoute(settings.model_classify, settings.model_fallback_lite, 30, 8000),
@@ -391,6 +391,11 @@ class LLMGateway:
                     break
                 except (APIConnectionError, RateLimitError) as exc:
                     last_error = exc
+                except json.JSONDecodeError as exc:
+                    # The HTTP body itself is not JSON (feedback 12/11 turn 10: OpenRouter answered 200 with one);
+                    # transient like a dropped connection. Not the model's output, which _parse repairs instead.
+                    last_error = exc
+                    log.warning("response body from model %s is not JSON (task=%s)", model, task)
                 except APIStatusError as exc:
                     last_error = exc
                     if exc.status_code not in RETRYABLE_STATUS:

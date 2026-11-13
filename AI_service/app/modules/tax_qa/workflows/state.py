@@ -15,6 +15,8 @@ class TaxQAState(TypedDict, total=False):
     history: list[dict[str, str]]  # [{role, content}], oldest first
     company_context: dict[str, str | None]
     selected_products: list[dict]
+    cit_calculation: dict | None  # plan 2026-11-12: the calculator's result as plain data (domain/cit_calculation)
+    vat_rules: dict | None  # spec 2026-11-02: labels of the pinned VAT rules, or {"status": "unavailable"}
     product_candidates: list[dict]  # partial name matches: hints only, shown as a picker if a product is needed
     support_checker_failed: bool  # the support checker could not run twice; the answer is not the fault
     product_resolution: dict
@@ -59,6 +61,7 @@ class TaxQAState(TypedDict, total=False):
     conditional_retry_pending: bool  # a detected decisive condition must be resolved by a complete successful retry
     jev_verification_pending: bool
     jev_route: dict[str, Any]
+    conversation_screen: dict[str, Any]
     omitted_exceptions: list[str]  # source conditions or exceptions the answer left out (verbatim, code-verified)
     missing_check_error: bool  # the missing-fact detector was unavailable; the answer step ran unguarded
     support_unchecked: bool  # the citation-support checker was unavailable

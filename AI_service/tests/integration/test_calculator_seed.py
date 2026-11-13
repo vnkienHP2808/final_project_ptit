@@ -19,6 +19,7 @@ from scripts.seed_calculator_rules import seed
 from tests.integration.calculator_helpers import seed_cit_rules
 
 SEED = Path(__file__).resolve().parents[2] / "app" / "data" / "calculator_rules.cit.v1.json"
+N = len(json.loads(SEED.read_text(encoding="utf-8"))["rules"])  # 7: the six of Task 7 + provisional payment
 
 
 async def count(session_factory, model) -> int:
@@ -42,9 +43,9 @@ def test_source_quotes_contain_the_numbers_they_encode() -> None:
 async def test_seed_creates_then_skips(session_factory) -> None:
     await seed_cit_rules(session_factory, with_rules=False)
     report = await seed(session_factory, SEED)
-    assert (report.exit_code, len(report.created), len(report.skipped)) == (0, 6, 0)
-    assert await count(session_factory, CalculatorRule) == 6
-    assert await count(session_factory, CalculatorRuleAudit) == 6
+    assert (report.exit_code, len(report.created), len(report.skipped)) == (0, N, 0)
+    assert await count(session_factory, CalculatorRule) == N
+    assert await count(session_factory, CalculatorRuleAudit) == N
     async with session_factory() as session:
         actors = list(await session.scalars(select(CalculatorRuleAudit.actor_roles)))
         reasons = set(await session.scalars(select(CalculatorRuleAudit.reason)))
@@ -52,16 +53,16 @@ async def test_seed_creates_then_skips(session_factory) -> None:
     assert reasons == {"seed calculator_rules.cit.v1.json"}
 
     again = await seed(session_factory, SEED)
-    assert (again.exit_code, len(again.created), len(again.skipped)) == (0, 0, 6)
-    assert await count(session_factory, CalculatorRule) == 6
-    assert await count(session_factory, CalculatorRuleAudit) == 6
+    assert (again.exit_code, len(again.created), len(again.skipped)) == (0, 0, N)
+    assert await count(session_factory, CalculatorRule) == N
+    assert await count(session_factory, CalculatorRuleAudit) == N
 
 
 @pytest.mark.integration
 async def test_dry_run_writes_nothing(session_factory) -> None:
     await seed_cit_rules(session_factory, with_rules=False)
     report = await seed(session_factory, SEED, dry_run=True)
-    assert (report.exit_code, len(report.created)) == (0, 6)
+    assert (report.exit_code, len(report.created)) == (0, N)
     assert await count(session_factory, CalculatorRule) == 0
     assert await count(session_factory, CalculatorRuleAudit) == 0
 
@@ -78,14 +79,15 @@ async def test_seed_stops_when_a_rule_was_changed_through_the_api(session_factor
     assert report.exit_code == 1
     assert "edit via the API" in report.message
     assert not report.created
-    assert await count(session_factory, CalculatorRule) == 6
+    assert await count(session_factory, CalculatorRule) == N
 
 
 @pytest.mark.integration
 async def test_seed_writes_nothing_when_one_quote_is_absent(session_factory, tmp_path) -> None:
     await seed_cit_rules(session_factory, with_rules=False)
     data = json.loads(SEED.read_text(encoding="utf-8"))
-    data["rules"][-1]["source_quote"] = "A sentence that is not in the chunk"
+    formula = next(r for r in data["rules"] if r["rule_key"] == "cit.formula.taxable_income_times_rate")
+    formula["source_quote"] = "A sentence that is not in the chunk"
     path = tmp_path / "seed.json"
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     report = await seed(session_factory, path)
@@ -119,7 +121,7 @@ async def test_seed_matches_by_exact_structure_path(session_factory) -> None:
             status="active"))
         await session.commit()
     report = await seed(session_factory, SEED)
-    assert (report.exit_code, len(report.created)) == (0, 6)
+    assert (report.exit_code, len(report.created)) == (0, N)
 
 
 @pytest.mark.integration
@@ -142,7 +144,7 @@ async def test_drift_is_empty_after_seed_and_lists_rules_when_the_version_change
     assert "cit.exclusion.related_party" not in by_key
     assert by_key["cit.rate.tier_15"]["problems"] == ["source_version_changed"]
     assert set(by_key["cit.rate.tier_15"]) == {"rule_key", "period_from", "status", "problems"}
-    assert await count(session_factory, CalculatorRuleAudit) == 6
+    assert await count(session_factory, CalculatorRuleAudit) == N
 
 
 @pytest.mark.integration

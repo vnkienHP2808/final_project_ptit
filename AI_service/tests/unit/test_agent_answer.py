@@ -12,6 +12,7 @@ from app.config import Settings
 from app.graphs.tax_qa.schemas import IntentResult
 from app.modules.tax_qa.domain.citations import quote_in_source, source_quote_blocks_v2
 from app.modules.tax_qa.domain.clarification import QUESTIONS
+from app.modules.tax_qa.domain.products import product_snapshot
 from app.modules.tax_qa.domain.task_context import task_for_turn
 from app.modules.tax_qa.workflows.agent_answer import (
     FIELD_GUIDE,
@@ -92,6 +93,33 @@ def test_answer_prompt_keeps_the_spike_text_and_lists_every_field_from_the_table
 
 def test_revise_prompt_has_the_same_system_as_the_answer_prompt():
     assert load_prompt("agent_revise", "v1")[0] == load_prompt("agent_answer", "v1")[0]
+    assert load_prompt("agent_revise", "v2")[0] == load_prompt("agent_answer", "v2")[0]
+
+
+UNCITED_RULE = ("   - Mỗi statement phải có ít nhất một [C#][Q#] trong evidence. Điều NGUỒN không có (kể cả câu kiểu "
+                "\"nguồn không nêu …\") ghi vào missing, không viết thành statement.\n")
+
+
+@pytest.mark.parametrize("name", ["agent_answer", "agent_revise"])
+def test_v2_adds_only_the_uncited_statement_rule_to_v1(name):
+    v1, v2 = load_prompt(name, "v1"), load_prompt(name, "v2")
+    assert v2[1] == v1[1]  # same user template
+    anchor = "   - Không nêu số tiền, mức, tỉ lệ, thời hạn nào không có trong câu nguồn được trích.\n"
+    assert v2[0] == v1[0].replace(anchor, anchor + UNCITED_RULE)
+
+
+def test_the_agent_prompt_defaults_to_v1():
+    assert Settings(_env_file=None).tax_qa_agent_prompt_version == "v1"
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+async def test_research_and_revise_use_the_configured_prompt_version(version):
+    gateway = FakeLLMGateway({"answer": [ANSWER, ANSWER]})
+    await run("agent_research", gateway, agent_state(), tax_qa_agent_prompt_version=version)
+    review = {"verdicts": [], "flagged": [{"statement": 1, "text": WIDE["text"], "problem": "x"}], "revised": False}
+    await run("agent_revise", gateway, checked_state([WIDE], agent_review=review), tax_qa_agent_prompt_version=version)
+    assert len(gateway.calls) == 2
+    assert all((UNCITED_RULE in c["system"]) == (version == "v2") for c in gateway.calls)
 
 
 def test_check_prompt_is_the_spike_checker():
@@ -324,7 +352,9 @@ async def test_check_keeps_code_checked_statements_and_records_flags_without_del
     assert out["agent_dropped"][0]["reason"] == "citation_not_in_sources"
     assert out["agent_review"]["flagged"] == [{"statement": 2, "text": WIDE["text"],
                                                "problem": "mở rộng quá câu nguồn"}]
+    assert out["agent_review"]["dropped"] == [{"text": "Sai nhãn.", "reason": "citation_not_in_sources"}]
     checker_input = gateway.calls[0]["user"]
+    assert "Sai nhãn." not in checker_input  # the checker sees only what code kept
     assert "Statement 2: Mọi khoản chi" in checker_input
     assert "- Điều 5. Khấu trừ thuế Thuế GTGT đầu vào được khấu trừ" in checker_input
 
@@ -337,7 +367,65 @@ async def test_check_ignores_a_verdict_for_a_statement_that_does_not_exist():
 async def test_check_without_statements_does_not_call_the_checker():
     gateway = FakeLLMGateway({})
     out = await run("agent_check", gateway, checked_state([st("Sai nhãn.", ("C9", 1))]))
-    assert out["agent_kept"] == [] and out["agent_review"] is None and gateway.calls == []
+    assert out["agent_kept"] == [] and gateway.calls == []
+    # Nothing was left to check: what the revision writes reaches the user as unchecked (SUPPORT_UNCHECKED_CAVEAT).
+    assert out["agent_review"] == {"skipped": "no_statements", "flagged": [],
+                                   "dropped": [{"text": "Sai nhãn.", "reason": "citation_not_in_sources"}]}
+
+
+async def test_check_without_any_statement_has_no_review():
+    out = await run("agent_check", FakeLLMGateway({}), checked_state([]))
+    assert out["agent_review"] is None
+
+
+async def test_a_statement_citing_nothing_is_not_sent_back():
+    # "Nguồn không nêu …" with no [C#][Q#] (002, 012, 022, 044 on 11/11): a revision cannot ground it.
+    uncited = st("Nguồn hiện có không nêu thời điểm kê khai.")
+    out = await run("agent_check", FakeLLMGateway({"verify": verdicts(True)}), checked_state([GOOD, uncited]))
+    assert out["agent_dropped"] == [{"text": uncited["text"], "reason": "citation_not_in_sources"}]
+    assert "dropped" not in out["agent_review"]
+    out = await run("agent_check", FakeLLMGateway({}), checked_state([uncited]))
+    assert out["agent_review"] is None
+
+
+async def test_check_without_a_dropped_statement_records_no_drop():
+    out = await run("agent_check", FakeLLMGateway({"verify": verdicts(True)}), checked_state([GOOD]))
+    assert "dropped" not in out["agent_review"]
+
+
+async def test_revise_tells_the_model_which_statements_code_removed_and_why():
+    computed = st("Phần vượt là 0,4 tỷ đồng.", ("C1", CAR_Q))
+    dropped = [{"text": computed["text"], "reason": "amount_not_in_quotes"},
+               {"text": "Sai nhãn.", "reason": "citation_not_in_sources"}]
+    review = {"verdicts": [], "flagged": [], "revised": False, "dropped": dropped}
+    gateway = FakeLLMGateway({"answer": [turn(statements=[GOOD])]})
+    out = await run("agent_revise", gateway, checked_state([GOOD, computed], agent_review=review))
+    user = gateway.calls[0]["user"]
+    assert f"- Statement «{computed['text']}» đã bị code loại khỏi câu trả lời: " in user
+    assert "số tiền không có trong câu hỏi hay trong câu nguồn được trích" in user
+    assert "- Statement «Sai nhãn.» đã bị code loại khỏi câu trả lời: " in user
+    assert "[C#][Q#] không có trong NGUỒN" in user
+    assert out["agent_review"]["revised"] is True and [k["text"] for k in out["agent_kept"]] == [GOOD["text"]]
+
+
+async def test_a_revision_after_an_unchecked_drop_is_answered_with_the_unchecked_caveat():
+    review = {"skipped": "no_statements", "flagged": [], "revised": True,
+              "dropped": [{"text": "Sai nhãn.", "reason": "citation_not_in_sources"}]}
+    out = fields([GOOD], review)
+    assert out["status"] == "answered" and out["caveats"] == [SUPPORT_UNCHECKED_CAVEAT] and out["needs_expert"]
+
+
+async def test_the_graph_revises_once_when_code_removes_a_statement():
+    content = retrieved("chunk-a", .8).content
+    zero = qi(content, "Thuế suất 0%")
+    rule = st("Hàng xuất khẩu áp dụng thuế suất 0%.", ("C1", zero))
+    computed = st("Thuế phải nộp trên lô 2 tỷ đồng là 0 đồng.", ("C1", zero))
+    gateway = base_gateway(answer=[turn(statements=[rule, computed]), turn(statements=[rule])], verify=verdicts(True))
+    result = await run_tax_qa(request(), agent_deps(gateway, FakeRetrieval([retrieved("chunk-a", .8)])))
+    agent_calls = [c["user"] for c in gateway.calls if c["schema"] == "AgentTurn"]
+    assert len(agent_calls) == 2 and f"«{computed['text']}» đã bị code loại" in agent_calls[1]
+    assert result["status"] == "answered" and "lô 2 tỷ" not in result["answer"]
+    assert result["citation_check"]["agent"]["revised"] is True
 
 
 async def test_a_failed_or_late_checker_keeps_the_statements():
@@ -660,3 +748,38 @@ def test_agent_prompts_carry_no_wording_of_the_eval_rubric():
             words = normalize(item["check"]).replace(";", " ").replace(",", " ").split()
             for i in range(len(words) - 3):
                 assert " ".join(words[i:i + 4]) not in prompt, (name, item["id"], " ".join(words[i:i + 4]))
+
+
+# --- ERP product: the shared product block reaches every agent prompt; nothing changes without a product
+TEA = product_snapshot({"id": 2, "name": "Trà xanh đóng chai", "category": "Đồ uống", "rate": "8.00",
+                        "treatment": "UNCLASSIFIED", "variants": [{"id": 5, "sku": "TX-500"}]})
+PRODUCT_BLOCK = "SẢN PHẨM NGƯỜI DÙNG CHỌN TỪ ERP"
+
+
+async def test_every_agent_prompt_carries_the_selected_product():
+    review = {"verdicts": [], "flagged": [{"statement": 1, "text": WIDE["text"], "problem": "x"}], "revised": False}
+    gateway = FakeLLMGateway({"answer": [ANSWER, turn(statements=[GOOD])], "verify": verdicts(True)})
+    nodes = make_nodes(agent_deps(gateway), None)
+    await nodes["agent_research"](agent_state(selected_products=[TEA]))
+    await nodes["agent_check"](checked_state([GOOD], selected_products=[TEA]))
+    await nodes["agent_revise"](checked_state([WIDE], agent_review=review, selected_products=[TEA]))
+    assert [c["schema"] for c in gateway.calls] == ["AgentTurn", "CheckResult", "AgentTurn"]
+    for call in gateway.calls:
+        assert PRODUCT_BLOCK in call["user"] and "Trà xanh đóng chai" in call["user"] and "TX-500" in call["user"]
+
+
+async def test_without_a_product_the_prompt_is_unchanged():
+    gateway = FakeLLMGateway({"answer": [ANSWER]})
+    await make_nodes(agent_deps(gateway), None)["agent_research"](agent_state())
+    user = gateway.calls[0]["user"]
+    assert PRODUCT_BLOCK not in user
+    assert 'Hồ sơ doanh nghiệp: {"business_type": "Công ty TNHH"}\nCâu hỏi:' in user
+
+
+async def test_the_graph_hands_the_chosen_product_to_the_agent():
+    gateway = base_gateway(answer=agent_turn_for, verify=verdicts(True))
+    d = agent_deps(gateway, FakeRetrieval([retrieved("chunk-a", .8)]))
+    result = await run_tax_qa({**request("Sản phẩm này chịu thuế GTGT bao nhiêu?"), "selected_products": [TEA]}, d)
+    assert result["status"] == "answered"
+    agent_calls = [c for c in gateway.calls if c["schema"] in {"AgentTurn", "CheckResult"}]
+    assert agent_calls and all("Trà xanh đóng chai" in c["user"] for c in agent_calls)
