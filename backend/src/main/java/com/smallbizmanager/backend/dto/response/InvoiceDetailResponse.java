@@ -22,10 +22,18 @@ public record InvoiceDetailResponse(
     String status,
     LocalDateTime createdAt,
     String createdByName,
+
+    Long originalInvoiceId,
+    String originalInvoiceCode,
+    String returnReason,
+
     List<InvoiceItemDetailResponse> items,
     List<StockWarningResponse> stockWarnings
 ) {
     public record InvoiceItemDetailResponse(
+        Long id,
+        Long originalInvoiceItemId,
+
         Long variantId,
         String sku,
         String variantName,
