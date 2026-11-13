@@ -36,6 +36,11 @@ public class InvoiceItem {
     @JoinColumn(name = "invoice_id", nullable = false)
     Invoice invoice;
 
+    // Dòng hóa đơn gốc khi đây là dòng của hóa đơn trả hàng; null với dòng bán bình thường
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "original_invoice_item_id")
+    InvoiceItem originalInvoiceItem;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "variant_id", nullable = false)
     ProductVariant variant;

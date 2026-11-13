@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Instant;
 
 import com.smallbizmanager.backend.dto.request.CreateInvoiceRequest;
+import com.smallbizmanager.backend.dto.request.CreateInvoiceReturnRequest;
 import com.smallbizmanager.backend.dto.request.InitTransferRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.InitTransferResponse;
@@ -123,6 +124,20 @@ public class InvoiceController {
                         .code(200)
                         .message("Lấy chi tiết hóa đơn thành công")
                         .data(data)
+                        .build();
+    }
+
+    @PostMapping("/returns")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<InvoiceDetailResponse> createInvoiceReturn(
+        @Valid @RequestBody CreateInvoiceReturnRequest request,
+        @AuthenticationPrincipal CustomUserDetails me
+    ){
+
+        return ApiResponse.<InvoiceDetailResponse>builder()
+                        .code(201)
+                        .message("Tạo phiếu trả hàng thành công")
+                        .data(invoiceService.createInvoiceReturn(request, me.getUserId()))
                         .build();
     }
 }
