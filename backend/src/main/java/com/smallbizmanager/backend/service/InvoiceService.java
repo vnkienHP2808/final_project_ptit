@@ -578,14 +578,16 @@ public class InvoiceService {
     }
 
     @Transactional(readOnly = true)
-    public Page<InvoiceSummaryResponse> getReturnsOfInvoice(Long invoiceId) {
+    public List<InvoiceSummaryResponse> getReturnsOfInvoice(Long invoiceId) {
         if (!invoiceRepository.existsById(invoiceId)) {
             throw new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND);
         }
 
         return invoiceRepository
-                .findByOriginalInvoice_IdAndType(invoiceId, InvoiceType.RETURN)
-                .map(this::toSummaryResponse);
+                .findByOriginalInvoice_IdAndTypeOrderByCreatedAtDesc(invoiceId, InvoiceType.RETURN)
+                .stream()
+                .map(this::toSummaryResponse)
+                .toList();
     }
 
     // tiền hoàn của phần còn lại

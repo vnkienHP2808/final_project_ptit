@@ -87,8 +87,13 @@ const DETAIL: InvoiceDetail = {
   status: 'COMPLETED',
   createdAt: '2026-10-30T09:15:00',
   createdByName: 'Thu ngân 1',
+  originalInvoiceId: null,
+  originalInvoiceCode: null,
+  returnReason: null,
   items: [
     {
+      id: 1,
+      originalInvoiceItemId: null,
       variantId: 11,
       sku: 'SKU-SUA-01',
       variantName: 'Sữa tươi 1L',

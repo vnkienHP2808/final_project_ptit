@@ -24,6 +24,8 @@ interface InvoiceTableProps {
   /** Bỏ trống khi người dùng không có quyền bán hàng: ẩn nút "Bán đơn đầu tiên" */
   onOpenPos?: () => void
   onDetail: (invoice: InvoiceSummary) => void
+  /** Bỏ trống khi người dùng không có quyền bán hàng: ẩn nút "Trả hàng" */
+  onReturn?: (invoice: InvoiceSummary) => void
   onConfirm: (id: number) => void
   onCancel: (id: number) => void
 }
@@ -38,6 +40,7 @@ const InvoiceTable = ({
   onPageChange,
   onOpenPos,
   onDetail,
+  onReturn,
   onConfirm,
   onCancel
 }: InvoiceTableProps) => {
@@ -115,6 +118,7 @@ const InvoiceTable = ({
       align: 'right',
       render: (invoice) => {
         const canResolveTransfer = invoice.status === 'DRAFT' && invoice.paymentMethod === 'TRANSFER'
+        const canReturn = invoice.type === 'SALE' && invoice.status === 'COMPLETED' && Boolean(onReturn)
         const isBusy = loadingInvoiceId === invoice.id
 
         return (
@@ -126,6 +130,16 @@ const InvoiceTable = ({
               loading={isBusy}
               onClick={() => onDetail(invoice)}
             />
+            {canReturn && (
+              <IconButton
+                icon='undo'
+                label='Trả hàng'
+                size='sm'
+                variant='secondary'
+                loading={isBusy}
+                onClick={() => onReturn?.(invoice)}
+              />
+            )}
             {canResolveTransfer && (
               <>
                 <IconButton

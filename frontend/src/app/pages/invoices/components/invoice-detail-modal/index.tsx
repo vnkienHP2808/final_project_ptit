@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   Alert,
   Button,
@@ -5,6 +6,7 @@ import {
   DateText,
   DescriptionList,
   Dialog,
+  IconButton,
   Money,
   StateView,
   StatusBadge,
@@ -12,7 +14,9 @@ import {
   TransactionSummary,
   type DataColumn
 } from '@/shared/design-system'
-import type { InvoiceDetail, InvoiceItemDetail } from '@/shared/types/invoice.type'
+import invoiceService from '@/shared/services/invoice.service'
+import type { InvoiceDetail, InvoiceItemDetail, InvoiceSummary } from '@/shared/types/invoice.type'
+import { getErrorMessage } from '@/shared/utils/error.util'
 import { formatNumber } from '@/shared/utils/number.util'
 import { getInvoicePaymentMeta, INVOICE_TYPE_LABELS } from '../../invoice.util'
 
@@ -22,6 +26,9 @@ interface InvoiceDetailModalProps {
   onClose: () => void
   onConfirm: (id: number) => void
   onCancel: (id: number) => void
+  /** Bỏ trống khi người dùng không có quyền bán hàng: ẩn nút "Trả hàng" */
+  onReturn?: (invoice: { id: number; code: string }) => void
+  onOpenInvoice: (invoice: InvoiceSummary) => void
 }
 
 const percent = (value: number) => `${Number(value).toLocaleString('vi-VN')}%`
@@ -67,11 +74,93 @@ const itemColumns: DataColumn<InvoiceItemDetail>[] = [
   }
 ]
 
-const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onCancel }: InvoiceDetailModalProps) => {
+const InvoiceDetailModal = ({
+  invoice,
+  loadingInvoiceId,
+  onClose,
+  onConfirm,
+  onCancel,
+  onReturn,
+  onOpenInvoice
+}: InvoiceDetailModalProps) => {
+  const [returnHistory, setReturnHistory] = useState<InvoiceSummary[]>([])
+  const [isLoadingReturns, setIsLoadingReturns] = useState(false)
+  const [returnsError, setReturnsError] = useState<string | null>(null)
+
   const canResolveTransfer = invoice?.status === 'DRAFT' && invoice.paymentMethod === 'TRANSFER'
+  const canShowReturnHistory = invoice?.type === 'SALE' && invoice.status === 'COMPLETED'
   const totalQuantity = invoice?.items.reduce((sum, item) => sum + Number(item.quantity), 0) ?? 0
   const paymentMeta = getInvoicePaymentMeta(invoice?.paymentMethod)
   const isBusy = invoice !== null && loadingInvoiceId === invoice.id
+
+  const invoiceId = invoice?.id
+
+  // Chỉ hóa đơn bán đã hoàn tất mới có phiếu trả; các loại khác không gọi API
+  useEffect(() => {
+    if (!canShowReturnHistory || !invoiceId) {
+      setReturnHistory([])
+      setIsLoadingReturns(false)
+      setReturnsError(null)
+      return
+    }
+
+    let isCancelled = false
+    setIsLoadingReturns(true)
+    setReturnsError(null)
+
+    const fetchReturns = async () => {
+      try {
+        const response = await invoiceService.getReturns(invoiceId)
+        if (!isCancelled) setReturnHistory(response.data.data)
+      } catch (error) {
+        if (!isCancelled) setReturnsError(getErrorMessage(error))
+      } finally {
+        if (!isCancelled) setIsLoadingReturns(false)
+      }
+    }
+
+    void fetchReturns()
+    return () => {
+      isCancelled = true
+    }
+  }, [canShowReturnHistory, invoiceId])
+
+  const returnColumns: DataColumn<InvoiceSummary>[] = [
+    {
+      key: 'code',
+      title: 'Mã phiếu trả',
+      width: 160,
+      render: (row) => <span className='sb-mono text-text-strong font-semibold'>{row.code}</span>
+    },
+    {
+      key: 'createdAt',
+      title: 'Thời gian',
+      width: 150,
+      render: (row) => <DateText value={row.createdAt} mode='datetime' className='text-text-secondary' />
+    },
+    {
+      key: 'totalAmount',
+      title: 'Đã hoàn',
+      width: 140,
+      align: 'num',
+      render: (row) => <Money value={Number(row.totalAmount)} strong />
+    },
+    {
+      key: 'status',
+      title: 'Trạng thái',
+      width: 130,
+      render: (row) => <StatusBadge kind='invoice' status={row.status} />
+    },
+    {
+      key: 'actions',
+      title: '',
+      width: 52,
+      align: 'right',
+      render: (row) => (
+        <IconButton icon='eye' label={`Xem phiếu trả ${row.code}`} size='sm' onClick={() => onOpenInvoice(row)} />
+      )
+    }
+  ]
 
   return (
     <Dialog
@@ -94,6 +183,16 @@ const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onC
               </Button>
             </>
           )}
+          {invoice && canShowReturnHistory && onReturn && (
+            <Button
+              variant='primary'
+              icon='undo'
+              loading={isBusy}
+              onClick={() => onReturn({ id: invoice.id, code: invoice.code })}
+            >
+              Trả hàng
+            </Button>
+          )}
         </>
       }
     >
@@ -109,6 +208,17 @@ const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onC
                   <Tag tone={invoice.type === 'RETURN' ? 'attention' : 'info'}>{INVOICE_TYPE_LABELS[invoice.type]}</Tag>
                 )
               },
+              ...(invoice.originalInvoiceCode
+                ? [
+                    {
+                      label: 'Hóa đơn gốc',
+                      value: (
+                        <span className='sb-mono text-text-strong font-semibold'>{invoice.originalInvoiceCode}</span>
+                      )
+                    }
+                  ]
+                : []),
+              ...(invoice.type === 'RETURN' ? [{ label: 'Lý do trả hàng', value: invoice.returnReason || '—' }] : []),
               { label: 'Khách hàng', value: invoice.customerName || 'Khách lẻ' },
               { label: 'Điện thoại', value: invoice.customerPhone || '—' },
               { label: 'Kho bán', value: invoice.warehouseName },
@@ -136,7 +246,7 @@ const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onC
 
           <div className='rounded-card border-border-subtle overflow-hidden border'>
             <DataTable<InvoiceItemDetail>
-              rowKey='variantId'
+              rowKey='id'
               columns={itemColumns}
               rows={invoice.items}
               compact
@@ -150,7 +260,9 @@ const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onC
                       {invoice.items.length} dòng hàng · {formatNumber(totalQuantity)} sản phẩm
                     </span>
                     <span className='text-text-muted text-xs'>
-                      Số tiền đã bao gồm chiết khấu và thuế GTGT tại thời điểm bán.
+                      {invoice.type === 'RETURN'
+                        ? 'Số tiền hoàn theo giá, chiết khấu và thuế của hóa đơn gốc.'
+                        : 'Số tiền đã bao gồm chiết khấu và thuế GTGT tại thời điểm bán.'}
                     </span>
                   </div>
                   <div className='w-full max-w-xs shrink-0'>
@@ -160,13 +272,42 @@ const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onC
                         { label: 'Chiết khấu', value: -Number(invoice.discountAmount) },
                         { label: 'Thuế GTGT', value: Number(invoice.taxAmount) }
                       ]}
-                      total={{ label: 'Tổng cộng', value: Number(invoice.totalAmount) }}
+                      total={{
+                        label: invoice.type === 'RETURN' ? 'Tổng hoàn khách' : 'Tổng cộng',
+                        value: Number(invoice.totalAmount)
+                      }}
                     />
                   </div>
                 </div>
               }
             />
           </div>
+
+          {canShowReturnHistory && (
+            <div className='flex flex-col gap-2'>
+              <div className='flex items-center gap-2'>
+                <span className='text-text-strong font-semibold'>Lịch sử trả hàng</span>
+                {returnHistory.length > 0 && <Tag tone='attention'>{returnHistory.length} phiếu</Tag>}
+              </div>
+              {returnsError ? (
+                <Alert tone='warning' title='Không tải được lịch sử trả hàng'>
+                  {returnsError}
+                </Alert>
+              ) : (
+                <div className='rounded-card border-border-subtle overflow-hidden border'>
+                  <DataTable<InvoiceSummary>
+                    rowKey='id'
+                    columns={returnColumns}
+                    rows={returnHistory}
+                    loading={isLoadingReturns}
+                    compact
+                    stickyHeader={false}
+                    empty={<StateView kind='empty' compact title='Chưa có phiếu trả hàng nào' />}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </Dialog>

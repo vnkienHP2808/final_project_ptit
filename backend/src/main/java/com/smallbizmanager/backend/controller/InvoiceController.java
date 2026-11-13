@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.List;
 
 import com.smallbizmanager.backend.dto.request.CreateInvoiceRequest;
 import com.smallbizmanager.backend.dto.request.CreateInvoiceReturnRequest;
@@ -159,11 +160,11 @@ public class InvoiceController {
 
     @GetMapping("/{id}/returns")
     @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF', 'ACCOUNTANT')")
-    public ApiResponse<Page<InvoiceSummaryResponse>> getReturnsOfInvoice(
+    public ApiResponse<List<InvoiceSummaryResponse>> getReturnsOfInvoice(
         @PathVariable(name = "id") Long id
     ){
-        Page<InvoiceSummaryResponse> data = invoiceService.getReturnsOfInvoice(id);
-        return ApiResponse.<Page<InvoiceSummaryResponse>>builder()
+        List<InvoiceSummaryResponse> data = invoiceService.getReturnsOfInvoice(id);
+        return ApiResponse.<List<InvoiceSummaryResponse>>builder()
                         .code(200)
                         .message("Lấy lịch sử trả hàng thành công")
                         .data(data)
