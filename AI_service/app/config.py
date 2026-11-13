@@ -1,14 +1,26 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SERVICE_ROOT = Path(__file__).resolve().parents[1]  # AI_service/
+PROJECT_ROOT = SERVICE_ROOT.parent  # the repository: one .env for the whole project (13/11)
+# The legacy AI_service/.env is still read on a machine that has not moved to the root file; the root file is read
+# last, so it wins. Paths are absolute: the settings no longer depend on the directory a command is started from.
+ENV_FILES = (SERVICE_ROOT / ".env", PROJECT_ROOT / ".env")
+
+
+def ai_env(name: str) -> AliasChoices:
+    """AI_<NAME> first: the shared root .env also holds the backend's own MINIO_* settings."""
+    return AliasChoices(f"AI_{name}", name)
 
 
 class Settings(BaseSettings):
     """Runtime configuration; secrets remain outside source control."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILES, extra="ignore", populate_by_name=True)
 
     app_name: str = "AI Service"
     app_env: str = "development"
@@ -34,11 +46,11 @@ class Settings(BaseSettings):
     consumer_group: str = "ai-workers"
     job_claim_idle_ms: int = 300000
 
-    minio_endpoint: str = "localhost:9000"
-    minio_access_key: str = "minioadmin"
-    minio_secret_key: str = "minioadmin"
-    minio_secure: bool = False
-    minio_bucket: str = "legal-docs"
+    minio_endpoint: str = Field(default="localhost:9000", validation_alias=ai_env("MINIO_ENDPOINT"))
+    minio_access_key: str = Field(default="minioadmin", validation_alias=ai_env("MINIO_ACCESS_KEY"))
+    minio_secret_key: str = Field(default="minioadmin", validation_alias=ai_env("MINIO_SECRET_KEY"))
+    minio_secure: bool = Field(default=False, validation_alias=ai_env("MINIO_SECURE"))
+    minio_bucket: str = Field(default="legal-docs", validation_alias=ai_env("MINIO_BUCKET"))
 
     spring_boot_callback_url: str = "http://localhost:8080/internal/ai/callback"
 

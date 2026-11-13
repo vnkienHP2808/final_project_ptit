@@ -1,8 +1,8 @@
 # Run the complete platform from the repository root: docker compose up -d --build
-# Supply the root .env using .env.platform.example. Existing volume names stay unchanged.
+# One .env at the repository root for the whole project (template: .env.example). Existing volume names stay unchanged.
 x-ai-environment: &ai-environment
   APP_ENV: ${AI_APP_ENV:-production}
-  INTERNAL_JWT_SECRET: ${AI_INTERNAL_JWT_SECRET:?set AI_INTERNAL_JWT_SECRET}
+  INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-${AI_INTERNAL_JWT_SECRET:?set INTERNAL_JWT_SECRET}}
   CALLBACK_JWT_SECRET: ${AI_CALLBACK_JWT_SECRET:-}
   DATABASE_URL: postgresql+asyncpg://ai_service:${AI_POSTGRES_PASSWORD:?set AI_POSTGRES_PASSWORD}@ai-postgres:5432/ai
   ERP_READ_DATABASE_URL: postgresql+asyncpg://ai_reader:${AI_READER_PASSWORD:?set AI_READER_PASSWORD}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
@@ -110,7 +110,7 @@ services:
         condition: service_started       
     environment:
       AI_BASE_URL: http://ai-service:8000
-      INTERNAL_JWT_SECRET: ${AI_INTERNAL_JWT_SECRET:?set AI_INTERNAL_JWT_SECRET}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-${AI_INTERNAL_JWT_SECRET:?set INTERNAL_JWT_SECRET}}
       CALLBACK_JWT_SECRET: ${AI_CALLBACK_JWT_SECRET:-}
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
