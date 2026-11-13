@@ -9,11 +9,13 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
+import httpx
 from openai import (
     APIConnectionError,
     APIStatusError,
     APITimeoutError,
     AsyncOpenAI,
+    DefaultAsyncHttpxClient,
     RateLimitError,
 )
 from pydantic import BaseModel, ValidationError
@@ -83,6 +85,9 @@ def make_client(settings: Settings) -> AsyncOpenAI:
             "HTTP-Referer": settings.openrouter_site_url,
             "X-OpenRouter-Title": settings.openrouter_app_title,
         },
+        # The SDK's pool drops an idle connection after 5 s; a user rarely sends the next message that fast.
+        http_client=DefaultAsyncHttpxClient(limits=httpx.Limits(
+            max_connections=1000, max_keepalive_connections=100, keepalive_expiry=settings.llm_keepalive_seconds)),
     )
 
 
@@ -222,6 +227,18 @@ class LLMGateway:
         self.backoff_base = backoff_base
 
     # ------------------------------------------------------------------ public API
+
+    async def warm_connection(self) -> int:
+        """Open the pooled HTTPS connection with a free request (OpenRouter GET /key: no model, no tokens) and return
+        its status. Any status will do: the handshake is what the first chat would otherwise wait for."""
+        # The SDK imports its chat module on first use: about 0.7 s, measured in CONNECTION_WARMUP_20261113.
+        _ = self.client.chat.completions
+        try:
+            response = await self.client.get("/key", cast_to=httpx.Response, options={
+                "timeout": self.settings.connection_warmup_timeout_seconds})
+        except APIStatusError as exc:
+            return exc.status_code
+        return response.status_code
 
     async def structured_completion(
         self,
