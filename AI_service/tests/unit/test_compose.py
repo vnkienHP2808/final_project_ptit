@@ -38,7 +38,7 @@ def test_ai_environment_points_at_platform_services_and_references_secrets():
 
 MEASURED_FLAGS = ("EXPLANATION", "STATEMENT_GROUNDING", "CONVERSATION_MEMORY", "REQUEST_UNITS", "CASE_RESOLUTION",
                   "LATENCY_OPTIMIZATION", "PER_PART_DECISION", "CONTEXTUAL_CLARIFICATION", "AGENT_ANSWER", "VAT_RULES",
-                  "CIT_CALCULATOR")
+                  "CIT_CALCULATOR", "CONVERSATION_FAST_PATH")
 
 
 def test_ai_runs_with_the_measured_tax_qa_flags_on_by_default():
