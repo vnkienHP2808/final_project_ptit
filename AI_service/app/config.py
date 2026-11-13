@@ -95,6 +95,12 @@ class Settings(BaseSettings):
     local_embedding_files_only: bool = True  # serving must not download weights on the first chat
     embedding_warmup_on_startup: bool = True
     embedding_warmup_timeout_seconds: float = Field(default=180.0, gt=0)
+    # Open the provider's HTTPS connection and the database pool at startup, with no model call (OpenRouter GET /key
+    # is free), and keep idle provider connections longer than httpx's 5 s: otherwise the first chat and every chat
+    # after a pause pays the handshake again (docs/verification/CONNECTION_WARMUP_20261113).
+    connection_warmup_on_startup: bool = False
+    connection_warmup_timeout_seconds: float = Field(default=5.0, gt=0)
+    llm_keepalive_seconds: float = Field(default=60.0, gt=0)
     embedding_dim: int = 1024
     embedding_batch_size: int = 64
 
