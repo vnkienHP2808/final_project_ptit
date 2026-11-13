@@ -21,6 +21,7 @@ x-ai-environment: &ai-environment
   EMBEDDING_DEVICE: cpu
   LOCAL_EMBEDDING_FILES_ONLY: "true"
   EMBEDDING_WARMUP_TIMEOUT_SECONDS: ${AI_EMBEDDING_WARMUP_TIMEOUT_SECONDS:-600}
+  CONNECTION_WARMUP_ON_STARTUP: ${AI_CONNECTION_WARMUP_ON_STARTUP:-true}
   RERANKER_DEVICE: cpu
   MODEL_ANSWER: ${AI_MODEL_ANSWER:-openai/gpt-6-luna}
   # Tax Q&A runs with the configuration measured in AI_service/docs/verification (all on); override per flag.
