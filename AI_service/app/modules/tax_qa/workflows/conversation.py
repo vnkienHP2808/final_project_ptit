@@ -1,6 +1,7 @@
 """Model-generated dialogue, with a hand-back to grounded business workflows."""
 
 import json
+import time
 
 from pydantic import Field, model_validator
 
@@ -43,8 +44,36 @@ def cancellable_schema(state: dict):
     return CancellableConversation
 
 
+def screenable(state: dict) -> bool:
+    """Only a message with nothing pending may skip the router: a short reply to a question the assistant asked, a
+    product picker or an open request belongs to that business turn, however much it looks like small talk."""
+    if state.get("selected_products") or state.get("product_candidates"):
+        return False
+    last = next((m for m in reversed(state.get("history", [])) if m.get("role") in {"assistant", "expert"}), {})
+    picker = ((last.get("conversation_state") or {}).get("product_resolution") or {}).get("status") == "ambiguous"
+    if last.get("clarification") or picker:
+        return False
+    return not open_requests(conversation_view(state)["requests"])
+
+
 def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     versions = deps.prompts or PromptVersions()
+
+    async def screen_conversation(state: TaxQAState) -> dict:
+        if not screenable(state):
+            return {}
+        started = time.perf_counter()
+        try:
+            result = await deps.conversation_screen.screen(state["question"])
+        except Exception as exc:  # noqa: BLE001 - the router decides as before
+            if trace is not None:
+                trace.record("conversation_screen", started, output_excerpt=f"failed: {type(exc).__name__}")
+            return {}
+        if trace is not None:
+            trace.record("conversation_screen", started, output_excerpt=json.dumps(result))
+        if not result["dialogue_only"]:
+            return {"conversation_screen": result}
+        return {"conversation_screen": result, "intent": "conversation", "tax_type": None, "source_type": "legal"}
 
     async def generate_conversation(state: TaxQAState) -> dict:
         system, user = render_prompt(
@@ -105,4 +134,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             )
         }
 
-    return {"generate_conversation": generate_conversation}
+    nodes = {"generate_conversation": generate_conversation}
+    if deps.settings.tax_qa_conversation_fast_path_enabled and deps.conversation_screen is not None:
+        nodes["screen_conversation"] = screen_conversation
+    return nodes
