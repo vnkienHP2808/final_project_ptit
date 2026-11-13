@@ -6,6 +6,7 @@ import InvoiceToolbar from './components/invoice-toolbar'
 import InvoiceTable from './components/invoice-table'
 import InvoiceDetailModal from './components/invoice-detail-modal'
 import InvoicePosModal from './components/invoice-pos-modal'
+import InvoiceReturnModal from './components/invoice-return-modal'
 import InvoiceTransferModal from './components/invoice-transfer-modal'
 import useCustomerOptions from './hooks/use-customer-options'
 import useInvoiceActions from './hooks/use-invoice-actions'
@@ -21,10 +22,14 @@ const InvoicesPage = () => {
     detailInvoice,
     transferInfo,
     loadingInvoiceId,
+    returnSource,
     openPos,
     closePos,
     openDetail,
     closeDetail,
+    openReturn,
+    closeReturn,
+    handleReturnCreated,
     handleCashCreated,
     handleTransferCreated,
     closeTransfer,
@@ -43,7 +48,7 @@ const InvoicesPage = () => {
         onOpenPos={canSell ? openPos : undefined}
       />
 
-      <Card flush title='Lịch sử bán hàng' icon='file-text'>
+      <Card flush title='Lịch sử hóa đơn' icon='file-text'>
         <InvoiceToolbar
           filters={invoiceList.filters}
           customers={customerOptions.customers}
@@ -79,6 +84,7 @@ const InvoicesPage = () => {
             onPageChange={invoiceList.handlePageChange}
             onOpenPos={canSell ? openPos : undefined}
             onDetail={openDetail}
+            onReturn={canSell ? openReturn : undefined}
             onConfirm={handleConfirmTransfer}
             onCancel={handleCancelTransfer}
           />
@@ -98,7 +104,11 @@ const InvoicesPage = () => {
         onClose={closeDetail}
         onConfirm={handleConfirmTransfer}
         onCancel={handleCancelTransfer}
+        onReturn={canSell ? openReturn : undefined}
+        onOpenInvoice={openDetail}
       />
+
+      <InvoiceReturnModal source={returnSource} onCancel={closeReturn} onCreated={handleReturnCreated} />
 
       <InvoiceTransferModal
         info={transferInfo}
