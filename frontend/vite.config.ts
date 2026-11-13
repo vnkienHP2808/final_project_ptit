@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
+import fs from 'fs'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -16,9 +17,15 @@ const manualChunks = (id: string) => {
   return 'vendor' // axios và các phụ thuộc nhỏ còn lại
 }
 
+// Một file .env chung ở gốc repo cho cả dự án (13/11). Máy chưa chuyển vẫn đọc frontend/.env* như cũ.
+// Chỉ biến VITE_* được đưa ra trình duyệt, nên các bí mật khác trong .env gốc không lộ ra client.
+const rootEnv = path.resolve(__dirname, '..')
+const envDir = fs.existsSync(path.join(rootEnv, '.env')) ? rootEnv : __dirname
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  envDir,
   server: {
     port: 3000
   },
