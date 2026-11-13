@@ -34,3 +34,16 @@ def test_ai_environment_points_at_platform_services_and_references_secrets():
     for key, value in env.items():
         if any(word in key for word in SECRET_WORDS) or "_URL" in key and "@" in str(value):
             assert "${" in str(value), f"{key} must come from the environment"
+
+
+MEASURED_FLAGS = ("EXPLANATION", "STATEMENT_GROUNDING", "CONVERSATION_MEMORY", "REQUEST_UNITS", "CASE_RESOLUTION",
+                  "LATENCY_OPTIMIZATION", "PER_PART_DECISION", "CONTEXTUAL_CLARIFICATION", "AGENT_ANSWER", "VAT_RULES",
+                  "CIT_CALCULATOR", "CONVERSATION_FAST_PATH")
+
+
+def test_ai_runs_with_the_measured_tax_qa_flags_on_by_default():
+    # 12/11 feedback came from a machine running with every flag off; the platform runs the configuration measured
+    for name in ("ai-service", "ai-worker"):
+        env = services()[name]["environment"]
+        for flag in MEASURED_FLAGS:
+            assert env[f"TAX_QA_{flag}_ENABLED"] == f"${{AI_TAX_QA_{flag}_ENABLED:-true}}", (name, flag)

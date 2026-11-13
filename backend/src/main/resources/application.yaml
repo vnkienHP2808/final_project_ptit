@@ -3,7 +3,9 @@ spring:
     name: backend
 
   config:
-    import: optional:file:.env[.properties]
+    # Một file .env chung ở gốc repo (../.env khi chạy trong backend/); đọc sau nên ghi đè backend/.env cũ.
+    # Biến môi trường thật (Docker Compose) vẫn được ưu tiên hơn cả hai file.
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/smallbiz_manager}

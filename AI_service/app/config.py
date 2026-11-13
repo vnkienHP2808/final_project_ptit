@@ -1,14 +1,26 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SERVICE_ROOT = Path(__file__).resolve().parents[1]  # AI_service/
+PROJECT_ROOT = SERVICE_ROOT.parent  # the repository: one .env for the whole project (13/11)
+# The legacy AI_service/.env is still read on a machine that has not moved to the root file; the root file is read
+# last, so it wins. Paths are absolute: the settings no longer depend on the directory a command is started from.
+ENV_FILES = (SERVICE_ROOT / ".env", PROJECT_ROOT / ".env")
+
+
+def ai_env(name: str) -> AliasChoices:
+    """AI_<NAME> first: the shared root .env also holds the backend's own MINIO_* settings."""
+    return AliasChoices(f"AI_{name}", name)
 
 
 class Settings(BaseSettings):
     """Runtime configuration; secrets remain outside source control."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILES, extra="ignore", populate_by_name=True)
 
     app_name: str = "AI Service"
     app_env: str = "development"
@@ -34,11 +46,11 @@ class Settings(BaseSettings):
     consumer_group: str = "ai-workers"
     job_claim_idle_ms: int = 300000
 
-    minio_endpoint: str = "localhost:9000"
-    minio_access_key: str = "minioadmin"
-    minio_secret_key: str = "minioadmin"
-    minio_secure: bool = False
-    minio_bucket: str = "legal-docs"
+    minio_endpoint: str = Field(default="localhost:9000", validation_alias=ai_env("MINIO_ENDPOINT"))
+    minio_access_key: str = Field(default="minioadmin", validation_alias=ai_env("MINIO_ACCESS_KEY"))
+    minio_secret_key: str = Field(default="minioadmin", validation_alias=ai_env("MINIO_SECRET_KEY"))
+    minio_secure: bool = Field(default=False, validation_alias=ai_env("MINIO_SECURE"))
+    minio_bucket: str = Field(default="legal-docs", validation_alias=ai_env("MINIO_BUCKET"))
 
     spring_boot_callback_url: str = "http://localhost:8080/internal/ai/callback"
 
@@ -51,18 +63,25 @@ class Settings(BaseSettings):
     llm_max_retries: int = 2
     llm_data_collection: Literal["allow", "deny"] = "deny"  # OpenRouter zero data retention
 
-    model_intent: str = "google/gemini-2.5-flash-lite"
-    model_rewrite: str = "google/gemini-2.5-flash-lite"
+    # Defaults = the set every measurement since 02/11 ran with (FULL50_*, AGENT_*, ERP_*): answer Luna, verify
+    # DeepSeek, small steps nano/Gemini. Another set is unmeasured on the current question bank.
+    model_intent: str = "openai/gpt-5-nano"
+    model_rewrite: str = "google/gemini-2.5-flash"
     model_embedding: str = "openai/text-embedding-3-large"
-    model_answer: str = "openai/gpt-4.1"
+    model_answer: str = "openai/gpt-6-luna"
     model_answer_fallback: str = "anthropic/claude-sonnet-4.5"  # another vendor, so one outage cannot take both
+    # Dialogue (greeting, thanks, capabilities) has no sources to reason over: its own fast model (plan
+    # 2026-11-13-conversation-fast-path, CONVERSATION_FAST_PATH_20261113: flash-lite p90 2.0 s vs nano 2.9 s and
+    # Luna 2.7 s, fewer odd replies than nano). Luna, measured on the same set, if Google fails.
+    model_conversation: str = "google/gemini-2.5-flash-lite"
+    model_conversation_fallback: str = "openai/gpt-6-luna"
     model_classify: str = "google/gemini-2.5-flash"
-    model_verify: str = "google/gemini-2.5-flash"  # checks that cited passages support the answer
-    model_missing_info: str = "google/gemini-2.5-flash"  # decides whether a key fact is missing
+    model_verify: str = "deepseek/deepseek-v4.1-flash"  # checks that cited passages support the answer
+    model_missing_info: str = "openai/gpt-5-nano"  # decides whether a key fact is missing
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
     model_summary: str = "google/gemini-2.5-flash-lite"
     model_explain: str = "google/gemini-2.5-flash"
-    model_fallback_fast: str = "google/gemini-2.5-flash"
+    model_fallback_fast: str = "google/gemini-2.5-flash-lite"
     model_fallback_lite: str = "google/gemini-2.5-flash-lite"
     model_fallback_strong: str = "google/gemini-2.5-pro"
 
@@ -109,6 +128,9 @@ class Settings(BaseSettings):
     # spec 2026-10-31-agent-answer: one model researches and answers, a checker only gives feedback.
     tax_qa_agent_answer_enabled: bool = False
     tax_qa_agent_extra_context_tokens: int = Field(default=3000, ge=0)  # beyond max_context_tokens, for searches
+    # agent_answer/agent_revise prompt. v2 (experiment 11/11) adds one rule: every statement cites a source and what
+    # the source lacks goes to `missing`, not to an uncited statement that code drops silently.
+    tax_qa_agent_prompt_version: Literal["v1", "v2"] = "v1"
     # Measured spike-2 latencies; a step runs only if the turn can still finish it inside chat_deadline_seconds.
     tax_qa_agent_call_seconds: float = Field(default=10.0, ge=0)
     tax_qa_agent_search_seconds: float = Field(default=5.0, ge=0)
@@ -116,7 +138,29 @@ class Settings(BaseSettings):
     # Time kept for agent_respond and the response path: every step after the first model turn is cut at
     # remaining - margin, so an overrun costs that step, not the whole checked answer.
     tax_qa_agent_margin_seconds: float = Field(default=2.0, ge=0)
+    # spec 2026-11-02: pin the VAT rate and reduction rules (Luật GTGT Điều 9, NĐ 174 Điều 1 and Phụ lục II) when the
+    # turn has an ERP product; own token budget, so the agent's search budget is unchanged.
+    tax_qa_vat_rules_enabled: bool = False
+    tax_qa_vat_rules_max_tokens: int = Field(default=6000, ge=0)
+    # 02/11 measurement: with ~5k pinned tokens the third model turn ran out of time and the checker was skipped in
+    # 3 of 6 turns; the pinned rules replace most of the search, so a pinned turn gets fewer search rounds.
+    tax_qa_vat_rules_search_rounds: int = Field(default=1, ge=0)
+    # The lookup runs before the first model turn: a slow database must not eat the turn's deadline (as the 2 s of
+    # augment_tax_basis); past it the turn runs as without the flag.
+    tax_qa_vat_rules_lookup_seconds: float = Field(default=2.0, gt=0)
+    # plan 2026-11-12-cit-calculator-chat: code computes the CIT amount from the user's facts (app/modules/calculators)
+    # and pins the passages its steps rest on; the agent explains the result. Same time and token limits as above.
+    tax_qa_cit_calculator_enabled: bool = False
+    tax_qa_cit_calculator_max_tokens: int = Field(default=3000, ge=0)
+    tax_qa_cit_calculator_seconds: float = Field(default=2.0, gt=0)
     tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
+    # plan 2026-11-13-conversation-fast-path: a message the local embedding model finds clearly closer to labelled
+    # dialogue examples (app/data/conversation_examples.v1.json) than to business ones skips the paid router and is
+    # answered by the dialogue node, which still hands a business request back. Only when nothing is pending.
+    tax_qa_conversation_fast_path_enabled: bool = False
+    conversation_screen_min_similarity: float = Field(default=0.70, ge=0, le=1)
+    conversation_screen_min_margin: float = Field(default=0.10, ge=0, le=1)
+    conversation_screen_neighbours: int = Field(default=3, ge=1, le=10)
     enable_jev: bool = False
     jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"
     jev_model: Literal["jev-1.14"] = "jev-1.14"

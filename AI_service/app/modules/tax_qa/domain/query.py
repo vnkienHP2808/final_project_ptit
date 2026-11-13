@@ -71,6 +71,36 @@ def pending_question(state: dict) -> str:
     return f"{previous}\nBổ sung của người dùng: {state['question']}" if previous else state["question"]
 
 
+MAX_CARRIED_REQUESTS = 4  # the conversation view keeps 16 requests; the agent needs the few this turn follows
+
+
+def agent_question(state: dict) -> str:
+    """The question the agent answers. A follow-up ("tính cho tôi số tiền phải trả đi?") means nothing alone, so it
+    carries the related user requests and the facts the conversation step checked (verbatim USER quotes, never
+    assistant text). Feedback 12/11: the agent saw only the short follow-up and said no revenue was known, though
+    the user had given 5 billion one turn earlier. Nothing already in the question is repeated."""
+    from app.modules.tax_qa.domain.conversation_memory import conversation_view
+
+    question = pending_question(state)
+    resolution = state.get("conversation_resolution") or {}
+    related = set(resolution.get("related_turn_ids", []))
+    earlier = [r["question"] for r in conversation_view(state)["requests"]
+               if r["turn_id"] in related and r["question"].strip() and r["question"] not in question]
+    earlier = earlier[-MAX_CARRIED_REQUESTS:]
+    facts = [f for f in resolution.get("active_facts", []) if f["quote"] not in question]
+    if not earlier and not facts:
+        return question
+    lines = []
+    if earlier:
+        lines += ["Các yêu cầu trước của người dùng mà lượt này nối tiếp:", *(f"- {q}" for q in earlier)]
+    if facts:
+        lines.append("Dữ kiện người dùng đã nêu (nguyên văn):")
+        lines += [f"- {f['field']}" + (f" ({f['period']})" if f.get("period") else "") + f": «{f['quote']}»"
+                  + (" (người dùng nêu như giả định hoặc ước lượng)" if f.get("assertion") == "hypothetical" else "")
+                  for f in facts]
+    return "\n".join(lines) + f"\nLượt hiện tại: {question}"
+
+
 def request_sources(state: dict) -> list[dict]:
     """Number user turns only; model selects IDs instead of reproducing quotations."""
     turns = [*_pending_user_history(state), state["question"]]

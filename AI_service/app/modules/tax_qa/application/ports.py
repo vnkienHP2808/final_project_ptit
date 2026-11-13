@@ -8,6 +8,7 @@ from typing import Any, Protocol, Self
 from app.config import Settings
 from app.modules.tax_qa.domain.chat import LegalBasis, MessageRecord, SessionRecord
 from app.modules.tax_qa.domain.forms import FormLookup
+from app.shared.calculation import CitCalculatorPort
 from app.shared.tracing import TraceContext
 
 
@@ -59,10 +60,16 @@ class TaxQADeps:
     prompts: PromptVersions | None = None
     jev: JevDecisionGuard | None = None
     product_reader: "ProductReader | None" = None
+    cit_calculator: CitCalculatorPort | None = None  # plan 2026-11-12: wired by app.bootstrap
+    conversation_screen: "ConversationScreener | None" = None  # plan 2026-11-13-conversation-fast-path
 
 
 class QAWorkflow(Protocol):
     async def __call__(self, request: dict[str, Any], trace: TraceContext) -> dict[str, Any]: ...
+
+
+class ConversationScreener(Protocol):
+    async def screen(self, question: str) -> dict[str, Any]: ...
 
 
 class ProductReader(Protocol):

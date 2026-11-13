@@ -11,7 +11,20 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.modules.tax_qa.application.ports import TaxQADeps
-from app.modules.tax_qa.domain.query import pending_question
+from app.modules.tax_qa.domain.cit_calculation import (
+    calculation_block,
+    calculation_known,
+    expert_reasons,
+    guaranteed_statement,
+)
+from app.modules.tax_qa.domain.products import (
+    candidate_context,
+    product_context,
+    product_identity,
+    uncovered_products,
+)
+from app.modules.tax_qa.domain.query import agent_question
+from app.modules.tax_qa.domain.vat_rules import VAT_RULES_CAVEAT, has_lists, has_rules, rules_block
 from app.modules.tax_qa.workflows.agent_answer import (
     FIELD_GUIDE,
     MAX_NEW_PER_ROUND,
@@ -52,6 +65,15 @@ FLAGGED_KEPT_CAVEAT = ("Một phần nhận định bị người kiểm tra đ�
                        "nguồn; cần xác minh trước khi áp dụng.")
 FLAGGED_UNREVISED_CAVEAT = ("Một phần nhận định bị người kiểm tra độc lập góp ý nhưng chưa được xem lại; cần xác minh "
                             "trước khi áp dụng.")
+# Why code removed a statement (verify_statements), told to the model in the one revision. Code is never wrong here:
+# kept as written, the statement is removed again.
+DROP_NOTES = {
+    "amount_not_in_quotes": ("có số tiền không có trong câu hỏi hay trong câu nguồn được trích (code kiểm, giữ nguyên "
+                             "sẽ bị loại lại). Nếu ý này cần cho câu trả lời, viết lại: dẫn câu nguồn nêu đúng số đó, "
+                             "hoặc nêu quy định mà không nêu số tự tính."),
+    "citation_not_in_sources": ("dẫn [C#][Q#] không có trong NGUỒN (code kiểm, giữ nguyên sẽ bị loại lại). Nếu ý này "
+                                "cần cho câu trả lời, viết lại với [C#][Q#] có trong NGUỒN."),
+}
 
 
 def build_response_fields(turn: AgentTurn, kept: list[dict], dropped: list[dict], review: dict | None,
@@ -96,13 +118,25 @@ def build_response_fields(turn: AgentTurn, kept: list[dict], dropped: list[dict]
 
 
 def company(state: TaxQAState) -> str:
-    return json.dumps(state.get("company_context", {}), ensure_ascii=False)
+    # The profile as in spike 2, then the shared ERP block every other step already reads: products are read live from
+    # the ERP database for each turn (bind_task_context re-reads them by id), so no copy goes stale. Empty without one.
+    # Then the hint naming the pinned VAT rules (spec 2026-11-02 §4), empty when none were pinned.
+    return (json.dumps(state.get("company_context", {}), ensure_ascii=False) + product_context(state)
+            + candidate_context(state)
+            + rules_block(state.get("vat_rules")) + calculation_block(state.get("cit_calculation")))
+
+
+def known(state: TaxQAState) -> str:
+    """Figures the code check accepts besides the question and the cited quotes: what names the selected products
+    and what the CIT calculator printed (plan 2026-11-12). A figure the model computes itself is still removed."""
+    return "\n".join([product_identity(state), calculation_known(state.get("cit_calculation"))])
 
 
 def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     settings = deps.settings
     deadline = settings.chat_deadline_seconds
     margin = settings.tax_qa_agent_margin_seconds
+    version = settings.tax_qa_agent_prompt_version  # agent_answer and agent_revise share one system prompt
     retrieve = retrieval_nodes.make_nodes(deps, trace)["retrieve"]
 
     def record(node: str, payload: dict, started: float) -> None:
@@ -150,18 +184,22 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
     async def agent_research(state: TaxQAState) -> dict[str, Any]:
         started = time.perf_counter()
-        question = pending_question(state)  # the owed request plus the user's reply, not the short reply alone
+        question = agent_question(state)  # the owed request, the user's reply and the turns a follow-up continues
         chunks = quoted_chunks(state.get("context_chunks", []))
+        # Pinned VAT rules have their own budget (spec 2026-11-02 §4): they never shrink the room for searches.
         room = settings.max_context_tokens + settings.tax_qa_agent_extra_context_tokens - sum(
-            c.get("token_count") or len(c["content"]) // 3 for c in chunks)
+            c.get("token_count") or len(c["content"]) // 3 for c in chunks if c.get("context_role") != "pinned")
         # A search round must leave time for the answer turn after it; the checker and the revision have their own
         # thresholds (spec §6.1), else the second round of the spike would almost never run.
         search_need = settings.tax_qa_agent_search_seconds + settings.tax_qa_agent_call_seconds
         turns, log, previous, current = [], [], "", None
-        for round_no in range(MAX_ROUNDS + 1):
-            left = MAX_ROUNDS - round_no
+        # A turn with pinned VAT rules already holds the rate basis: fewer search rounds keep it inside the deadline.
+        pinned = has_rules(state.get("vat_rules"))
+        rounds = min(MAX_ROUNDS, settings.tax_qa_vat_rules_search_rounds) if pinned else MAX_ROUNDS
+        for round_no in range(rounds + 1):
+            left = rounds - round_no
             system, user = render_prompt(
-                "agent_answer", "v1", fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
+                "agent_answer", version, fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
                 question=question,
                 rounds_left=f"{left}" + (" (không còn lượt tìm: searches phải là [])" if not left else ""),
                 previous=previous, context=format_context(numbered(chunks)))
@@ -170,7 +208,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 # The first turn is unbounded here (the outer deadline covers it; without it there is nothing to
                 # answer with); later turns must leave the margin.
                 current = await asyncio.wait_for(deps.gateway.structured_completion(
-                    "answer", system, user, AgentTurn, trace=trace, node_name="agent_research", prompt_version="v1"),
+                    "answer", system, user, AgentTurn, trace=trace, node_name="agent_research", prompt_version=version),
                     timeout=bound(state) if turns else None)
             except (LLMError, ValidationError, TimeoutError) as exc:
                 if not turns and isinstance(exc, TimeoutError):
@@ -217,10 +255,10 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
     async def agent_check(state: TaxQAState) -> dict[str, Any]:
         started = time.perf_counter()
-        question = pending_question(state)
+        question = agent_question(state)
         current = AgentTurn.model_validate(state["agent_turn"])
         chunks = state["agent_chunks"]
-        kept, dropped = verify_statements(current, chunks, question)
+        kept, dropped = verify_statements(current, chunks, question, known=known(state))
         review = None
         if kept and not has_time(state, deadline, settings.tax_qa_agent_check_seconds):
             review = {"skipped": "time_budget", "flagged": []}
@@ -242,8 +280,20 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 review = {"verdicts": [v.model_dump() for v in result.verdicts], "revised": False,
                           "flagged": [{"statement": v.statement, "text": kept[v.statement - 1]["text"],
                                        "problem": v.problem} for v in flags]}
+        uncovered = uncovered_products(state, [s["text"] for s in kept] + [current.clarification or ""]) if kept \
+            else []
+        if uncovered:
+            # Several products and one left out (09/11): sent back to the model once, like a checker flag.
+            review = {**(review or {"flagged": []}), "uncovered": uncovered}
+        # A cited statement code removed is sent back once too (011, 11/11: the 1,6 tỷ cap was lost with a figure the
+        # model computed). One citing nothing is the model's own note that the source lacks something (002, 012, 022,
+        # 044): a revision cannot ground it. With nothing kept the checker never ran, so a revision stays unchecked.
+        cited = {s.text for s in current.statements if s.evidence}
+        lost = [d for d in dropped if d["text"] in cited]
+        if lost:
+            review = {**(review or {"flagged": [], "skipped": "no_statements"}), "dropped": lost}
         record("agent_check", {"kept": len(kept), "dropped": [d["reason"] for d in dropped],
-                               "flagged": len((review or {}).get("flagged", [])),
+                               "flagged": len((review or {}).get("flagged", [])), "uncovered": uncovered,
                                "checker": "skipped" if review and review.get("skipped")
                                else "failed" if review and review.get("failed") else "ran" if review else "none"},
                started)
@@ -251,36 +301,70 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
     async def agent_revise(state: TaxQAState) -> dict[str, Any]:
         started = time.perf_counter()
-        question = pending_question(state)
+        question = agent_question(state)
         review = state["agent_review"]
         if not has_time(state, deadline, settings.tax_qa_agent_call_seconds):
             record("agent_revise", {"skipped": "time_budget"}, started)
             return {"agent_review": {**review, "revise_skipped": "time_budget"}}
         chunks = state["agent_chunks"]
-        notes = "\n".join(f"- Statement {f['statement']} «{f['text']}»: {f['problem']}" for f in review["flagged"])
+        notes = "\n".join([*(f"- Statement {f['statement']} «{f['text']}»: {f['problem']}" for f in review["flagged"]),
+                           *(f"- Statement «{d['text']}» đã bị code loại khỏi câu trả lời: {DROP_NOTES[d['reason']]}"
+                             for d in review.get("dropped", []))])
+        if review.get("uncovered"):
+            notes = "\n".join(filter(None, [notes, (
+                "- Chưa có statement nào nói riêng về sản phẩm: " + ", ".join(review["uncovered"])
+                + ". Thêm statement có dẫn nguồn, gọi đúng tên sản phẩm; chưa đủ dữ kiện thì nêu rõ cần biết gì.")]))
         system, user = render_prompt(
-            "agent_revise", "v1", fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
+            "agent_revise", version, fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
             question=question, previous=json.dumps(state["agent_turn"], ensure_ascii=False), notes=notes,
             context=format_context(numbered(chunks)))
         try:
             revised = await asyncio.wait_for(deps.gateway.structured_completion(
-                "answer", system, user, AgentTurn, trace=trace, node_name="agent_revise", prompt_version="v1"),
+                "answer", system, user, AgentTurn, trace=trace, node_name="agent_revise", prompt_version=version),
                 timeout=bound(state))
         except (LLMError, ValidationError, TimeoutError) as exc:
             record("agent_revise", {"failed": type(exc).__name__}, started)
             return {"agent_review": {**review, "revise_failed": True}}
-        kept, dropped = verify_statements(revised, chunks, question)
+        kept, dropped = verify_statements(revised, chunks, question, known=known(state))
+        uncovered = uncovered_products(state, [s["text"] for s in kept] + [revised.clarification or ""])
         record("agent_revise", {"kept": len(kept), "dropped": [d["reason"] for d in dropped],
-                               "turn_output": revised.model_dump()}, started)
+                               "uncovered": uncovered, "turn_output": revised.model_dump()}, started)
         return {"agent_turn": revised.model_dump(), "agent_turns": [*state.get("agent_turns", []),
                                                                     revised.model_dump()],
-                "agent_kept": kept, "agent_dropped": dropped, "agent_review": {**review, "revised": True}}
+                "agent_kept": kept, "agent_dropped": dropped,
+                "agent_review": {**review, "revised": True, "uncovered": uncovered}}
 
     async def agent_respond(state: TaxQAState) -> dict[str, Any]:
         started = time.perf_counter()
-        result = build_response_fields(AgentTurn.model_validate(state["agent_turn"]), state.get("agent_kept", []),
+        kept = list(state.get("agent_kept", []))
+        calculation = state.get("cit_calculation")
+        if added := guaranteed_statement(calculation, kept, state["agent_chunks"]):
+            # The calculator computed the tax and no statement states it: code states it, citing the formula.
+            kept.append(added)
+        result = build_response_fields(AgentTurn.model_validate(state["agent_turn"]), kept,
                                        state.get("agent_dropped", []), state.get("agent_review"),
                                        state["agent_chunks"], state.get("agent_searches", []))
+        if calculation:
+            result["citation_check"]["calculator"] = {
+                key: calculation[key] for key in ("status", "tax_year", "rate", "conditional_rate", "amount", "missing",
+                                                   "assumption", "rule_ids", "provisional_source")
+            } | {"statement_added": bool(added)}
+            if calculation["status"] == "needs_expert":
+                result["caveats"] = [*result["caveats"], "Máy tính thuế TNDN của hệ thống chưa ra số tiền vì "
+                                     + "; ".join(expert_reasons(calculation)) + "; cần chuyên gia xác nhận."]
+                result["needs_expert"] = True
+                result["confidence"] = min(result["confidence"], INSUFFICIENT_CONFIDENCE_CAP)
+        if has_lists(state.get("vat_rules")) and result["status"] == "answered":
+            # The match of the product against the pinned lists rests on its ERP name and description (spec
+            # 2026-11-02 §4, option A); a note, not a reason to call an expert. Only an answer matched a product
+            # against a list: not a question back, and not when only the rates (Điều 9) were valid.
+            result["caveats"] = [*result["caveats"], VAT_RULES_CAVEAT]
+        uncovered = (state.get("agent_review") or {}).get("uncovered") or []
+        if uncovered and result["status"] == "answered":
+            # Still left out after the one revision: the answer says so instead of passing for a full one.
+            result["answer"] += "\n\nChưa có kết luận cho: " + ", ".join(uncovered) + "."
+            result["needs_expert"] = True
+            result["confidence"] = min(result["confidence"], INSUFFICIENT_CONFIDENCE_CAP)
         record("agent_respond", {"status": result["status"]}, started)
         return {"response": response(state, **result)}
 

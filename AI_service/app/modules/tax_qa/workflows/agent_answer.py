@@ -140,9 +140,11 @@ def has_time(state: dict, deadline_s: float, need_s: float) -> bool:
     return left is None or left >= need_s
 
 
-def verify_statements(turn: AgentTurn, chunks: list[dict], question: str) -> tuple[list[dict], list[dict]]:
-    """Spike-2 code check: every [C#][Q#] must exist, and every amount must be in the question or a cited quote.
-    The quote is copied from the source by code, never by the model."""
+def verify_statements(turn: AgentTurn, chunks: list[dict], question: str,
+                      known: str = "") -> tuple[list[dict], list[dict]]:
+    """Spike-2 code check: every [C#][Q#] must exist, and every amount must be in the question, in `known` (what
+    names the selected products) or in a cited quote. The quote is copied from the source by code, never by the
+    model."""
     by_label = {c["label"]: c for c in chunks}
     kept, dropped = [], []
     for s in turn.statements:
@@ -152,7 +154,7 @@ def verify_statements(turn: AgentTurn, chunks: list[dict], question: str) -> tup
             dropped.append({"text": s.text, "reason": "citation_not_in_sources"})
             continue
         quotes = [by_label[r.label]["quotes"][r.quote_index - 1] for r in refs]
-        if not known_amounts(s.text) <= known_amounts(question + "\n" + "\n".join(quotes)):
+        if not known_amounts(s.text) <= known_amounts(question + "\n" + known + "\n" + "\n".join(quotes)):
             dropped.append({"text": s.text, "reason": "amount_not_in_quotes"})
             continue
         kept.append({"text": s.text, "refs": [[r.label, r.quote_index] for r in refs], "quotes": quotes})
