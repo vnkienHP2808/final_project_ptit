@@ -24,6 +24,8 @@ import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.InitTransferResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetailResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceSummaryResponse;
+import com.smallbizmanager.backend.dto.response.ReturnableInvoiceResponse;
+import com.smallbizmanager.backend.enums.InvoiceType;
 import com.smallbizmanager.backend.enums.PaymentMethod;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 import com.smallbizmanager.backend.service.InvoiceService;
@@ -104,9 +106,10 @@ public class InvoiceController {
         @RequestParam(name = "to", required = false) Instant to,
         @RequestParam(name = "customerId", required = false) Long customerId,
         @RequestParam(name = "paymentMethod", required = false) PaymentMethod paymentMethod,
+        @RequestParam(name = "type", required = false) InvoiceType type,
         Pageable pageable
     ){
-        Page<InvoiceSummaryResponse> data = invoiceService.getInvoices(from, to, customerId, paymentMethod, pageable);
+        Page<InvoiceSummaryResponse> data = invoiceService.getInvoices(from, to, customerId, paymentMethod, type, pageable);
         return ApiResponse.<Page<InvoiceSummaryResponse>>builder()
                         .code(200)
                         .message("Lấy danh sách hóa đơn thành công")
@@ -138,6 +141,32 @@ public class InvoiceController {
                         .code(201)
                         .message("Tạo phiếu trả hàng thành công")
                         .data(invoiceService.createInvoiceReturn(request, me.getUserId()))
+                        .build();
+    }
+
+    @GetMapping("/{id}/returnable")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF', 'ACCOUNTANT')")
+    public ApiResponse<ReturnableInvoiceResponse> getReturnableInvoice(
+        @PathVariable(name = "id") Long id
+    ){
+
+        return ApiResponse.<ReturnableInvoiceResponse>builder()
+                        .code(200)
+                        .message("Lấy thông tin trả hàng thành công")
+                        .data(invoiceService.getReturnableInvoice(id))
+                        .build();
+    }
+
+    @GetMapping("/{id}/returns")
+    @PreAuthorize("hasAnyRole('OWNER', 'SALES_STAFF', 'ACCOUNTANT')")
+    public ApiResponse<Page<InvoiceSummaryResponse>> getReturnsOfInvoice(
+        @PathVariable(name = "id") Long id
+    ){
+        Page<InvoiceSummaryResponse> data = invoiceService.getReturnsOfInvoice(id);
+        return ApiResponse.<Page<InvoiceSummaryResponse>>builder()
+                        .code(200)
+                        .message("Lấy lịch sử trả hàng thành công")
+                        .data(data)
                         .build();
     }
 }
