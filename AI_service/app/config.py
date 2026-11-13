@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     model_embedding: str = "openai/text-embedding-3-large"
     model_answer: str = "openai/gpt-6-luna"
     model_answer_fallback: str = "anthropic/claude-sonnet-4.5"  # another vendor, so one outage cannot take both
+    # Dialogue (greeting, thanks, capabilities) has no sources to reason over: its own fast model (plan
+    # 2026-11-13-conversation-fast-path, CONVERSATION_FAST_PATH_20261113: flash-lite p90 2.0 s vs nano 2.9 s and
+    # Luna 2.7 s, fewer odd replies than nano). Luna, measured on the same set, if Google fails.
+    model_conversation: str = "google/gemini-2.5-flash-lite"
+    model_conversation_fallback: str = "openai/gpt-6-luna"
     model_classify: str = "google/gemini-2.5-flash"
     model_verify: str = "deepseek/deepseek-v4.1-flash"  # checks that cited passages support the answer
     model_missing_info: str = "openai/gpt-5-nano"  # decides whether a key fact is missing
@@ -149,6 +154,13 @@ class Settings(BaseSettings):
     tax_qa_cit_calculator_max_tokens: int = Field(default=3000, ge=0)
     tax_qa_cit_calculator_seconds: float = Field(default=2.0, gt=0)
     tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
+    # plan 2026-11-13-conversation-fast-path: a message the local embedding model finds clearly closer to labelled
+    # dialogue examples (app/data/conversation_examples.v1.json) than to business ones skips the paid router and is
+    # answered by the dialogue node, which still hands a business request back. Only when nothing is pending.
+    tax_qa_conversation_fast_path_enabled: bool = False
+    conversation_screen_min_similarity: float = Field(default=0.70, ge=0, le=1)
+    conversation_screen_min_margin: float = Field(default=0.10, ge=0, le=1)
+    conversation_screen_neighbours: int = Field(default=3, ge=1, le=10)
     enable_jev: bool = False
     jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"
     jev_model: Literal["jev-1.14"] = "jev-1.14"

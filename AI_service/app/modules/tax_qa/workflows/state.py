@@ -61,6 +61,7 @@ class TaxQAState(TypedDict, total=False):
     conditional_retry_pending: bool  # a detected decisive condition must be resolved by a complete successful retry
     jev_verification_pending: bool
     jev_route: dict[str, Any]
+    conversation_screen: dict[str, Any]
     omitted_exceptions: list[str]  # source conditions or exceptions the answer left out (verbatim, code-verified)
     missing_check_error: bool  # the missing-fact detector was unavailable; the answer step ran unguarded
     support_unchecked: bool  # the citation-support checker was unavailable

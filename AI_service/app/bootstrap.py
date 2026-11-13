@@ -33,6 +33,7 @@ from app.modules.calculators.application.service import CitCalculator
 from app.modules.ingestion.admin_service import LegalAdminService
 from app.modules.ingestion.pipeline import IngestionPipeline
 from app.modules.ingestion.service import DocumentService
+from app.modules.tax_qa.application.conversation_screen import ConversationScreen
 from app.modules.tax_qa.application.jev_guard import JevGuard
 from app.modules.tax_qa.application.service import ChatService
 from app.modules.tax_qa.retrieval import RetrievalService
@@ -64,11 +65,19 @@ def get_jev_guard() -> JevGuard | None:
     return JevGuard(TypeSafeDecisionClient(settings), settings) if settings.enable_jev else None
 
 
+@lru_cache
+def get_conversation_screen() -> ConversationScreen | None:
+    settings = get_settings()
+    if not settings.tax_qa_conversation_fast_path_enabled:
+        return None
+    return ConversationScreen(get_embedding_service(), settings)
+
+
 def get_chat_service() -> ChatService:
     reader = ERPDataTool() if get_settings().erp_read_database_url else None
     deps = TaxQADeps(
         gateway=get_gateway(), retrieval=get_retrieval_service(), settings=get_settings(), jev=get_jev_guard(),
-        product_reader=reader, cit_calculator=get_cit_calculator(),
+        product_reader=reader, cit_calculator=get_cit_calculator(), conversation_screen=get_conversation_screen(),
     )
 
     async def workflow(request, trace):
