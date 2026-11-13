@@ -31,6 +31,7 @@ import com.smallbizmanager.backend.dto.request.InitTransferRequest;
 import com.smallbizmanager.backend.dto.response.InitTransferResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceDetailResponse;
 import com.smallbizmanager.backend.dto.response.InvoiceSummaryResponse;
+import com.smallbizmanager.backend.dto.response.ReturnableInvoiceResponse;
 import com.smallbizmanager.backend.dto.response.StockWarningResponse;
 import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.entity.Customer;
@@ -316,6 +317,7 @@ public class InvoiceService {
             Instant to,
             Long customerId,
             PaymentMethod paymentMethod,
+            InvoiceType type,
             Pageable pageable) {
         Specification<Invoice> specification = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -331,6 +333,9 @@ public class InvoiceService {
             }
             if (paymentMethod != null) {
                 predicates.add(criteriaBuilder.equal(root.get("paymentMethod"), paymentMethod));
+            }
+            if (type != null) {
+                predicates.add(criteriaBuilder.equal(root.get("type"), type));
             }
 
             return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
@@ -510,6 +515,97 @@ public class InvoiceService {
         }
 
         return toInvoiceDetailResponse(savedInvoice, savedItems, creator.getFullName(), 0, List.of());
+    }
+
+    @Transactional(readOnly = true)
+    public ReturnableInvoiceResponse getReturnableInvoice(Long id) {
+        Invoice invoice = invoiceRepository.findById(id)
+                .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND));
+
+        if (invoice.getType() != InvoiceType.SALE || invoice.getStatus() != InvoiceStatus.COMPLETED) {
+            throw new AppException("INVOICE_NOT_RETURNABLE", "Chỉ hóa đơn bán đã hoàn thành mới được trả hàng", HttpStatus.CONFLICT);
+        }
+
+        List<InvoiceItem> invoiceItems = invoiceItemRepository.findByInvoice_Id(invoice.getId());
+
+        Map<Long, BigDecimal> returnedByItemId = invoiceItems.isEmpty()
+                ? Map.of()
+                : invoiceItemRepository.findReturnedQuantities(
+                        invoiceItems.stream().map(InvoiceItem::getId).toList(),
+                        InvoiceType.RETURN,
+                        InvoiceStatus.COMPLETED)
+                .stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> row[1] != null ? (BigDecimal) row[1] : BigDecimal.ZERO));
+
+        List<ReturnableInvoiceResponse.ReturnableItem> items = invoiceItems.stream()
+                .map(item -> {
+                    BigDecimal soldQuantity = item.getQuantity();
+                    BigDecimal returnedQuantity = returnedByItemId.getOrDefault(item.getId(), BigDecimal.ZERO);
+                    BigDecimal returnableQuantity = soldQuantity.subtract(returnedQuantity);
+                    if (returnableQuantity.signum() < 0) {
+                        returnableQuantity = BigDecimal.ZERO;
+                    }
+
+                    ProductVariant variant = item.getVariant();
+                    Product product = variant != null ? variant.getProduct() : null;
+
+                    return new ReturnableInvoiceResponse.ReturnableItem(
+                            item.getId(),
+                            variant != null ? variant.getId() : null,
+                            variant != null ? variant.getSku() : null,
+                            variant != null ? variant.getVariantName() : null,
+                            product != null ? product.getUnit() : null,
+                            item.getUnitPrice(),
+                            item.getDiscountRate(),
+                            item.getTaxRate(),
+                            soldQuantity,
+                            returnedQuantity,
+                            returnableQuantity,
+                            calculateRefundAmount(item, returnableQuantity));
+                })
+                .toList();
+
+        return new ReturnableInvoiceResponse(
+                invoice.getId(),
+                invoice.getCode(),
+                invoice.getCustomer() != null ? invoice.getCustomer().getId() : null,
+                invoice.getCustomer() != null ? invoice.getCustomer().getName() : "Khách lẻ",
+                invoice.getWarehouse() != null ? invoice.getWarehouse().getId() : null,
+                invoice.getWarehouse() != null ? invoice.getWarehouse().getName() : null,
+                items);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<InvoiceSummaryResponse> getReturnsOfInvoice(Long invoiceId) {
+        if (!invoiceRepository.existsById(invoiceId)) {
+            throw new AppException("INVOICE_NOT_FOUND", "Hóa đơn không tồn tại", HttpStatus.NOT_FOUND);
+        }
+
+        return invoiceRepository
+                .findByOriginalInvoice_IdAndType(invoiceId, InvoiceType.RETURN)
+                .map(this::toSummaryResponse);
+    }
+
+    // tiền hoàn của phần còn lại
+    private BigDecimal calculateRefundAmount(InvoiceItem item, BigDecimal quantity) {
+        if (quantity.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal unitPrice = item.getUnitPrice() != null ? item.getUnitPrice() : BigDecimal.ZERO;
+        BigDecimal discountRate = item.getDiscountRate() != null ? item.getDiscountRate() : BigDecimal.ZERO;
+        BigDecimal taxRate = item.getTaxRate() != null ? item.getTaxRate() : BigDecimal.ZERO;
+
+        BigDecimal lineSubtotal = unitPrice.multiply(quantity).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal discountPercent = discountRate.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+        BigDecimal lineDiscount = lineSubtotal.multiply(discountPercent).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal lineTaxable = lineSubtotal.subtract(lineDiscount);
+        BigDecimal taxPercent = taxRate.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+        BigDecimal lineTax = lineTaxable.multiply(taxPercent).setScale(0, RoundingMode.HALF_UP);
+
+        return lineTaxable.add(lineTax);
     }
 
     private InvoiceSummaryResponse toSummaryResponse(Invoice invoice) {

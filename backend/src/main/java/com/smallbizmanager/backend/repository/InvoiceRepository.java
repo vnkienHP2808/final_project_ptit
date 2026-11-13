@@ -16,6 +16,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
+import com.smallbizmanager.backend.enums.InvoiceType;
 import com.smallbizmanager.backend.enums.PaymentMethod;
 
 import jakarta.persistence.LockModeType;
@@ -23,6 +24,7 @@ import jakarta.persistence.LockModeType;
 public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpecificationExecutor<Invoice> {
 
     Page<Invoice> findByCustomer_Id(Long customerId, Pageable pageable);
+    Page<Invoice> findByOriginalInvoice_IdAndType(Long originalInvoiceId, InvoiceType type);
 
     // mức thuế có đang dùng trong hóa đơn nào
     @Query(value = "SELECT COUNT(*) > 0 FROM invoice_items WHERE tax_category_id = :id", nativeQuery = true)
