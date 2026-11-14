@@ -280,6 +280,8 @@ CREATE TABLE IF NOT EXISTS invoice_items (
     variant_id      BIGINT NOT NULL REFERENCES product_variants (id),
     quantity        DECIMAL(15, 3) NOT NULL CONSTRAINT ck_ii_quantity CHECK (quantity > 0),
     unit_price      DECIMAL(15, 2) NOT NULL CONSTRAINT ck_ii_price CHECK (unit_price >= 0),
+    -- Giá vốn tại thời điểm bán/trả (snapshot), dùng cho COGS và bình quân gia quyền
+    unit_cost       DECIMAL(15, 2) CONSTRAINT ck_ii_unit_cost CHECK (unit_cost >= 0),
     discount_rate   DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_disc_rate CHECK (discount_rate >= 0 AND discount_rate <= 50),
     discount_amount DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_disc_amt CHECK (discount_amount >= 0),
     tax_category_id BIGINT NOT NULL REFERENCES tax_categories (id),

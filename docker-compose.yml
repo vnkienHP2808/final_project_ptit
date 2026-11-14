@@ -64,6 +64,8 @@ services:
       - ./db/migrations/002_ai_inputs.sql:/docker-entrypoint-initdb.d/03-ai-inputs.sql:ro
       # Sales-return references (invoices.original_invoice_id, invoice_items.original_invoice_item_id).
       - ./db/migrations/003_invoice_returns.sql:/docker-entrypoint-initdb.d/04-invoice-returns.sql:ro
+      # Historical unit cost on invoice lines (invoice_items.unit_cost).
+      - ./db/migrations/004_invoice_item_cost.sql:/docker-entrypoint-initdb.d/05-invoice-item-cost.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s

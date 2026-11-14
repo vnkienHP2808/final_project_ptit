@@ -59,6 +59,7 @@ import com.smallbizmanager.backend.repository.StockMovementRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.WarehouseRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
+import com.smallbizmanager.backend.util.InventoryCostCalculator;
 import com.smallbizmanager.backend.util.VietQrUtil;
 
 import jakarta.persistence.criteria.Predicate;
@@ -254,6 +255,8 @@ public class InvoiceService {
 
         List<StockMovement> stockMovements = new ArrayList<>();
         for (InvoiceItem item : items) {
+            item.setUnitCost(resolveUnitCost(item.getVariant()));
+
             StockMovement movement = new StockMovement();
             movement.setVariant(item.getVariant());
             movement.setWarehouse(invoice.getWarehouse());
@@ -442,10 +445,55 @@ public class InvoiceService {
             }
 
             InvoiceItemCalc calc = calculateReturnLineItem(originalItem, quantity);
-            returnLines.add(new ReturnLine(originalItem, calc));
+            returnLines.add(new ReturnLine(originalItem, calc, resolveUnitCost(originalItem)));
             subtotal = subtotal.add(calc.lineSubtotal());
             totalDiscount = totalDiscount.add(calc.lineDiscount());
             totalTax = totalTax.add(calc.lineTax());
+        }
+
+        // thêm cập nhật lại giá vốn bình quân sản phẩm (nếu lúc trả hàng mà có nhập hàng thay đổi giá vốn)
+        List<Long> returnVariantIds = returnLines.stream()
+                .map(line -> line.calc().variant().getId())
+                .distinct()
+                .toList();
+
+        // trả hàng và nhập kho tránh ghi đè giá vốn của nhau
+        Map<Long, ProductVariant> lockedVariants = productVariantRepository
+                .findByIdInForUpdate(returnVariantIds).stream()
+                .collect(Collectors.toMap(
+                    ProductVariant::getId,
+                    variant -> variant));
+
+        Map<Long, BigDecimal> stockBeforeByVariant = productVariantRepository
+                .findStockByVariantIds(returnVariantIds).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> row[1] != null ? (BigDecimal) row[1] : BigDecimal.ZERO));
+
+        Map<Long, BigDecimal> returnedQtyByVariant = new LinkedHashMap<>();
+        Map<Long, BigDecimal> returnedValueByVariant = new LinkedHashMap<>();
+        // gộp các dòng cùng variant
+        for (ReturnLine line : returnLines) {
+            Long variantId = line.calc().variant().getId();
+            returnedQtyByVariant.merge(variantId, line.calc().quantity(), BigDecimal::add);
+            returnedValueByVariant.merge(
+                    variantId,
+                    line.calc().quantity().multiply(line.unitCost()),
+                    BigDecimal::add);
+        }
+
+        // tính lại giá vốn bình quân
+        for (Map.Entry<Long, BigDecimal> entry : returnedQtyByVariant.entrySet()) {
+            ProductVariant variant = lockedVariants.get(entry.getKey());
+            if (variant == null) {
+                continue;
+            }
+            BigDecimal averageCost = InventoryCostCalculator.averageAfterInward(
+                    stockBeforeByVariant.getOrDefault(entry.getKey(), BigDecimal.ZERO),
+                    variant.getCostPrice(),
+                    entry.getValue(),
+                    returnedValueByVariant.getOrDefault(entry.getKey(), BigDecimal.ZERO));
+            variant.setCostPrice(averageCost);
         }
 
         String returnCode = codeGenerator.nextCodeWithDatePrefix(
@@ -478,6 +526,7 @@ public class InvoiceService {
             item.setOriginalInvoiceItem(line.originalItem());
             item.setQuantity(line.calc().quantity());
             item.setUnitPrice(line.calc().unitPrice());
+            item.setUnitCost(line.unitCost());
             item.setDiscountRate(line.calc().discountRate());
             item.setDiscountAmount(line.calc().discountAmount());
             item.setTaxCategoryId(line.calc().taxCategoryId());
@@ -747,6 +796,7 @@ public class InvoiceService {
             item.setVariant(calc.variant());
             item.setQuantity(calc.quantity());
             item.setUnitPrice(calc.unitPrice());
+            item.setUnitCost(resolveUnitCost(calc.variant()));
             item.setDiscountRate(calc.discountRate());
             item.setDiscountAmount(calc.discountAmount());
             item.setTaxCategoryId(calc.taxCategoryId());
@@ -839,6 +889,20 @@ public class InvoiceService {
         return taxCategoryValidator.findDefaultZeroRate(date);
     }
 
+    // Giá vốn snapshot của dòng bán; dữ liệu cũ chưa có unit_cost thì lấy giá vốn hiện tại.
+    private BigDecimal resolveUnitCost(InvoiceItem item) {
+        if (item.getUnitCost() != null) {
+            return item.getUnitCost();
+        }
+        return resolveUnitCost(item.getVariant());
+    }
+
+    private BigDecimal resolveUnitCost(ProductVariant variant) {
+        return variant != null && variant.getCostPrice() != null
+                ? variant.getCostPrice()
+                : BigDecimal.ZERO;
+    }
+
     private InvoiceItemCalc calculateReturnLineItem(InvoiceItem originalItem, BigDecimal quantity) {
         BigDecimal unitPrice = originalItem.getUnitPrice();
         BigDecimal discountRate = originalItem.getDiscountRate() != null
@@ -919,7 +983,8 @@ public class InvoiceService {
 
     private record ReturnLine(
         InvoiceItem originalItem, 
-        InvoiceItemCalc calc
+        InvoiceItemCalc calc,
+        BigDecimal unitCost
     ) {
     }
 }
