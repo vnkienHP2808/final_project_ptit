@@ -187,6 +187,10 @@ class Settings(BaseSettings):
     chunk_max_tokens: int = 1000
     history_max_turns: int = 10
     chat_deadline_seconds: float = 55.0
+    # POST /ai/chat/stream sends the turn's stages, then the /ai/chat body (plan 2026-11-13-chat-progress-stream);
+    # the ping keeps nginx and the Java proxy from closing a quiet connection.
+    chat_stream_enabled: bool = False
+    chat_stream_heartbeat_seconds: float = Field(default=10.0, gt=0)
     classify_batch_size: int = 20
     slow_moving_days: int = 90
     safety_stock_factor: float = 1.65

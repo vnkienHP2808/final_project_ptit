@@ -1,9 +1,14 @@
+import asyncio
+import json
+import logging
 import time
+from collections.abc import AsyncIterator
 from datetime import timedelta
 from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi.responses import StreamingResponse
 
 from app.auth import Principal, allowed, require_internal_jwt, require_policy
 from app.bootstrap import get_chat_service, get_idempotency_store
@@ -18,26 +23,22 @@ from app.entrypoints.schemas import (
 )
 from app.modules.tax_qa.application.idempotency import IdempotencyStore, run_once
 from app.modules.tax_qa.application.service import ChatService
-from app.shared.errors import InvalidInput
+from app.shared.errors import ApplicationError, InvalidInput, NotFound
+from app.shared.progress import listening
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai/chat", tags=["chat"])
 CHAT = [Depends(require_policy("chat"))]
 REVIEW = [Depends(require_policy("chat_review"))]
+DONE = object()
+# A streamed turn keeps running after the user closes the page, like /ai/chat; hold it so it is not collected.
+_running: set[asyncio.Task] = set()
 
 
-@router.post("", response_model=ChatResponse, dependencies=CHAT)
-async def create_chat(
-    request: ChatRequest,
-    response: Response,
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=100),
-    principal: Principal = Depends(require_internal_jwt),
-    settings: Settings = Depends(get_settings),
-    service: ChatService = Depends(get_chat_service),
-    store: IdempotencyStore = Depends(get_idempotency_store),
-) -> dict:
+async def submit(request: ChatRequest, idempotency_key: str | None, principal: Principal, settings: Settings,
+                 service: ChatService, store: IdempotencyStore) -> dict:
     if principal.is_user and not idempotency_key:
         raise InvalidInput("Idempotency-Key header is required", code="invalid_input")
-    started = time.perf_counter()
 
     async def answer() -> dict:
         result = await service.ask(
@@ -51,17 +52,98 @@ async def create_chat(
         return ChatResponse(**result).model_dump(mode="json")
 
     if idempotency_key:
-        body = await run_once(
+        return await run_once(
             store, principal.user_id, idempotency_key, request.model_dump(mode="json"), answer,
             ttl=timedelta(hours=settings.chat_idempotency_ttl_hours),
             running_timeout=timedelta(
                 seconds=settings.chat_deadline_seconds + settings.chat_session_lock_margin_seconds
             ),
         )
-    else:
-        body = await answer()
+    return await answer()
+
+
+@router.post("", response_model=ChatResponse, dependencies=CHAT)
+async def create_chat(
+    request: ChatRequest,
+    response: Response,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=100),
+    principal: Principal = Depends(require_internal_jwt),
+    settings: Settings = Depends(get_settings),
+    service: ChatService = Depends(get_chat_service),
+    store: IdempotencyStore = Depends(get_idempotency_store),
+) -> dict:
+    started = time.perf_counter()
+    body = await submit(request, idempotency_key, principal, settings, service, store)
     response.headers["Server-Timing"] = f"chat;dur={(time.perf_counter() - started) * 1000:.3f}"
     return body
+
+
+def frame(kind: str, data: dict) -> str:
+    return f"event: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@router.post("/stream", dependencies=CHAT, response_class=StreamingResponse, responses={200: {
+    "description": "Server-sent events: `progress` {stage} when a stage starts (understanding, searching, drafting, "
+                   "checking, revising, replying), `step` {text} with one line about what a step did (made by code "
+                   "from its result, never the draft answer; it belongs to the last stage sent), then `result` with "
+                   "the POST /ai/chat body, or `error` {code, "
+                   "detail}. A `: ping` comment comes when nothing else was sent for CHAT_STREAM_HEARTBEAT_SECONDS. "
+                   "404 while CHAT_STREAM_ENABLED is off.",
+    "content": {"text/event-stream": {"schema": {"type": "string"}}}}})
+async def stream_chat(
+    request: ChatRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=100),
+    principal: Principal = Depends(require_internal_jwt),
+    settings: Settings = Depends(get_settings),
+    service: ChatService = Depends(get_chat_service),
+    store: IdempotencyStore = Depends(get_idempotency_store),
+) -> StreamingResponse:
+    """The turn's stages as they start, then the /ai/chat body (plan 2026-11-13-chat-progress-stream)."""
+    if not settings.chat_stream_enabled:
+        raise NotFound("Not Found")
+    queue: asyncio.Queue = asyncio.Queue()
+    shown: list[str] = []
+
+    def report(kind: str, data: dict) -> None:
+        if kind == "progress":  # a stage is sent once each time it changes; every step is sent
+            if shown and shown[-1] == data["stage"]:
+                return
+            shown.append(data["stage"])
+        queue.put_nowait((kind, data))
+
+    with listening(report):
+        task = asyncio.create_task(submit(request, idempotency_key, principal, settings, service, store))
+    _running.add(task)
+    task.add_done_callback(_running.discard)
+    task.add_done_callback(lambda _: queue.put_nowait(DONE))
+    # Wait for the first stage or the end: a failure before the turn starts (key reused, session busy, wrong owner)
+    # keeps its HTTP status, as on /ai/chat.
+    first = await queue.get()
+    if first is DONE:
+        task.result()
+
+    async def events() -> AsyncIterator[str]:
+        item = first
+        while item is not DONE:
+            if item is not None:
+                yield frame(*item)
+            try:
+                item = await asyncio.wait_for(queue.get(), settings.chat_stream_heartbeat_seconds)
+            except TimeoutError:  # the item stays queued if it arrived as the wait ended
+                item = None
+                yield ": ping\n\n"
+        try:
+            body = task.result()
+        except ApplicationError as exc:
+            yield frame("error", {**exc.extra, "code": exc.code, "detail": str(exc)})
+        except Exception:
+            log.exception("streamed chat turn failed")
+            yield frame("error", {"code": "internal_error", "detail": "Không hoàn tất được câu trả lời."})
+        else:
+            yield frame("result", body)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @router.get("/sessions", response_model=ChatSessionPage, dependencies=CHAT)
