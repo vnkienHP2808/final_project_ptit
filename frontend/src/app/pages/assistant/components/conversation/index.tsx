@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AIMessage,
   AIPanel,
@@ -12,6 +12,7 @@ import {
   LimitationNote,
   StarterPrompts,
   StateView,
+  ThinkingPanel,
   TypingIndicator,
   useToast,
   type CitationItem,
@@ -21,13 +22,32 @@ import type { ProductRef } from '@/shared/types/ai.type'
 import type { AssistantTurn, CitationGroup, ContextProduct, ThreadItem } from '../../assistant.type'
 import type { InjectedProducts } from '@/app/layout/assistant-panel/assistant-panel.context'
 import { MAX_CONTEXT_PRODUCTS } from '../../assistant.util'
-import { groupCitations } from '../../assistant.util'
+import { groupCitations, stageLabel, thinkingSteps, worthShowing } from '../../assistant.util'
 import { useAssistantChat } from '../../hooks/use-assistant-chat'
 import { useCompanyContext } from '../../hooks/use-company-context'
+import { useTextReveal } from '../../hooks/use-text-reveal'
 import AnswerText from '../answer-text'
 import CitationPanel from '../citation-panel'
 import ContextDialog from '../context-dialog'
 import ProductPicker from '../product-picker'
+
+interface RevealingAnswerProps {
+  text: string
+  active: boolean
+  onGrow: () => void
+  children: (shown: string, done: boolean) => ReactNode
+}
+
+/** Câu trả lời vừa tới hiện dần từng chữ (đã kiểm tra xong, chỉ là hiệu ứng); nguồn, thẻ hỏi lại hiện khi chữ xong */
+const RevealingAnswer = ({ text, active, onGrow, children }: RevealingAnswerProps) => {
+  const { shown, done } = useTextReveal(text, active)
+  const grow = useRef(onGrow)
+  grow.current = onGrow
+  useEffect(() => {
+    if (active) grow.current()
+  }, [active, shown.length, done])
+  return <>{children(shown, done)}</>
+}
 
 const PAGE_STARTERS: StarterPrompt[] = [
   {
@@ -123,9 +143,10 @@ const AssistantConversation = ({
       return [...list, ...added].slice(0, MAX_CONTEXT_PRODUCTS)
     })
   }, [injectedKey])
+  const scrollToEnd = () => endRef.current?.scrollIntoView?.({ block: 'end' })
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [chat.items.length, chat.busy])
+    scrollToEnd()
+  }, [chat.items.length, chat.busy, chat.thinking?.stages.length])
 
   const isPage = variant === 'page'
   const businessTitle =
@@ -195,73 +216,87 @@ const AssistantConversation = ({
     const matched = turn.productResolution?.status === 'matched' ? turn.productResolution.products : []
     const candidates = turn.productResolution?.status === 'ambiguous' ? turn.productResolution.candidates : []
     const askedBefore = candidates.length > 0 ? questionBefore(index) : null
+    const thinking = turn.thinking && (
+      <ThinkingPanel
+        steps={thinkingSteps(turn.thinking)}
+        startedAt={turn.thinking.startedAt}
+        endedAt={turn.thinking.endedAt}
+      />
+    )
     return (
-      <AIMessage
-        key={turn.key}
-        author={turn.author === 'expert' ? 'Chuyên gia' : undefined}
-        time={turn.time}
-        status={turn.status}
-        citations={items}
-        onCitation={(c) => setSource(groups.find((g) => g.key === c.id) ?? null)}
-        feedback={showFeedback}
-        feedbackValue={turn.isCorrect}
-        feedbackDisabled={chat.feedbackPending === turn.messageId}
-        onFeedback={(ok) => void feedback(turn.messageId, ok)}
-        onCopy={() => void copy(turn.answer)}
-        extra={
-          <>
-            {matched.length > 0 && (
-              <ContextChip
-                compact
-                kind='product'
-                title={
-                  'Đang đối chiếu: ' + matched.map((p) => p.name + (p.skus[0] ? ` · ${p.skus[0]}` : '')).join(', ')
-                }
-              />
-            )}
-            {clarifying && turn.clarification && (
-              <ClarificationCard
-                question={turn.clarification}
-                options={turn.options.map((o) => ({
-                  value: o.choice,
-                  label: o.rate ? `${o.choice} (${o.rate})` : o.choice
-                }))}
-                hint={
-                  turn.options.length
-                    ? 'Chọn một phương án hoặc trả lời trong ô bên dưới.'
-                    : 'Anh/chị trả lời trong ô bên dưới để trợ lý tra cứu tiếp.'
-                }
-                onSelect={(v) => void chat.send(v)}
-                disabled={chat.busy}
-              />
-            )}
-            {askedBefore && (
-              <ClarificationCard
-                question='Có nhiều sản phẩm khớp. Anh/chị đang hỏi về sản phẩm nào?'
-                options={candidates.map((p) => ({ value: String(p.id), label: productRefLabel(p) }))}
-                hint={
-                  turn.productResolution?.more_candidates
-                    ? 'Còn sản phẩm khác khớp. Nếu chưa thấy, chọn bằng ô "Thêm sản phẩm" rồi hỏi lại.'
-                    : 'Chọn một sản phẩm để trợ lý trả lời lại câu hỏi trước.'
-                }
-                onSelect={(v) => {
-                  const picked = candidates.find((p) => String(p.id) === v)
-                  if (picked) pickCandidate(picked, askedBefore)
-                }}
-                disabled={chat.busy}
-              />
-            )}
-            {turn.status === 'insufficient_evidence' && (
-              <LimitationNote kind='scope' title='Chưa đủ căn cứ để kết luận.' />
-            )}
-            {turn.status === 'out_of_scope' && <LimitationNote kind='scope' />}
-            {turn.caveats.length > 0 && <LimitationNote items={turn.caveats} />}
-            {turn.needsExpert && <LimitationNote kind='expert' />}
-          </>
-        }
-      >
-        <AnswerText text={turn.answer} citations={groups} onCitation={setSource} />
-      </AIMessage>
+      <RevealingAnswer key={turn.key} text={turn.answer} active={Boolean(turn.reveal)} onGrow={scrollToEnd}>
+        {(shown, done) => (
+          <AIMessage
+            author={turn.author === 'expert' ? 'Chuyên gia' : undefined}
+            time={turn.time}
+            status={done ? turn.status : undefined}
+            citations={done ? items : undefined}
+            onCitation={(c) => setSource(groups.find((g) => g.key === c.id) ?? null)}
+            thinking={thinking}
+            feedback={showFeedback && done}
+            feedbackValue={turn.isCorrect}
+            feedbackDisabled={chat.feedbackPending === turn.messageId}
+            onFeedback={(ok) => void feedback(turn.messageId, ok)}
+            onCopy={() => void copy(turn.answer)}
+            extra={
+              done && (
+                <>
+                  {matched.length > 0 && (
+                    <ContextChip
+                      compact
+                      kind='product'
+                      title={
+                        'Đang đối chiếu: ' +
+                        matched.map((p) => p.name + (p.skus[0] ? ` · ${p.skus[0]}` : '')).join(', ')
+                      }
+                    />
+                  )}
+                  {clarifying && turn.clarification && (
+                    <ClarificationCard
+                      question={turn.clarification}
+                      options={turn.options.map((o) => ({
+                        value: o.choice,
+                        label: o.rate ? `${o.choice} (${o.rate})` : o.choice
+                      }))}
+                      hint={
+                        turn.options.length
+                          ? 'Chọn một phương án hoặc trả lời trong ô bên dưới.'
+                          : 'Anh/chị trả lời trong ô bên dưới để trợ lý tra cứu tiếp.'
+                      }
+                      onSelect={(v) => void chat.send(v)}
+                      disabled={chat.busy}
+                    />
+                  )}
+                  {askedBefore && (
+                    <ClarificationCard
+                      question='Có nhiều sản phẩm khớp. Anh/chị đang hỏi về sản phẩm nào?'
+                      options={candidates.map((p) => ({ value: String(p.id), label: productRefLabel(p) }))}
+                      hint={
+                        turn.productResolution?.more_candidates
+                          ? 'Còn sản phẩm khác khớp. Nếu chưa thấy, chọn bằng ô "Thêm sản phẩm" rồi hỏi lại.'
+                          : 'Chọn một sản phẩm để trợ lý trả lời lại câu hỏi trước.'
+                      }
+                      onSelect={(v) => {
+                        const picked = candidates.find((p) => String(p.id) === v)
+                        if (picked) pickCandidate(picked, askedBefore)
+                      }}
+                      disabled={chat.busy}
+                    />
+                  )}
+                  {turn.status === 'insufficient_evidence' && (
+                    <LimitationNote kind='scope' title='Chưa đủ căn cứ để kết luận.' />
+                  )}
+                  {turn.status === 'out_of_scope' && <LimitationNote kind='scope' />}
+                  {turn.caveats.length > 0 && <LimitationNote items={turn.caveats} />}
+                  {turn.needsExpert && <LimitationNote kind='expert' />}
+                </>
+              )
+            }
+          >
+            <AnswerText text={shown} citations={groups} onCitation={setSource} />
+          </AIMessage>
+        )}
+      </RevealingAnswer>
     )
   }
 
@@ -351,7 +386,15 @@ const AssistantConversation = ({
             </Alert>
           )}
           {chat.items.map(renderItem)}
-          {chat.busy && <TypingIndicator />}
+          {chat.busy &&
+            (worthShowing(chat.thinking) ? (
+              <AIMessage
+                feedback={false}
+                thinking={<ThinkingPanel steps={thinkingSteps(chat.thinking)} startedAt={chat.thinking.startedAt} />}
+              />
+            ) : (
+              <TypingIndicator label={stageLabel(chat.stage)} />
+            ))}
           <div ref={endRef} />
         </div>
       </AIPanel>
