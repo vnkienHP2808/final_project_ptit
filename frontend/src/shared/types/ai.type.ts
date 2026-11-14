@@ -158,8 +158,17 @@ interface ChatProductList {
   items: ChatProduct[]
 }
 
+/** POST /ai/chat/stream – giai đoạn AI đang làm, gửi khi bắt đầu giai đoạn đó */
+type ChatStage = 'understanding' | 'searching' | 'drafting' | 'checking' | 'revising' | 'replying'
+
+/** POST /ai/chat/stream – một sự kiện tiến trình: giai đoạn mới, hoặc một dòng mô tả việc vừa làm (code AI viết từ
+ * kết quả từng bước, không phải bản nháp câu trả lời) thuộc giai đoạn gần nhất */
+type ChatProgressEvent = { type: 'stage'; stage: ChatStage } | { type: 'step'; text: string }
+
 export type {
   AiErrorBody,
+  ChatStage,
+  ChatProgressEvent,
   ChatCompanyContext,
   ChatRequest,
   Citation,
