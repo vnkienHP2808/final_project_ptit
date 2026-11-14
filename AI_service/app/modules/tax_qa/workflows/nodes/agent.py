@@ -51,9 +51,11 @@ from app.modules.tax_qa.workflows.nodes.common import (
     resolve_citations,
     response,
 )
+from app.modules.tax_qa.workflows.progress_details import documents, listing
 from app.modules.tax_qa.workflows.state import TaxQAState
 from app.prompts.registry import render_prompt
 from app.shared.errors import IncompleteLegalContext, JevUnavailableError, LLMError, RetrievalError
+from app.shared.progress import report_step
 from app.shared.tracing import TraceContext
 
 DRAFT_HEADER = ("\n\nBẢN NHÁP LƯỢT TRƯỚC CỦA BẠN (các trường hợp và truy vấn đã tìm; nguồn mới đã thêm vào cuối "
@@ -226,6 +228,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 log.append({"round": round_no + 1, "skipped": "time_budget"})
                 break
             step = time.perf_counter()
+            for s in current.searches[:MAX_SEARCHES]:  # the thinking panel (plan 2026-11-14-chat-thinking-steps)
+                report_step(f"Tìm thêm: “{s.query}”")
             try:
                 added, room, steps = await asyncio.wait_for(
                     search(state, question, chunks, current.searches, room), timeout=bound(state))
@@ -242,6 +246,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             log.append({"round": round_no + 1, "searches": [s.model_dump() for s in current.searches],
                         "added": [f"{c['label']} {c['document_number']} | {c['structure_path']}" for c in added],
                         "log": steps, "seconds": round(time.perf_counter() - step, 1)})
+            numbers = documents(added)
+            report_step(f"Đọc thêm {len(added)} đoạn từ {listing(numbers)}, soạn lại" if added and numbers
+                        else "Không tìm thêm được đoạn mới")
             chunks = [*chunks, *added]
             previous = DRAFT_HEADER + json.dumps(
                 {"cases": [c.model_dump() for c in current.cases],

@@ -11,6 +11,7 @@ from app.main import app
 
 EXPECTED = {
     ("POST", "/ai/chat"): "chat",
+    ("POST", "/ai/chat/stream"): "chat",
     ("GET", "/ai/chat/products"): "chat",
     ("GET", "/ai/chat/sessions"): "chat",
     ("GET", "/ai/chat/review-queue"): "chat_review",
