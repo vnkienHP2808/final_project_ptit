@@ -24,17 +24,22 @@ vi.mock('@/shared/hook/useAuthenHook', () => ({
   })
 }))
 
-vi.mock('@/shared/services/ai.service', () => ({
-  default: {
-    newIdempotencyKey: vi.fn(() => 'key-1'),
-    sendChat: vi.fn(),
-    listSessions: vi.fn(),
-    getSession: vi.fn(),
-    sendFeedback: vi.fn(),
-    listProducts: vi.fn()
-  },
-  CHAT_TIMEOUT_MS: 65_000
-}))
+vi.mock('@/shared/services/ai.service', () => {
+  const sendChat = vi.fn()
+  return {
+    default: {
+      newIdempotencyKey: vi.fn(() => 'key-1'),
+      sendChat,
+      // Panel gửi qua streamChat; các test dưới mô tả câu trả lời bằng sendChat như khi chưa có giai đoạn nào
+      streamChat: vi.fn((body: unknown, key: string) => sendChat(body, key)),
+      listSessions: vi.fn(),
+      getSession: vi.fn(),
+      sendFeedback: vi.fn(),
+      listProducts: vi.fn()
+    },
+    CHAT_TIMEOUT_MS: 65_000
+  }
+})
 
 const ai = vi.mocked(aiService)
 const ok = <T,>(data: T) => ({ data }) as AxiosResponse<T>

@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import aiService from '@/shared/services/ai.service'
 import { AI_PROXY_MISSING_MESSAGE, describeAiError } from '@/shared/services/ai-errors'
-import type { ChatCompanyContext } from '@/shared/types/ai.type'
-import type { NoticeTurn, ThreadItem } from '../assistant.type'
-import { clock, historyToThread, nextLocalKey, responseToTurn, toCompanyContext } from '../assistant.util'
+import type { ChatCompanyContext, ChatStage } from '@/shared/types/ai.type'
+import type { NoticeTurn, ThinkingTrace, ThreadItem } from '../assistant.type'
+import {
+  addProgress,
+  clock,
+  finishTrace,
+  historyToThread,
+  nextLocalKey,
+  responseToTurn,
+  toCompanyContext,
+  worthShowing
+} from '../assistant.util'
 
 /** Hết giờ chờ (65 s hoặc 504): đợi 5 s rồi tải lại phiên để lấy câu trả lời nếu AI đã lưu */
 const TIMEOUT_RELOAD_DELAY_MS = 5_000
@@ -76,6 +85,11 @@ export function useAssistantChat({
 }: UseAssistantChatOptions) {
   const [items, setItems] = useState<ThreadItem[]>([])
   const [busy, setBusy] = useState(false)
+  /** Giai đoạn AI đang làm cho câu đang chờ (POST /ai/chat/stream); null khi chưa có hoặc không chờ */
+  const [stage, setStage] = useState<ChatStage | null>(null)
+  /** Các bước AI báo về cho câu đang chờ (khối "Đang suy nghĩ…"); null khi không chờ */
+  const [thinking, setThinking] = useState<ThinkingTrace | null>(null)
+  const thinkingRef = useRef<ThinkingTrace | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [feedbackPending, setFeedbackPending] = useState<string | null>(null)
@@ -93,6 +107,9 @@ export function useAssistantChat({
   const setBusyBoth = (value: boolean) => {
     busyRef.current = value
     setBusy(value)
+    setStage(null)
+    thinkingRef.current = value ? { startedAt: Date.now(), stages: [] } : null
+    setThinking(thinkingRef.current)
   }
 
   const load = useCallback(async (sid: string) => {
@@ -172,16 +189,27 @@ export function useAssistantChat({
     callbacks.current.onSent?.(sid)
     let waitForReload = false
     try {
-      const { data } = await aiService.sendChat(
+      const { data } = await aiService.streamChat(
         {
           session_id: sid,
           question: text,
           company_context: toCompanyContext(companyContext),
           product_ids: options.productIds ?? productIds
         },
-        aiService.newIdempotencyKey()
+        aiService.newIdempotencyKey(),
+        (event) => {
+          if (sessionRef.current !== sid || !busyRef.current || !thinkingRef.current) return
+          if (event.type === 'stage') setStage(event.stage)
+          thinkingRef.current = addProgress(thinkingRef.current, event, Date.now())
+          setThinking(thinkingRef.current)
+        }
       )
-      pushItem(sid, responseToTurn(data))
+      const trace = thinkingRef.current
+      // Câu có khối suy nghĩ thì chữ hiện dần như đang viết; câu xã giao hiện ngay
+      pushItem(sid, {
+        ...responseToTurn(data),
+        ...(worthShowing(trace) ? { thinking: finishTrace(trace, Date.now()), reveal: true } : {})
+      })
       callbacks.current.onSettled?.()
     } catch (error) {
       const info = describeAiError(error)
@@ -222,7 +250,18 @@ export function useAssistantChat({
     }
   }
 
-  return { items, busy, loading, loadError, feedbackPending, send, sendFeedback, reload: () => load(sessionId) }
+  return {
+    items,
+    busy,
+    stage,
+    thinking,
+    loading,
+    loadError,
+    feedbackPending,
+    send,
+    sendFeedback,
+    reload: () => load(sessionId)
+  }
 }
 
 export { TIMEOUT_RELOAD_DELAY_MS, STILL_WAITING_TEXT }

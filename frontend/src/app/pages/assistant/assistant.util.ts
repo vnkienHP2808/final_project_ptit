@@ -4,9 +4,12 @@ import type {
   ChatHistoryMessage,
   ChatResponse,
   ChatSessionDetail,
+  ChatProgressEvent,
+  ChatStage,
   Citation
 } from '@/shared/types/ai.type'
-import type { AssistantTurn, CitationGroup, ThreadItem } from './assistant.type'
+import type { ThinkingStep } from '@/shared/design-system'
+import type { AssistantTurn, CitationGroup, ThinkingTrace, ThreadItem } from './assistant.type'
 
 /** session_id do FE tạo (hợp đồng P1: khuyến nghị UUID) */
 const newSessionId = () => crypto.randomUUID()
@@ -94,8 +97,72 @@ const toCompanyContext = (ctx: ChatCompanyContext): ChatCompanyContext => {
   return out
 }
 
+/** Chữ hiện trong bong bóng đang chờ theo giai đoạn AI báo về; chưa có giai đoạn thì dùng chữ mặc định */
+const STAGE_LABELS: Record<ChatStage, string> = {
+  understanding: 'Đang đọc câu hỏi…',
+  searching: 'Đang tìm văn bản pháp luật liên quan…',
+  drafting: 'Đang soạn câu trả lời…',
+  checking: 'Đang kiểm tra lại căn cứ…',
+  revising: 'Đang chỉnh lại câu trả lời…',
+  replying: 'Đang trả lời…'
+}
+
+const stageLabel = (stage: ChatStage | null): string | undefined => (stage ? STAGE_LABELS[stage] : undefined)
+
+/** Tên giai đoạn đã xong trong khối "Đã suy nghĩ" */
+const STAGE_DONE_LABELS: Record<ChatStage, string> = {
+  understanding: 'Đọc câu hỏi',
+  searching: 'Tìm văn bản pháp luật',
+  drafting: 'Soạn câu trả lời',
+  checking: 'Kiểm tra căn cứ',
+  revising: 'Chỉnh lại câu trả lời',
+  replying: 'Trả lời'
+}
+
+/** Ghi một sự kiện tiến trình: giai đoạn mới đóng giai đoạn trước; dòng mô tả thuộc giai đoạn gần nhất */
+const addProgress = (trace: ThinkingTrace, event: ChatProgressEvent, now: number): ThinkingTrace => {
+  const stages = trace.stages.slice()
+  const last = stages[stages.length - 1]
+  if (event.type === 'stage') {
+    if (last?.stage === event.stage) return trace
+    if (last) stages[stages.length - 1] = { ...last, endedAt: now }
+    stages.push({ stage: event.stage, startedAt: now, steps: [] })
+  } else if (last) {
+    stages[stages.length - 1] = { ...last, steps: [...last.steps, event.text] }
+  } else {
+    stages.push({ stage: 'understanding', startedAt: trace.startedAt, steps: [event.text] })
+  }
+  return { ...trace, stages }
+}
+
+const finishTrace = (trace: ThinkingTrace, now: number): ThinkingTrace => ({
+  ...trace,
+  endedAt: now,
+  stages: trace.stages.map((s) => (s.endedAt === undefined ? { ...s, endedAt: now } : s))
+})
+
+/** Có đáng hiện khối suy nghĩ không: câu xã giao (chỉ đọc câu hỏi rồi trả lời) thì không */
+const worthShowing = (trace: ThinkingTrace | null | undefined): trace is ThinkingTrace =>
+  Boolean(trace?.stages.some((s) => s.stage !== 'understanding' && s.stage !== 'replying'))
+
+const thinkingSteps = (trace: ThinkingTrace): ThinkingStep[] =>
+  trace.stages.map((s) => {
+    const active = s.endedAt === undefined
+    return {
+      label: active ? STAGE_LABELS[s.stage] : STAGE_DONE_LABELS[s.stage],
+      active,
+      seconds: active ? undefined : Math.max(0, (s.endedAt! - s.startedAt) / 1000),
+      details: s.steps
+    }
+  })
+
 export {
   newSessionId,
+  stageLabel,
+  addProgress,
+  finishTrace,
+  worthShowing,
+  thinkingSteps,
   nextLocalKey,
   clock,
   citationNumber,

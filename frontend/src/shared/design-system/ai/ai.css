@@ -673,3 +673,99 @@
 .sb-msg {
   flex-shrink: 0;
 }
+
+/* Khối "Đang suy nghĩ… / Đã suy nghĩ N giây" (trang Trợ lý): các giai đoạn AI đã làm, mỗi giai đoạn vài dòng mô tả */
+.sb-thinking {
+  border-left: 2px solid var(--ai-border-dashed);
+  padding-left: 12px;
+  margin-bottom: 8px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  max-width: 100%;
+}
+.sb-thinking__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+.sb-thinking__head:hover {
+  background: var(--ai-surface);
+}
+.sb-thinking__head:focus-visible {
+  outline: 2px solid var(--ai-accent);
+  outline-offset: 1px;
+}
+.sb-thinking[data-live] .sb-thinking__title {
+  color: var(--ai-accent);
+}
+.sb-thinking__clock,
+.sb-thinking__time {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+}
+.sb-thinking__time {
+  margin-left: 6px;
+  font-size: var(--text-2xs);
+}
+.sb-thinking__steps {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sb-thinking__step {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.sb-thinking__mark {
+  display: inline-flex;
+  width: 14px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ai-accent);
+  flex-shrink: 0;
+}
+.sb-thinking__mark .sb-spinner {
+  width: 11px;
+  height: 11px;
+}
+.sb-thinking__body {
+  min-width: 0;
+}
+.sb-thinking__label {
+  color: var(--text-secondary);
+  line-height: 18px;
+}
+.sb-thinking__step[data-active] .sb-thinking__label {
+  color: var(--text-strong);
+}
+.sb-thinking__details {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.sb-thinking__details li::before {
+  content: '· ';
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-thinking__mark .sb-spinner {
+    animation: none;
+  }
+}

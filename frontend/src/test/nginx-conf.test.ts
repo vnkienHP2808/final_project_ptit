@@ -30,3 +30,14 @@ it('nginx gives /api/ai/chat a 70 s read timeout and otherwise proxies it like /
   // Chỉ sửa đúng khối chat: /api giữ timeout mặc định
   expect(api).not.toMatch(/proxy_read_timeout/)
 })
+
+it('nginx passes /api/ai/chat/stream through unbuffered, otherwise like /api/ai/chat', () => {
+  const chat = block('/api/ai/chat')
+  const stream = block('/api/ai/chat/stream')
+  expect(stream).not.toBeNull()
+  expect(stream).toMatch(/proxy_pass http:\/\/backend:8080\/api\/ai\/chat\/stream;/)
+  expect(stream).toMatch(/proxy_buffering off;/)
+  expect(stream).toMatch(/proxy_cache off;/)
+  const same = (body: string) => directives(body).filter((d) => !d.startsWith('proxy_pass'))
+  expect(same(stream!).filter((d) => d !== 'proxy_buffering off;' && d !== 'proxy_cache off;')).toEqual(same(chat!))
+})
