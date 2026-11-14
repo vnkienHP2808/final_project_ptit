@@ -5,22 +5,27 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { ToastProvider } from '@/shared/design-system'
 import aiService from '@/shared/services/ai.service'
 import { AI_ERROR_MESSAGES, AI_GENERIC_ERROR, AI_PROXY_MISSING_MESSAGE } from '@/shared/services/ai-errors'
-import type { ChatProduct, ChatResponse, ChatSessionDetail } from '@/shared/types/ai.type'
+import type { ChatProduct, ChatResponse, ChatSessionDetail, ChatProgressEvent } from '@/shared/types/ai.type'
 import AssistantPage from './index'
 import AssistantConversation from './components/conversation'
 import { STILL_WAITING_TEXT, TIMEOUT_RELOAD_DELAY_MS } from './hooks/use-assistant-chat'
 
-vi.mock('@/shared/services/ai.service', () => ({
-  default: {
-    newIdempotencyKey: vi.fn(),
-    sendChat: vi.fn(),
-    listSessions: vi.fn(),
-    getSession: vi.fn(),
-    sendFeedback: vi.fn(),
-    listProducts: vi.fn()
-  },
-  CHAT_TIMEOUT_MS: 65_000
-}))
+vi.mock('@/shared/services/ai.service', () => {
+  const sendChat = vi.fn()
+  return {
+    default: {
+      newIdempotencyKey: vi.fn(),
+      sendChat,
+      // Trang gửi qua streamChat; các test dưới mô tả câu trả lời bằng sendChat như khi chưa có giai đoạn nào
+      streamChat: vi.fn((body: unknown, key: string) => sendChat(body, key)),
+      listSessions: vi.fn(),
+      getSession: vi.fn(),
+      sendFeedback: vi.fn(),
+      listProducts: vi.fn()
+    },
+    CHAT_TIMEOUT_MS: 65_000
+  }
+})
 
 const ai = vi.mocked(aiService)
 
@@ -224,6 +229,63 @@ it.each([
   expect(await screen.findByText(AI_GENERIC_ERROR)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Cuộc trò chuyện mới' })).toBeEnabled()
   expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
+})
+
+it('the waiting bubble follows the stage the AI reports, then gives way to the answer', async () => {
+  let resolve!: (v: AxiosResponse<ChatResponse>) => void
+  let report!: (event: ChatProgressEvent) => void
+  ai.streamChat.mockImplementationOnce((_body, _key, onProgress) => {
+    report = onProgress!
+    return new Promise((r) => (resolve = r))
+  })
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  const sid = sessionInUrl()!
+
+  await ask('Nước khoáng chịu thuế GTGT bao nhiêu?')
+  expect(screen.getByText('Đang tra cứu văn bản…')).toBeInTheDocument()
+  // Chỉ mới đọc câu hỏi: vẫn là bong bóng chờ một dòng (câu xã giao dừng ở đây)
+  act(() => report({ type: 'stage', stage: 'understanding' }))
+  expect(screen.getByText('Đang đọc câu hỏi…')).toBeInTheDocument()
+
+  // Tìm văn bản: thành khối "Đang suy nghĩ…" liệt kê giai đoạn và các dòng mô tả
+  act(() => report({ type: 'step', text: 'Câu hỏi về thuế giá trị gia tăng' }))
+  act(() => report({ type: 'stage', stage: 'searching' }))
+  act(() => report({ type: 'step', text: 'Đọc 4 đoạn từ 69/2025/TT-BTC' }))
+  expect(screen.getByRole('button', { name: /Đang suy nghĩ…/ })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText('Đọc câu hỏi')).toBeInTheDocument()
+  expect(screen.getByText('Câu hỏi về thuế giá trị gia tăng')).toBeInTheDocument()
+  expect(screen.getByText('Đang tìm văn bản pháp luật liên quan…')).toBeInTheDocument()
+  expect(screen.getByText('Đọc 4 đoạn từ 69/2025/TT-BTC')).toBeInTheDocument()
+  act(() => report({ type: 'stage', stage: 'checking' }))
+  expect(screen.getByText('Tìm văn bản pháp luật')).toBeInTheDocument()
+  expect(screen.getByText('Đang kiểm tra lại căn cứ…')).toBeInTheDocument()
+
+  await act(async () => resolve(ok(answered(sid))))
+  // Xong: khối thu gọn thành "Đã suy nghĩ N giây", bấm để mở lại các bước
+  const head = screen.getByRole('button', { name: /Đã suy nghĩ \d+ giây/ })
+  expect(head).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByText('Đọc 4 đoạn từ 69/2025/TT-BTC')).toBeNull()
+  // Câu trả lời hiện dần rồi đủ, kèm nguồn
+  expect(
+    await screen.findByText(/chỉ được khấu trừ phần dùng cho hoạt động chịu thuế/, {}, { timeout: 4000 })
+  ).toBeInTheDocument()
+  await userEvent.click(head)
+  expect(screen.getByText('Đọc 4 đoạn từ 69/2025/TT-BTC')).toBeInTheDocument()
+  expect(screen.getByText('Kiểm tra căn cứ')).toBeInTheDocument()
+})
+
+it('a reply that only read the question shows no thinking panel and appears at once', async () => {
+  ai.streamChat.mockImplementationOnce(async (_body, _key, onProgress) => {
+    onProgress!({ type: 'stage', stage: 'understanding' })
+    onProgress!({ type: 'stage', stage: 'replying' })
+    return ok({ ...answered(sessionInUrl()!), answer: 'Chào anh/chị, tôi có thể giúp gì?' })
+  })
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  await ask('chào bạn')
+  expect(await screen.findByText('Chào anh/chị, tôi có thể giúp gì?')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /suy nghĩ/ })).toBeNull()
 })
 
 it('sending shows the question and a waiting bubble, then the answer with citations and caveats', async () => {

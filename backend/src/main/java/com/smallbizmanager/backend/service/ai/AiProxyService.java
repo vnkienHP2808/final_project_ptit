@@ -3,6 +3,7 @@ package com.smallbizmanager.backend.service.ai;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
+import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.http.HttpTimeoutException;
@@ -31,6 +32,7 @@ import com.smallbizmanager.backend.config.AiHttpConfig.AiRestClients;
 import com.smallbizmanager.backend.security.CustomUserDetails;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -144,6 +146,95 @@ public class AiProxyService {
             return aiResponseMapper.error(HttpStatus.BAD_REQUEST, "invalid_input",
                     "Không đọc được dữ liệu gửi lên");
         }
+    }
+
+    // POST /api/ai/chat/stream: AI gửi từng giai đoạn rồi câu trả lời (text/event-stream).
+    // Chép từng đoạn byte và flush ngay; không đọc hết body như forward(), nếu không trình duyệt chỉ nhận lúc cuối.
+    // Lỗi trả về trước khi stream (4xx JSON) đi qua passthrough như mọi route khác.
+    public void stream(HttpServletRequest request, HttpServletResponse response, CustomUserDetails user)
+            throws IOException {
+        String path = resolvePath(request);
+        String method = request.getMethod();
+        Set<String> roles = user == null || user.getRoleCodes() == null ? Set.of() : user.getRoleCodes();
+        if (!aiRoutePolicy.isAllowed(method, path, roles)) {
+            write(response, aiResponseMapper.error(HttpStatus.FORBIDDEN, "role_forbidden",
+                    "Tài khoản không có quyền gọi " + method + " " + path));
+            return;
+        }
+        String token;
+        try {
+            token = aiJwtService.issue(user);
+        } catch (IllegalStateException ex) {
+            log.error("Không ký được JWT nội bộ cho AI: {}", ex.getMessage());
+            write(response, aiResponseMapper.error(HttpStatus.INTERNAL_SERVER_ERROR, "ai_config_error", ex.getMessage()));
+            return;
+        }
+        byte[] body = readAll(request.getInputStream());
+        long started = System.nanoTime();
+        try {
+            RestClient.RequestBodySpec spec = aiRestClients.chatClient().post()
+                    .uri(buildUri(request, path))
+                    .headers(headers -> {
+                        headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+                        String idempotencyKey = request.getHeader(IDEMPOTENCY_HEADER);
+                        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                            headers.set(IDEMPOTENCY_HEADER, idempotencyKey);
+                        }
+                    })
+                    .contentType(MediaType.APPLICATION_JSON);
+            if (body.length > 0) {
+                spec.body(body);
+            }
+            spec.exchange((clientRequest, clientResponse) -> {
+                HttpStatusCode status = clientResponse.getStatusCode();
+                MediaType type = clientResponse.getHeaders().getContentType();
+                if (!status.is2xxSuccessful() || type == null || !type.isCompatibleWith(MediaType.TEXT_EVENT_STREAM)) {
+                    write(response, aiResponseMapper.passthrough(status, clientResponse.getHeaders(),
+                            readAll(clientResponse.getBody())));
+                    log.info("AI chat stream status={} user={}", status.value(), user == null ? null : user.getUserId());
+                    return null;
+                }
+                response.setStatus(status.value());
+                response.setContentType(type.toString());
+                response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache");
+                response.setHeader("X-Accel-Buffering", "no"); // nginx không gom lại
+                try (InputStream in = clientResponse.getBody()) {
+                    OutputStream out = response.getOutputStream();
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                        out.flush();
+                    }
+                }
+                log.info("AI chat stream status={} ms={} user={}", status.value(),
+                        (System.nanoTime() - started) / 1_000_000, user == null ? null : user.getUserId());
+                return null;
+            }, true);
+        } catch (ResourceAccessException ex) {
+            // Đã gửi byte cho trình duyệt thì không đổi được status nữa: chỉ cắt kết nối, FE báo lỗi kết nối.
+            if (response.isCommitted()) {
+                log.warn("AI chat stream bị ngắt giữa chừng: {}", ex.getMessage());
+                return;
+            }
+            write(response, isTimeout(ex)
+                    ? aiResponseMapper.error(HttpStatus.GATEWAY_TIMEOUT, "ai_timeout", "AI service xử lý quá lâu, vui lòng thử lại")
+                    : aiResponseMapper.error(HttpStatus.SERVICE_UNAVAILABLE, "ai_unavailable", "Không kết nối được AI service"));
+        } catch (RestClientException ex) {
+            if (!response.isCommitted()) {
+                write(response, aiResponseMapper.error(HttpStatus.BAD_GATEWAY, "ai_bad_gateway",
+                        "AI service trả lỗi không hợp lệ"));
+            }
+        }
+    }
+
+    private void write(HttpServletResponse response, ResponseEntity<byte[]> entity) throws IOException {
+        response.setStatus(entity.getStatusCode().value());
+        entity.getHeaders().forEach((name, values) -> values.forEach(value -> response.addHeader(name, value)));
+        if (entity.getBody() != null) {
+            response.getOutputStream().write(entity.getBody());
+        }
+        response.flushBuffer();
     }
 
     // "/api/ai/chat/sessions" -> "/chat/sessions"

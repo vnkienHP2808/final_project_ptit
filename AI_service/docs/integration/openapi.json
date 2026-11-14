@@ -4031,6 +4031,67 @@
         ]
       }
     },
+    "/ai/chat/stream": {
+      "post": {
+        "description": "The turn's stages as they start, then the /ai/chat body (plan 2026-11-13-chat-progress-stream).",
+        "operationId": "stream_chat_ai_chat_stream_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent events: `progress` {stage} when a stage starts (understanding, searching, drafting, checking, revising, replying), `step` {text} with one line about what a step did (made by code from its result, never the draft answer; it belongs to the last stage sent), then `result` with the POST /ai/chat body, or `error` {code, detail}. A `: ping` comment comes when nothing else was sent for CHAT_STREAM_HEARTBEAT_SECONDS. 404 while CHAT_STREAM_ENABLED is off."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream Chat",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/ai/chat/{session_id}": {
       "get": {
         "operationId": "get_chat_history_ai_chat__session_id__get",
