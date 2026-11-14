@@ -1,4 +1,4 @@
-import type { ChatStatus, Citation, ClarificationOption, ProductResolution } from '@/shared/types/ai.type'
+import type { ChatStage, ChatStatus, Citation, ClarificationOption, ProductResolution } from '@/shared/types/ai.type'
 
 interface UserTurn {
   kind: 'user'
@@ -25,6 +25,24 @@ interface AssistantTurn {
   isCorrect: boolean | null
   time: string
   productResolution: ProductResolution | null
+  /** Các bước AI đã làm cho câu này (chỉ có khi vừa hỏi qua stream; lịch sử phiên không lưu) */
+  thinking?: ThinkingTrace
+  /** Câu trả lời vừa tới: hiện dần từng chữ một lần */
+  reveal?: boolean
+}
+
+/** Một giai đoạn trong khối "Đang suy nghĩ…": thời điểm (Date.now()) bắt đầu, kết thúc và các dòng mô tả */
+interface ThinkingStage {
+  stage: ChatStage
+  startedAt: number
+  endedAt?: number
+  steps: string[]
+}
+
+interface ThinkingTrace {
+  startedAt: number
+  endedAt?: number
+  stages: ThinkingStage[]
 }
 
 /** Thông báo trong luồng: slow = hết giờ chờ, info = 409, error = lỗi khác */
@@ -53,4 +71,13 @@ interface CitationGroup {
   quotes: string[]
 }
 
-export type { UserTurn, AssistantTurn, NoticeTurn, ThreadItem, CitationGroup, ContextProduct }
+export type {
+  UserTurn,
+  AssistantTurn,
+  NoticeTurn,
+  ThreadItem,
+  CitationGroup,
+  ContextProduct,
+  ThinkingStage,
+  ThinkingTrace
+}

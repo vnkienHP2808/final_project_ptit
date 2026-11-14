@@ -1,7 +1,9 @@
 """LangGraph state graph for Luồng 1 — hỏi đáp nghiệp vụ thuế (spec Hình 4.3)."""
 
 import asyncio
+import inspect
 import json
+import logging
 import time
 from dataclasses import replace
 from datetime import UTC, date, datetime
@@ -15,13 +17,52 @@ from app.modules.tax_qa.domain.cit_calculation import cit_applies
 from app.modules.tax_qa.domain.conversation_memory import completed_memory, with_failed_replies_marked
 from app.modules.tax_qa.domain.products import offered_picker
 from app.modules.tax_qa.workflows.nodes import TaxQADeps, make_nodes, response
+from app.modules.tax_qa.workflows.progress_details import DESCRIBERS, describe
 from app.modules.tax_qa.workflows.state import TaxQAState
 from app.shared.errors import JevUnavailableError
+from app.shared.progress import active as progress_active
+from app.shared.progress import report_stage, report_step
 from app.shared.tracing import TraceContext, trace_scope
 
+log = logging.getLogger(__name__)
 MAX_ANSWER_RETRIES = 1
 
+# The stage a streamed turn shows while each node runs (plan 2026-11-13-chat-progress-stream). Nodes left out are quick
+# or do not always work (cit_calculate passes over a turn it does not apply to), so they keep the stage before them.
+STAGES = {
+    **dict.fromkeys(("screen_conversation", "classify_intent", "resolve_date", "rewrite_query", "bind_task_context"),
+                    "understanding"),
+    "generate_conversation": "replying",
+    **dict.fromkeys(("retrieve", "expand_context", "plan_cases", "retrieve_branches", "check_missing",
+                     "pin_vat_rules", "prepare_retry", "repair_retrieval"), "searching"),
+    **dict.fromkeys(("agent_research", "generate_with_citation"), "drafting"),
+    **dict.fromkeys(("agent_check", "validate_answer", "verify_support", "verify_kept", "escalation_check"),
+                    "checking"),
+    "agent_revise": "revising",
+}
+
 __all__ = ["TaxQADeps", "build_tax_qa_graph", "run_tax_qa"]
+
+
+def reporting(stage: str | None, node, name: str | None = None):
+    """The node, telling a streamed turn its stage when it starts and, when it ends, what it did
+    (plan 2026-11-14-chat-thinking-steps)."""
+    if stage is None and name not in DESCRIBERS:
+        return node
+
+    async def run(state: TaxQAState):
+        report_stage(stage)
+        result = node(state)
+        result = await result if inspect.isawaitable(result) else result
+        if name is not None and progress_active():
+            try:
+                for line in describe(name, state, result):
+                    report_step(line)
+            except Exception:  # a progress line must never cost the answer
+                log.warning("progress step for %s failed", name, exc_info=True)
+        return result
+
+    return run
 
 
 def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
@@ -29,7 +70,7 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     graph = StateGraph(TaxQAState)
     agent = deps.settings.tax_qa_agent_answer_enabled  # spec 2026-10-31-agent-answer
     for name, node in nodes.items():
-        graph.add_node(name, node)
+        graph.add_node(name, reporting(STAGES.get(name), node, name))
 
     def use_agent(state: TaxQAState) -> bool:
         # User-guide questions are not tax advice: they keep the old path (spec 3.1).
