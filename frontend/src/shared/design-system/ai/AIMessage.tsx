@@ -16,6 +16,8 @@ export interface AIMessageProps {
   status?: AIAnswerStatus
   citations?: CitationItem[]
   onCitation?: (c: CitationItem) => void
+  /** Above the prose: the ThinkingPanel of what the assistant did */
+  thinking?: ReactNode
   /** Answer prose (p, ul, strong, CitationRef) */
   children?: ReactNode
   /** Structured blocks after the prose: ClarificationCard, CalculationCard, LimitationNote, AISuggestion */
@@ -37,6 +39,7 @@ export function AIMessage({
   status,
   citations,
   onCitation,
+  thinking,
   children,
   extra,
   feedback = true,
@@ -69,6 +72,7 @@ export function AIMessage({
         {time && <span className='sb-msg__time'>{time}</span>}
       </div>
       <div className='sb-msg__bubble'>
+        {thinking}
         {children && <div className='sb-msg__answer'>{children}</div>}
         {extra}
         {citations && citations.length > 0 && <CitationList citations={citations} onOpen={onCitation} />}
