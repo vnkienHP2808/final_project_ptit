@@ -55,6 +55,11 @@ public class InvoiceItem {
     @DecimalMin(value = "0", message = "Giá bán không được âm")
     BigDecimal unitPrice;
 
+    // lưu  giá vốn tại thời điểm bán, phục vụ cho UC trả hàng
+    @Column(name = "unit_cost", precision = 15, scale = 2)
+    @DecimalMin(value = "0", message = "Giá vốn không được âm")
+    BigDecimal unitCost;
+
     @Column(name = "discount_rate", precision = 5, scale = 2, nullable = false)
     @NotNull
     @DecimalMin(value = "0", message = "Chiết khấu không được âm")
