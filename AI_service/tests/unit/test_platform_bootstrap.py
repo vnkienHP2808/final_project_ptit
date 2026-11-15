@@ -137,6 +137,48 @@ async def test_prepared_database_is_checked_without_recreating_data(monkeypatch,
     connection.close.assert_awaited_once()
 
 
+def _fake_rule_seed(monkeypatch, outcome):
+    from app.infrastructure.persistence import database
+    from scripts import seed_calculator_rules
+
+    engine = SimpleNamespace(dispose=AsyncMock())
+    monkeypatch.setattr(database, "get_engine", lambda: engine)
+    monkeypatch.setattr(database, "get_session_factory", lambda: "factory")
+    run = AsyncMock(side_effect=outcome) if isinstance(outcome, Exception) else AsyncMock(return_value=outcome)
+    monkeypatch.setattr(seed_calculator_rules, "seed", run)
+    return run, engine
+
+
+@pytest.mark.asyncio
+async def test_rules_missing_from_the_dump_are_seeded_from_app_data(monkeypatch, capsys):
+    from scripts.seed_calculator_rules import DEFAULT_PATH, SeedReport
+
+    report = SeedReport(created=["cit.payment.quarterly_provisional"], skipped=["cit.rate.standard"] * 6)
+    run, engine = _fake_rule_seed(monkeypatch, report)
+    await bootstrap.seed_calculator_rules()
+    run.assert_awaited_once_with("factory", DEFAULT_PATH)
+    engine.dispose.assert_awaited_once()
+    assert "1 created, 6 already present" in capsys.readouterr().out
+
+
+@pytest.mark.asyncio
+async def test_a_rule_seed_stop_or_database_error_warns_without_blocking_startup(monkeypatch, capsys):
+    from sqlalchemy.exc import OperationalError
+
+    from scripts.seed_calculator_rules import SeedReport
+
+    _fake_rule_seed(monkeypatch, SeedReport(message="cit.rate.standard (from 2025) was changed through the API"))
+    await bootstrap.seed_calculator_rules()
+    assert "WARNING: calculator rule seed stopped" in capsys.readouterr().out
+
+    secret = "postgresql://ai_service:hunter2@ai-postgres/ai"
+    _, engine = _fake_rule_seed(monkeypatch, OperationalError(secret, None, Exception(secret)))
+    await bootstrap.seed_calculator_rules()
+    out = capsys.readouterr().out
+    assert "OperationalError" in out and "hunter2" not in out
+    engine.dispose.assert_awaited_once()
+
+
 def test_model_setup_selects_one_weight_format_without_onnx(monkeypatch):
     import huggingface_hub
 
