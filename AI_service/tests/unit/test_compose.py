@@ -16,7 +16,8 @@ def services() -> dict:
 def test_platform_services_and_internal_only_ai_ports():
     svc = services()
     assert {
-        "postgres", "redis", "minio", "backend", "frontend", "ai-postgres", "ai-init", "ai-service", "ai-worker"
+        "postgres", "redis", "minio", "erp-images", "backend", "frontend",
+        "ai-postgres", "ai-init", "ai-service", "ai-worker",
     } == set(svc)
     for name in ("ai-postgres", "ai-service", "ai-worker"):
         assert "ports" not in svc[name], name

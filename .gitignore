@@ -59,6 +59,10 @@ htmlcov/
 .markdown-collab/
 # Database backups and transient integration-test artifacts
 AI_service/backups/
+db/backups/
+db/product-images/cache/
+db/product-images/candidates.json
+db/product-images/live-candidates.json
 AI_service/.test-tmp*/
 
 # Documentation, review exports and run output stay on the local machine.
