@@ -218,6 +218,30 @@ async def validate_database(settings, manifest: dict) -> int:
         await connection.close()
 
 
+async def seed_calculator_rules() -> None:
+    """Adds calculator rules from app/data that are missing from the prepared dump (rerun-safe, skips existing).
+
+    Not fatal: without a rule the calculator answers through the expert path, so chat still starts. Database
+    errors are reported by type only because driver messages may contain connection strings.
+    """
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.infrastructure.persistence.database import get_engine, get_session_factory
+    from scripts.seed_calculator_rules import DEFAULT_PATH, seed
+
+    try:
+        report = await seed(get_session_factory(), DEFAULT_PATH)
+    except SQLAlchemyError as exc:
+        print(f"WARNING: calculator rules not seeded (database error {type(exc).__name__}); "
+              "rerun ai-init to retry", flush=True)
+        return
+    finally:
+        await get_engine().dispose()
+    print(f"Calculator rules: {len(report.created)} created, {len(report.skipped)} already present", flush=True)
+    if report.message:
+        print(f"WARNING: calculator rule seed stopped: {report.message}", flush=True)
+
+
 async def initialize() -> None:
     settings = get_settings()
     validate_settings(settings)
@@ -229,6 +253,7 @@ async def initialize() -> None:
     database_manifest = json.loads((ROOT / "database/manifest.json").read_text(encoding="utf-8"))
     count = await validate_database(settings, database_manifest)
     print(f"Prepared database is ready: {count} existing embedded clauses; no re-indexing", flush=True)
+    await seed_calculator_rules()
     print("Provisioning read-only ERP access", flush=True)
     await provision_erp(settings)
     prepare_models(settings)
