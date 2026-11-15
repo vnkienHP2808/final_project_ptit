@@ -78,6 +78,7 @@ def get_chat_service() -> ChatService:
     deps = TaxQADeps(
         gateway=get_gateway(), retrieval=get_retrieval_service(), settings=get_settings(), jev=get_jev_guard(),
         product_reader=reader, cit_calculator=get_cit_calculator(), conversation_screen=get_conversation_screen(),
+        revenue_reader=reader,
     )
 
     async def workflow(request, trace):

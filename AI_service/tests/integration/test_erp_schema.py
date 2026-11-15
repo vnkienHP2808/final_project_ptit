@@ -107,3 +107,36 @@ async def test_erp_reader_aggregates_completed_sales_returns_and_signed_stock(er
     assert (await tool.sales_series(WIDGET))[-1] == 8
     with pytest.raises(DBAPIError):
         await tool._rows("UPDATE products SET name='Unexpected write'")
+
+
+async def test_annual_revenue_counts_completed_sales_less_returns_without_vat(erp_engine):
+    # spec 2026-11-15 §3: subtotal - discount (no VAT); returns subtract; drafts, cancelled and other years ignored
+    async with erp_engine.begin() as connection:
+        # its own user and warehouse: init.sql no longer seeds any
+        await connection.execute(text("""
+            WITH u AS (INSERT INTO users(full_name,username,password,email)
+                       VALUES ('Revenue test','revenue-test','x','revenue-test@example.invalid') RETURNING id),
+                 w AS (INSERT INTO warehouses(name) VALUES ('Revenue test') RETURNING id)
+            INSERT INTO invoices(code,warehouse_id,type,status,subtotal,discount_amount,tax_amount,total_amount,
+                                 created_by,created_at)
+            SELECT x.code, w.id, x.type, x.status, x.subtotal, x.discount, x.tax, x.total, u.id, x.at::timestamp
+            FROM u, w, (VALUES
+                ('R-JAN','SALE','COMPLETED',1000000,100000,72000,972000,'2025-01-03 08:00'),
+                ('R-DEC','SALE','COMPLETED',3000000,0,240000,3240000,'2025-12-31 23:59'),
+                ('R-RET','RETURN','COMPLETED',500000,0,40000,540000,'2025-06-01 10:00'),
+                ('R-DRAFT','SALE','DRAFT',9000000,0,0,9000000,'2025-05-01 10:00'),
+                ('R-CANCEL','SALE','CANCELLED',9000000,0,0,9000000,'2025-05-01 10:00'),
+                ('R-NEXT','SALE','COMPLETED',7000000,0,0,7000000,'2026-01-01 00:00'),
+                ('R-PREV','SALE','COMPLETED',7000000,0,0,7000000,'2024-12-31 23:59')
+            ) AS x(code,type,status,subtotal,discount,tax,total,at)
+        """))
+    tool = ERPDataTool(erp_engine)
+    row = await tool.annual_revenue(2025)
+    assert row["amount"] == 3_400_000 and row["sale_count"] == 2 and row["return_count"] == 1
+    assert (row["first_at"].month, row["last_at"].month) == (1, 12)
+    quarter = await tool.revenue_between(2025, 4, 6)  # only the return of 01/06
+    assert quarter["amount"] == -500_000 and quarter["sale_count"] == 0 and quarter["return_count"] == 1
+    december = await tool.revenue_between(2025, 12, 12)
+    assert december["amount"] == 3_000_000 and december["sale_count"] == 1
+    empty = await tool.annual_revenue(2023)
+    assert empty["amount"] == 0 and empty["sale_count"] == 0 and empty["first_at"] is None
