@@ -7,6 +7,9 @@ from typing import Literal, NotRequired, Protocol, TypedDict
 CitStatus = Literal["computed", "missing_inputs", "needs_expert", "not_applicable"]
 FactBasis = Literal["reported", "hypothetical"]
 MISSING_ORDER = ("taxable_income", "revenue", "related_party")
+# the user's figures a taxable income is made of (spec 2026-11-15 §10); the optional ones count as 0 when not given
+INCOME_PARTS = ("revenue", "cost", "other_income", "exempt_income", "loss_carried")
+INCOME_OPTIONAL = ("other_income", "exempt_income", "loss_carried")
 
 
 class CitFact(TypedDict):
@@ -19,6 +22,12 @@ class CitFact(TypedDict):
     # chat's conversation_view marks a replaced fact with the id of its replacement; set means superseded too
     superseded_by: NotRequired[str | None]
     value: NotRequired[bool | None]  # flag facts only; when absent the calculator reads the quote
+    # A figure read by code, not said by the user (spec 2026-11-15: prior-year revenue from the ERP invoices): the
+    # Decimal as a string and its bound ("exact", or "lower_inclusive" when the invoices do not cover the whole year).
+    amount: NotRequired[str]
+    bound: NotRequired[str]
+    source: NotRequired[str]  # "erp_invoices", or "derived" (a taxable income code made from its parts)
+    approximate: NotRequired[bool]
 
 
 @dataclass(frozen=True)
@@ -75,3 +84,8 @@ class CalculatorUnavailable(Exception):
 class CitCalculatorPort(Protocol):
     async def compute(self, facts: list[CitFact], tax_year: int, current_year: int | None = None) -> CitResult:
         """current_year: the year the user spoke in; given, relative years and "per year" figures are read."""
+
+    def income_parts(self, facts: list[CitFact], year: int, months: tuple[int, int],
+                     current_year: int) -> tuple[dict[str, dict], list[str]]:
+        """The parts of a taxable income the user gave for those months of the year, read by the calculator's
+        allow-list: ({field: {"fact_id", "value", "approximate", "hypothetical"}}, fields not understood)."""

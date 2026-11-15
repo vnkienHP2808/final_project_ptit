@@ -48,6 +48,7 @@ async def submit(request: ChatRequest, idempotency_key: str | None, principal: P
             principal.user_ref,
             request.as_of_date,
             **({"product_ids": request.product_ids} if request.product_ids else {}),
+            roles=principal.roles,
         )
         return ChatResponse(**result).model_dump(mode="json")
 
