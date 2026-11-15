@@ -221,7 +221,7 @@ async def test_invalid_rank_score_is_rejected(bad):
 
 async def test_partial_provider_response_is_rejected():
     class Partial(FakeDecisions):
-        async def ask(self, *args):
+        async def ask(self, *args, **kwargs):
             return {}
 
     with pytest.raises(JevUnavailableError):
@@ -252,7 +252,7 @@ async def test_enabling_without_an_adapter_fails_before_any_llm_call():
 
 async def test_provider_timeout_stops_the_enabled_run():
     class Slow(FakeDecisions):
-        async def ask(self, *args):
+        async def ask(self, *args, **kwargs):
             await asyncio.sleep(1)
             return {}
 

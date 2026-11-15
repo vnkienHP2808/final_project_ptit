@@ -36,6 +36,8 @@ x-ai-environment: &ai-environment
   TAX_QA_AGENT_ANSWER_ENABLED: ${AI_TAX_QA_AGENT_ANSWER_ENABLED:-true}
   TAX_QA_VAT_RULES_ENABLED: ${AI_TAX_QA_VAT_RULES_ENABLED:-true}
   TAX_QA_CIT_CALCULATOR_ENABLED: ${AI_TAX_QA_CIT_CALCULATOR_ENABLED:-true}
+  TAX_QA_CIT_ERP_REVENUE_ENABLED: ${AI_TAX_QA_CIT_ERP_REVENUE_ENABLED:-false}
+  TAX_QA_CIT_INCOME_PARTS_ENABLED: ${AI_TAX_QA_CIT_INCOME_PARTS_ENABLED:-false}
   TAX_QA_CONVERSATION_FAST_PATH_ENABLED: ${AI_TAX_QA_CONVERSATION_FAST_PATH_ENABLED:-true}
   CHAT_STREAM_ENABLED: ${AI_CHAT_STREAM_ENABLED:-true}
 
@@ -67,11 +69,15 @@ services:
       - ./db/migrations/003_invoice_returns.sql:/docker-entrypoint-initdb.d/04-invoice-returns.sql:ro
       # Historical unit cost on invoice lines (invoice_items.unit_cost).
       - ./db/migrations/004_invoice_item_cost.sql:/docker-entrypoint-initdb.d/05-invoice-item-cost.sql:ro
+      - ./db/seed-full-erp.sql:/docker-entrypoint-initdb.d/04-full-erp-seed.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # TCP check: during first-run init the server only listens on the local socket,
+      # so the seed scripts finish before dependants start.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 300s
 
   redis:
     image: redis:7-alpine
@@ -101,6 +107,30 @@ services:
     #   interval: 5s
     #   timeout: 5s
     #   retries: 5
+
+  # One-shot: product photos for the full ERP seed into MinIO + attachments (rerun-safe).
+  erp-images:
+    build:
+      context: ./db
+      dockerfile: images.Dockerfile
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+    volumes:
+      - ./db/import_product_images.py:/db/import_product_images.py:ro
+      - ./db/product-images/manifest.json:/db/product-images/manifest.json:ro
+      - ./db/product-images/files:/db/product-images/files:ro
 
   backend:
     build:

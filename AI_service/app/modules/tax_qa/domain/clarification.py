@@ -61,7 +61,11 @@ FIELD_MEANINGS: dict[str, str] = {
 FACT_MEANINGS: dict[str, str] = {
     "revenue": "doanh thu; period ghi đúng kỳ của số đó",
     "taxable_income": "thu nhập tính thuế",
-    "cost": "chi phí",
+    "cost": "tổng chi phí được trừ khi tính thuế TNDN; period ghi đúng kỳ (năm, quý, tháng); không dùng cho một "
+            "khoản chi lẻ như giá vốn hay lương",
+    "other_income": "thu nhập khác ngoài bán hàng (lãi tiền gửi, thanh lý tài sản...); \"không có\" cũng ghi",
+    "exempt_income": "thu nhập được miễn thuế TNDN; \"không có\" cũng ghi",
+    "loss_carried": "lỗ các năm trước được kết chuyển sang kỳ này; \"không có\" cũng ghi",
     "profit": "lợi nhuận kế toán",
     "related_party": "là công ty con hoặc có quan hệ liên kết hay không",
     "business_type": "loại hình kinh doanh",
@@ -137,6 +141,8 @@ FACT_FIELD_GUIDE = (
     "\nFIELD_GUIDE v1 cho facts: field đúng nghĩa của dữ kiện:\n"
     + _glossary(FACT_MEANINGS)
     + "\nMột câu USER nêu nhiều dữ kiện thì tách thành nhiều fact, mỗi fact một đại lượng và một kỳ."
+    " period chỉ chép đúng chữ chỉ kỳ có trong quote của fact đó (ví dụ \"quý 3\"), không thêm năm hay kỳ lấy từ"
+    " lượt trước; quote không có chữ chỉ kỳ thì period rỗng."
     " fact_ids chỉ gồm ID dạng F# đã có trong CONVERSATION_MEMORY.facts; fact mới trong facts không có ID,"
     " không tự đặt ID cho chúng.\n"
 )
