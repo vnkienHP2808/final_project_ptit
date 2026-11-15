@@ -15,6 +15,7 @@ class TaxQAState(TypedDict, total=False):
     history: list[dict[str, str]]  # [{role, content}], oldest first
     company_context: dict[str, str | None]
     selected_products: list[dict]
+    user_roles: list[str]  # the asker's role codes (JWT), spec 2026-11-15 §5: who may see the company's revenue
     cit_calculation: dict | None  # plan 2026-11-12: the calculator's result as plain data (domain/cit_calculation)
     vat_rules: dict | None  # spec 2026-11-02: labels of the pinned VAT rules, or {"status": "unavailable"}
     product_candidates: list[dict]  # partial name matches: hints only, shown as a picker if a product is needed

@@ -10,9 +10,9 @@ from app.modules.tax_qa.workflows.schemas import ReferencedRewriteResult, TaxTyp
 
 class FactProposal(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    field: Literal["revenue", "taxable_income", "cost", "profit", "related_party", "business_type", "tax_method",
-                   "industry", "location", "unit_accounting", "product_form", "product_composition", "purpose",
-                   "other"]
+    field: Literal["revenue", "taxable_income", "cost", "other_income", "exempt_income", "loss_carried", "profit",
+                   "related_party", "business_type", "tax_method", "industry", "location", "unit_accounting",
+                   "product_form", "product_composition", "purpose", "other"]
     quote: str = Field(min_length=1, max_length=500)
     source_turn_id: str
     period: str = Field(max_length=100)

@@ -1,5 +1,6 @@
 from app.modules.calculators.application.ports import RuleSnapshotSource
 from app.modules.calculators.domain.cit import evaluate_cit
+from app.modules.calculators.domain.income import read_income_parts
 from app.shared.calculation import CalculatorUnavailable, CitFact, CitResult
 
 
@@ -19,3 +20,7 @@ class CitCalculator:
         except Exception as exc:
             raise CalculatorUnavailable("calculator rules could not be read") from exc
         return evaluate_cit(facts, tax_year, rows, current_year)
+
+    def income_parts(self, facts: list[CitFact], year: int, months: tuple[int, int],
+                     current_year: int) -> tuple[dict[str, dict], list[str]]:
+        return read_income_parts(facts, year, months, current_year)
