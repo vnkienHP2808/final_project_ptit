@@ -62,6 +62,7 @@ class TaxQADeps:
     product_reader: "ProductReader | None" = None
     cit_calculator: CitCalculatorPort | None = None  # plan 2026-11-12: wired by app.bootstrap
     conversation_screen: "ConversationScreener | None" = None  # plan 2026-11-13-conversation-fast-path
+    revenue_reader: "RevenueReader | None" = None  # spec 2026-11-15-cit-revenue-from-invoices
 
 
 class QAWorkflow(Protocol):
@@ -74,6 +75,14 @@ class ConversationScreener(Protocol):
 
 class ProductReader(Protocol):
     async def products(self, scope: dict[str, object]) -> list[dict[str, Any]]: ...
+
+
+class RevenueReader(Protocol):
+    async def annual_revenue(self, year: int) -> dict[str, Any]:
+        """amount (VAT excluded, returns subtracted), sale_count, return_count, first_at, last_at of the year."""
+
+    async def revenue_between(self, year: int, first_month: int, last_month: int) -> dict[str, Any]:
+        """The same for the months [first_month, last_month] of the year."""
 
 
 class ChatRepository(Protocol):

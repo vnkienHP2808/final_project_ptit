@@ -407,7 +407,7 @@ class CapturingService:
     def __init__(self) -> None:
         self.args: tuple | None = None
 
-    async def ask(self, *args):
+    async def ask(self, *args, **kwargs):
         self.args = args
         return {
             "answer": "ok",

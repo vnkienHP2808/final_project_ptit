@@ -40,7 +40,7 @@ class ChatService:
 
     async def ask(
         self, session_id: str, question: str, company_context: dict, user_id: int | None, on_date: date | None = None,
-        product_ids: list[int] | None = None,
+        product_ids: list[int] | None = None, roles: tuple[str, ...] | list[str] = (),
     ) -> dict:
         request_started = time.perf_counter()
         trace = TraceContext(flow="tax_qa", session_id=session_id)
@@ -66,7 +66,7 @@ class ChatService:
             await uow.commit()
         try:
             return await self._answer(session_id, question, on_date, product_ids, history, context, trace,
-                                      request_started)
+                                      request_started, roles)
         except BaseException:
             await self._release_lock(session_id)
             raise
@@ -82,6 +82,7 @@ class ChatService:
     async def _answer(
         self, session_id: str, question: str, on_date: date | None, product_ids: list[int] | None,
         history: list[dict], context: dict, trace: TraceContext, request_started: float,
+        roles: tuple[str, ...] | list[str] = (),
     ) -> dict:
         trace.record("chat_history_load", request_started, output_excerpt="completed")
         products_started = time.perf_counter()
@@ -147,6 +148,7 @@ class ChatService:
                     "on_date": on_date,
                     "current_turn_id": user_message_id,
                     "conversation_memory": memory,
+                    "user_roles": list(roles),
                     **({"selected_products": selected_products} if selected_products else {}),
                     **({"product_candidates": product_hints} if product_hints and not selected_products else {}),
                 },

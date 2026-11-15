@@ -13,7 +13,7 @@ from uuid import uuid4
 from langgraph.graph import END, START, StateGraph
 
 from app.modules.tax_qa.domain.applicability import confirmed_company_context
-from app.modules.tax_qa.domain.cit_calculation import cit_applies
+from app.modules.tax_qa.domain.cit_calculation import amount_asked, cit_applies
 from app.modules.tax_qa.domain.conversation_memory import completed_memory, with_failed_replies_marked
 from app.modules.tax_qa.domain.products import offered_picker
 from app.modules.tax_qa.workflows.nodes import TaxQADeps, make_nodes, response
@@ -88,8 +88,10 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     def calculates(state: TaxQAState) -> bool:
         # plan 2026-11-12: a CIT turn with a figure gets the calculator's result and its pinned passages, which can
         # answer it even when the search found nothing (the same reason pins_without_search exists).
+        # Phase 2 (feedback 15/11): also an amount asked for a period with no figure yet, whose figures are asked for.
         return bool(deps.settings.tax_qa_cit_calculator_enabled and deps.cit_calculator is not None
-                    and cit_applies(state))
+                    and (cit_applies(state) or (deps.settings.tax_qa_cit_income_parts_enabled
+                                                and amount_asked(state))))
 
     def without_search(state: TaxQAState) -> str:
         if pins_without_search(state):
@@ -180,8 +182,10 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     # cit_calculate does nothing on a turn it does not apply to, so every agent turn passes it.
     graph.add_edge("pin_vat_rules", "cit_calculate")
     # An agent with no source to cite can only guess: ask instead (nothing found and nothing pinned).
-    graph.add_conditional_edges("cit_calculate", lambda state: "agent_research" if state.get("context_chunks")
-                                else "ask_clarification", ["agent_research", "ask_clarification"])
+    # A response from cit_calculate (no right to the revenue, no figure yet: feedback 15/11) ends the turn.
+    graph.add_conditional_edges("cit_calculate", lambda state: END if state.get("response") else "agent_research"
+                                if state.get("context_chunks") else "ask_clarification",
+                                [END, "agent_research", "ask_clarification"])
     graph.add_conditional_edges("agent_research", lambda state: END if state.get("response") else "agent_check",
                                 [END, "agent_check"])
     graph.add_conditional_edges(
@@ -239,6 +243,7 @@ async def run_tax_qa(
     }
     state["company_context"] = confirmed_company_context(state)
     state["selected_products"] = request.get("selected_products", [])
+    state["user_roles"] = list(request.get("user_roles") or [])
     state["product_candidates"] = request.get("product_candidates", [])
     memory_enabled = (deps.settings.tax_qa_conversation_memory_enabled or deps.settings.tax_qa_request_units_enabled
                       or deps.settings.tax_qa_case_resolution_enabled)
