@@ -137,3 +137,30 @@ class ERPDataTool:
             {"product_id": product_id},
         )
         return {str(row["variant_id"]): float(row["quantity"]) for row in rows}
+
+    async def annual_revenue(self, year: int) -> dict:
+        """Sales revenue of a calendar year (revenue_between)."""
+        return await self.revenue_between(year, 1, 12)
+
+    async def revenue_between(self, year: int, first_month: int, last_month: int) -> dict:
+        """Sales revenue of the months [first_month, last_month] of a year from the completed invoices (spec
+        2026-11-15 §3, §10): subtotal less discount, so VAT excluded, returns subtracted. Not the Java dashboard's
+        figure, which sums total_amount (VAT included). Also the invoice counts and the first and last invoice
+        times, to tell whether the data covers the months."""
+        if not 2000 <= year <= 2100 or not 1 <= first_month <= last_month <= 12:
+            raise ValueError("year must be between 2000 and 2100 and months a range within it")
+        rows = await self._rows(
+            """
+            SELECT COALESCE(SUM(CASE WHEN type = 'SALE' THEN subtotal - discount_amount
+                                     WHEN type = 'RETURN' THEN -(subtotal - discount_amount) END), 0) AS amount,
+                   COUNT(*) FILTER (WHERE type = 'SALE') AS sale_count,
+                   COUNT(*) FILTER (WHERE type = 'RETURN') AS return_count,
+                   MIN(created_at) AS first_at, MAX(created_at) AS last_at
+            FROM invoices
+            WHERE status = 'COMPLETED' AND type IN ('SALE', 'RETURN')
+              AND created_at >= make_date(:year, :first, 1)
+              AND created_at < make_date(:year, :first, 1) + make_interval(months => :months)
+        """,
+            {"year": year, "first": first_month, "months": last_month - first_month + 1},
+        )
+        return rows[0]

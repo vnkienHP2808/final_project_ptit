@@ -159,6 +159,12 @@ class Settings(BaseSettings):
     tax_qa_cit_calculator_enabled: bool = False
     tax_qa_cit_calculator_max_tokens: int = Field(default=3000, ge=0)
     tax_qa_cit_calculator_seconds: float = Field(default=2.0, gt=0)
+    # spec 2026-11-15-cit-revenue-from-invoices: when the user gave no prior-year revenue, read it from the ERP
+    # invoices (OWNER/ADMIN/ACCOUNTANT only) within the same time limit. Off: the user is asked, as before.
+    tax_qa_cit_erp_revenue_enabled: bool = False
+    # same spec §10 (phase 2): without a taxable income from the user, code makes it for the period asked (a year, a
+    # quarter, months) from that period's revenue and the deductible costs the user gave. Off: the user is asked.
+    tax_qa_cit_income_parts_enabled: bool = False
     tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
     # plan 2026-11-13-conversation-fast-path: a message the local embedding model finds clearly closer to labelled
     # dialogue examples (app/data/conversation_examples.v1.json) than to business ones skips the paid router and is

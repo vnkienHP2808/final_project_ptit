@@ -18,7 +18,7 @@ from tests.unit.test_tax_qa_graph import FakeRetrieval, base_gateway, deps, requ
 @pytest.mark.parametrize("field_conf,evidence_conf", [(0.32, 0.9), (0.9, 0.23)])
 async def test_missing_fact_precheck_requires_confident_field_and_source(field_conf, evidence_conf):
     class WeakField(FakeDecisions):
-        async def ask(self, *args):
+        async def ask(self, *args, **kwargs):
             result = await super().ask(*args)
             result["field"]["confidence"] = field_conf
             result["evidence"]["confidence"] = evidence_conf

@@ -84,7 +84,18 @@ def _cit(state: dict, result: dict) -> list[str]:
     view = result.get("cit_calculation")
     if not view:
         return []
-    return ["Tính thuế TNDN bằng công thức theo biểu thuế suất trong kho luật"]
+    lines = ["Tính thuế TNDN bằng công thức theo biểu thuế suất trong kho luật"]
+    erp = view.get("erp_revenue") or {}
+    if erp.get("used"):  # counts only: the amount is the company's data, the panel shows how the answer was made
+        lines.append(f"Lấy doanh thu {erp['year']} từ {erp['sale_count']:,} hóa đơn trên hệ thống".replace(",", "."))
+    elif "used" in erp:
+        lines.append(f"Hóa đơn năm {erp['year']} chưa đủ cả năm, sẽ hỏi lại doanh thu")
+    income = view.get("income_derivation")
+    if income and "income" in income:
+        lines.append(f"Tính thu nhập tính thuế {income['span']} từ doanh thu và chi phí")
+    elif income:
+        lines.append(f"Thiếu số liệu để tính thu nhập tính thuế {income['span']}, sẽ hỏi lại")
+    return lines
 
 
 def _research(state: dict, result: dict) -> list[str]:

@@ -18,14 +18,17 @@ a year, "hằng năm", "mỗi năm", ...) may stand before or after the amount w
 
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Literal
 
 from app.shared.money import locate_vnd
-from app.shared.periods import RELATIVE_YEARS, relative_year
+from app.shared.periods import RELATIVE_YEARS, months_phrase, relative_year
 
-Field = Literal["revenue", "taxable_income"]
+# revenue and taxable_income set the rate and the amount; the four others make up the taxable income when the user
+# gives it in parts (spec 2026-11-15 §10, 113/VBHN-VPQH Điều 7)
+Field = Literal["revenue", "taxable_income", "cost", "other_income", "exempt_income", "loss_carried"]
+INCOME_PARTS = ("cost", "other_income", "exempt_income", "loss_carried")
 Bound = Literal["exact", "upper", "upper_exclusive", "lower", "lower_inclusive"]
 
 
@@ -40,10 +43,19 @@ FIELD_WORDS: dict[str, frozenset[tuple[str, ...]]] = {
     "revenue": _phrases("doanh thu|chịu"),          # "doanh thu chịu thuế"; never "thu nhập"
     # never "doanh thu", never "chịu" ("thu nhập chịu thuế"), never "thu nhập" alone (accounting profit?)
     "taxable_income": _phrases("thu nhập tính thuế|tntt"),
+    # never "giá vốn" or "lương" alone: one part of the costs is not the deductible costs
+    "cost": _phrases("chi phí|chi phí được trừ|các khoản chi được trừ|khoản chi được trừ|chi phí hợp lý|"
+                     "chi phí hợp lệ|tổng chi phí"),
+    "other_income": _phrases("thu nhập khác|các khoản thu nhập khác|khoản thu nhập khác"),
+    "exempt_income": _phrases("thu nhập được miễn thuế|thu nhập miễn thuế|các khoản thu nhập được miễn thuế"),
+    "loss_carried": _phrases("lỗ|khoản lỗ|các khoản lỗ|lỗ được kết chuyển|lỗ kết chuyển|lỗ chuyển sang|"
+                             "được kết chuyển|kết chuyển|chuyển sang|từ|các năm trước|năm trước"),
 }
 # A taxable_income quote that uses SHARED_WORDS must name its field ("thu nhập tính thuế"/"TNTT"); one with only a
 # number, a year, fillers or a loss/qualifier ("500 triệu", "năm 2026 là 500 triệu") is fine: the fact gives the field.
-NAMED_FIELD_REQUIRED = frozenset({"taxable_income"})
+NAMED_FIELD_REQUIRED = frozenset({"taxable_income", *INCOME_PARTS})
+# "không có thu nhập khác", "chưa có lỗ": a part given as none (read_amount returns 0 for it)
+NONE_WORDS = _phrases("không có|chưa có|không phát sinh|chưa phát sinh|không")
 FILLER_WORDS = _phrases("là|đạt|được|đạt được|đã|xác định|có")
 HYPOTHETICAL_WORDS = _phrases("nếu|giả sử|giả định")
 CURRENCY_WORDS = frozenset({"đồng", "vnđ", "vnd", "đ"})
@@ -82,6 +94,7 @@ class QuoteAmount:
     loss: bool
     years: frozenset[int] = frozenset()  # every "năm/kỳ <year>" of the quote
     hypothetical: bool = False                                  # "nếu", "giả sử", "giả định"
+    months: tuple[int, int] | None = None  # "quý 3", "tháng 7-9": read only when the caller allows months
 
 
 @dataclass(frozen=True)
@@ -119,7 +132,7 @@ def _year_at(tokens: list[_Token], i: int, words: frozenset[str] = PERIOD_WORDS)
 
 def _phrase_at(tokens: list[_Token], i: int, vocabulary: frozenset[tuple[str, ...]]) -> int:
     """Length of the longest vocabulary phrase of word tokens starting at i, 0 when none."""
-    for size in (4, 3, 2, 1):
+    for size in (7, 6, 5, 4, 3, 2, 1):
         words = tokens[i:i + size]
         if len(words) == size and all(t.kind == "word" for t in words) and tuple(t.text for t in words) in vocabulary:
             return size
@@ -157,21 +170,70 @@ class _Refused(Exception):
 
 
 def read_amount(quote: str, field: Field, current_year: int | None = None,
-                tax_year: int | None = None) -> QuoteAmount | None:
+                tax_year: int | None = None, months: bool = False) -> QuoteAmount | None:
     """The single amount of a user quote for that field, or None when any word of it is not understood.
 
     The amount is located with app.shared.money.locate_vnd, and its extra refusals are kept deliberately: they only
     ever turn a reading into a refusal. The years seen are returned for the caller to check against the period.
-    `current_year` (and the `tax_year` asked) turn on the conversation reading of the module doc.
+    `current_year` (and the `tax_year` asked) turn on the conversation reading of the module doc. `months` lets one
+    quarter or run of months (app.shared.periods.months_phrase) stand in the quote; it is returned, never ignored.
+    An income part given as none ("không có thu nhập khác") reads as 0.
     """
+    text = unicodedata.normalize("NFC", quote or "").lower()
+    span = None
+    if months:
+        found = months_phrase(text)
+        if found is not None:
+            span, year, start, end = found
+            text = text[:start] + (f" năm {year} " if year else " ") + text[end:]
     try:
-        return _read_amount(quote, field, _Periods(current_year, tax_year))
+        amount = _read_amount(text, field, _Periods(current_year, tax_year))
+        if amount is None and field in INCOME_PARTS:
+            amount = _read_none(text, field, _Periods(current_year, tax_year))
     except _Refused:
         return None
+    return amount if amount is None or span is None else replace(amount, months=span)
 
 
-def _read_amount(quote: str, field: Field, periods: _Periods) -> QuoteAmount | None:
-    text = unicodedata.normalize("NFC", quote or "").lower()
+def _read_none(text: str, field: Field, periods: _Periods) -> QuoteAmount | None:
+    """0 for an income part the quote says there is none of, every word understood; else None."""
+    if "?" in text or locate_vnd(text) is not None:
+        return None
+    tokens = [t for t in _tokens(text, len(text), len(text)) or [] if t.kind != "amount"]
+    vocabulary = SHARED_WORDS | FIELD_WORDS[field] | FILLER_WORDS
+    years: set[int] = set()
+    negated = named = False
+    i = 0
+    while i < len(tokens):
+        if tokens[i].kind == "sep":
+            i += 1
+            continue
+        year = _year_at(tokens, i)
+        if year is not None:
+            years.add(year)
+            i += 2
+            continue
+        period = periods.at(tokens, i)
+        if period is not None:
+            years.update({period[1]} - {None})
+            i += period[0]
+            continue
+        size = _phrase_at(tokens, i, NONE_WORDS) if not negated else 0
+        if size:
+            negated = True
+            i += size
+            continue
+        size = _phrase_at(tokens, i, vocabulary)
+        if not size:
+            return None
+        named |= tuple(t.text for t in tokens[i:i + size]) in FIELD_WORDS[field]
+        i += size
+    if not (negated and named):
+        return None
+    return QuoteAmount(Decimal(0), "exact", False, False, frozenset(years))
+
+
+def _read_amount(text: str, field: Field, periods: _Periods) -> QuoteAmount | None:
     if "?" in text:
         return None  # a question is not an answer
     located = locate_vnd(text)

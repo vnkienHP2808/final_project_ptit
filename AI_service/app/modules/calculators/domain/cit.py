@@ -200,7 +200,12 @@ def _evaluate(facts: list[CitFact], tax_year: int, rules: list[RuleRow],
         out = []
         for f in usable:
             if f["field"] == field and accepts(f["period"]):
-                amount = read_amount(f["quote"], field, current_year, tax_year)
+                if f.get("amount") is not None:  # read by code (ERP invoices, a derived taxable income)
+                    given = Decimal(f["amount"])
+                    amount = QuoteAmount(abs(given), f.get("bound", "exact"), bool(f.get("approximate")), given < 0,
+                                         frozenset({year}))
+                else:
+                    amount = read_amount(f["quote"], field, current_year, tax_year)
                 # a year in the quote must be the period's year ("doanh thu năm 2024" is not the 2025 revenue)
                 if amount is None or len(amount.years) > 1 or amount.years - {year}:
                     return None
