@@ -191,6 +191,10 @@ it('ClarificationCard renders the question and string or object options', async 
   expect(onSelect).toHaveBeenCalledWith('Khấu trừ')
   rerender(<ClarificationCard question='Q' options={[{ value: 'a', label: 'Lựa chọn A' }]} value='a' />)
   expect(screen.getByRole('button', { name: 'Lựa chọn A' })).toHaveAttribute('aria-pressed', 'true')
+  // Hộp chọn sản phẩm có tiêu đề riêng, không lẫn với câu hỏi bổ sung dữ kiện
+  rerender(<ClarificationCard title='Chọn sản phẩm' question='Sản phẩm nào?' />)
+  expect(screen.getByRole('group', { name: 'Chọn sản phẩm' })).toBeInTheDocument()
+  expect(screen.queryByText('Trợ lý cần bổ sung thông tin')).toBeNull()
 })
 
 it('ClarificationCard disables options when disabled', async () => {
@@ -282,4 +286,11 @@ it('LimitationNote renders default titles per kind and items', () => {
   )
   expect(screen.getByText('Chưa đủ căn cứ để kết luận.')).toBeInTheDocument()
   expect(screen.getByText('Gắn sản phẩm cụ thể.')).toBeInTheDocument()
+})
+
+it('a clarification with "- " lines shows the lead line bold and the items as a plain list (feedback 16/11)', () => {
+  render(<ClarificationCard question={'Để tính chính xác hơn, anh/chị có thể bổ sung:\n- Mục một;\n- Mục hai.'} />)
+  const items = screen.getAllByRole('listitem')
+  expect(items.map((li) => li.textContent)).toEqual(['Mục một;', 'Mục hai.'])
+  expect(screen.getByText('Để tính chính xác hơn, anh/chị có thể bổ sung:').tagName).toBe('SPAN')
 })

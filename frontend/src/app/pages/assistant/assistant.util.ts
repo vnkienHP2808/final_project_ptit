@@ -27,7 +27,21 @@ const citationNumber = (label: string | null) => {
 }
 
 /** Gộp citation cùng nhãn (hợp đồng: nhiều phần tử có thể cùng label/chunk_id với quote khác nhau) */
-function groupCitations(citations: Citation[]): CitationGroup[] {
+/**
+ * Gộp citation cùng nhãn và đánh số 1, 2, 3… theo thứ tự câu trả lời nhắc tới (góp ý 16/11: số [C7], [C12]… là nhãn nội
+ * bộ của ngữ cảnh, không theo thứ tự đọc); nguồn không được nhắc trong câu trả lời xếp sau, giữ thứ tự gốc.
+ */
+function groupCitations(citations: Citation[], answer = ''): CitationGroup[] {
+  const groups = groupByLabel(citations)
+  const order = [...answer.matchAll(/\[(C\d+)\]/g)].map((m) => m[1])
+  const rank = (g: CitationGroup) => {
+    const i = order.indexOf(g.label)
+    return i === -1 ? order.length + groups.indexOf(g) : i
+  }
+  return [...groups].sort((a, b) => rank(a) - rank(b)).map((g, i) => (g.n === undefined ? g : { ...g, n: i + 1 }))
+}
+
+function groupByLabel(citations: Citation[]): CitationGroup[] {
   const groups = new Map<string, CitationGroup>()
   citations.forEach((c, i) => {
     const key = c.label ?? `#${i}`
