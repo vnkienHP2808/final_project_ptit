@@ -98,6 +98,17 @@ def _cit(state: dict, result: dict) -> list[str]:
     return lines
 
 
+def _period_tax(state: dict, result: dict) -> list[str]:
+    view = result.get("period_tax")
+    if not view:
+        return []
+    if view.get("denied"):
+        return ["Tài khoản không có quyền xem số liệu kinh doanh, sẽ hỏi số liệu"]
+    names = {"VAT": "thuế GTGT", "PIT": "thuế TNCN"}
+    done = [names[t] for t, r in view["taxes"].items() if r["status"] == "computed"]
+    return [f"Tính {' và '.join(done)} {view['span']} từ số liệu trên hệ thống"] if done else []
+
+
 def _research(state: dict, result: dict) -> list[str]:
     turn = result.get("agent_turn") or {}
     if result.get("response") or not turn:
@@ -154,6 +165,7 @@ DESCRIBERS: dict[str, Callable[[dict, dict], list[str]]] = {
     "repair_retrieval": _added,
     "pin_vat_rules": _vat_rules,
     "cit_calculate": _cit,
+    "period_tax_calculate": _period_tax,
     "agent_research": _research,
     "agent_check": _check,
     "agent_revise": _revise,

@@ -22,13 +22,18 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Literal
 
+from app.shared.calculation import PERIOD_INPUTS
 from app.shared.money import locate_vnd
 from app.shared.periods import RELATIVE_YEARS, months_phrase, relative_year
 
 # revenue and taxable_income set the rate and the amount; the four others make up the taxable income when the user
 # gives it in parts (spec 2026-11-15 §10, 113/VBHN-VPQH Điều 7)
-Field = Literal["revenue", "taxable_income", "cost", "other_income", "exempt_income", "loss_carried"]
+Field = Literal["revenue", "taxable_income", "cost", "other_income", "exempt_income", "loss_carried",
+                "vat_input_other", "vat_carried", "pit_other", "employer_insurance"]
 INCOME_PARTS = ("cost", "other_income", "exempt_income", "loss_carried")
+# PERIOD_INPUTS (app.shared.calculation): the figures the "cần bổ sung" block of a period answer asks for (feedback
+# 16/11: the user's answer was never read back): VAT input of services and other costs, VAT credit carried from the
+# previous period, PIT withheld outside the payroll, the employer's social insurance (a CIT cost)
 Bound = Literal["exact", "upper", "upper_exclusive", "lower", "lower_inclusive"]
 
 
@@ -50,10 +55,36 @@ FIELD_WORDS: dict[str, frozenset[tuple[str, ...]]] = {
     "exempt_income": _phrases("thu nhập được miễn thuế|thu nhập miễn thuế|các khoản thu nhập được miễn thuế"),
     "loss_carried": _phrases("lỗ|khoản lỗ|các khoản lỗ|lỗ được kết chuyển|lỗ kết chuyển|lỗ chuyển sang|"
                              "được kết chuyển|kết chuyển|chuyển sang|từ|các năm trước|năm trước"),
+    # period inputs: only the words that name the figure; the words that may describe it are DETAIL_WORDS
+    "vat_input_other": _phrases("đầu vào|thuế đầu vào|đầu vào được khấu trừ"),
+    "vat_carried": _phrases("chuyển sang|chuyển từ|kết chuyển|chuyển kỳ|chuyển kỳ trước|chuyển từ kỳ trước|"
+                            "kỳ trước chuyển sang|còn được khấu trừ|chưa khấu trừ hết|chưa được khấu trừ hết"),
+    "pit_other": _phrases("ngoài bảng lương|ngoài lương|ngoài tiền lương|ngoài bảng tính lương"),
+    "employer_insurance": _phrases("bhxh|bhyt|bhtn|kpcđ|bảo hiểm|bảo hiểm xã hội|bảo hiểm y tế|bảo hiểm thất nghiệp|"
+                                   "kinh phí công đoàn"),
+}
+# Words that may describe a period input but never name it alone ("tiền điện 5 triệu" is a cost, not its VAT).
+DETAIL_WORDS: dict[str, frozenset[tuple[str, ...]]] = {
+    "vat_input_other": _phrases(
+        "gtgt|vat|giá trị gia tăng|được khấu trừ|khấu trừ|của|các|và|hóa đơn|mua|mua vào|dịch vụ|mua dịch vụ|"
+        "chi phí|chi phí khác|khác|tiền|điện|nước|điện nước|thuê|thuê nhà|mặt bằng|thuê mặt bằng|vận chuyển|"
+        "internet|viễn thông|quảng cáo|sửa chữa|trong|trong kỳ|kỳ này|ngoài|phiếu nhập|phiếu nhập hàng|nhập hàng|"
+        "không qua|số|số thuế"),
+    "vat_carried": _phrases(
+        "gtgt|vat|giá trị gia tăng|thuế đầu vào|đầu vào|số|số thuế|còn|được|khấu trừ|kỳ trước|kỳ sau|kỳ này|từ|"
+        "sang|của|tháng trước|quý trước|trước|chuyển"),
+    "pit_other": _phrases(
+        "tncn|thu nhập cá nhân|đã khấu trừ|khấu trừ|đã|của|các|khoản|khoản khác|trả|khi trả|cho|người lao động|"
+        "nhân viên|cá nhân|và|tiền|thưởng|tiền thưởng|hoa hồng|thù lao|dịch vụ|trong kỳ|thu nhập|thu nhập khác"),
+    "employer_insurance": _phrases(
+        "doanh nghiệp đóng|phần doanh nghiệp|công ty đóng|đóng|phần|của|và|các|khoản|tiền|cho|người lao động|"
+        "nhân viên|chi|chi phí|trích|phía|bên|xã hội|y tế|thất nghiệp"),
 }
 # A taxable_income quote that uses SHARED_WORDS must name its field ("thu nhập tính thuế"/"TNTT"); one with only a
 # number, a year, fillers or a loss/qualifier ("500 triệu", "năm 2026 là 500 triệu") is fine: the fact gives the field.
-NAMED_FIELD_REQUIRED = frozenset({"taxable_income", *INCOME_PARTS})
+NAMED_FIELD_REQUIRED = frozenset({"taxable_income", *INCOME_PARTS, *PERIOD_INPUTS})
+# "không có thu nhập khác", "không có số chuyển kỳ trước": read as 0
+NONE_FIELDS = frozenset({*INCOME_PARTS, *PERIOD_INPUTS})
 # "không có thu nhập khác", "chưa có lỗ": a part given as none (read_amount returns 0 for it)
 NONE_WORDS = _phrases("không có|chưa có|không phát sinh|chưa phát sinh|không")
 FILLER_WORDS = _phrases("là|đạt|được|đạt được|đã|xác định|có")
@@ -188,7 +219,7 @@ def read_amount(quote: str, field: Field, current_year: int | None = None,
             text = text[:start] + (f" năm {year} " if year else " ") + text[end:]
     try:
         amount = _read_amount(text, field, _Periods(current_year, tax_year))
-        if amount is None and field in INCOME_PARTS:
+        if amount is None and field in NONE_FIELDS:
             amount = _read_none(text, field, _Periods(current_year, tax_year))
     except _Refused:
         return None
@@ -200,7 +231,7 @@ def _read_none(text: str, field: Field, periods: _Periods) -> QuoteAmount | None
     if "?" in text or locate_vnd(text) is not None:
         return None
     tokens = [t for t in _tokens(text, len(text), len(text)) or [] if t.kind != "amount"]
-    vocabulary = SHARED_WORDS | FIELD_WORDS[field] | FILLER_WORDS
+    vocabulary = SHARED_WORDS | FIELD_WORDS[field] | DETAIL_WORDS.get(field, frozenset()) | FILLER_WORDS
     years: set[int] = set()
     negated = named = False
     i = 0
@@ -265,7 +296,8 @@ def _read_amount(text: str, field: Field, periods: _Periods) -> QuoteAmount | No
             if before and before[-1].text == LOSS_PREFIX:
                 before = before[:-1]
 
-    vocabulary = SHARED_WORDS | FIELD_WORDS[field] | FILLER_WORDS | HYPOTHETICAL_WORDS
+    vocabulary = (SHARED_WORDS | FIELD_WORDS[field] | DETAIL_WORDS.get(field, frozenset()) | FILLER_WORDS
+                  | HYPOTHETICAL_WORDS)
     years: set[int] = set()
     hypothetical = named = shared = False
     i = 0
@@ -289,7 +321,7 @@ def _read_amount(text: str, field: Field, periods: _Periods) -> QuoteAmount | No
         phrase = tuple(t.text for t in before[i:i + size])
         hypothetical |= phrase in HYPOTHETICAL_WORDS
         named |= phrase in FIELD_WORDS[field]
-        shared |= phrase in SHARED_WORDS
+        shared |= phrase in SHARED_WORDS or phrase in DETAIL_WORDS.get(field, frozenset())
         i += size
     if field in NAMED_FIELD_REQUIRED and shared and not named:
         return None  # "thu nhập của công ty", "tính thuế 500 triệu": not said to be the taxable income

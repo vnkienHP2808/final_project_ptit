@@ -48,3 +48,19 @@ def test_ai_runs_with_the_measured_tax_qa_flags_on_by_default():
         env = services()[name]["environment"]
         for flag in MEASURED_FLAGS:
             assert env[f"TAX_QA_{flag}_ENABLED"] == f"${{AI_TAX_QA_{flag}_ENABLED:-true}}", (name, flag)
+
+
+def test_erp_tax_inputs_load_after_the_seed_and_ship_with_ai_init():
+    """Spec 2026-11-16 §3: the payroll totals view comes after the full seed on a new volume, and ai-init (which
+    creates ai_reader later) runs it again so the grants apply."""
+    from scripts.bootstrap_platform_ai import ERP_MIGRATIONS, INPUT_TABLES
+
+    mounts = [v.split(":")[1] for v in services()["postgres"]["volumes"] if "docker-entrypoint-initdb.d" in v]
+    assert mounts.index("/docker-entrypoint-initdb.d/07-ai-tax-inputs.sql") == len(mounts) - 1
+    dockerfile = (ROOT / "AI_service/Dockerfile.platform").read_text(encoding="utf-8")
+    ignore = (ROOT / "AI_service/Dockerfile.platform.dockerignore").read_text(encoding="utf-8")
+    for migration in ERP_MIGRATIONS:
+        name = migration.split("/")[1]
+        assert f"COPY db/migrations/{name} ./{migration}" in dockerfile
+        assert f"!db/migrations/{name}" in ignore
+    assert {"ai_payroll_monthly", "supplier_payments"} <= set(INPUT_TABLES) and "payrolls" not in INPUT_TABLES

@@ -34,11 +34,19 @@ from app.modules.tax_qa.domain.cit_income import (
     asked_span,
     denied_reply,
     derivation,
+    erp_costs,
     income_fact,
+    scenario_facts,
+    tier_scenarios,
+    with_insurance,
 )
+from app.modules.tax_qa.domain.cit_income import run_rate as income_run_rate
+from app.modules.tax_qa.domain.period_tax import period_facts
 from app.modules.tax_qa.workflows.agent_answer import passage_entry
 from app.modules.tax_qa.workflows.nodes.common import INSUFFICIENT_CONFIDENCE_CAP, response
+from app.modules.tax_qa.workflows.nodes.period_tax import applies as period_applies
 from app.modules.tax_qa.workflows.state import TaxQAState
+from app.shared.money import format_rate, format_vnd
 from app.shared.tracing import TraceContext
 
 
@@ -94,6 +102,34 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return None
         return erp_revenue(row, prior, months)
 
+    async def period_figures(span, started: float) -> dict | None:
+        """The span's monthly ERP figures for its deductible costs; None when the ERP cannot tell (then asked)."""
+        try:
+            return await asyncio.wait_for(deps.period_reader.period_figures(span.year, *span.months),
+                                          timeout=settings.tax_qa_cit_calculator_seconds)
+        except Exception as exc:  # noqa: BLE001 - ERP down, slow or unconfigured: the costs are asked for
+            record({"erp_costs_failed": type(exc).__name__, "span": span.label}, started)
+            return None
+
+    async def rate_scenarios(given: list, year: int, compute) -> list[dict]:
+        """spec 2026-11-16 §5: no prior-year revenue to choose the rate, so the amount per rate row, each on its
+        stated condition. Only computed cases are kept; their rate and formula passages are pinned by the caller."""
+        tiers = await asyncio.wait_for(deps.cit_calculator.rate_tiers(year),
+                                       timeout=settings.tax_qa_cit_calculator_seconds)
+        cases = []
+        for case in tier_scenarios(tiers, year - 1):
+            outcome = await compute([*given, *scenario_facts(case, year - 1)])
+            if outcome.status != "computed" or outcome.amount is None or outcome.rate is None:
+                continue
+            # every step's passage: the rate, the related-party exclusion when assumed, the formula (live 16/11:
+            # without the exclusion's passage the agent said the source never names that condition)
+            bases = [outcome.legal_basis[s.legal_basis_index] if s.legal_basis_index is not None else None
+                     for s in outcome.steps]
+            last = outcome.steps[-1]
+            cases.append({**case, "rate_text": format_rate(outcome.rate), "amount": format_vnd(outcome.amount),
+                          "substituted": last.substituted, "bases": bases})
+        return cases
+
     def texts(state: TaxQAState) -> list[str]:
         units = state.get("request_units", [])
         return [t for t in (state.get("question"), *(u.get("query") for u in units),
@@ -119,7 +155,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return await asyncio.wait_for(deps.cit_calculator.compute(given, year, current_year=current),
                                           timeout=settings.tax_qa_cit_calculator_seconds)
 
-        assumed, erp, income = None, None, None
+        assumed, erp, income, scenarios = None, None, None, []
         try:
             result = await compute(facts)
             # an undated revenue ("doanh thu năm … 5 tỷ"): computed again as the prior year's, on a stated condition
@@ -142,14 +178,28 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                         and deps.revenue_reader is not None):
                     period = await invoices(state, span.year, started, span.months)
                     if period and not period.get("denied"):
-                        period = {**period, "used": not period["partial"]}
-                income = derivation(parts, unclear, span, period)
+                        # spec 2026-11-16: with ERP costs on, a period missing some months is used on a stated
+                        # assumption (the answer says which months have no data)
+                        period = {**period, "used": not period["partial"] or settings.tax_qa_cit_erp_costs_enabled}
+                costs = None
+                if ("cost" not in parts and settings.tax_qa_cit_erp_costs_enabled
+                        and deps.period_reader is not None and may_view_revenue(state.get("user_roles"))):
+                    costs = erp_costs(await period_figures(span, started), span)
+                    if costs is not None and deps.period_calculator is not None:
+                        # the employer's insurance the "cần bổ sung" block asked for (feedback 16/11)
+                        given, _ = deps.period_calculator.user_inputs(period_facts(state), span.year, [span.months],
+                                                                      current)
+                        costs = with_insurance(costs, given)
+                income = derivation(parts, unclear, span, period, costs)
                 if "income" not in income:  # asked once: also what the rate needs that the user never mentioned
                     income["also_asked"] = rate_inputs_unasked(result.missing_fields, facts, year, current)
                 if "income" in income:
                     with_income = [*facts, *([erp_revenue_fact(erp)] if erp and erp.get("used") else []),
                                    income_fact(income, year)]
                     result = await compute(with_income)
+                    if ("revenue" in result.missing_fields and settings.tax_qa_cit_erp_costs_enabled
+                            and hasattr(deps.cit_calculator, "rate_tiers")):
+                        scenarios = await rate_scenarios(with_income, year, compute)
         except Exception as exc:  # noqa: BLE001 - CalculatorUnavailable, a timeout or a rule data error: no number
             record({"unavailable": type(exc).__name__, "tax_year": year}, started)
             return {}
@@ -175,10 +225,27 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         provisional = labels[count] if len(bases) > count else None
         view = calculation_view(result, year, labels[:count], assumed, provisional, erp, income,
                                 labels[-1] if income else None)
+        if scenarios:
+            wanted = list(dict.fromkeys(b for case in scenarios for b in case["bases"] if b is not None))
+            try:
+                more, extra = await pin({**state, "context_chunks": [*state.get("context_chunks", []), *added]},
+                                        wanted)
+            except Exception as exc:  # noqa: BLE001 - the cases are shown without a citable label
+                more, extra = [], [None] * len(wanted)
+                record({"pin_failed": type(exc).__name__, "basis": "rate_scenarios"}, started)
+            label_of = dict(zip(wanted, extra, strict=True))
+            added = [*added, *more]
+            view["run_rate"] = income_run_rate(income)
+            view["rate_scenarios"] = [
+                {key: value for key, value in case.items() if key != "bases"}
+                | {"source": ", ".join(dict.fromkeys(label_of[b] for b in case["bases"] if label_of.get(b))) or None}
+                for case in scenarios]
         if income and labels[-1]:
             view["income_derivation"] = {**income, "source": labels[-1]}
         record({**view, "facts": [f["fact_id"] for f in facts], "pinned": [c["label"] for c in added]}, started)
+        # spec 2026-11-16: a turn also asking VAT/PIT gets one denial for every tax from period_tax_calculate
         if (income and "income" not in income and settings.tax_qa_cit_erp_revenue_enabled
+                and not period_applies(deps, state)
                 and deps.revenue_reader is not None and not may_view_revenue(state.get("user_roles"))
                 and not any(f["field"] in FIGURES for f in facts)):
             # feedback 15/11: no right to the revenue and no figure yet: the denial and what to give, written by code

@@ -3,6 +3,8 @@
 import json
 import unicodedata
 
+from app.modules.tax_qa.domain.product_resolution import normalized
+
 FIELDS = ("id", "name", "description", "category_id", "category", "tax_category_id", "updated_at",
           "tax_code", "rate", "tax_type", "treatment", "effective_from", "effective_to", "variants")
 
@@ -88,14 +90,26 @@ def candidate_context(state: dict) -> str:
             "tên sản phẩm. Kết luận pháp lý vẫn phải dẫn nguồn [C#].")
 
 
+def named_in(text: str, hint: dict) -> bool:
+    """The answer names this candidate by its full name or a SKU (accents and punctuation ignored)."""
+    said = f" {normalized(text)} "
+    names = [normalized(n) for n in [hint.get("name"), *hint.get("skus", [])] if isinstance(n, str)]
+    return any(f" {n} " in said for n in names if n)
+
+
 def offered_picker(hints: list[dict], final: dict, result: dict, agent: bool) -> dict | None:
-    """The partial matches offered as a product picker, or None. The agent path saw them as hints and answered on
-    a condition, so its answer always offers them; the older path only when its analysis asked for the product."""
+    """The partial matches offered as a product picker, or None. The older path offers them all when its analysis
+    asked for the product. The agent path offers only those its answer named («nếu sản phẩm anh/chị hỏi là …»):
+    a fragment match the answer ignored is no product question (14/11: "nhân viên" matched "Ca phe nhan xuat
+    khau"; the picker then held the next question as a reply to it)."""
     if not hints or final.get("selected_products") or final.get("product_resolution"):
         return None
     asked = result.get("status") == "needs_clarification" and result.get("clarification_field") == "product"
-    answered = agent and result.get("status") in {"answered", "needs_clarification", "insufficient_evidence"}
-    if not (asked or answered):
-        return None
+    if not asked:
+        if not (agent and result.get("status") in {"answered", "needs_clarification", "insufficient_evidence"}):
+            return None
+        hints = [h for h in hints if named_in(result.get("answer") or "", h)]
+        if not hints:
+            return None
     return {"status": "ambiguous", "matched_by": "partial", "products": [], "candidates": hints[:PICKER_LIMIT],
             "more_candidates": len(hints) > PICKER_LIMIT}

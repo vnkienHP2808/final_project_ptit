@@ -157,7 +157,8 @@ async def test_partial_word_matches_never_stop_a_question_and_travel_as_hints(hi
     await ChatService(lambda: database, workflow, 4, reader).ask("s", question, {}, 7)
     forwarded = workflow.call_args.args[0]
     assert workflow.await_count == 1 and not forwarded.get("selected_products")
-    assert {c["id"] for c in forwarded["product_candidates"]} <= {4, 6}  # hints, not a decision
+    # hints at most, not a decision; since 16/11 a fragment ("toàn bộ" -> "Banh quy bo") is not even a hint
+    assert {c["id"] for c in forwarded.get("product_candidates", [])} <= {4, 6}
 
 
 async def test_several_exact_names_still_stop_with_a_picker():

@@ -10,6 +10,7 @@ COPY AI_service/migrations ./migrations
 COPY AI_service/alembic.ini .
 COPY AI_service/scripts ./scripts
 COPY db/migrations/002_ai_inputs.sql ./erp/002_ai_inputs.sql
+COPY db/migrations/005_ai_tax_inputs.sql ./erp/005_ai_tax_inputs.sql
 COPY AI_service/deploy/corpus ./seed
 COPY AI_service/deploy/database/manifest.json ./database/manifest.json
 EXPOSE 8000

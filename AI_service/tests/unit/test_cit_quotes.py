@@ -507,3 +507,20 @@ def test_thousands_dot_before_ty_is_refused_but_other_forms_read():
     assert read_amount("doanh thu năm 2025 là 2.500 triệu", "revenue").value == 2_500_000_000
     assert read_amount("doanh thu năm 2025 là 2.500.000.000 đồng", "revenue").value == 2_500_000_000
     assert read_amount("doanh thu năm 2025 là 2,5 tỷ", "revenue").value == 2_500_000_000
+
+
+def test_period_inputs_need_the_words_that_name_them():
+    """feedback 16/11: the figures of the "cần bổ sung" block; a word describing the figure never names it alone."""
+    def value(quote, field):
+        found = read_amount(quote, field, 2026, 2026, months=True)
+        return None if found is None else found.value
+
+    assert value("thuế GTGT đầu vào của tiền điện, nước, thuê mặt bằng quý 3 là 20 triệu",
+                 "vat_input_other") == Decimal(20_000_000)
+    assert value("tiền điện 5 triệu", "vat_input_other") is None
+    assert value("số thuế GTGT còn được khấu trừ kỳ trước chuyển sang là 5 triệu", "vat_carried") == Decimal(5_000_000)
+    assert value("không có số chuyển kỳ trước", "vat_carried") == Decimal(0)
+    assert value("thuế TNCN đã khấu trừ ngoài bảng lương 3 triệu", "pit_other") == Decimal(3_000_000)
+    assert value("thuế TNCN 3 triệu", "pit_other") is None
+    assert value("BHXH, BHYT, BHTN doanh nghiệp đóng quý 3 là 86 triệu", "employer_insurance") == Decimal(86_000_000)
+    assert value("doanh nghiệp đóng 86 triệu", "employer_insurance") is None
