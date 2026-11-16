@@ -205,10 +205,11 @@ export function useAssistantChat({
         }
       )
       const trace = thinkingRef.current
-      // Câu có khối suy nghĩ thì chữ hiện dần như đang viết; câu xã giao hiện ngay
+      // Câu trả lời đến qua stream hiện dần như đang viết (kể cả câu xã giao); khối suy nghĩ chỉ khi AI đã tra cứu
       pushItem(sid, {
         ...responseToTurn(data),
-        ...(worthShowing(trace) ? { thinking: finishTrace(trace, Date.now()), reveal: true } : {})
+        ...(trace?.stages.length ? { reveal: true } : {}),
+        ...(worthShowing(trace) ? { thinking: finishTrace(trace, Date.now()) } : {})
       })
       callbacks.current.onSettled?.()
     } catch (error) {

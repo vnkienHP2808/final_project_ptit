@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Icon } from '../core/Icon'
+import { buildFillTemplate, groupByTopic, splitClarification, topicShort } from './answer-groups'
 
 export type ClarificationChoice = string | { value: string; label: string }
 
@@ -15,22 +16,45 @@ export interface ClarificationCardProps {
   disabled?: boolean
   /** Tiêu đề khối; hộp chọn sản phẩm dùng tiêu đề riêng để không lẫn với câu hỏi bổ sung dữ kiện */
   title?: string
+  /** Bấm "Điền vào ô chat": nhận mẫu các số liệu cần điền (chỉ hiện khi có mục theo loại thuế) */
+  onFill?: (template: string) => void
 }
 
-/** "Câu dẫn:\n- mục 1;\n- mục 2." → câu dẫn đậm, các mục là danh sách chữ thường (góp ý 16/11: in đậm cả khối) */
+/**
+ * "Câu dẫn:
+- mục 1;
+- mục 2." → câu dẫn đậm, các mục chữ thường (góp ý 16/11: in đậm cả khối).
+ * Mục có tiền tố loại thuế ("Thuế GTGT: …") gom mỗi thuế một hàng; mục không tiền tố ở hàng "Chung" trên cùng
+ * (spec 2026-11-16-ai-answer-compact §4.2).
+ */
 function renderQuestion(question: ReactNode): ReactNode {
-  if (typeof question !== 'string' || !/\n\s*-\s/.test(question)) return question
-  const lines = question.split('\n').filter((l) => l.trim())
-  const lead = lines.filter((l) => !/^\s*-\s/.test(l))
-  const items = lines.filter((l) => /^\s*-\s/.test(l)).map((l) => l.replace(/^\s*-\s+/, ''))
+  const parts = typeof question === 'string' ? splitClarification(question) : null
+  if (!parts) return question
+  const groups = groupByTopic(parts.items)
+  const byTax = groups.some((g) => g.topic)
   return (
     <>
-      {lead.length > 0 && <span>{lead.join(' ')}</span>}
-      <ul className='sb-clarify__list'>
-        {items.map((item, i) => (
-          <li key={i}>{item}</li>
-        ))}
-      </ul>
+      {parts.lead && <span>{parts.lead}</span>}
+      {byTax ? (
+        <ul className='sb-clarify__groups'>
+          {[...groups.filter((g) => !g.topic), ...groups.filter((g) => g.topic)].map((g) => (
+            <li key={g.topic ?? 'chung'} className='sb-clarify__row'>
+              <span className='sb-clarify__tax'>{g.topic ? topicShort(g.topic) : 'Chung'}</span>
+              <span className='sb-clarify__items'>
+                {g.items.map((item, i) => (
+                  <span key={i}>{item}</span>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className='sb-clarify__list'>
+          {parts.items.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      )}
     </>
   )
 }
@@ -42,8 +66,10 @@ export function ClarificationCard({
   onSelect,
   hint = 'Chọn một phương án hoặc trả lời trong ô bên dưới.',
   disabled = false,
-  title = 'Trợ lý cần bổ sung thông tin'
+  title = 'Trợ lý cần bổ sung thông tin',
+  onFill
 }: ClarificationCardProps) {
+  const template = onFill && typeof question === 'string' ? buildFillTemplate(question) : null
   return (
     <div className='sb-clarify' role='group' aria-label={title}>
       <span className='sb-clarify__head'>
@@ -71,7 +97,17 @@ export function ClarificationCard({
           })}
         </div>
       )}
-      {hint && <span className='sb-clarify__hint'>{hint}</span>}
+      {(hint || template) && (
+        <div className='sb-clarify__foot'>
+          {template && (
+            <button type='button' className='sb-clarify__fill' disabled={disabled} onClick={() => onFill?.(template)}>
+              <Icon name='edit' size={12} />
+              Điền vào ô chat
+            </button>
+          )}
+          {hint && <span className='sb-clarify__hint'>{hint}</span>}
+        </div>
+      )}
     </div>
   )
 }

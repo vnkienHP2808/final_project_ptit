@@ -313,9 +313,12 @@ it('sending shows the question and a waiting bubble, then the answer with citati
   expect(screen.getByText(/chỉ được khấu trừ phần dùng cho hoạt động chịu thuế/)).toBeInTheDocument()
   expect(screen.getByText('hạch toán riêng').tagName).toBe('STRONG')
   expect(screen.getByText('Đã trả lời')).toBeInTheDocument()
-  // Hai trích dẫn cùng nhãn C2 gộp thành một nguồn
-  expect(screen.getByText(/Căn cứ pháp lý/)).toHaveTextContent('Căn cứ pháp lý (1)')
+  // Lưu ý và căn cứ thu vào một hàng (spec 2026-11-16-ai-answer-compact); hai trích dẫn cùng nhãn C2 là một nguồn
+  expect(screen.queryByText('Chưa xét trường hợp tài sản cố định dùng chung.')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: /1 lưu ý/ }))
   expect(screen.getByText('Chưa xét trường hợp tài sản cố định dùng chung.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /Căn cứ: 1 văn bản/ }))
+  expect(screen.getByRole('button', { name: /^1\s*Điều 23$/ })).toBeInTheDocument()
 
   // Bấm nhãn [C2] trong câu trả lời mở nguồn trong SidePanel; số hiển thị theo thứ tự trích dẫn nên C2 là nguồn 1
   await userEvent.click(screen.getAllByRole('button', { name: 'Nguồn 1' })[0])
@@ -808,4 +811,55 @@ it('clicking the open conversation in the history list reloads it (review 5)', a
   await waitFor(() => expect(ai.getSession).toHaveBeenCalledTimes(2))
   expect(ai.getSession).toHaveBeenLastCalledWith('sess-3')
   expect(await screen.findByText('Câu trả lời đã lưu trong lịch sử.')).toBeInTheDocument()
+})
+
+// Câu tính thuế theo kỳ: khối cần bổ sung liệt kê số liệu theo thuế (period_tax.period_clarification)
+const withFigures = (sessionId: string): ChatResponse => ({
+  ...answered(sessionId),
+  clarification: [
+    'Để tính chính xác hơn, anh/chị có thể bổ sung:',
+    '- Thuế GTGT: thuế GTGT đầu vào của hóa đơn mua dịch vụ (điện, nước…) trong kỳ;',
+    '- Thuế TNCN: số thuế TNCN đã khấu trừ ngoài bảng lương trong kỳ (nếu có).'
+  ].join(String.fromCharCode(10))
+})
+
+it('"Điền vào ô chat" puts the figures template in the composer; sending keeps only the filled lines', async () => {
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(withFigures(body.session_id))))
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  await ask('Thuế quý 3 phải nộp bao nhiêu?')
+  await userEvent.click(await screen.findByRole('button', { name: 'Điền vào ô chat' }))
+  const box = screen.getByRole('textbox', { name: 'Câu hỏi' })
+  expect(box).toHaveValue(
+    [
+      'Bổ sung số liệu:',
+      '- Thuế GTGT: thuế GTGT đầu vào của hóa đơn mua dịch vụ trong kỳ: ',
+      '- Thuế TNCN: số thuế TNCN đã khấu trừ ngoài bảng lương trong kỳ: '
+    ].join(String.fromCharCode(10))
+  )
+  expect(box).toHaveFocus()
+  // Con trỏ đứng cuối mục đầu tiên: gõ số là điền đúng dòng đó
+  const firstLine =
+    'Bổ sung số liệu:'.length + 1 + '- Thuế GTGT: thuế GTGT đầu vào của hóa đơn mua dịch vụ trong kỳ: '.length
+  await waitFor(() => expect((box as HTMLTextAreaElement).selectionStart).toBe(firstLine))
+  await userEvent.keyboard('25 triệu{Enter}')
+  await waitFor(() => expect(ai.sendChat).toHaveBeenCalledTimes(2))
+  expect(ai.sendChat.mock.calls[1][0].question).toBe(
+    ['Bổ sung số liệu:', '- Thuế GTGT: thuế GTGT đầu vào của hóa đơn mua dịch vụ trong kỳ: 25 triệu'].join(
+      String.fromCharCode(10)
+    )
+  )
+  expect(box).toHaveValue('')
+})
+
+it('sending an unfilled figures template sends nothing and keeps the text', async () => {
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(withFigures(body.session_id))))
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  await ask('Thuế quý 3 phải nộp bao nhiêu?')
+  await userEvent.click(await screen.findByRole('button', { name: 'Điền vào ô chat' }))
+  await userEvent.keyboard('{Enter}')
+  expect(await screen.findByText('Anh/chị điền ít nhất một số liệu rồi gửi.')).toBeInTheDocument()
+  expect(ai.sendChat).toHaveBeenCalledTimes(1)
+  expect((screen.getByRole('textbox', { name: 'Câu hỏi' }) as HTMLTextAreaElement).value).toMatch(/^Bổ sung số liệu:/)
 })

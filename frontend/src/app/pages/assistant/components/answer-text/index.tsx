@@ -6,7 +6,11 @@ interface AnswerTextProps {
   text: string
   citations: CitationGroup[]
   onCitation: (group: CitationGroup) => void
+  /** Đang hiện dần: con trỏ nhấp nháy ở cuối chữ đang viết */
+  caret?: boolean
 }
+
+const Caret = () => <span className='sb-caret' aria-hidden='true' />
 
 // Câu trả lời của AI là văn bản thuần có vài dấu markdown: đoạn cách nhau bằng dòng trống, dòng "- " là gạch đầu dòng,
 // "1. " là danh sách số, **đậm**, và nhãn trích dẫn [C1]. Chỉ dựng đúng chừng đó thẻ, không render HTML từ server.
@@ -74,54 +78,63 @@ function toBlocks(text: string): Block[] {
 }
 
 /** Hiện câu trả lời: đoạn, danh sách, chữ đậm và nhãn [C1] bấm được để mở nguồn */
-const AnswerText = ({ text, citations, onCitation }: AnswerTextProps) => (
-  <>
-    {toBlocks(text).map((block, bi) => {
-      if (block.type === 'p') {
-        return (
-          <p key={bi}>
-            {block.lines.map((line, li) => (
-              <span key={li}>
-                {li > 0 && <br />}
-                {renderInline(line, citations, onCitation)}
-              </span>
-            ))}
-          </p>
-        )
-      }
-      if (block.type === 'table') {
-        const [head, ...body] = block.rows
-        return (
-          <table key={bi} className='sb-answer-table'>
-            <thead>
-              <tr>
-                {head.map((c, ci) => (
-                  <th key={ci}>{renderInline(c, citations, onCitation)}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {body.map((row, ri) => (
-                <tr key={ri}>
-                  {row.map((c, ci) => (
-                    <td key={ci}>{renderInline(c, citations, onCitation)}</td>
+const AnswerText = ({ text, citations, onCitation, caret = false }: AnswerTextProps) => {
+  const blocks = toBlocks(text)
+  const last = blocks.length - 1
+  return (
+    <>
+      {blocks.map((block, bi) => {
+        const tail = caret && bi === last
+        if (block.type === 'p') {
+          return (
+            <p key={bi}>
+              {block.lines.map((line, li) => (
+                <span key={li}>
+                  {li > 0 && <br />}
+                  {renderInline(line, citations, onCitation)}
+                </span>
+              ))}
+              {tail && <Caret />}
+            </p>
+          )
+        }
+        if (block.type === 'table') {
+          const [head, ...body] = block.rows
+          return (
+            <table key={bi} className='sb-answer-table'>
+              <thead>
+                <tr>
+                  {head.map((c, ci) => (
+                    <th key={ci}>{renderInline(c, citations, onCitation)}</th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {body.map((row, ri) => (
+                  <tr key={ri}>
+                    {row.map((c, ci) => (
+                      <td key={ci}>{renderInline(c, citations, onCitation)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )
+        }
+        const List = block.type
+        return (
+          <List key={bi}>
+            {block.items.map((item, ii) => (
+              <li key={ii}>
+                {renderInline(item, citations, onCitation)}
+                {tail && ii === block.items.length - 1 && <Caret />}
+              </li>
+            ))}
+          </List>
         )
-      }
-      const List = block.type
-      return (
-        <List key={bi}>
-          {block.items.map((item, ii) => (
-            <li key={ii}>{renderInline(item, citations, onCitation)}</li>
-          ))}
-        </List>
-      )
-    })}
-  </>
-)
+      })}
+    </>
+  )
+}
 
 export default AnswerText
