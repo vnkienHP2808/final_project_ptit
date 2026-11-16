@@ -367,6 +367,65 @@
   font-weight: var(--weight-regular);
   color: var(--text-body);
 }
+.sb-clarify__groups {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);
+  color: var(--text-body);
+  white-space: normal;
+}
+.sb-clarify__row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.sb-clarify__items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sb-clarify__tax {
+  flex-shrink: 0;
+  min-width: 46px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  border: 1px solid var(--ai-clarify-border);
+  color: var(--ai-clarify-fg);
+  font: var(--weight-semibold) var(--text-2xs) / 18px var(--font-sans);
+  text-align: center;
+}
+.sb-clarify__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.sb-clarify__fill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--amber-500);
+  background: var(--surface-card);
+  color: var(--amber-800);
+  font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.sb-clarify__fill:hover {
+  background: var(--amber-50);
+}
+.sb-clarify__fill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .sb-clarify__q {
   font: var(--weight-semibold) var(--text-base) / 1.55 var(--font-sans);
   color: var(--text-strong);
@@ -699,7 +758,181 @@
   color: var(--slate-800);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
+/* Câu trả lời vừa tới (spec hiện chữ kiểu Claude): đoạn/bảng mới hiện mờ → rõ, con trỏ ở cuối chữ đang viết; các
+   khối sau chữ hiện lần lượt. Tin trong lịch sử không có sb-msg--entering nên không chuyển động. */
+.sb-msg--entering .sb-msg__answer > div > * {
+  animation: sb-fade-up 260ms ease-out both;
+}
+.sb-msg--entering .sb-msg__bubble > :not(.sb-msg__answer):not(.sb-thinking) {
+  animation: sb-fade-up 320ms ease-out both;
+}
+.sb-msg--entering .sb-msg__bubble > .sb-ctx {
+  animation-delay: 40ms;
+}
+.sb-msg--entering .sb-msg__bubble > .sb-clarify {
+  animation-delay: 80ms;
+}
+.sb-msg--entering .sb-msg__bubble > .sb-limit {
+  animation-delay: 140ms;
+}
+.sb-msg--entering .sb-msg__bubble > .sb-details {
+  animation-delay: 200ms;
+}
+.sb-msg--entering .sb-msg__bubble > .sb-msg__foot {
+  animation-delay: 260ms;
+}
+.sb-caret {
+  display: inline-block;
+  width: 7px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.15em;
+  border-radius: 2px;
+  background: var(--ai-accent);
+  animation: sb-caret-blink 900ms steps(1) infinite;
+}
+@keyframes sb-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-msg--entering *,
+  .sb-caret {
+    animation: none !important;
+  }
+}
+
+/* Hàng thu gọn lưu ý và căn cứ (AnswerDetails, spec 2026-11-16-ai-answer-compact) */
+.sb-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sb-details__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sb-details__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+.sb-details__toggle:hover {
+  background: var(--ai-surface);
+}
+.sb-details__toggle[aria-expanded='true'] {
+  background: var(--ai-surface);
+  border-color: var(--ai-citation-border);
+  color: var(--text-strong);
+}
+.sb-details__toggle:focus-visible,
+.sb-details__art:focus-visible {
+  outline: 2px solid var(--ai-accent);
+  outline-offset: 1px;
+}
+.sb-details__preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ai-citation-fg);
+  font-weight: var(--weight-regular);
+}
+.sb-details__panel {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--ai-limit-bg);
+  color: var(--ai-limit-fg);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sb-details__group ul {
+  margin: 2px 0 0;
+  padding-left: 16px;
+  list-style: disc;
+}
+.sb-details__topic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
+.sb-details__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font: var(--weight-medium) var(--text-2xs) / 16px var(--font-sans);
+  text-align: center;
+}
+.sb-details__docs {
+  list-style: none;
+}
+.sb-details__docs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.sb-details__doc {
+  min-width: 128px;
+  font-weight: var(--weight-semibold);
+  color: var(--ai-citation-fg);
+}
+.sb-details__arts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.sb-details__art {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px 2px 3px;
+  border: 1px solid var(--ai-citation-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  color: var(--text-body);
+  font: var(--weight-regular) var(--text-2xs) / 1.4 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.sb-details__art:hover {
+  background: var(--ai-citation-bg);
+  border-color: var(--blue-300);
+}
+.sb-details__num {
+  min-width: 18px;
+  border-radius: 3px;
+  background: var(--ai-citation-bg);
+  color: var(--ai-citation-fg);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
 .sb-calc,
+.sb-details,
 .sb-clarify,
 .sb-aisug,
 .sb-limit,
