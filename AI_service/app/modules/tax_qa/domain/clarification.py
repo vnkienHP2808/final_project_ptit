@@ -66,6 +66,12 @@ FACT_MEANINGS: dict[str, str] = {
     "other_income": "thu nhập khác ngoài bán hàng (lãi tiền gửi, thanh lý tài sản...); \"không có\" cũng ghi",
     "exempt_income": "thu nhập được miễn thuế TNDN; \"không có\" cũng ghi",
     "loss_carried": "lỗ các năm trước được kết chuyển sang kỳ này; \"không có\" cũng ghi",
+    "vat_input_other": "thuế GTGT đầu vào của hóa đơn mua dịch vụ, chi phí khác (điện, nước, thuê mặt bằng…) ngoài "
+                       "phiếu nhập hàng; quote giữ chữ \"đầu vào\"; \"không có\" cũng ghi",
+    "vat_carried": "số thuế GTGT còn được khấu trừ của kỳ trước chuyển sang; \"không có\" cũng ghi",
+    "pit_other": "thuế TNCN đã khấu trừ ngoài bảng lương (thưởng, thù lao…); quote giữ chữ \"ngoài bảng lương\"; "
+                 "\"không có\" cũng ghi",
+    "employer_insurance": "số BHXH, BHYT, BHTN phần doanh nghiệp đóng; quote giữ tên khoản bảo hiểm",
     "profit": "lợi nhuận kế toán",
     "related_party": "là công ty con hoặc có quan hệ liên kết hay không",
     "business_type": "loại hình kinh doanh",

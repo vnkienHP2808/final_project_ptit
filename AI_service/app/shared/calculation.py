@@ -10,6 +10,8 @@ MISSING_ORDER = ("taxable_income", "revenue", "related_party")
 # the user's figures a taxable income is made of (spec 2026-11-15 §10); the optional ones count as 0 when not given
 INCOME_PARTS = ("revenue", "cost", "other_income", "exempt_income", "loss_carried")
 INCOME_OPTIONAL = ("other_income", "exempt_income", "loss_carried")
+# what the "cần bổ sung" block of a period answer asks for (calculators.domain.quotes.PERIOD_INPUTS)
+PERIOD_INPUTS = ("vat_input_other", "vat_carried", "pit_other", "employer_insurance")
 
 
 class CitFact(TypedDict):
@@ -81,9 +83,33 @@ class CalculatorUnavailable(Exception):
     """The rule store could not be read; callers must not produce a number."""
 
 
+class PeriodTaxCalculatorPort(Protocol):
+    """VAT and PIT of a period from monthly ERP figures (spec 2026-11-16-period-tax-calculation §5), pure code."""
+
+    def vat(self, figures: dict, months: list[str], prior_revenue: Decimal | None, span: str,
+            inputs: dict | None = None) -> dict: ...
+
+    def pit(self, figures: dict, months: list[str], span: str, inputs: dict | None = None) -> dict: ...
+
+    def user_inputs(self, facts: list[CitFact], year: int, spans: list[tuple[int, int]],
+                    current_year: int) -> tuple[dict[str, dict], list[str]]:
+        """The figures the user added for a period answer (PERIOD_INPUTS), read by the calculator's allow-list:
+        ({field: {"fact_id", "value", "approximate", "hypothetical", "months"}}, fields not understood)."""
+
+    def bases(self) -> dict[str, LegalBasis]:
+        """The passages the steps rest on, by key (document, path and the quote a statement cites)."""
+
+    def months(self, year: int, first: int, last: int) -> list[str]:
+        """The "YYYY-MM" keys of the months."""
+
+
 class CitCalculatorPort(Protocol):
     async def compute(self, facts: list[CitFact], tax_year: int, current_year: int | None = None) -> CitResult:
         """current_year: the year the user spoke in; given, relative years and "per year" figures are read."""
+
+    async def rate_tiers(self, tax_year: int) -> list[dict]:
+        """The usable rate rows of the year: {"rate", "revenue_min_exclusive", "revenue_max", "not_for"} as strings
+        (spec 2026-11-16 §5: a provisional amount per rate when the prior-year revenue is unknown)."""
 
     def income_parts(self, facts: list[CitFact], year: int, months: tuple[int, int],
                      current_year: int) -> tuple[dict[str, dict], list[str]]:

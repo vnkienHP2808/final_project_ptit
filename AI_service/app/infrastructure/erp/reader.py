@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache, wraps
 
 from sqlalchemy import text
@@ -7,6 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from app.config import get_settings
 from app.modules.tax_qa.domain.product_resolution import ACCENTED, ASCII
 from app.shared.errors import ServiceUnavailable
+
+
+def _money(value) -> str:
+    return str(Decimal(value).quantize(Decimal("0.01")))
 
 
 def product_read_errors(method):
@@ -164,3 +169,81 @@ class ERPDataTool:
             {"year": year, "first": first_month, "months": last_month - first_month + 1},
         )
         return rows[0]
+
+    async def period_figures(self, year: int, first_month: int, last_month: int) -> dict:
+        """Monthly figures of the months [first_month, last_month] for the period tax calculators (AI spec
+        2026-11-16 §4). Only months with a completed invoice, a completed purchase or a payroll appear. Amounts are
+        Decimal strings. Cost of goods sold uses each variant's current cost price (no historical cost is stored)."""
+        if not 2000 <= year <= 2100 or not 1 <= first_month <= last_month <= 12:
+            raise ValueError("year must be between 2000 and 2100 and months a range within it")
+        span = {"year": year, "first": first_month, "months": last_month - first_month + 1}
+        window = ("{column} >= make_date(:year, :first, 1) "
+                  "AND {column} < make_date(:year, :first, 1) + make_interval(months => :months)")
+        sales = await self._rows(f"""
+            SELECT to_char(created_at, 'YYYY-MM') AS month,
+                   COALESCE(SUM(subtotal - discount_amount) FILTER (WHERE type = 'SALE'), 0) AS sales_revenue,
+                   COALESCE(SUM(tax_amount) FILTER (WHERE type = 'SALE'), 0) AS sales_vat,
+                   COUNT(*) FILTER (WHERE type = 'SALE') AS sale_count,
+                   COALESCE(SUM(subtotal - discount_amount) FILTER (WHERE type = 'RETURN'), 0) AS return_revenue,
+                   COALESCE(SUM(tax_amount) FILTER (WHERE type = 'RETURN'), 0) AS return_vat,
+                   COUNT(*) FILTER (WHERE type = 'RETURN') AS return_count
+            FROM invoices
+            WHERE status = 'COMPLETED' AND type IN ('SALE', 'RETURN') AND {window.format(column="created_at")}
+            GROUP BY 1""", span)
+        # The weighted-average cost at the time of sale (invoice_items.unit_cost, platform migration 004) when the
+        # ERP has it; otherwise each variant's current cost price, flagged so the answer says it is not exact.
+        snapshot = bool(await self._rows("SELECT 1 FROM information_schema.columns "
+                                         "WHERE table_name = 'invoice_items' AND column_name = 'unit_cost'"))
+        cost = "COALESCE(l.unit_cost, v.cost_price)" if snapshot else "v.cost_price"
+        cogs = await self._rows(f"""
+            SELECT to_char(i.created_at, 'YYYY-MM') AS month,
+                   COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN l.quantity ELSE -l.quantity END * {cost}), 0)
+                       AS cogs
+            FROM invoice_items l JOIN invoices i ON i.id = l.invoice_id JOIN product_variants v ON v.id = l.variant_id
+            WHERE i.status = 'COMPLETED' AND i.type IN ('SALE', 'RETURN') AND {window.format(column="i.created_at")}
+            GROUP BY 1""", span)
+        purchases = await self._rows(f"""
+            WITH po AS (
+                SELECT id, to_char(date, 'YYYY-MM') AS month, tax_amount, payment_status,
+                       COALESCE(btrim(supplier_invoice_no), '') = '' AS no_invoice,
+                       total_amount >= 5000000 AS large,
+                       EXISTS (SELECT 1 FROM supplier_payment_allocations a
+                               JOIN supplier_payments p ON p.id = a.payment_id
+                               WHERE a.purchase_order_id = purchase_orders.id AND p.payment_method = 'CASH') AS cash
+                FROM purchase_orders
+                WHERE status = 'COMPLETED' AND {window.format(column="date")})
+            SELECT month,
+                   COALESCE(SUM(tax_amount), 0) AS purchase_vat, COUNT(*) AS purchase_count,
+                   COALESCE(SUM(tax_amount) FILTER (WHERE no_invoice), 0) AS no_invoice_vat,
+                   COUNT(*) FILTER (WHERE no_invoice) AS no_invoice_count,
+                   COALESCE(SUM(tax_amount) FILTER (WHERE NOT no_invoice AND large AND cash), 0) AS cash_large_vat,
+                   COUNT(*) FILTER (WHERE NOT no_invoice AND large AND cash) AS cash_large_count,
+                   COALESCE(SUM(tax_amount) FILTER (WHERE NOT no_invoice AND large AND NOT cash
+                                                    AND payment_status <> 'PAID'), 0) AS unpaid_large_vat,
+                   COUNT(*) FILTER (WHERE NOT no_invoice AND large AND NOT cash AND payment_status <> 'PAID')
+                       AS unpaid_large_count
+            FROM po GROUP BY 1""", span)
+        months = [f"{year}-{m:02d}" for m in range(first_month, last_month + 1)]
+        payroll = await self._rows("""
+            SELECT period, status, employees, total_income, taxable_income, pit_amount, insurance_base
+            FROM ai_payroll_monthly WHERE period = ANY(CAST(:months AS text[]))""", {"months": months})
+        result: dict[str, dict] = {}
+
+        def month(key: str) -> dict:
+            return result.setdefault(key, {})
+
+        for rows in (sales, cogs, purchases):
+            for row in rows:
+                month(row["month"]).update({k: (_money(v) if k.endswith(("vat", "revenue", "cogs")) else int(v))
+                                            for k, v in row.items() if k != "month"})
+        for row in payroll:
+            group = "final" if row["status"] in ("APPROVED", "PAID") else "draft"
+            totals = month(row["period"]).setdefault("payroll", {}).setdefault(
+                group, {"employees": 0, "total_income": "0", "taxable_income": "0", "pit_amount": "0",
+                        "insurance_base": "0"})
+            totals["employees"] += int(row["employees"])
+            for key in ("total_income", "taxable_income", "pit_amount", "insurance_base"):
+                totals[key] = _money(Decimal(totals[key]) + Decimal(row[key]))
+        company = await self.company_context()
+        return {"months": dict(sorted(result.items())), "vat_method": company.get("tax_method"),
+                "cogs_basis": "sale_snapshot" if snapshot else "current_cost"}

@@ -165,6 +165,16 @@ class Settings(BaseSettings):
     # same spec §10 (phase 2): without a taxable income from the user, code makes it for the period asked (a year, a
     # quarter, months) from that period's revenue and the deductible costs the user gave. Off: the user is asked.
     tax_qa_cit_income_parts_enabled: bool = False
+    # spec 2026-11-16-period-tax-calculation §5: without deductible costs from the user, the provisional CIT of the
+    # period uses the ERP's (cost of goods sold at current cost price + approved payroll income), and a period whose
+    # invoices miss some months is still used, both stated as assumptions. Needs the two flags above.
+    tax_qa_cit_erp_costs_enabled: bool = False
+    # same spec §7: a question asking the VAT or PIT amount of a period (year, quarter, months) gets them computed from
+    # the ERP (OWNER/ADMIN/ACCOUNTANT only) by code before the agent explains them. Off: as before.
+    tax_qa_period_tax_enabled: bool = False
+    tax_qa_period_tax_seconds: float = Field(default=6.0, gt=0)  # each ERP read and the passage lookup
+    # its own pinning budget: the six VAT/PIT passages are ~5,300 tokens (live 16/11: two left out within 3,000)
+    tax_qa_period_tax_max_tokens: int = Field(default=6000, ge=0)
     tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
     # plan 2026-11-13-conversation-fast-path: a message the local embedding model finds clearly closer to labelled
     # dialogue examples (app/data/conversation_examples.v1.json) than to business ones skips the paid router and is

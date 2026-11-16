@@ -16,5 +16,6 @@
 !db/
 !db/migrations/
 !db/migrations/002_ai_inputs.sql
+!db/migrations/005_ai_tax_inputs.sql
 **/__pycache__/
 **/*.pyc
