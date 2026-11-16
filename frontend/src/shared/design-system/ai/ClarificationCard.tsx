@@ -13,6 +13,26 @@ export interface ClarificationCardProps {
   hint?: ReactNode
   /** Khóa các nút lựa chọn (đang chờ câu trả lời) */
   disabled?: boolean
+  /** Tiêu đề khối; hộp chọn sản phẩm dùng tiêu đề riêng để không lẫn với câu hỏi bổ sung dữ kiện */
+  title?: string
+}
+
+/** "Câu dẫn:\n- mục 1;\n- mục 2." → câu dẫn đậm, các mục là danh sách chữ thường (góp ý 16/11: in đậm cả khối) */
+function renderQuestion(question: ReactNode): ReactNode {
+  if (typeof question !== 'string' || !/\n\s*-\s/.test(question)) return question
+  const lines = question.split('\n').filter((l) => l.trim())
+  const lead = lines.filter((l) => !/^\s*-\s/.test(l))
+  const items = lines.filter((l) => /^\s*-\s/.test(l)).map((l) => l.replace(/^\s*-\s+/, ''))
+  return (
+    <>
+      {lead.length > 0 && <span>{lead.join(' ')}</span>}
+      <ul className='sb-clarify__list'>
+        {items.map((item, i) => (
+          <li key={i}>{item}</li>
+        ))}
+      </ul>
+    </>
+  )
 }
 
 export function ClarificationCard({
@@ -21,15 +41,16 @@ export function ClarificationCard({
   value,
   onSelect,
   hint = 'Chọn một phương án hoặc trả lời trong ô bên dưới.',
-  disabled = false
+  disabled = false,
+  title = 'Trợ lý cần bổ sung thông tin'
 }: ClarificationCardProps) {
   return (
-    <div className='sb-clarify' role='group' aria-label='Trợ lý cần bổ sung thông tin'>
+    <div className='sb-clarify' role='group' aria-label={title}>
       <span className='sb-clarify__head'>
         <Icon name='question-circle' size={13} />
-        Trợ lý cần bổ sung thông tin
+        {title}
       </span>
-      <div className='sb-clarify__q'>{question}</div>
+      <div className='sb-clarify__q'>{renderQuestion(question)}</div>
       {options.length > 0 && (
         <div className='sb-clarify__opts'>
           {options.map((o) => {

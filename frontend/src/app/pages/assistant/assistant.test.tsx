@@ -317,8 +317,8 @@ it('sending shows the question and a waiting bubble, then the answer with citati
   expect(screen.getByText(/Căn cứ pháp lý/)).toHaveTextContent('Căn cứ pháp lý (1)')
   expect(screen.getByText('Chưa xét trường hợp tài sản cố định dùng chung.')).toBeInTheDocument()
 
-  // Bấm nhãn [C2] trong câu trả lời mở nguồn trong SidePanel
-  await userEvent.click(screen.getAllByRole('button', { name: 'Nguồn 2' })[0])
+  // Bấm nhãn [C2] trong câu trả lời mở nguồn trong SidePanel; số hiển thị theo thứ tự trích dẫn nên C2 là nguồn 1
+  await userEvent.click(screen.getAllByRole('button', { name: 'Nguồn 1' })[0])
   const panel = await screen.findByRole('dialog', { name: '18/VBHN-BTC' })
   expect(within(panel).getByText('Nguồn trích dẫn C2')).toBeInTheDocument()
   expect(within(panel).getByText(/Cơ sở kinh doanh phải hạch toán riêng/)).toBeInTheDocument()
@@ -702,6 +702,11 @@ it('ambiguous product resolution shows the candidates; picking one sets it as co
   await ask('Sữa tươi chịu thuế GTGT bao nhiêu?')
 
   expect(await screen.findByRole('button', { name: 'Sữa tươi Vinamilk 1L · VNM-1L' })).toBeInTheDocument()
+  // Hộp chọn sản phẩm là khối riêng; câu hỏi bổ sung dữ kiện vẫn ở khối của nó
+  expect(screen.getByRole('group', { name: 'Chọn sản phẩm' })).toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'Trợ lý cần bổ sung thông tin' })).toHaveTextContent(
+    'Anh/chị đang hỏi về sản phẩm nào?'
+  )
   await userEvent.click(screen.getByRole('button', { name: 'Sữa tươi TH 1L · TH-1L' }))
 
   await waitFor(() => expect(ai.sendChat).toHaveBeenCalledTimes(2))

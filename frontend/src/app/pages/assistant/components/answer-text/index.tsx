@@ -29,7 +29,19 @@ function renderInline(text: string, citations: CitationGroup[], onCitation: Answ
   })
 }
 
-type Block = { type: 'p'; lines: string[] } | { type: 'ul' | 'ol'; items: string[] }
+type Block =
+  | { type: 'p'; lines: string[] }
+  | { type: 'ul' | 'ol'; items: string[] }
+  | { type: 'table'; rows: string[][] }
+
+const TABLE_ROW = /^\s*\|.*\|\s*$/
+const TABLE_RULE = /^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$/
+const cells = (line: string) =>
+  line
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((c) => c.trim())
 
 function toBlocks(text: string): Block[] {
   const blocks: Block[] = []
@@ -37,6 +49,12 @@ function toBlocks(text: string): Block[] {
     const last = blocks[blocks.length - 1]
     if (!line.trim()) {
       blocks.push({ type: 'p', lines: [] })
+      continue
+    }
+    if (TABLE_ROW.test(line)) {
+      if (TABLE_RULE.test(line)) continue
+      if (last && last.type === 'table') last.rows.push(cells(line))
+      else blocks.push({ type: 'table', rows: [cells(line)] })
       continue
     }
     const listType = BULLET.test(line) ? 'ul' : NUMBERED.test(line) ? 'ol' : null
@@ -50,7 +68,9 @@ function toBlocks(text: string): Block[] {
       blocks.push({ type: 'p', lines: [line] })
     }
   }
-  return blocks.filter((b) => (b.type === 'p' ? b.lines.length > 0 : b.items.length > 0))
+  return blocks.filter((b) =>
+    b.type === 'p' ? b.lines.length > 0 : b.type === 'table' ? b.rows.length > 0 : b.items.length > 0
+  )
 }
 
 /** Hiện câu trả lời: đoạn, danh sách, chữ đậm và nhãn [C1] bấm được để mở nguồn */
@@ -67,6 +87,29 @@ const AnswerText = ({ text, citations, onCitation }: AnswerTextProps) => (
               </span>
             ))}
           </p>
+        )
+      }
+      if (block.type === 'table') {
+        const [head, ...body] = block.rows
+        return (
+          <table key={bi} className='sb-answer-table'>
+            <thead>
+              <tr>
+                {head.map((c, ci) => (
+                  <th key={ci}>{renderInline(c, citations, onCitation)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {body.map((row, ri) => (
+                <tr key={ri}>
+                  {row.map((c, ci) => (
+                    <td key={ci}>{renderInline(c, citations, onCitation)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )
       }
       const List = block.type
