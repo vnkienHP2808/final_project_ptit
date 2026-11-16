@@ -406,7 +406,13 @@ class LLMGateway:
                     # otherwise three waits on the primary use up the whole chat deadline.
                     last_error = exc
                     break
-                except (APIConnectionError, RateLimitError) as exc:
+                except RateLimitError as exc:
+                    last_error = exc
+                    if index < len(candidates) - 1:
+                        # 13/11: flash-lite has one provider on OpenRouter; when it is rate-limited upstream, two more
+                        # tries and 1.5 s of backoff only delay the fallback (social replies took 5-7 s, not ~1.5 s).
+                        break
+                except APIConnectionError as exc:
                     last_error = exc
                 except json.JSONDecodeError as exc:
                     # The HTTP body itself is not JSON (feedback 12/11 turn 10: OpenRouter answered 200 with one);

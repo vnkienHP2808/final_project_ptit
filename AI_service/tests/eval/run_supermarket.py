@@ -28,8 +28,8 @@ def load_dataset(path=DATASET):
     dataset = json.loads(path.read_text(encoding="utf-8"))
     rows = dataset["questions"]
     ids = [row["id"] for row in rows]
-    if len(rows) != 50 or len(set(ids)) != 50:
-        raise ValueError("Expected 50 distinct supermarket cases")
+    if len(rows) != 47 or len(set(ids)) != 47:  # 50 until 14/11: 032, 036, 037 removed (corpus lacks their sources)
+        raise ValueError("Expected 47 distinct supermarket cases")
     for row in rows:
         if not row["query"].strip() or not row["check"].strip():
             raise ValueError("A question or review criterion is missing")
@@ -225,7 +225,7 @@ async def execute(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DATASET)
-    parser.add_argument("--ids", help="Comma-separated retail IDs; omission selects all50")
+    parser.add_argument("--ids", help="Comma-separated retail IDs; omission selects all 47")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--run-live", action="store_true", help="Calls the real local chat; incurs provider fees")
     parser.add_argument(

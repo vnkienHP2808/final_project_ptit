@@ -23,6 +23,14 @@ from app.shared.errors import IncompleteLegalContext, JevUnavailableError, LLMEr
 from app.shared.tracing import TraceContext, timed_phase
 
 
+def relevance_gate(ranked: list, settings) -> tuple[str, float]:
+    """The scale and threshold of the ranking that produced these passages: JEV's 0..3 when JEV ranked them, cosine
+    otherwise, including a turn whose JEV ranking failed and fell back to the local ranking (13/11 retail_044)."""
+    if settings.enable_jev and not any(getattr(c, "jev_fallback", False) for c in ranked):
+        return "jev", settings.jev_rerank_min_score
+    return "cosine", settings.relevance_threshold
+
+
 def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     retrieval, settings = deps.retrieval, deps.settings
 
@@ -57,8 +65,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             # three parts shared one passage).
             ranked = (await retrieval.rerank(ranking_query, candidates[:pool_budget],
                                              top_k=settings.rerank_top_k)) if pool_budget else []
-            method = "jev" if settings.enable_jev else "cosine"
-            threshold = settings.jev_rerank_min_score if settings.enable_jev else settings.relevance_threshold
+            method, threshold = relevance_gate(ranked, settings)
             qualified = [replace(c, unit_ids=[unit["unit_id"]]) for c in ranked
                          if relevance_decision([c], method=method, threshold=threshold)["passed"]]
             report = {"unit_id": unit["unit_id"], "request_quote": unit["request_quote"],
@@ -155,11 +162,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 ),
             }
         checked_at = time.perf_counter()
-        check = relevance_decision(
-            ranked,
-            method="jev" if settings.enable_jev else "cosine",
-            threshold=settings.jev_rerank_min_score if settings.enable_jev else settings.relevance_threshold,
-        )
+        method, threshold = relevance_gate(ranked, settings)
+        check = relevance_decision(ranked, method=method, threshold=threshold)
         if trace is not None:
             trace.record("retrieval_relevance", checked_at, output_excerpt=json.dumps(check))
         return {"candidates": ranked, "retrieval_relevance": check}

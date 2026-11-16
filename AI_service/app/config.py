@@ -100,7 +100,9 @@ class Settings(BaseSettings):
     # after a pause pays the handshake again (docs/verification/CONNECTION_WARMUP_20261113).
     connection_warmup_on_startup: bool = False
     connection_warmup_timeout_seconds: float = Field(default=5.0, gt=0)
-    llm_keepalive_seconds: float = Field(default=60.0, gt=0)
+    # 180 s stays under the 240 s OpenRouter was measured to keep an idle connection; the 60 s it replaced timed the
+    # same after a long pause, so this only spares the reconnect.
+    llm_keepalive_seconds: float = Field(default=180.0, gt=0)
     embedding_dim: int = 1024
     embedding_batch_size: int = 64
 
@@ -135,12 +137,19 @@ class Settings(BaseSettings):
     tax_qa_agent_answer_enabled: bool = False
     tax_qa_agent_extra_context_tokens: int = Field(default=3000, ge=0)  # beyond max_context_tokens, for searches
     # agent_answer/agent_revise prompt. v2 (experiment 11/11) adds one rule: every statement cites a source and what
-    # the source lacks goes to `missing`, not to an uncited statement that code drops silently.
-    tax_qa_agent_prompt_version: Literal["v1", "v2"] = "v1"
-    # Measured spike-2 latencies; a step runs only if the turn can still finish it inside chat_deadline_seconds.
-    tax_qa_agent_call_seconds: float = Field(default=10.0, ge=0)
-    tax_qa_agent_search_seconds: float = Field(default=5.0, ge=0)
-    tax_qa_agent_check_seconds: float = Field(default=6.0, ge=0)
+    # the source lacks goes to `missing`, not to an uncited statement that code drops silently. v4 (step 2, 15/11) is
+    # v2 in ReAct/IRCoT form: a turn that still searches writes only cases and searches, the last turn the answer.
+    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4"] = "v1"
+    # A step runs only if the turn can still finish it inside chat_deadline_seconds. Measured 14/11 on 406 saved Luna
+    # turns (docs/verification/TIME_BUDGET_20261114): research turn p75 12.9 s, search round p75 2.2 s, check p95
+    # 2.7 s + the margin, revision p50 8.5 s. The spike values (10/5/6) let 24 turns start a round that timed out.
+    tax_qa_agent_call_seconds: float = Field(default=13.0, ge=0)
+    tax_qa_agent_search_seconds: float = Field(default=2.5, ge=0)
+    tax_qa_agent_check_seconds: float = Field(default=5.0, ge=0)
+    tax_qa_agent_revise_seconds: float = Field(default=10.0, ge=0)
+    # v4 only: a turn that writes cases and searches but no answer. Estimate before measuring (call ≈ 2.3 s + 7.1 ms ×
+    # output tokens, p75 turn without the statements, options and missing it no longer writes).
+    tax_qa_agent_plan_seconds: float = Field(default=8.0, ge=0)
     # Time kept for agent_respond and the response path: every step after the first model turn is cut at
     # remaining - margin, so an overrun costs that step, not the whole checked answer.
     tax_qa_agent_margin_seconds: float = Field(default=2.0, ge=0)

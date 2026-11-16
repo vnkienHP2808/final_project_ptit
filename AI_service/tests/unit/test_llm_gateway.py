@@ -374,3 +374,47 @@ def test_checker_verdicts_go_out_as_one_required_key_per_claim_and_come_back_as_
         schema.model_validate({**body, "claim_evidence": {"1": verdict, "claim_2": verdict}})
     with pytest.raises(ValueError, match=r"expected IDs \[1, 2\], got \[1\]"):
         schema.model_validate({**body, "claim_evidence": {"claim_1": verdict}})
+
+
+def rate_limited() -> httpx.Response:
+    # 13/11 chain run: flash-lite, served only by Google AI Studio on OpenRouter, answered this three times in a row
+    return httpx.Response(429, json={"error": {"message": "Provider returned error", "code": 429, "metadata": {
+        "raw": "google/gemini-2.5-flash-lite is temporarily rate-limited upstream."}}})
+
+
+@respx.mock
+async def test_a_rate_limited_primary_fails_over_at_once_instead_of_waiting_out_its_retries(gateway: LLMGateway):
+    gateway.routes["conversation"] = type(gateway.routes["conversation"])("primary/model", "fallback/model", 5, 1000)
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.read())["model"]
+        calls.append(model)
+        if model == "primary/model":
+            return rate_limited()
+        return httpx.Response(200, json=chat_completion_json('{"intent": "x", "confidence": 1}', model=model))
+
+    respx.post(CHAT_URL).mock(side_effect=handler)
+    trace = TraceContext()
+    result = await gateway.structured_completion("conversation", "s", "u", IntentOut, trace=trace)
+    assert result.intent == "x"
+    assert calls == ["primary/model", "fallback/model"]
+    assert trace.events[0].used_fallback is True
+
+
+@respx.mock
+async def test_the_last_model_still_retries_a_rate_limit(gateway: LLMGateway):
+    gateway.routes["conversation"] = type(gateway.routes["conversation"])("primary/model", "fallback/model", 5, 1000)
+    calls: list[str] = []
+    answers = iter([rate_limited(), httpx.Response(200, json=chat_completion_json('{"intent": "y", "confidence": 1}'))])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.read())["model"]
+        calls.append(model)
+        return rate_limited() if model == "primary/model" else next(answers)
+
+    respx.post(CHAT_URL).mock(side_effect=handler)
+    result = await gateway.structured_completion("conversation", "s", "u", IntentOut)
+    assert result.intent == "y"
+    assert calls == ["primary/model", "fallback/model", "fallback/model"]  # nothing left to fail over to
+

@@ -29,6 +29,7 @@ class RetrievedChunk:
     reading_copy_of: str | None = None  # reviewed unchanged article; actual citation identity is retained
     unit_ids: list[str] = field(default_factory=list)
     branch_ids: list[str] = field(default_factory=list)  # planned cases this passage was searched for
+    jev_fallback: bool = False  # ranked locally because the JEV ranking failed: gate on cosine, not JEV's 0..3
 
     def to_state(self) -> dict:
         return {
