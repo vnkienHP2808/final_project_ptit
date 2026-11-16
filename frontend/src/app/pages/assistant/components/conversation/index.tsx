@@ -204,7 +204,7 @@ const AssistantConversation = ({
   }
 
   const renderAssistant = (turn: AssistantTurn, index: number) => {
-    const groups = groupCitations(turn.citations)
+    const groups = groupCitations(turn.citations, turn.answer)
     const items: CitationItem[] = groups.map((g) => ({
       id: g.key,
       n: g.n,
@@ -269,7 +269,12 @@ const AssistantConversation = ({
                   )}
                   {askedBefore && (
                     <ClarificationCard
-                      question='Có nhiều sản phẩm khớp. Anh/chị đang hỏi về sản phẩm nào?'
+                      title='Chọn sản phẩm'
+                      question={
+                        candidates.length > 1
+                          ? 'Có nhiều sản phẩm khớp. Anh/chị đang hỏi về sản phẩm nào?'
+                          : 'Có phải anh/chị đang hỏi về sản phẩm này?'
+                      }
                       options={candidates.map((p) => ({ value: String(p.id), label: productRefLabel(p) }))}
                       hint={
                         turn.productResolution?.more_candidates
