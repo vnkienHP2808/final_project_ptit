@@ -151,6 +151,7 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
     task_turns = {current_id, *related, *task.get("root_turn_ids", []), *task.get("pending_request_turn_ids", [])}
     facts = {f["fact_id"]: dict(f) for f in view["facts"]}
     proposed_ids, ignored_facts = set(), []
+    profile = [v for v in (state.get("company_context") or {}).values() if isinstance(v, str)]
     for proposal in plan["facts"]:
         source_id, quote = proposal["source_turn_id"], proposal["quote"]
         # Name the fact in every error: the schema repair sees only this message, and live 28/10 a repair failed
@@ -158,6 +159,12 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
         which = (f" (field={proposal['field']}, period={proposal['period']!r}, quote={quote[:80]!r}, "
                  f"source_turn_id={source_id[:40]})")
         if source_id not in sources or not quote.strip() or quote not in sources[source_id]:
+            if quote.strip() and any(quote in v for v in profile):
+                # The company profile reaches every step already: a fact quoted from it is not saved, and the turn
+                # goes on (13/11 retail_040 failed on the profile's industry quoted as a user fact).
+                ignored_facts.append({"field": proposal["field"], "period": proposal["period"][:40],
+                                      "quote": quote[:80], "reason": "quote from company profile"})
+                continue
             raise ValueError("Fact quote must be verbatim from an identified USER turn" + which)
         if source_id not in task_turns:
             raise ValueError("Facts must belong to the current or explicitly related task" + which)

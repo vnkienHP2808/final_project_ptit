@@ -61,7 +61,7 @@ def test_flag_defaults_off_with_spike_limits():
     assert settings.tax_qa_agent_answer_enabled is False
     assert settings.tax_qa_agent_extra_context_tokens == 3000
     assert (settings.tax_qa_agent_call_seconds, settings.tax_qa_agent_search_seconds,
-            settings.tax_qa_agent_check_seconds) == (10.0, 5.0, 6.0)
+            settings.tax_qa_agent_check_seconds, settings.tax_qa_agent_revise_seconds) == (13.0, 2.5, 5.0, 10.0)
 
 
 def test_agent_turn_accepts_a_question_with_options_and_rejects_unknown_fields():
@@ -281,10 +281,21 @@ async def test_after_the_last_search_round_the_model_must_answer():
 
 async def test_a_late_turn_skips_the_search_and_keeps_the_current_turn():
     gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
-    out = await research(gateway, state=agent_state(graph_started_at=time.perf_counter() - 40))  # 15 s < 5 + 15
+    out = await research(gateway, state=agent_state(graph_started_at=time.perf_counter() - 40))  # 15 s < 2.5 + 13 + 5
     assert len(gateway.calls) == 1
     assert out["agent_searches"] == [{"round": 1, "skipped": "time_budget"}]
     assert out["agent_turn"]["statements"] == ANSWER["statements"]
+
+
+async def test_a_search_round_also_leaves_time_for_the_check():
+    """14/11 (406 saved Luna turns): a round started with 15-20 s left often timed out, and the check after it was
+    skipped; the round now runs only if the search, the next turn and the check all fit."""
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
+    out = await research(gateway, state=agent_state(graph_started_at=time.perf_counter() - 37))  # 18 s < 20.5 s
+    assert len(gateway.calls) == 1 and out["agent_searches"] == [{"round": 1, "skipped": "time_budget"}]
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH]), ANSWER]})
+    out = await research(gateway, state=agent_state(graph_started_at=time.perf_counter() - 33))  # 22 s >= 20.5 s
+    assert len(gateway.calls) == 2
 
 
 class DiskFailRetrieval(SearchRetrieval):
@@ -454,9 +465,18 @@ async def test_revise_failure_or_lateness_keeps_the_checked_answer():
     review = {"verdicts": [], "flagged": [{"statement": 1, "text": WIDE["text"], "problem": "x"}], "revised": False}
     out = await run("agent_revise", FakeLLMGateway({"answer": failing}), checked_state([WIDE], agent_review=review))
     assert out == {"agent_review": {**review, "revise_failed": True}}
-    late = checked_state([WIDE], agent_review=review, graph_started_at=time.perf_counter() - 45)  # 10 s < 15 s
+    late = checked_state([WIDE], agent_review=review, graph_started_at=time.perf_counter() - 46)  # 9 s < 10 s
     out = await run("agent_revise", FakeLLMGateway({}), late)
     assert out == {"agent_review": {**review, "revise_skipped": "time_budget"}}
+
+
+async def test_the_revision_has_its_own_threshold_not_the_research_turn():
+    """A revision (median 8.5 s) is shorter than a research turn (median 10.6 s): 11 s left still revises."""
+    review = {"verdicts": [], "flagged": [{"statement": 1, "text": WIDE["text"], "problem": "x"}], "revised": False}
+    state = checked_state([WIDE], agent_review=review, graph_started_at=time.perf_counter() - 44)  # 11 s left
+    gateway = FakeLLMGateway({"answer": [turn(statements=[GOOD])]})
+    out = await run("agent_revise", gateway, state)
+    assert len(gateway.calls) == 1 and out["agent_review"]["revised"] is True
 
 
 QUESTION = {"clarification": "Giao dịch thuộc loại nào?", "clarification_field": "transaction_type",
@@ -604,7 +624,7 @@ class SlowGateway(FakeLLMGateway):
 
 # remaining 2.5 s minus the 2 s margin leaves 0.5 s for each bounded step; thresholds 0 so only the bound acts
 TIGHT = {"chat_deadline_seconds": 2.5, "tax_qa_agent_call_seconds": 0, "tax_qa_agent_check_seconds": 0,
-         "tax_qa_agent_search_seconds": 0}
+         "tax_qa_agent_search_seconds": 0, "tax_qa_agent_revise_seconds": 0}
 
 
 def test_the_margin_defaults_to_two_seconds():
@@ -741,8 +761,9 @@ def test_agent_prompts_carry_no_wording_of_the_eval_rubric():
 
     from app.modules.tax_qa.domain.citations import normalize
     rubric = json.loads(Path("tests/eval/supermarket_qa.v1.json").read_text(encoding="utf-8"))["questions"]
-    for name in ("agent_answer", "agent_revise", "agent_check"):
-        system, user = load_prompt(name, "v1")
+    for name, version in [(n, v) for n in ("agent_answer", "agent_revise") for v in ("v1", "v2", "v4")] + [
+            ("agent_check", "v1")]:
+        system, user = load_prompt(name, version)
         prompt = normalize(system + "\n" + user)
         for item in rubric:
             words = normalize(item["check"]).replace(";", " ").replace(",", " ").split()
@@ -783,3 +804,89 @@ async def test_the_graph_hands_the_chosen_product_to_the_agent():
     assert result["status"] == "answered"
     agent_calls = [c for c in gateway.calls if c["schema"] in {"AgentTurn", "CheckResult"}]
     assert agent_calls and all("Trà xanh đóng chai" in c["user"] for c in agent_calls)
+
+
+
+# --- prompt v4 (step 2, 15/11): ReAct/IRCoT form, a turn that still searches writes no answer (Báo cáo 7.5)
+DRAFT_RULE = "   - Khi đang còn tìm (searches khác []), statements có thể là bản nháp.\n"
+REACT_RULE = ("   - Khi còn tìm (searches khác []): chỉ điền cases và searches; statements, clarification_options và "
+              "missing là [], clarification và clarification_field là null. Câu trả lời viết ở lượt sau, khi đã đọc "
+              "nguồn mới.\n")
+V4 = {"tax_qa_agent_prompt_version": "v4"}
+SEARCHING = turn(cases=[{"case": "Hàng tiêu hủy", "source": None}], searches=[SEARCH])
+
+
+@pytest.mark.parametrize("name", ["agent_answer", "agent_revise"])
+def test_v4_only_replaces_the_draft_rule_of_v2(name):
+    v2, v4 = load_prompt(name, "v2"), load_prompt(name, "v4")
+    assert v4[1] == v2[1] and v4[0] == v2[0].replace(DRAFT_RULE, REACT_RULE) and REACT_RULE in v4[0]
+
+
+def test_v4_revise_prompt_has_the_same_system_as_the_answer_prompt():
+    assert load_prompt("agent_revise", "v4")[0] == load_prompt("agent_answer", "v4")[0]
+    assert Settings(_env_file=None).tax_qa_agent_plan_seconds == 8.0
+
+
+async def test_v4_searches_then_answers_with_the_cases_but_no_draft_statement():
+    gateway = FakeLLMGateway({"answer": [SEARCHING, ANSWER]})
+    out = await research(gateway, **V4)
+    second = gateway.calls[1]["user"]
+    assert "Hàng tiêu hủy" in second and '"found": ["C2"]' in second and '"statements"' not in second
+    assert out["agent_turn"] == ANSWER and len(out["agent_turns"]) == 2
+
+
+async def test_v4_tells_a_turn_it_cannot_search_when_the_round_after_it_would_not_fit():
+    gateway = FakeLLMGateway({"answer": [ANSWER]})
+    out = await research(gateway, state=agent_state(graph_started_at=time.perf_counter() - 30), **V4)  # 25 < 28.5
+    assert "Số lượt tìm còn lại: 0 (không còn lượt tìm: searches phải là [])" in gateway.calls[0]["user"]
+    assert out["agent_searches"] == [{"round": 1, "skipped": "time_budget", "before_turn": True}]
+    gateway = FakeLLMGateway({"answer": [ANSWER]})
+    await research(gateway, state=agent_state(graph_started_at=time.perf_counter() - 30))  # v2 unchanged
+    assert "Số lượt tìm còn lại: 2\n" in gateway.calls[0]["user"]
+
+
+@pytest.mark.parametrize("retrieval", [SearchRetrieval(fail=True), DiskFailRetrieval()])
+async def test_v4_answers_once_when_the_search_fails(retrieval):
+    gateway = FakeLLMGateway({"answer": [SEARCHING, ANSWER]})
+    out = await research(gateway, retrieval, **V4)
+    assert len(gateway.calls) == 2 and "searches phải là []" in gateway.calls[1]["user"]
+    assert '"searches_done": []' in gateway.calls[1]["user"] and out["agent_turn"] == ANSWER
+
+
+async def test_v4_answers_once_when_the_turn_after_a_search_fails():
+    calls = iter([SEARCHING, LLMError("provider down"), ANSWER])
+
+    def scripted(_user):
+        item = next(calls)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    out = await research(FakeLLMGateway({"answer": scripted}), **V4)
+    assert out["agent_turn"] == ANSWER and len(out["agent_turns"]) == 2
+
+
+async def test_v4_answers_once_when_the_search_round_is_skipped_for_time():
+    # The first turn ends with 2.0 s left: no room for the search round (2.3 s), room for an answer turn (0.5 s).
+    gateway = SlowGateway({"answer": [SEARCHING, ANSWER]})
+    tight = {"chat_deadline_seconds": 3.0, "tax_qa_agent_call_seconds": 0.5, "tax_qa_agent_check_seconds": 1.8,
+             "tax_qa_agent_search_seconds": 0, "tax_qa_agent_plan_seconds": 0, "tax_qa_agent_margin_seconds": 0}
+    out = await research(gateway, **V4, **tight)
+    assert out["agent_searches"] == [{"round": 1, "skipped": "time_budget"}]
+    assert len(gateway.calls) == 2 and out["agent_turn"] == ANSWER
+
+
+async def test_v4_without_time_for_an_answer_turn_finds_no_basis():
+    gateway = SlowGateway({"answer": [SEARCHING, ANSWER]})
+    # 2.5 s >= 2 s at the start, so the turn may search; 1.5 s < 2 s after it: no search, no answer turn.
+    out = await research(gateway, **V4, **{**TIGHT, "tax_qa_agent_call_seconds": 2, "tax_qa_agent_plan_seconds": 0})
+    assert out["agent_searches"] == [{"round": 1, "skipped": "time_budget"}]
+    assert len(gateway.calls) == 1 and out["agent_turn"]["statements"] == []
+    fields = build_response_fields(AgentTurn.model_validate(out["agent_turn"]), [], [], None, CHUNKS, [])
+    assert fields["status"] == "insufficient_evidence"
+
+
+async def test_v2_keeps_the_draft_answer_of_a_search_turn_that_is_cut():
+    gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
+    out = await research(gateway, SearchRetrieval(fail=True), tax_qa_agent_prompt_version="v2")
+    assert len(gateway.calls) == 1 and out["agent_turn"]["statements"] == ANSWER["statements"]

@@ -55,6 +55,24 @@ def test_facts_must_be_exact_user_quotes_with_matching_period(proposal):
         resolve_conversation(state(), plan(facts=[proposal]))
 
 
+def test_a_fact_quoted_from_the_company_profile_is_not_saved_and_the_turn_goes_on():
+    # FULL50_PROMPT_V2_FINISH_20261113 retail_040: the rewrite quoted the profile's industry as a user fact; the turn
+    # then failed as context_resolution_unavailable. The profile already reaches every step, so nothing is lost.
+    s = {**state(), "company_context": {"industry": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa"}}
+    profile = fact("u2", "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa", "", field="industry")
+    resolved = resolve_conversation(s, plan(facts=[profile, fact("u1", "Doanh thu năm trước 30 tỷ", "năm trước")]))
+    assert [f["quote"] for f in resolved["facts"]] == ["Doanh thu năm trước 30 tỷ"]
+    assert resolved["ignored_facts"] == [{"field": "industry", "period": "",
+                                          "quote": "Siêu thị bán lẻ nhiều loại hàng hóa/tạp hóa",
+                                          "reason": "quote from company profile"}]
+
+
+def test_a_quote_in_neither_a_user_turn_nor_the_profile_still_fails():
+    s = {**state(), "company_context": {"industry": "Siêu thị"}}
+    with pytest.raises(ValueError, match="verbatim from an identified USER turn"):
+        resolve_conversation(s, plan(facts=[fact("u2", "Doanh thu năm trước 99 tỷ", "")]))
+
+
 def test_a_new_fact_with_a_period_its_quote_does_not_show_is_never_saved():
     resolved = resolve_conversation(state(), plan(facts=[fact("u1", "Doanh thu năm trước 30 tỷ", "năm nay")]))
     assert resolved["facts"] == [] and resolved["active_facts"] == []
