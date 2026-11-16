@@ -45,6 +45,42 @@ def references(product: dict) -> dict:
             "skus": [v["sku"] for v in product.get("variants", [])[:4] if v.get("sku")]}
 
 
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", unicodedata.normalize("NFC", text))
+
+
+def _accented(word: str) -> bool:
+    return normalized(word) != word.casefold()
+
+
+def _runs(words: list[str], size: int) -> set[tuple[str, ...]]:
+    return {tuple(words[i:i + size]) for i in range(len(words) - size + 1)}
+
+
+def plausible_partial(question: str, product: dict) -> bool:
+    """A product the ERP search found by one word fragment counts as named by the question only when the question
+    has (spec 2026-11-16 §2; screenshot 15/11: "tính", "quý", "đóng", "siêu" matched water, biscuits and glasses):
+    its SKU or full name; the first two words of its name, or any three, in a row; or one brand-like word of it
+    written without accents in the name and in the question: 5+ characters or a letter Vietnamese has no use for
+    (f, j, w, z), since short unaccented words are Vietnamese syllables ("tinh" in "tinh khiết"). Accents count
+    when the question has them."""
+    text = " " + normalized(question) + " "
+    if any(" " + normalized(v.get("sku") or "") + " " in text for v in product.get("variants", []) if v.get("sku")):
+        return True
+    asked = _words(question)
+    accented = any(_accented(w) for w in asked)
+    fold = (lambda w: w.casefold()) if accented else normalized
+    name = [fold(w) for w in _words(product.get("name") or "")]
+    said = [fold(w) for w in asked]
+    if len(name) >= 2 and (tuple(name[:2]) in _runs(said, 2) or _runs(name, 3) & _runs(said, 3)):
+        return True
+    if len(name) == 1 and name[0] in said:  # a one-word product ("Trà") named as is; "Tra cứu" is not it
+        return True
+    brands = {w.casefold() for w in _words(product.get("name") or "") if not _accented(w)
+              and any(c.isalpha() for c in w) and (len(w) >= 5 or re.search(r"[fjwz]", w.casefold()))}
+    return any(word.casefold() in brands and not _accented(word) for word in asked)
+
+
 def resolve_candidates(question: str, candidates: list[dict]) -> tuple[list[dict], dict | None]:
     text = " " + normalized(question) + " "
     sku_hits, name_hits = [], []
@@ -64,7 +100,7 @@ def resolve_candidates(question: str, candidates: list[dict]) -> tuple[list[dict
     if len(exact) == 1:
         return exact, {"status": "matched", "matched_by": "sku" if sku_hits else "name",
                        "products": [references(exact[0])], "candidates": []}
-    possible = exact or candidates
+    possible = exact or [p for p in candidates if plausible_partial(question, p)]
     if possible:
         return [], {"status": "ambiguous", "matched_by": "name" if exact else "partial",
                     "products": [], "candidates": [references(p) for p in possible[:10]],

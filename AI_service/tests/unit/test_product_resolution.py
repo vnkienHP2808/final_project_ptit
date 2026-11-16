@@ -57,7 +57,9 @@ def test_search_tokens_do_not_select_export_product_from_generic_export_question
 
 def test_single_word_product_is_not_auto_selected_from_generic_words():
     chosen, result = resolve_candidates("Tra cứu thuế giúp tôi", [product(4, "Trà", "TEA-4")])
-    assert chosen == [] and result["status"] == "ambiguous"
+    assert chosen == [] and result is None  # 16/11: "Tra" is not "Trà"; not even a hint
+    chosen, result = resolve_candidates("Thuế suất trà là bao nhiêu", [product(4, "Trà", "TEA-4")])
+    assert chosen == [] and result["status"] == "ambiguous"  # named as is: a hint, never auto-selected
     assert search_scope("Tra cứu thuế giúp tôi")["search_tokens"] == ["giup"]
 
 

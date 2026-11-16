@@ -17,6 +17,7 @@ from app.modules.tax_qa.domain.cit_calculation import amount_asked, cit_applies
 from app.modules.tax_qa.domain.conversation_memory import completed_memory, with_failed_replies_marked
 from app.modules.tax_qa.domain.products import offered_picker
 from app.modules.tax_qa.workflows.nodes import TaxQADeps, make_nodes, response
+from app.modules.tax_qa.workflows.nodes.period_tax import applies as period_applies
 from app.modules.tax_qa.workflows.progress_details import DESCRIBERS, describe
 from app.modules.tax_qa.workflows.state import TaxQAState
 from app.shared.errors import JevUnavailableError
@@ -39,6 +40,7 @@ STAGES = {
     **dict.fromkeys(("agent_check", "validate_answer", "verify_support", "verify_kept", "escalation_check"),
                     "checking"),
     "agent_revise": "revising",
+    "period_tax_calculate": "searching",
 }
 
 __all__ = ["TaxQADeps", "build_tax_qa_graph", "run_tax_qa"]
@@ -89,9 +91,10 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
         # plan 2026-11-12: a CIT turn with a figure gets the calculator's result and its pinned passages, which can
         # answer it even when the search found nothing (the same reason pins_without_search exists).
         # Phase 2 (feedback 15/11): also an amount asked for a period with no figure yet, whose figures are asked for.
+        # spec 2026-11-16: also the VAT/PIT amount of a period, computed by period_tax_calculate right after.
         return bool(deps.settings.tax_qa_cit_calculator_enabled and deps.cit_calculator is not None
                     and (cit_applies(state) or (deps.settings.tax_qa_cit_income_parts_enabled
-                                                and amount_asked(state))))
+                                                and amount_asked(state)))) or period_applies(deps, state)
 
     def without_search(state: TaxQAState) -> str:
         if pins_without_search(state):
@@ -183,8 +186,12 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     graph.add_edge("pin_vat_rules", "cit_calculate")
     # An agent with no source to cite can only guess: ask instead (nothing found and nothing pinned).
     # A response from cit_calculate (no right to the revenue, no figure yet: feedback 15/11) ends the turn.
-    graph.add_conditional_edges("cit_calculate", lambda state: END if state.get("response") else "agent_research"
-                                if state.get("context_chunks") else "ask_clarification",
+    graph.add_conditional_edges("cit_calculate", lambda state: END if state.get("response")
+                                else "period_tax_calculate", [END, "period_tax_calculate"])
+    # period_tax_calculate (spec 2026-11-16) also passes over a turn it does not apply to; a response from it (no
+    # right to the company's figures) ends the turn.
+    graph.add_conditional_edges("period_tax_calculate", lambda state: END if state.get("response")
+                                else "agent_research" if state.get("context_chunks") else "ask_clarification",
                                 [END, "agent_research", "ask_clarification"])
     graph.add_conditional_edges("agent_research", lambda state: END if state.get("response") else "agent_check",
                                 [END, "agent_check"])
