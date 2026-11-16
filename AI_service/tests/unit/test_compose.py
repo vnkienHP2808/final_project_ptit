@@ -64,3 +64,9 @@ def test_erp_tax_inputs_load_after_the_seed_and_ship_with_ai_init():
         assert f"COPY db/migrations/{name} ./{migration}" in dockerfile
         assert f"!db/migrations/{name}" in ignore
     assert {"ai_payroll_monthly", "supplier_payments"} <= set(INPUT_TABLES) and "payrolls" not in INPUT_TABLES
+
+
+def test_ai_runs_agent_prompt_v2_by_default():
+    # FULL50_PROMPT_V2_FINISH_20261113: v2 scored as v1 (34/50) and leaves no statement without a source
+    for name in ("ai-service", "ai-worker"):
+        assert services()[name]["environment"]["TAX_QA_AGENT_PROMPT_VERSION"] == "${AI_TAX_QA_AGENT_PROMPT_VERSION:-v2}"

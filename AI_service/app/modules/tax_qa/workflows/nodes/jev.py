@@ -1,5 +1,9 @@
 """Opt-in node decorators; the baseline node group is unchanged when disabled."""
 
+import logging
+import time
+from dataclasses import replace
+
 from app.modules.tax_qa.domain.applicability import business_type
 from app.modules.tax_qa.domain.citations import split_claims
 from app.modules.tax_qa.domain.clarification import asked_field, asking, clarification_answer
@@ -7,6 +11,9 @@ from app.modules.tax_qa.domain.query import is_clarification_reply
 from app.modules.tax_qa.workflows.nodes.common import ONLY_VERIFIED_CAVEAT, response, without_basis
 from app.modules.tax_qa.workflows.statement_answer import retain_statement_evidence
 from app.modules.tax_qa.workflows.support_certificate import remap_coverage
+from app.shared.errors import JevUnavailableError
+
+log = logging.getLogger(__name__)
 
 
 class JevRetrieval:
@@ -17,7 +24,17 @@ class JevRetrieval:
         return await self.real.hybrid_search(*args, **kwargs)
 
     async def rerank(self, query, candidates, top_k=None):
-        ranked = await self.guard.jev_rerank_chunks(query, candidates, top_k or self.settings.rerank_top_k, self.trace)
+        started = time.perf_counter()
+        try:
+            ranked = await self.guard.jev_rerank_chunks(query, candidates, top_k or self.settings.rerank_top_k,
+                                                        self.trace)
+        except JevUnavailableError as exc:
+            # 13/11 retail_044: one JEV timeout here failed the whole turn. The local ranking is the one every
+            # JEV-off run uses; its passages carry the flag so the relevance gate keeps the cosine scale.
+            log.warning("JEV ranking failed, local ranking used instead: %s", exc)
+            if self.trace is not None:
+                self.trace.record("jev_rerank_fallback", started, output_excerpt=str(exc)[:200])
+            ranked = [replace(c, jev_fallback=True) for c in await self.real.rerank(query, candidates, top_k)]
         if capture := getattr(self.real, "capture_ranking", None):
             capture(ranked)
         return ranked

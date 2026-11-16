@@ -70,6 +70,23 @@ from app.shared.tracing import TraceContext
 
 DRAFT_HEADER = ("\n\nBẢN NHÁP LƯỢT TRƯỚC CỦA BẠN (các trường hợp và truy vấn đã tìm; nguồn mới đã thêm vào cuối "
                 "NGUỒN):\n")
+NO_SEARCH_LEFT = " (không còn lượt tìm: searches phải là [])"
+# Prompts in ReAct/IRCoT form (Báo cáo 7.5): a turn that still searches writes only its cases and searches, so only
+# the last turn holds an answer. The loop then tells a turn it cannot search when the round after it would not fit,
+# and makes one answer turn when a round ends without one (search skipped or failed, next turn failed).
+REACT_VERSIONS = frozenset({"v4"})
+
+
+def draft(turn: AgentTurn, done: list, added: list[dict]) -> str:
+    """What the next turn reads of the one before: its cases and what its searches added, never its statements."""
+    return DRAFT_HEADER + json.dumps(
+        {"cases": [c.model_dump() for c in turn.cases], "searches_done": [s.model_dump() for s in done],
+         "found": [c["label"] for c in added] or "không thêm được đoạn mới"}, ensure_ascii=False)
+
+
+def unanswered(turn: AgentTurn) -> bool:
+    """A search turn in ReAct form: it asked for sources and wrote neither an answer nor a question."""
+    return bool(turn.searches) and not turn.statements and not turn.clarification
 
 
 ANSWERED_CONFIDENCE = 0.8
@@ -151,6 +168,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     deadline = settings.chat_deadline_seconds
     margin = settings.tax_qa_agent_margin_seconds
     version = settings.tax_qa_agent_prompt_version  # agent_answer and agent_revise share one system prompt
+    react = version in REACT_VERSIONS
     retrieve = retrieval_nodes.make_nodes(deps, trace)["retrieve"]
 
     def record(node: str, payload: dict, started: float) -> None:
@@ -203,27 +221,36 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         # Pinned VAT rules have their own budget (spec 2026-11-02 §4): they never shrink the room for searches.
         room = settings.max_context_tokens + settings.tax_qa_agent_extra_context_tokens - sum(
             c.get("token_count") or len(c["content"]) // 3 for c in chunks if c.get("context_role") != "pinned")
-        # A search round must leave time for the answer turn after it; the checker and the revision have their own
-        # thresholds (spec §6.1), else the second round of the spike would almost never run.
-        search_need = settings.tax_qa_agent_search_seconds + settings.tax_qa_agent_call_seconds
+        # A search round must leave time for the answer turn after it and for the check of that answer: a round that
+        # crowded the check out timed out or went unchecked (14/11: 24 timeouts, 40 skipped checks in 406 turns).
+        # The revision keeps its own threshold (spec §6.1), else the second round would almost never run.
+        search_need = (settings.tax_qa_agent_search_seconds + settings.tax_qa_agent_call_seconds
+                       + settings.tax_qa_agent_check_seconds)
         turns, log, previous, current = [], [], "", None
         # A turn with pinned VAT rules already holds the rate basis: fewer search rounds keep it inside the deadline.
         pinned = has_rules(state.get("vat_rules"))
         rounds = min(MAX_ROUNDS, settings.tax_qa_vat_rules_search_rounds) if pinned else MAX_ROUNDS
-        for round_no in range(rounds + 1):
-            left = rounds - round_no
+
+        async def ask(left: int, previous: str) -> AgentTurn:
             system, user = render_prompt(
                 "agent_answer", version, fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
-                question=question,
-                rounds_left=f"{left}" + (" (không còn lượt tìm: searches phải là [])" if not left else ""),
+                question=question, rounds_left=f"{left}" + ("" if left else NO_SEARCH_LEFT),
                 previous=previous, context=format_context(numbered(chunks)))
+            # The first turn is unbounded here (the outer deadline covers it; without it there is nothing to answer
+            # with); later turns must leave the margin.
+            return await asyncio.wait_for(deps.gateway.structured_completion(
+                "answer", system, user, AgentTurn, trace=trace, node_name="agent_research", prompt_version=version),
+                timeout=bound(state) if turns else None)
+
+        for round_no in range(rounds + 1):
+            left = rounds - round_no
+            if react and left and not has_time(state, deadline, settings.tax_qa_agent_plan_seconds + search_need):
+                # A search turn writes no answer: when the round after it cannot fit, this turn must answer.
+                log.append({"round": round_no + 1, "skipped": "time_budget", "before_turn": True})
+                left = 0
             step = time.perf_counter()
             try:
-                # The first turn is unbounded here (the outer deadline covers it; without it there is nothing to
-                # answer with); later turns must leave the margin.
-                current = await asyncio.wait_for(deps.gateway.structured_completion(
-                    "answer", system, user, AgentTurn, trace=trace, node_name="agent_research", prompt_version=version),
-                    timeout=bound(state) if turns else None)
+                current = await ask(left, previous)
             except (LLMError, ValidationError, TimeoutError) as exc:
                 if not turns and isinstance(exc, TimeoutError):
                     raise
@@ -238,6 +265,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 break
             if not has_time(state, deadline, search_need):
                 log.append({"round": round_no + 1, "skipped": "time_budget"})
+                previous = draft(current, [], [])
                 break
             step = time.perf_counter()
             for s in current.searches[:MAX_SEARCHES]:  # the thinking panel (plan 2026-11-14-chat-thinking-steps)
@@ -245,15 +273,13 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             try:
                 added, room, steps = await asyncio.wait_for(
                     search(state, question, chunks, current.searches, room), timeout=bound(state))
-            except TimeoutError:
-                record("agent_search_failed", {"round": round_no + 1, "error": "timeout"}, step)
-                log.append({"round": round_no + 1, "failed": "timeout"})
-                break
-            except JevUnavailableError:
-                log.append({"round": round_no + 1, "failed": "jev"})
-                break
-            except (RetrievalError, OSError):
-                log.append({"round": round_no + 1, "failed": "retrieval"})
+            except (TimeoutError, JevUnavailableError, RetrievalError, OSError) as exc:
+                failed = ("timeout" if isinstance(exc, TimeoutError) else "jev" if isinstance(exc, JevUnavailableError)
+                          else "retrieval")
+                if failed == "timeout":
+                    record("agent_search_failed", {"round": round_no + 1, "error": "timeout"}, step)
+                log.append({"round": round_no + 1, "failed": failed})
+                previous = draft(current, [], [])
                 break
             log.append({"round": round_no + 1, "searches": [s.model_dump() for s in current.searches],
                         "added": [f"{c['label']} {c['document_number']} | {c['structure_path']}" for c in added],
@@ -262,13 +288,26 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             report_step(f"Đọc thêm {len(added)} đoạn từ {listing(numbers)}, soạn lại" if added and numbers
                         else "Không tìm thêm được đoạn mới")
             chunks = [*chunks, *added]
-            previous = DRAFT_HEADER + json.dumps(
-                {"cases": [c.model_dump() for c in current.cases],
-                 "searches_done": [s.model_dump() for s in current.searches],
-                 "found": [c["label"] for c in added] or "không thêm được đoạn mới"}, ensure_ascii=False)
+            previous = draft(current, current.searches, added)
+        answer_turn = None
+        if react and turns and unanswered(current):
+            # The round ended on a search turn (ReAct form keeps no draft answer): one turn answers from the sources
+            # already read, if it can still finish; else the turn has no statement and says it found no basis.
+            answer_turn = "no_time"
+            if has_time(state, deadline, settings.tax_qa_agent_call_seconds):
+                step = time.perf_counter()
+                try:
+                    current = await ask(0, previous)
+                except (LLMError, ValidationError, TimeoutError) as exc:
+                    record("agent_research_failed", {"round": "answer", "error": type(exc).__name__}, step)
+                    answer_turn = "failed"
+                else:
+                    turns.append(current.model_dump())
+                    answer_turn = "ran"
         # Every turn in full: a 500-character model-output excerpt hid the cases and missing list (DIAGNOSIS 31/10).
         record("agent_research", {"turns": len(turns), "searches": log, "context": len(chunks),
-                                  "turn_outputs": turns}, started)
+                                  "turn_outputs": turns, **({"answer_turn": answer_turn} if answer_turn else {})},
+               started)
         return {"agent_chunks": chunks, "agent_turns": turns, "agent_turn": current.model_dump(),
                 "agent_searches": log}
 
@@ -322,7 +361,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         started = time.perf_counter()
         question = agent_question(state)
         review = state["agent_review"]
-        if not has_time(state, deadline, settings.tax_qa_agent_call_seconds):
+        if not has_time(state, deadline, settings.tax_qa_agent_revise_seconds):
             record("agent_revise", {"skipped": "time_budget"}, started)
             return {"agent_review": {**review, "revise_skipped": "time_budget"}}
         chunks = state["agent_chunks"]

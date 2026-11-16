@@ -1,4 +1,4 @@
-"""Run the 50 supermarket questions through local retrieval only; never call an external model."""
+"""Run the 47 supermarket questions through local retrieval only; never call an external model."""
 
 import argparse
 import asyncio
@@ -59,8 +59,8 @@ async def run(args) -> None:
     block_external_sockets()
     dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
     rows = dataset["questions"]
-    if len(rows) != 50 or len({row["id"] for row in rows}) != 50:
-        raise ValueError("Expected 50 distinct supermarket questions")
+    if len(rows) != 47 or len({row["id"] for row in rows}) != 47:  # 032, 036, 037 removed 14/11
+        raise ValueError("Expected 47 distinct supermarket questions")
     if args.ids:
         wanted = {item.strip() for item in args.ids.split(",") if item.strip()}
         known = {row["id"] for row in rows}
