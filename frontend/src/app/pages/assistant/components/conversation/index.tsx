@@ -3,6 +3,7 @@ import {
   AIMessage,
   AIPanel,
   Alert,
+  AnswerDetails,
   Button,
   ClarificationCard,
   Composer,
@@ -12,6 +13,7 @@ import {
   LimitationNote,
   StarterPrompts,
   StateView,
+  stripEmptyFill,
   ThinkingPanel,
   TypingIndicator,
   useToast,
@@ -35,18 +37,18 @@ interface RevealingAnswerProps {
   text: string
   active: boolean
   onGrow: () => void
-  children: (shown: string, done: boolean) => ReactNode
+  children: (shown: string, done: boolean, finish: () => void) => ReactNode
 }
 
 /** Câu trả lời vừa tới hiện dần từng chữ (đã kiểm tra xong, chỉ là hiệu ứng); nguồn, thẻ hỏi lại hiện khi chữ xong */
 const RevealingAnswer = ({ text, active, onGrow, children }: RevealingAnswerProps) => {
-  const { shown, done } = useTextReveal(text, active)
+  const { shown, done, finish } = useTextReveal(text, active)
   const grow = useRef(onGrow)
   grow.current = onGrow
   useEffect(() => {
     if (active) grow.current()
   }, [active, shown.length, done])
-  return <>{children(shown, done)}</>
+  return <>{children(shown, done, finish)}</>
 }
 
 const PAGE_STARTERS: StarterPrompt[] = [
@@ -75,6 +77,9 @@ const PAGE_STARTERS: StarterPrompt[] = [
     question: 'Chi phí điện nước thuê nhà có được tính vào chi phí được trừ không?'
   }
 ]
+
+// Khoảng cách tới cuối khung (px) còn coi là "đang ở cuối": chữ hiện dần chỉ kéo khung theo khi người dùng ở đây
+const FOLLOW_GAP_PX = 160
 
 // Trạng thái không cần đánh giá đúng/sai: đang hỏi lại, ngoài phạm vi, lỗi pipeline
 const NO_FEEDBACK = new Set(['needs_clarification', 'out_of_scope', 'error'])
@@ -116,6 +121,9 @@ const AssistantConversation = ({
   const [contextOpen, setContextOpen] = useState(false)
   const [source, setSource] = useState<CitationGroup | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  // Nội dung ô chat: "Điền vào ô chat" chèn mẫu số liệu vào đây (spec 2026-11-16-ai-answer-compact §4.4)
+  const [draft, setDraft] = useState('')
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const productIds = useMemo(() => products.map((p) => p.id), [products])
   const chat = useAssistantChat({
@@ -129,7 +137,10 @@ const AssistantConversation = ({
     onUnavailable
   })
 
-  useEffect(() => setSource(null), [sessionId])
+  useEffect(() => {
+    setSource(null)
+    setDraft('')
+  }, [sessionId])
   // Chỉ gộp khi có yêu cầu mới (key tăng); ref giữ danh sách mới nhất mà không làm effect chạy lại
   const injectedRef = useRef(injectedProducts)
   injectedRef.current = injectedProducts
@@ -144,6 +155,14 @@ const AssistantConversation = ({
     })
   }, [injectedKey])
   const scrollToEnd = () => endRef.current?.scrollIntoView?.({ block: 'end' })
+  /** Chữ đang hiện dần: chỉ cuộn theo khi người dùng đang ở gần cuối; kéo lên đọc thì không bị giật xuống */
+  const followEnd = () => {
+    let el = endRef.current?.parentElement ?? null
+    while (el && !(/(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight)) {
+      el = el.parentElement
+    }
+    if (!el || el.scrollHeight - el.scrollTop - el.clientHeight < FOLLOW_GAP_PX) scrollToEnd()
+  }
   useEffect(() => {
     scrollToEnd()
   }, [chat.items.length, chat.busy, chat.thinking?.stages.length])
@@ -188,6 +207,28 @@ const AssistantConversation = ({
     else toast.success(isCorrect ? 'Đã ghi nhận câu trả lời đúng' : 'Đã ghi nhận, câu trả lời sẽ được xem lại')
   }
 
+  /** Gửi nội dung ô chat; tin từ mẫu bổ sung số liệu bỏ các dòng chưa điền, không còn dòng nào thì không gửi */
+  const submit = (text: string) => {
+    const question = stripEmptyFill(text)
+    if (!question) {
+      toast.info('Anh/chị điền ít nhất một số liệu rồi gửi.')
+      return
+    }
+    setDraft('')
+    void chat.send(question)
+  }
+
+  const fill = (template: string) => {
+    setDraft(template)
+    const input = inputRef.current
+    if (!input) return
+    input.focus()
+    // Con trỏ đứng cuối mục đầu tiên của mẫu (dòng thứ hai) để gõ số ngay
+    const [lead, first = ''] = template.split('\n')
+    const at = lead.length + 1 + first.length
+    requestAnimationFrame(() => input.setSelectionRange(at, at))
+  }
+
   /** Câu hỏi của người dùng ngay trước tin trả lời ở vị trí index */
   const questionBefore = (index: number) => {
     for (let i = index - 1; i >= 0; i--) {
@@ -224,20 +265,29 @@ const AssistantConversation = ({
       />
     )
     return (
-      <RevealingAnswer key={turn.key} text={turn.answer} active={Boolean(turn.reveal)} onGrow={scrollToEnd}>
-        {(shown, done) => (
+      <RevealingAnswer key={turn.key} text={turn.answer} active={Boolean(turn.reveal)} onGrow={followEnd}>
+        {(shown, done, finish) => (
           <AIMessage
+            entering={Boolean(turn.reveal)}
             author={turn.author === 'expert' ? 'Chuyên gia' : undefined}
             time={turn.time}
             status={done ? turn.status : undefined}
-            citations={done ? items : undefined}
-            onCitation={(c) => setSource(groups.find((g) => g.key === c.id) ?? null)}
             thinking={thinking}
             feedback={showFeedback && done}
             feedbackValue={turn.isCorrect}
             feedbackDisabled={chat.feedbackPending === turn.messageId}
             onFeedback={(ok) => void feedback(turn.messageId, ok)}
             onCopy={() => void copy(turn.answer)}
+            details={
+              done && (
+                <AnswerDetails
+                  caveats={turn.caveats}
+                  citations={items}
+                  onCitation={(c) => setSource(groups.find((g) => g.key === c.id) ?? null)}
+                  compact={!isPage}
+                />
+              )
+            }
             extra={
               done && (
                 <>
@@ -264,6 +314,7 @@ const AssistantConversation = ({
                           : 'Anh/chị trả lời trong ô bên dưới để trợ lý tra cứu tiếp.'
                       }
                       onSelect={(v) => void chat.send(v)}
+                      onFill={fill}
                       disabled={chat.busy}
                     />
                   )}
@@ -292,13 +343,15 @@ const AssistantConversation = ({
                     <LimitationNote kind='scope' title='Chưa đủ căn cứ để kết luận.' />
                   )}
                   {turn.status === 'out_of_scope' && <LimitationNote kind='scope' />}
-                  {turn.caveats.length > 0 && <LimitationNote items={turn.caveats} />}
                   {turn.needsExpert && <LimitationNote kind='expert' />}
                 </>
               )
             }
           >
-            <AnswerText text={shown} citations={groups} onCitation={setSource} />
+            {/* Bấm vào câu trả lời đang hiện dần thì hiện hết ngay */}
+            <div onClick={done ? undefined : finish}>
+              <AnswerText text={shown} citations={groups} onCitation={setSource} caret={!done} />
+            </div>
           </AIMessage>
         )}
       </RevealingAnswer>
@@ -338,7 +391,10 @@ const AssistantConversation = ({
             <Composer
               busy={chat.busy}
               disabled={chat.loading}
-              onSubmit={(q) => void chat.send(q)}
+              value={draft}
+              onChange={setDraft}
+              inputRef={inputRef}
+              onSubmit={submit}
               placeholder={isPage ? undefined : 'Hỏi về thuế và kế toán…'}
             />
           </div>

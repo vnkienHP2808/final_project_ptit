@@ -22,6 +22,8 @@ export interface AIMessageProps {
   children?: ReactNode
   /** Structured blocks after the prose: ClarificationCard, CalculationCard, LimitationNote, AISuggestion */
   extra?: ReactNode
+  /** Hàng thu gọn lưu ý và căn cứ (AnswerDetails), sau extra */
+  details?: ReactNode
   feedback?: boolean
   onFeedback?: (helpful: boolean) => void
   /** Phản hồi đã gửi (true = đúng, false = cần xem lại): nút đang chọn có aria-pressed="true" */
@@ -30,6 +32,8 @@ export interface AIMessageProps {
   feedbackDisabled?: boolean
   /** Bấm nút "Sao chép" */
   onCopy?: () => void
+  /** Tin vừa tới: các khối hiện dần lên (mờ → rõ) khi xuất hiện; tin trong lịch sử thì không */
+  entering?: boolean
 }
 
 export function AIMessage({
@@ -42,11 +46,13 @@ export function AIMessage({
   thinking,
   children,
   extra,
+  details,
   feedback = true,
   onFeedback,
   feedbackValue,
   feedbackDisabled = false,
-  onCopy
+  onCopy,
+  entering = false
 }: AIMessageProps) {
   if (role === 'user') {
     return (
@@ -61,7 +67,7 @@ export function AIMessage({
   }
   const chosen = feedbackValue === true || feedbackValue === false
   return (
-    <article className='sb-msg sb-msg--assistant'>
+    <article className={'sb-msg sb-msg--assistant' + (entering ? ' sb-msg--entering' : '')}>
       <div className='sb-msg__meta'>
         <span className='sb-msg__who'>
           <span className='sb-msg__who-mark'>
@@ -75,6 +81,7 @@ export function AIMessage({
         {thinking}
         {children && <div className='sb-msg__answer'>{children}</div>}
         {extra}
+        {details}
         {citations && citations.length > 0 && <CitationList citations={citations} onOpen={onCitation} />}
         {(status || feedback) && (
           <div className='sb-msg__foot'>

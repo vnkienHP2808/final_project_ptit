@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type Ref } from 'react'
 import { Icon } from '../core/Icon'
 import type { IconName } from '../core/icon-map'
 
@@ -14,6 +14,8 @@ export interface ComposerProps {
   hint?: ReactNode
   /** Small controls left of the hint (attach product…) */
   tools?: ReactNode
+  /** Ô nhập, để nơi dùng đưa con trỏ vào (ví dụ sau khi chèn mẫu điền số liệu) */
+  inputRef?: Ref<HTMLTextAreaElement>
 }
 
 export function Composer({
@@ -24,7 +26,8 @@ export function Composer({
   disabled = false,
   busy = false,
   hint = 'Enter để gửi · Shift + Enter xuống dòng',
-  tools
+  tools,
+  inputRef
 }: ComposerProps) {
   const [inner, setInner] = useState('')
   const v = value !== undefined ? value : inner
@@ -43,6 +46,7 @@ export function Composer({
       }}
     >
       <textarea
+        ref={inputRef}
         rows={2}
         value={v}
         placeholder={placeholder}

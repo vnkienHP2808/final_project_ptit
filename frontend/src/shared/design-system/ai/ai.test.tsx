@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   AIMessage,
   AIPanel,
   AISuggestion,
+  AnswerDetails,
   Button,
   CalculationCard,
   CitationList,
@@ -291,6 +292,98 @@ it('LimitationNote renders default titles per kind and items', () => {
 it('a clarification with "- " lines shows the lead line bold and the items as a plain list (feedback 16/11)', () => {
   render(<ClarificationCard question={'Để tính chính xác hơn, anh/chị có thể bổ sung:\n- Mục một;\n- Mục hai.'} />)
   const items = screen.getAllByRole('listitem')
-  expect(items.map((li) => li.textContent)).toEqual(['Mục một;', 'Mục hai.'])
+  // Dấu ";" và "." cuối mục bỏ đi (spec 2026-11-16-ai-answer-compact §4.2)
+  expect(items.map((li) => li.textContent)).toEqual(['Mục một', 'Mục hai'])
   expect(screen.getByText('Để tính chính xác hơn, anh/chị có thể bổ sung:').tagName).toBe('SPAN')
+})
+
+const PERIOD_CLARIFICATION =
+  'Để tính chính xác hơn, anh/chị có thể bổ sung:\n' +
+  '- Loại hình doanh nghiệp và ngành nghề (chọn "Đổi" trên thanh ngữ cảnh để lưu cho các câu sau);\n' +
+  '- Thuế GTGT: thuế GTGT đầu vào của hóa đơn mua dịch vụ (điện, nước…) trong kỳ;\n' +
+  '- Thuế TNCN: số thuế TNCN đã khấu trừ ngoài bảng lương trong kỳ (nếu có);\n' +
+  '- Thuế TNDN: số BHXH, BHYT, BHTN doanh nghiệp đóng quý 3/2026;\n' +
+  '- Thuế TNDN: tổng chi phí được trừ thực tế quý 3/2026.'
+
+const detailCites = [
+  { id: 'a', n: 1, document: '114/VBHN-VPQH', location: 'Điều 11 › Khoản 1–3' },
+  { id: 'b', n: 3, document: '113/VBHN-VPQH', location: 'Điều 10' },
+  { id: 'c', n: 2, document: '113/VBHN-VPQH', location: 'Điều 7' }
+]
+
+it('AnswerDetails starts closed and opens caveats grouped by tax (spec 2026-11-16 §4.3)', async () => {
+  render(
+    <AnswerDetails
+      caveats={['Thuế GTGT: 15 phiếu nhập được khấu trừ.', 'Thuế TNDN: số tạm tính.']}
+      citations={detailCites}
+    />
+  )
+  expect(screen.queryByText('15 phiếu nhập được khấu trừ.')).toBeNull()
+  const toggle = screen.getByRole('button', { name: /2 lưu ý/ })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText('Thuế GTGT')).toBeInTheDocument()
+  expect(screen.getByText('15 phiếu nhập được khấu trừ.')).toBeInTheDocument()
+  expect(screen.getByText('Số tạm tính.')).toBeInTheDocument()
+})
+
+it('AnswerDetails merges sources of one document and opens one section at a time', async () => {
+  const onCitation = vi.fn()
+  render(<AnswerDetails caveats={['Chưa xét hàng khuyến mại.']} citations={detailCites} onCitation={onCitation} />)
+  await userEvent.click(screen.getByRole('button', { name: /1 lưu ý/ }))
+  expect(screen.getByText('Chưa xét hàng khuyến mại.')).toBeInTheDocument()
+  const sources = screen.getByRole('button', { name: /Căn cứ: 2 văn bản/ })
+  expect(sources).toHaveTextContent('114/VBHN-VPQH')
+  await userEvent.click(sources)
+  expect(screen.queryByText('Chưa xét hàng khuyến mại.')).toBeNull()
+  const row = screen.getByText('113/VBHN-VPQH', { selector: '.sb-details__doc' }).closest('li')!
+  expect(
+    within(row)
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+  ).toEqual(['2Điều 7', '3Điều 10'])
+  await userEvent.click(within(row).getByRole('button', { name: /Điều 10/ }))
+  expect(onCitation).toHaveBeenCalledWith(detailCites[1])
+})
+
+it('AnswerDetails renders nothing without caveats or sources; compact hides document numbers on the toggle', () => {
+  const { container, rerender } = render(<AnswerDetails />)
+  expect(container).toBeEmptyDOMElement()
+  rerender(<AnswerDetails compact citations={detailCites} />)
+  expect(screen.getByRole('button', { name: /Căn cứ: 2 văn bản/ })).not.toHaveTextContent('114/VBHN-VPQH')
+})
+
+it('AIMessage renders the details row after the extra blocks', () => {
+  const { container } = render(
+    <AIMessage details={<AnswerDetails caveats={['Lưu ý A.']} />} extra={<span>extra</span>}>
+      x
+    </AIMessage>
+  )
+  expect(container.querySelector('.sb-msg__bubble')?.lastElementChild?.previousElementSibling).toHaveClass('sb-details')
+})
+
+it('ClarificationCard groups the items by tax and fills the composer template', async () => {
+  const onFill = vi.fn()
+  render(<ClarificationCard question={PERIOD_CLARIFICATION} onFill={onFill} />)
+  const rows = screen.getAllByRole('listitem')
+  expect(rows.map((r) => r.querySelector('.sb-clarify__tax')?.textContent)).toEqual(['Chung', 'GTGT', 'TNCN', 'TNDN'])
+  // Hai mục TNDN cùng một hàng, mỗi mục một dòng, không lặp tiền tố "Thuế TNDN:"
+  expect([...rows[3].querySelectorAll('.sb-clarify__items > span')].map((s) => s.textContent)).toEqual([
+    'Số BHXH, BHYT, BHTN doanh nghiệp đóng quý 3/2026',
+    'Tổng chi phí được trừ thực tế quý 3/2026'
+  ])
+  expect(rows[3]).not.toHaveTextContent('Thuế TNDN')
+  expect(screen.getByText('Để tính chính xác hơn, anh/chị có thể bổ sung:')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Điền vào ô chat' }))
+  expect(onFill.mock.calls[0][0]).toMatch(
+    /^Bổ sung số liệu:\n- Thuế GTGT: thuế GTGT đầu vào của hóa đơn mua dịch vụ trong kỳ: /
+  )
+})
+
+it('ClarificationCard shows no fill button for a single question or without onFill', () => {
+  const { rerender } = render(<ClarificationCard question='Doanh nghiệp nộp theo phương pháp nào?' onFill={vi.fn()} />)
+  expect(screen.queryByRole('button', { name: 'Điền vào ô chat' })).toBeNull()
+  rerender(<ClarificationCard question={PERIOD_CLARIFICATION} />)
+  expect(screen.queryByRole('button', { name: 'Điền vào ô chat' })).toBeNull()
 })
