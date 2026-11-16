@@ -35,7 +35,12 @@ INPUT_TABLES = (
     "stock_movements",
     "purchase_orders",
     "purchase_order_items",
+    # 005_ai_tax_inputs: monthly payroll totals only (never payrolls itself) and supplier payments
+    "ai_payroll_monthly",
+    "supplier_payments",
+    "supplier_payment_allocations",
 )
+ERP_MIGRATIONS = ("erp/002_ai_inputs.sql", "erp/005_ai_tax_inputs.sql")
 
 
 def digest(path: Path) -> str:
@@ -119,7 +124,8 @@ async def provision_erp(settings) -> None:
         # Fail on a stale .env before changing an existing role's permissions.
         reader = await asyncpg.connect(**reader_options)
         await reader.close()
-        await admin.execute((ROOT / "erp/002_ai_inputs.sql").read_text(encoding="utf-8"))
+        for migration in ERP_MIGRATIONS:  # both idempotent; they grant SELECT once ai_reader exists
+            await admin.execute((ROOT / migration).read_text(encoding="utf-8"))
         await admin.execute("ALTER ROLE ai_reader SET default_transaction_read_only = on")
     finally:
         await admin.close()

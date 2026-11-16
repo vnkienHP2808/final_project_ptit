@@ -17,6 +17,16 @@ from app.modules.tax_qa.domain.cit_calculation import (
     expert_reasons,
     guaranteed_statement,
 )
+from app.modules.tax_qa.domain.period_tax import (
+    computed_from_erp,
+    period_block,
+    period_caveats,
+    period_clarification,
+    period_known,
+    period_statements,
+    period_summary,
+    without_data_gaps,
+)
 from app.modules.tax_qa.domain.products import (
     candidate_context,
     product_context,
@@ -125,13 +135,15 @@ def company(state: TaxQAState) -> str:
     # Then the hint naming the pinned VAT rules (spec 2026-11-02 §4), empty when none were pinned.
     return (json.dumps(state.get("company_context", {}), ensure_ascii=False) + product_context(state)
             + candidate_context(state)
-            + rules_block(state.get("vat_rules")) + calculation_block(state.get("cit_calculation")))
+            + rules_block(state.get("vat_rules")) + calculation_block(state.get("cit_calculation"))
+            + period_block(state.get("period_tax")))
 
 
 def known(state: TaxQAState) -> str:
     """Figures the code check accepts besides the question and the cited quotes: what names the selected products
     and what the CIT calculator printed (plan 2026-11-12). A figure the model computes itself is still removed."""
-    return "\n".join([product_identity(state), calculation_known(state.get("cit_calculation"))])
+    return "\n".join([product_identity(state), calculation_known(state.get("cit_calculation")),
+                      period_known(state.get("period_tax"))])
 
 
 def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
@@ -348,7 +360,13 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         if added := guaranteed_statement(calculation, kept, state["agent_chunks"]):
             # The calculator computed the tax and no statement states it: code states it, citing the formula.
             kept.append(added)
-        result = build_response_fields(AgentTurn.model_validate(state["agent_turn"]), kept,
+        period = state.get("period_tax")
+        period_added = period_statements(period, kept, state["agent_chunks"])  # spec 2026-11-16 §7, the same way
+        kept += period_added
+        final = AgentTurn.model_validate(state["agent_turn"])
+        if computed_from_erp(period, calculation):  # spec 2026-11-16: data gaps are asked for, not missing law
+            final = final.model_copy(update={"missing": without_data_gaps(final.missing)})
+        result = build_response_fields(final, kept,
                                        state.get("agent_dropped", []), state.get("agent_review"),
                                        state["agent_chunks"], state.get("agent_searches", []))
         if calculation:
@@ -366,6 +384,26 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             # 2026-11-02 §4, option A); a note, not a reason to call an expert. Only an answer matched a product
             # against a list: not a question back, and not when only the rates (Điều 9) were valid.
             result["caveats"] = [*result["caveats"], VAT_RULES_CAVEAT]
+        if period and not period.get("denied"):
+            result["citation_check"]["period_tax"] = {
+                "span": period["span"], "statements_added": len(period_added),
+                "taxes": {t: {"status": r["status"], "amount": r.get("amount")} for t, r in period["taxes"].items()}}
+        result["caveats"] = [*result["caveats"], *period_caveats(period, calculation)]
+        ask = period_clarification(period, calculation, state.get("company_context"))
+        if ask and result["status"] == "answered":
+            # what the user may add for a more exact figure: the "cần bổ sung" block, apart from the legal answer.
+            # It lists every figure the code could not read (live 16/11: the model's own one-line question about the
+            # prior-year revenue hid the rest), so it replaces a question the model wrote beside its statements.
+            result["clarification"] = ask
+            # the request stays open for those figures (task_context.open_requests: an answered turn with a pending
+            # field), so the user's reply continues it (live 16/11: "Bổ sung: thuế GTGT đầu vào … 25 triệu" failed as
+            # new work picking an answered request)
+            result["clarification_field"] = "details"
+            result.pop("clarification_options", None)
+        summary = period_summary(period, calculation)
+        if summary and result["status"] == "answered":
+            # code's table first: tax | provisional amount | deadline (feedback 16/11), then the explanation
+            result["answer"] = summary + "\n\n" + result["answer"]
         uncovered = (state.get("agent_review") or {}).get("uncovered") or []
         if uncovered and result["status"] == "answered":
             # Still left out after the one revision: the answer says so instead of passing for a full one.

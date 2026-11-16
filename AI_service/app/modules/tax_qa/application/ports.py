@@ -8,7 +8,7 @@ from typing import Any, Protocol, Self
 from app.config import Settings
 from app.modules.tax_qa.domain.chat import LegalBasis, MessageRecord, SessionRecord
 from app.modules.tax_qa.domain.forms import FormLookup
-from app.shared.calculation import CitCalculatorPort
+from app.shared.calculation import CitCalculatorPort, PeriodTaxCalculatorPort
 from app.shared.tracing import TraceContext
 
 
@@ -63,6 +63,8 @@ class TaxQADeps:
     cit_calculator: CitCalculatorPort | None = None  # plan 2026-11-12: wired by app.bootstrap
     conversation_screen: "ConversationScreener | None" = None  # plan 2026-11-13-conversation-fast-path
     revenue_reader: "RevenueReader | None" = None  # spec 2026-11-15-cit-revenue-from-invoices
+    period_reader: "TaxPeriodReader | None" = None  # spec 2026-11-16-period-tax-calculation
+    period_calculator: PeriodTaxCalculatorPort | None = None  # same spec: wired by app.bootstrap
 
 
 class QAWorkflow(Protocol):
@@ -83,6 +85,14 @@ class RevenueReader(Protocol):
 
     async def revenue_between(self, year: int, first_month: int, last_month: int) -> dict[str, Any]:
         """The same for the months [first_month, last_month] of the year."""
+
+
+class TaxPeriodReader(Protocol):
+    async def period_figures(self, year: int, first_month: int, last_month: int) -> dict[str, Any]:
+        """Monthly sales, purchases, cost of goods sold and payroll totals of the months (ERPDataTool)."""
+
+    async def annual_revenue(self, year: int) -> dict[str, Any]:
+        """As RevenueReader.annual_revenue: the prior year's sales decide quarterly VAT filing."""
 
 
 class ChatRepository(Protocol):

@@ -140,6 +140,13 @@ def has_time(state: dict, deadline_s: float, need_s: float) -> bool:
     return left is None or left >= need_s
 
 
+def given_amounts(*texts: str) -> set:
+    """The amounts of the question, the code's figures and the cited quotes, read line by line: read as one text, a
+    question ending in an amount ran into the next line ("… 88 triệu" + "5.569.771.050 đồng" read as one malformed
+    amount), the scan refused the whole text and every statement was dropped (live 16/11)."""
+    return {a for text in texts for line in text.splitlines() for a in known_amounts(line)}
+
+
 def verify_statements(turn: AgentTurn, chunks: list[dict], question: str,
                       known: str = "") -> tuple[list[dict], list[dict]]:
     """Spike-2 code check: every [C#][Q#] must exist, and every amount must be in the question, in `known` (what
@@ -154,7 +161,7 @@ def verify_statements(turn: AgentTurn, chunks: list[dict], question: str,
             dropped.append({"text": s.text, "reason": "citation_not_in_sources"})
             continue
         quotes = [by_label[r.label]["quotes"][r.quote_index - 1] for r in refs]
-        if not known_amounts(s.text) <= known_amounts(question + "\n" + known + "\n" + "\n".join(quotes)):
+        if not known_amounts(s.text) <= given_amounts(question, known, *quotes):
             dropped.append({"text": s.text, "reason": "amount_not_in_quotes"})
             continue
         kept.append({"text": s.text, "refs": [[r.label, r.quote_index] for r in refs], "quotes": quotes})

@@ -11,6 +11,7 @@ from app.modules.tax_qa.workflows.nodes import (
     cit_calculation,
     decision,
     generation,
+    period_tax,
     retrieval,
     task_context,
     understanding,
@@ -144,7 +145,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         deps = replace(deps, retrieval=JevRetrieval(deps.retrieval, deps.jev, deps.settings, trace))
     nodes = {}
     for group in (understanding, conversation, retrieval, case_planning, agent, vat_rules, cit_calculation,
-                  generation, verification, decision, task_context):
+                  period_tax, generation, verification, decision, task_context):
         nodes.update(group.make_nodes(deps, trace))
     if deps.settings.enable_jev and deps.jev is not None:
         from app.modules.tax_qa.workflows.nodes.jev import decorate

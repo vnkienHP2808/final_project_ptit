@@ -29,7 +29,7 @@ from app.infrastructure.persistence.ingestion_uow import SqlAlchemyIngestionUnit
 from app.infrastructure.persistence.legal_admin_uow import SqlAlchemyLegalAdminUnitOfWork
 from app.infrastructure.storage.minio import MinioObjectStorage, download_object
 from app.modules.calculators.application.rules_admin import CalculatorRulesService
-from app.modules.calculators.application.service import CitCalculator
+from app.modules.calculators.application.service import CitCalculator, PeriodTaxCalculator
 from app.modules.ingestion.admin_service import LegalAdminService
 from app.modules.ingestion.pipeline import IngestionPipeline
 from app.modules.ingestion.service import DocumentService
@@ -78,7 +78,7 @@ def get_chat_service() -> ChatService:
     deps = TaxQADeps(
         gateway=get_gateway(), retrieval=get_retrieval_service(), settings=get_settings(), jev=get_jev_guard(),
         product_reader=reader, cit_calculator=get_cit_calculator(), conversation_screen=get_conversation_screen(),
-        revenue_reader=reader,
+        revenue_reader=reader, period_reader=reader, period_calculator=PeriodTaxCalculator(),
     )
 
     async def workflow(request, trace):

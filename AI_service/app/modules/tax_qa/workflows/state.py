@@ -17,6 +17,7 @@ class TaxQAState(TypedDict, total=False):
     selected_products: list[dict]
     user_roles: list[str]  # the asker's role codes (JWT), spec 2026-11-15 §5: who may see the company's revenue
     cit_calculation: dict | None  # plan 2026-11-12: the calculator's result as plain data (domain/cit_calculation)
+    period_tax: dict | None  # spec 2026-11-16: VAT/PIT of the period asked, computed from the ERP (domain/period_tax)
     vat_rules: dict | None  # spec 2026-11-02: labels of the pinned VAT rules, or {"status": "unavailable"}
     product_candidates: list[dict]  # partial name matches: hints only, shown as a picker if a product is needed
     support_checker_failed: bool  # the support checker could not run twice; the answer is not the fault

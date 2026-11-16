@@ -5,7 +5,13 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from app.modules.tax_qa.domain.cit_income import WITH_QUESTION, derivation_known, derivation_lines, derivation_step
+from app.modules.tax_qa.domain.cit_income import (
+    WITH_QUESTION,
+    derivation_known,
+    derivation_lines,
+    derivation_step,
+    scenario_lines,
+)
 from app.shared.calculation import CitFact, CitResult
 from app.shared.money import amounts_in_text, format_rate, format_vnd, normalize_space
 from app.shared.periods import normal, part_of_year, period_year, relative_year, undated
@@ -277,10 +283,13 @@ def calculation_block(view: dict | None) -> str:
     provisional = view.get("provisional_source") if view else None
     invoices = erp_line(view.get("erp_revenue")) if view else ""
     income = view.get("income_derivation") if view else None
-    estimate = bool(income and "income" in income and not income["annual"]) and view["status"] == "computed"
+    # the amounts per rate case are also the period's own estimates (live 16/11: told "số của cả năm", the agent
+    # called the quarter's 151.985.179 đồng a yearly figure)
+    estimate = bool(income and "income" in income and not income["annual"]) and (
+        view["status"] == "computed" or bool(view.get("rate_scenarios")))
     pending = bool(income and "income" not in income and not income["annual"])
     if not shown(view):
-        extra = [line for line in (invoices, *derivation_lines(income),
+        extra = [line for line in (invoices, *derivation_lines(income), *scenario_lines(view),
                                    provisional and provisional_line(provisional, estimate, pending)) if line]
         return "\n".join(["", "DỮ LIỆU THUẾ TNDN TỪ CODE (khi viết cho người dùng, không nhắc tới code, máy tính "
                           "hay hệ thống tính):", *extra]) if extra else ""
@@ -352,7 +361,9 @@ def calculation_known(view: dict | None) -> str:
                 if erp.get("amount") is not None else [])
     return "\n".join([*(f"{s['substituted']} = {s['result']}" for s in view["steps"]),
                       *(v for v in (view["rate"], view.get("conditional_rate"), view["amount"]) if v), *invoices,
-                      *derivation_known(view.get("income_derivation"))])
+                      *derivation_known(view.get("income_derivation")),
+                      *(f"{c['substituted']} = {c['amount']}" for c in view.get("rate_scenarios") or []),
+                      *(c["rate_text"] for c in view.get("rate_scenarios") or [])])
 
 
 def _quote_index(quotes: list[str], source_quote: str) -> int | None:
