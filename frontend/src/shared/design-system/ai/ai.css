@@ -223,6 +223,31 @@
   margin: 6px 0 10px;
   padding-left: 20px;
 }
+.sb-msg__answer ul {
+  list-style: disc;
+}
+.sb-msg__answer ol {
+  list-style: decimal;
+}
+/* Bảng tóm tắt ở đầu câu trả lời (loại thuế | số tạm tính | hạn nộp) */
+.sb-msg__answer .sb-answer-table {
+  width: 100%;
+  margin: 6px 0 12px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.sb-msg__answer .sb-answer-table th,
+.sb-msg__answer .sb-answer-table td {
+  padding: 6px 10px;
+  border: 1px solid var(--border-default);
+  text-align: left;
+  vertical-align: top;
+}
+.sb-msg__answer .sb-answer-table th {
+  background: var(--surface-sunken);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
 .sb-msg__answer li {
   margin: 4px 0;
 }
@@ -335,9 +360,18 @@
   font: var(--weight-semibold) var(--text-xs) / 1.2 var(--font-sans);
   color: var(--ai-clarify-fg);
 }
+.sb-clarify__list {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-weight: var(--weight-regular);
+  color: var(--text-body);
+}
 .sb-clarify__q {
   font: var(--weight-semibold) var(--text-base) / 1.55 var(--font-sans);
   color: var(--text-strong);
+  /* danh sách số liệu cần bổ sung đến dạng nhiều dòng "- …" */
+  white-space: pre-line;
 }
 .sb-clarify__opts {
   display: flex;
@@ -472,6 +506,7 @@
 .sb-limit ul {
   margin: 4px 0 0;
   padding-left: 16px;
+  list-style: disc;
 }
 .sb-aisug {
   border: 1px dashed var(--ai-border-dashed);
