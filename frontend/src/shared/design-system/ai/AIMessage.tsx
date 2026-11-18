@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { Icon } from '../core/Icon'
 import { IconButton } from '../core/IconButton'
 import { StatusBadge } from '../core/StatusBadge'
+import { AssistantAvatar } from './AssistantMascot'
 import { CitationList, type CitationItem } from './CitationList'
 
 export type AIAnswerStatus = 'answered' | 'needs_clarification' | 'insufficient_evidence' | 'out_of_scope' | 'error'
@@ -70,9 +70,7 @@ export function AIMessage({
     <article className={'sb-msg sb-msg--assistant' + (entering ? ' sb-msg--entering' : '')}>
       <div className='sb-msg__meta'>
         <span className='sb-msg__who'>
-          <span className='sb-msg__who-mark'>
-            <Icon name='robot' />
-          </span>
+          <AssistantAvatar size={36} />
           {author || 'Trợ lý AI'}
         </span>
         {time && <span className='sb-msg__time'>{time}</span>}
@@ -85,7 +83,13 @@ export function AIMessage({
         {citations && citations.length > 0 && <CitationList citations={citations} onOpen={onCitation} />}
         {(status || feedback) && (
           <div className='sb-msg__foot'>
-            {status && <StatusBadge kind='ai' status={status} size='sm' />}
+            {/* Trạng thái chỉ cho trình đọc màn hình: khối cần bổ sung / chưa đủ căn cứ / ngoài phạm vi đã nói điều
+                đó trên màn hình, nhãn màu ở cuối câu trả lời chỉ thừa (góp ý 16/11, như Claude) */}
+            {status && (
+              <span className='sr-only'>
+                <StatusBadge kind='ai' status={status} size='sm' />
+              </span>
+            )}
             {feedback && (
               <span className='sb-msg__feedback'>
                 <IconButton icon='copy' label='Sao chép' size='sm' onClick={() => onCopy?.()} />

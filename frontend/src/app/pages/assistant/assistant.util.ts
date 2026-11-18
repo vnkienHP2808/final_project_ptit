@@ -76,7 +76,8 @@ const responseToTurn = (res: ChatResponse): AssistantTurn => ({
   needsExpert: res.needs_expert,
   isCorrect: null,
   time: clock(new Date()),
-  productResolution: res.product_resolution
+  productResolution: res.product_resolution,
+  memory: res.memory ?? null
 })
 
 const historyToItem = (m: ChatHistoryMessage): ThreadItem => {
@@ -98,6 +99,32 @@ const historyToItem = (m: ChatHistoryMessage): ThreadItem => {
     time: clock(m.created_at),
     productResolution: m.product_resolution ?? null
   }
+}
+
+/**
+ * Dòng xem trước trong lịch sử: câu trả lời lưu ở dạng markdown nên bỏ dấu **, nhãn [C12], dấu | và dòng kẻ của bảng,
+ * gạch đầu dòng; gộp khoảng trắng.
+ */
+const plainExcerpt = (text: string | null | undefined): string =>
+  (text ?? '')
+    .replace(/\[C\d+\]/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*$/gm, '')
+    .replace(/\|/g, ' ')
+    .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/**
+ * Chữ cố định của trang theo cách xưng hô trợ lý đã nhớ cho tài khoản (research 2026-11-17 §4.2): "Anh/chị" thành
+ * cách người dùng muốn được gọi. Không có bộ nhớ thì giữ nguyên.
+ */
+const addressText = (text: string, address?: { user: string } | null): string => {
+  const user = address?.user
+  if (!user || user === 'anh/chị') return text
+  return text.replace(/([Aa])nh\/chị/g, (_, a: string) =>
+    a === 'A' ? user.charAt(0).toUpperCase() + user.slice(1) : user
+  )
 }
 
 const historyToThread = (detail: ChatSessionDetail): ThreadItem[] => detail.messages.map(historyToItem)
@@ -177,6 +204,8 @@ export {
   finishTrace,
   worthShowing,
   thinkingSteps,
+  plainExcerpt,
+  addressText,
   nextLocalKey,
   clock,
   citationNumber,

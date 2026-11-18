@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import aiService from '@/shared/services/ai.service'
 import { AI_PROXY_MISSING_MESSAGE, describeAiError } from '@/shared/services/ai-errors'
-import type { ChatCompanyContext, ChatStage } from '@/shared/types/ai.type'
+import type { ChatStage } from '@/shared/types/ai.type'
 import type { NoticeTurn, ThinkingTrace, ThreadItem } from '../assistant.type'
 import {
   addProgress,
@@ -10,7 +10,6 @@ import {
   historyToThread,
   nextLocalKey,
   responseToTurn,
-  toCompanyContext,
   worthShowing
 } from '../assistant.util'
 
@@ -25,7 +24,6 @@ interface UseAssistantChatOptions {
   sessionId: string
   /** false: phiên vừa tạo ở FE, chưa có gì để tải */
   loadHistory: boolean
-  companyContext: ChatCompanyContext
   productIds: number[]
   /** Tăng lên thì tải lại phiên đang mở (vd. bấm lại phiên đang mở trong danh sách lịch sử) */
   reloadSignal?: number
@@ -35,6 +33,8 @@ interface UseAssistantChatOptions {
   onSettled?: () => void
   /** Backend chưa có proxy /api/ai/**. Không truyền thì hiện "Trợ lý AI chưa sẵn sàng" ngay trong luồng */
   onUnavailable?: () => void
+  /** Trò chuyện tạm: không dùng và không tạo bộ nhớ (use_memory = false) */
+  temporary?: boolean
 }
 
 interface SendOptions {
@@ -76,13 +76,15 @@ function answeredInHistory(history: ThreadItem[], current: ThreadItem[], questio
 export function useAssistantChat({
   sessionId,
   loadHistory,
-  companyContext,
   productIds,
   reloadSignal = 0,
   onSent,
   onSettled,
-  onUnavailable
+  onUnavailable,
+  temporary = false
 }: UseAssistantChatOptions) {
+  const temporaryRef = useRef(temporary)
+  temporaryRef.current = temporary
   const [items, setItems] = useState<ThreadItem[]>([])
   const [busy, setBusy] = useState(false)
   /** Giai đoạn AI đang làm cho câu đang chờ (POST /ai/chat/stream); null khi chưa có hoặc không chờ */
@@ -193,8 +195,10 @@ export function useAssistantChat({
         {
           session_id: sid,
           question: text,
-          company_context: toCompanyContext(companyContext),
-          product_ids: options.productIds ?? productIds
+          // Hồ sơ công ty AI đọc từ ERP; không gửi ngữ cảnh theo từng người nữa (spec 2026-11-17-company-profile-design)
+          company_context: {},
+          product_ids: options.productIds ?? productIds,
+          ...(temporaryRef.current ? { use_memory: false } : {})
         },
         aiService.newIdempotencyKey(),
         (event) => {
@@ -231,11 +235,14 @@ export function useAssistantChat({
   }
 
   /** Trả về thông báo lỗi (tiếng Việt) nếu gửi phản hồi thất bại */
-  const sendFeedback = async (messageId: string, isCorrect: boolean): Promise<string | null> => {
+  const sendFeedback = async (messageId: string, isCorrect: boolean, note?: string): Promise<string | null> => {
     const sid = sessionId
     setFeedbackPending(messageId)
     try {
-      const { data } = await aiService.sendFeedback(sid, messageId, { is_correct: isCorrect })
+      const { data } = await aiService.sendFeedback(sid, messageId, {
+        is_correct: isCorrect,
+        ...(note?.trim() ? { note: note.trim() } : {})
+      })
       if (sessionRef.current === sid) {
         setItems((list) =>
           list.map((it) =>

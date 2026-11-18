@@ -155,6 +155,7 @@
   --ai-calc-border: var(--slate-200);
   --ai-limit-bg: var(--slate-100);
   --ai-limit-fg: var(--slate-700);
-  --ai-user-bubble: var(--slate-800);
-  --ai-user-bubble-fg: #ffffff;
+  /* Bong bóng câu hỏi kiểu Claude: xám nhạt, chữ đậm (trước: khối xanh đen chữ trắng, quá gắt) */
+  --ai-user-bubble: var(--slate-100);
+  --ai-user-bubble-fg: var(--text-strong);
 }

@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { ToastProvider } from '@/shared/design-system'
+import { ConfirmProvider, ToastProvider } from '@/shared/design-system'
 import aiService from '@/shared/services/ai.service'
 import type { ChatResponse } from '@/shared/types/ai.type'
 import MainLayout from './index'
@@ -33,6 +33,12 @@ vi.mock('@/shared/services/ai.service', () => {
       // Panel gửi qua streamChat; các test dưới mô tả câu trả lời bằng sendChat như khi chưa có giai đoạn nào
       streamChat: vi.fn((body: unknown, key: string) => sendChat(body, key)),
       listSessions: vi.fn(),
+      getCompany: vi.fn(() => Promise.reject(new Error('no profile'))),
+      getMemory: vi.fn(() => Promise.reject(new Error('no memory'))),
+      setMemoryEnabled: vi.fn(),
+      editMemory: vi.fn(),
+      deleteMemory: vi.fn(),
+      clearMemory: vi.fn(),
       getSession: vi.fn(),
       sendFeedback: vi.fn(),
       listProducts: vi.fn()
@@ -53,14 +59,16 @@ const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <ToastProvider>
-        <Routes>
-          <Route path='/' element={<MainLayout />}>
-            <Route path='products' element={<p>Trang sản phẩm</p>} />
-            <Route path='products/:id' element={<FakeProductDetail />} />
-            <Route path='assistant' element={<p>Trang trợ lý</p>} />
-          </Route>
-        </Routes>
-        <Where />
+        <ConfirmProvider>
+          <Routes>
+            <Route path='/' element={<MainLayout />}>
+              <Route path='products' element={<p>Trang sản phẩm</p>} />
+              <Route path='products/:id' element={<FakeProductDetail />} />
+              <Route path='assistant' element={<p>Trang trợ lý</p>} />
+            </Route>
+          </Routes>
+          <Where />
+        </ConfirmProvider>
       </ToastProvider>
     </MemoryRouter>
   )
