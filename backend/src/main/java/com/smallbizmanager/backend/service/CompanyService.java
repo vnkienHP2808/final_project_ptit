@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.dto.request.UpdateBankAccountRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCompanyRequest;
+import com.smallbizmanager.backend.dto.request.UpdateTaxProfileRequest;
 import com.smallbizmanager.backend.dto.response.CompanyResponse;
 import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.exception.AppException;
@@ -44,6 +45,20 @@ public class CompanyService {
         company.setAddress(trimToNull(request.address()));
         company.setPhone(trimToNull(request.phone()));
         company.setEmail(trimToNull(request.email()));
+
+        return toResponse(companyInfoRepository.save(company));
+    }
+
+    // Hồ sơ thuế dùng chung cho Trợ lý AI (loại hình, phương pháp GTGT, ngành nghề chính)
+    @Transactional
+    public CompanyResponse updateTaxProfile(Long id, UpdateTaxProfileRequest request) {
+
+        CompanyInfo company = companyInfoRepository.findById(id)
+                .orElseThrow(() -> new AppException("COMPANY_NOT_CONFIGURED", "Chưa có hồ sơ công ty", HttpStatus.NOT_FOUND));
+
+        company.setBusinessType(request.businessType());
+        company.setVatMethod(request.vatMethod());
+        company.setMainIndustry(trimToNull(request.mainIndustry()));
 
         return toResponse(companyInfoRepository.save(company));
     }
@@ -94,6 +109,9 @@ public class CompanyService {
                 company.getBankBin(),
                 company.getBankAccountNo(),
                 company.getBankAccountName(),
-                configured);
+                configured,
+                company.getBusinessType(),
+                company.getVatMethod(),
+                company.getMainIndustry());
     }
 }

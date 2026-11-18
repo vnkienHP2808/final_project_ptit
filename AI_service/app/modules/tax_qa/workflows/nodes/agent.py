@@ -17,6 +17,7 @@ from app.modules.tax_qa.domain.cit_calculation import (
     expert_reasons,
     guaranteed_statement,
 )
+from app.modules.tax_qa.domain.memory import memory_block
 from app.modules.tax_qa.domain.period_tax import (
     computed_from_erp,
     period_block,
@@ -153,7 +154,7 @@ def company(state: TaxQAState) -> str:
     return (json.dumps(state.get("company_context", {}), ensure_ascii=False) + product_context(state)
             + candidate_context(state)
             + rules_block(state.get("vat_rules")) + calculation_block(state.get("cit_calculation"))
-            + period_block(state.get("period_tax")))
+            + period_block(state.get("period_tax")) + memory_block(state.get("user_memory")))
 
 
 def known(state: TaxQAState) -> str:

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import exists, func, or_, select, update
+from sqlalchemy import delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.persistence.models import (
@@ -71,6 +71,9 @@ async def recent_history(session: AsyncSession, session_id: str, max_turns: int)
 async def save_exchange(session: AsyncSession, session_id: str, question: str, result: dict) -> ChatMessage:
     now = datetime.now(UTC)
     user_fields = {"id": result["_user_message_id"]} if result.get("_user_message_id") else {}
+    if result.get("_memory_excluded"):
+        # a temporary chat (memory v2): this question never feeds the user's memory, habits or history search
+        user_fields["conversation_state"] = {"memory_excluded": True}
     session.add(ChatMessage(session_id=session_id, role="user", content=question, created_at=now, **user_fields))
     reply = ChatMessage(
         session_id=session_id,
@@ -199,6 +202,30 @@ class SqlAlchemyChatRepository:
             .returning(ChatSession.id)
         )
         return result.scalar_one_or_none() is not None
+
+    async def delete_session(self, session_id: str, now: datetime) -> bool:
+        # Same condition as acquire_session_lock: a session a turn is answering is not deleted under it. Messages,
+        # citations and reviews go with it (ON DELETE CASCADE).
+        result = await self.session.execute(
+            delete(ChatSession)
+            .where(
+                ChatSession.id == session_id,
+                or_(ChatSession.locked_until.is_(None), ChatSession.locked_until <= now),
+            )
+            .returning(ChatSession.id)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def question_for(self, message_id: str) -> str | None:
+        """The latest user message before this answer in its session (the question it replied to)."""
+        answer = await self.session.get(ChatMessage, message_id)
+        if answer is None:
+            return None
+        return await self.session.scalar(
+            select(ChatMessage.content)
+            .where(ChatMessage.session_id == answer.session_id, ChatMessage.role == "user",
+                   ChatMessage.created_at <= answer.created_at)
+            .order_by(ChatMessage.created_at.desc()).limit(1))
 
     async def release_session_lock(self, session_id: str) -> None:
         await self.session.execute(

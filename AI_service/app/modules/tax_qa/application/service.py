@@ -1,16 +1,20 @@
 """Chat use cases. Transactions are explicit; HTTP and ORM stay in adapters."""
 
+import asyncio
 import json
 import logging
 import time
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
-from app.modules.tax_qa.application.ports import ProductReader, QAWorkflow, UnitOfWorkFactory
+from app.modules.tax_qa.application.ports import CompanyReader, ProductReader, QAWorkflow, UnitOfWorkFactory
 from app.modules.tax_qa.domain.applicability import confirmed_company_context
 from app.modules.tax_qa.domain.chat import check_legal_basis, check_owner
 from app.modules.tax_qa.domain.clarification import asking
+from app.modules.tax_qa.domain.company_profile import company_labels, company_view
 from app.modules.tax_qa.domain.conversation_memory import completed_memory
+from app.modules.tax_qa.domain.memory import address_lead, apply_address, memory_confirmation
 from app.modules.tax_qa.domain.product_resolution import (
     references,
     resolve_candidates,
@@ -26,12 +30,34 @@ log = logging.getLogger(__name__)
 
 class ChatService:
     def __init__(self, uow_factory: UnitOfWorkFactory, workflow: QAWorkflow, history_max_turns: int,
-                 product_reader: ProductReader | None = None, session_lock_seconds: float = 70.0) -> None:
+                 product_reader: ProductReader | None = None, session_lock_seconds: float = 70.0,
+                 company_reader: CompanyReader | None = None, memory: Any = None) -> None:
         self.uow_factory = uow_factory
         self.workflow = workflow
         self.history_max_turns = history_max_turns
         self.product_reader = product_reader
         self.session_lock_seconds = session_lock_seconds
+        self.company_reader = company_reader
+        self.memory = memory  # MemoryService (research 2026-11-17); None keeps the turn memory-free
+        self._tasks: set[asyncio.Task] = set()
+
+    def _background(self, coroutine) -> None:
+        """Run learning after the answer is saved; a reference is kept so the task is not collected mid-run."""
+        task = asyncio.create_task(coroutine)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _erp_company(self) -> dict:
+        """The ERP tax profile codes, {} when the ERP cannot be read (the turn still answers without one)."""
+        try:
+            return await self.company_reader.company_context()
+        except Exception:  # noqa: BLE001 - any ERP failure means no profile, never a failed turn
+            log.warning("ERP company profile unreadable", exc_info=True)
+            return {}
+
+    async def company_profile(self) -> dict:
+        """The company's tax profile for the assistant bar (every role reads it; only the owner edits it in the ERP)."""
+        return company_view(await self._erp_company() if self.company_reader is not None else {})
 
     async def product_catalog(self) -> dict:
         if self.product_reader is None:
@@ -40,7 +66,7 @@ class ChatService:
 
     async def ask(
         self, session_id: str, question: str, company_context: dict, user_id: int | None, on_date: date | None = None,
-        product_ids: list[int] | None = None, roles: tuple[str, ...] | list[str] = (),
+        product_ids: list[int] | None = None, roles: tuple[str, ...] | list[str] = (), use_memory: bool = True,
     ) -> dict:
         request_started = time.perf_counter()
         trace = TraceContext(flow="tax_qa", session_id=session_id)
@@ -53,20 +79,32 @@ class ChatService:
             ):
                 raise Conflict("Phiên chat đang xử lý một câu hỏi khác; vui lòng chờ.", code="session_busy")
             history = await uow.chat.recent_history(session_id, self.history_max_turns)
-            context = confirmed_company_context(
-                {
-                    "question": question,
-                    "history": history,
-                    "company_context": company_context or chat.company_context or {},
-                }
-            )
+            # The company's profile in the ERP is the one source (spec 2026-11-17-company-profile-design): what the
+            # client sends is ignored once the ERP is connected. Without an ERP reader the older per-session context
+            # stays. A statement in the conversation still refines the type for its turns (applicability).
+            base = (company_labels(await self._erp_company()) if self.company_reader is not None
+                    else company_context or chat.company_context or {})
+            context = confirmed_company_context({"question": question, "history": history, "company_context": base})
             if context != (chat.company_context or {}):
                 # Reuse the repository's existing profile update in the same owned transaction.
                 await uow.chat.get_or_create_session(session_id, user_id, context, question)
             await uow.commit()
+        memory_context = None
+        if self.memory is not None:
+            started = time.perf_counter()
+            memory_context = await self.memory.turn_context(user_id, question, session_id, use_memory)
+            trace.record("user_memory", started, output_excerpt=json.dumps({
+                "address": memory_context.get("address"), "notes": len(memory_context.get("notes", [])),
+                "habits": len(memory_context.get("habits", [])), "recent": len(memory_context.get("recent", [])),
+                "history": [h["session_id"] for h in memory_context.get("history", [])],
+                "saved": [s["content"] for s in memory_context.get("saved", [])],
+                "forgotten": memory_context.get("forgotten", []), "refused": memory_context.get("refused", False),
+                "temporary": not use_memory, "cases": [c["id"] for c in memory_context.get("cases", [])]},
+                ensure_ascii=False))
         try:
             return await self._answer(session_id, question, on_date, product_ids, history, context, trace,
-                                      request_started, roles)
+                                      request_started, roles, memory_context=memory_context, user_id=user_id,
+                                      use_memory=use_memory)
         except BaseException:
             await self._release_lock(session_id)
             raise
@@ -82,7 +120,8 @@ class ChatService:
     async def _answer(
         self, session_id: str, question: str, on_date: date | None, product_ids: list[int] | None,
         history: list[dict], context: dict, trace: TraceContext, request_started: float,
-        roles: tuple[str, ...] | list[str] = (),
+        roles: tuple[str, ...] | list[str] = (), memory_context: dict | None = None, user_id: int | None = None,
+        use_memory: bool = True,
     ) -> dict:
         trace.record("chat_history_load", request_started, output_excerpt="completed")
         products_started = time.perf_counter()
@@ -149,12 +188,17 @@ class ChatService:
                     "current_turn_id": user_message_id,
                     "conversation_memory": memory,
                     "user_roles": list(roles),
+                    **({"user_memory": memory_context} if memory_context else {}),
                     **({"selected_products": selected_products} if selected_products else {}),
                     **({"product_candidates": product_hints} if product_hints and not selected_products else {}),
                 },
                 trace,
             )
         trace.record("chat_workflow_total", workflow_started, output_excerpt="completed")
+        result = addressed(result, (memory_context or {}).get("address"))
+        result = with_memory(result, memory_context)
+        if not use_memory:
+            result = {**result, "_memory_excluded": True}
         # Workflow-bound entities are chosen by the existing semantic rewrite,
         # not by a lexical guess before the task has been resolved.
         if not resolution:
@@ -194,6 +238,10 @@ class ChatService:
         log.info("chat_request_total trace_id=%s total_ms=%d persistence_ms=%d", trace.trace_id,
                  round((time.perf_counter() - request_started) * 1000),
                  round((time.perf_counter() - persist_started) * 1000))
+        if self.memory is not None and user_id is not None and (memory_context or {}).get("enabled"):
+            # After the answer is saved: index the question, keep what will still hold later, re-learn habits
+            self._background(self.memory.after_turn(user_id, question, result.get("answer") or "", user_message_id,
+                                                    memory_context.get("_embedding")))
         return {**{k: v for k, v in result.items() if not k.startswith("_")},
                 "session_id": session_id, "message_id": reply_id}
 
@@ -210,6 +258,18 @@ class ChatService:
             check_owner(chat, user_id, reviewer=reviewer)
             messages = await uow.chat.messages_with_citations(session_id)
             return {"session_id": session_id, "title": chat.title, "status": chat.status, "messages": messages}
+
+    async def delete_session(self, session_id: str, user_id: int | None) -> None:
+        """The owner deletes a conversation with its messages, citations and reviews (they cascade). A reviewer may
+        read another user's session, never delete it; a session still answering a turn is refused (session_busy)."""
+        async with self.uow_factory() as uow:
+            chat = await uow.chat.get_session(session_id)
+            if chat is None:
+                raise NotFound("Chat session not found")
+            check_owner(chat, user_id)
+            if not await uow.chat.delete_session(session_id, datetime.now(UTC)):
+                raise Conflict("Cuộc trò chuyện đang trả lời, hãy thử lại sau khi trả lời xong.", code="session_busy")
+            await uow.commit()
 
     async def expert_review(
         self,
@@ -247,10 +307,25 @@ class ChatService:
                     session_id, message_id, reviewed_answer.strip(), reviewer_id, now, citations or []
                 )
             await uow.chat.add_review(message_id, corrected_id, reviewer_id, approved, reason)
+            asked = await self._question_of(uow, message) if edited else None
             status = "pending_expert" if await uow.chat.pending_count(session_id) else "active"
             await uow.chat.set_session_status(session_id, status)
             await uow.commit()
-            return {"session_id": session_id, "message_id": message_id, "status": status, "approved": approved}
+        if asked is not None and self.memory is not None:
+            # Only an expert's correction teaches every account (research §4.3, system-wide tier)
+            self._background(self.memory.add_case(message_id, asked, message.content, reviewed_answer.strip(), reason,
+                                                  reviewer_id))
+        return {"session_id": session_id, "message_id": message_id, "status": status, "approved": approved}
+
+    @staticmethod
+    async def _question_of(uow, message) -> str | None:
+        """The user's question an answer replied to: an expert answer links its original; an assistant answer is the
+        reply to the latest user message before it in the session (assistant messages keep no reply_to link)."""
+        if message.reply_to_message_id:
+            asked = await uow.chat.get_message(message.reply_to_message_id)
+            if asked is not None and asked.role == "user":
+                return asked.content
+        return await uow.chat.question_for(message.id)
 
     async def feedback(
         self, session_id: str, message_id: str, user_id: int | None, is_correct: bool, note: str | None
@@ -270,8 +345,12 @@ class ChatService:
                 if target_id and await uow.chat.flag_for_review(target_id):
                     status = "pending_expert"
                     await uow.chat.set_session_status(session_id, status)
+            asked = await self._question_of(uow, message) if not is_correct and (note or "").strip() else None
             await uow.commit()
-            return {"message_id": message_id, "is_correct": is_correct, "status": status}
+        if asked is not None and self.memory is not None:
+            # "Cần xem lại" with a note: this user's memory learns it at once (research §4.3, personal tier)
+            self._background(self.memory.learn(user_id, asked, message.content, message_id, note=note.strip()))
+        return {"message_id": message_id, "is_correct": is_correct, "status": status}
 
     async def sessions(self, user_id: int | None, page: int, size: int) -> dict:
         async with self.uow_factory() as uow:
@@ -282,3 +361,41 @@ class ChatService:
         async with self.uow_factory() as uow:
             items = await uow.chat.review_queue(status, (page - 1) * size, size)
         return {"items": items, "page": page, "size": size}
+
+
+def addressed(result: dict, address: dict | None) -> dict:
+    """The answer in the user's address (research 2026-11-17 §4.2): code-written and model-written texts alike."""
+    if not address:
+        return result
+    out = dict(result)
+    for key in ("answer", "clarification"):
+        if isinstance(out.get(key), str):
+            out[key] = apply_address(out[key], address)
+    if isinstance(out.get("answer"), str) and out.get("status") != "error":
+        out["answer"] = address_lead(out["answer"], address)
+    if isinstance(out.get("caveats"), list):
+        out["caveats"] = [apply_address(c, address) if isinstance(c, str) else c for c in out["caveats"]]
+    return out
+
+
+def with_memory(result: dict, context: dict | None) -> dict:
+    """The memory side of the answer (memory v2): a code-written confirmation when the user's message changed the
+    memory, and `memory` telling the page what was saved and which memories the answer used (ChatGPT "Memory
+    updated" / "Memory sources")."""
+    if not context:
+        return result
+    out = dict(result)
+    address = context.get("address")
+    line = memory_confirmation(context.get("saved", []), context.get("forgotten", []), context.get("refused", False))
+    line += "".join(f" Em chưa ghi nhớ điều gì về «{m}»." for m in context.get("missing", []))
+    if line.strip() and isinstance(out.get("answer"), str):
+        out["answer"] = apply_address(line.strip(), address) + "\n\n" + out["answer"]
+    out["memory"] = {
+        "saved": [{"id": s["id"], "kind": s["kind"], "content": s["content"]} for s in context.get("saved", [])],
+        "forgotten": list(context.get("forgotten", [])),
+        "used": {"notes": list(context.get("notes", [])), "habits": list(context.get("habits", [])),
+                 "cases": len(context.get("cases", [])), "recent": len(context.get("recent", [])),
+                 "history": [{"session_id": h["session_id"], "title": h["title"], "date": h["date"]}
+                             for h in context.get("history", [])]},
+    }
+    return out

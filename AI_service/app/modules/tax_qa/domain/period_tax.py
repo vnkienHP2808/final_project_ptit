@@ -296,7 +296,8 @@ def period_clarification(view: dict | None, cit_view: dict | None = None,
     company = company or {}
     if (view and not view.get("denied") or cit_view) and not (company.get("business_type")
                                                               and company.get("industry")):
-        items.append("Loại hình doanh nghiệp và ngành nghề (chọn \"Đổi\" trên thanh ngữ cảnh để lưu cho các câu sau)")
+        # The company's profile, filled once by its owner (spec 2026-11-17-company-profile-design)
+        items.append("Loại hình doanh nghiệp và ngành nghề của công ty (chủ doanh nghiệp khai ở trang Doanh nghiệp)")
     if view and not view.get("denied"):
         for tax in ("VAT", "PIT"):
             result = view["taxes"].get(tax)
@@ -304,16 +305,18 @@ def period_clarification(view: dict | None, cit_view: dict | None = None,
                 items += [f"{_cap(NAMES[tax])}: {m}" for m in result.get("missing", [])]
     income = (cit_view or {}).get("income_derivation") or {}
     if (cit_view or {}).get("rate_scenarios"):
-        items.append(f"Thuế TNDN: tổng doanh thu năm {cit_view['tax_year'] - 1} (chưa gồm VAT) và doanh nghiệp có là "
-                     "công ty con hoặc có quan hệ liên kết không, để chọn đúng thuế suất")
+        # One figure per line, in words the quote reader understands outside the brackets: the user may answer in
+        # these very words (tests/unit/test_clarification_readable.py)
+        items.append(f"Thuế TNDN: tổng doanh thu năm {cit_view['tax_year'] - 1} (chưa gồm VAT, để chọn đúng thuế suất)")
+        items.append("Thuế TNDN: doanh nghiệp có là công ty con hoặc có quan hệ liên kết không")
     if income.get("cost_erp"):
         insured = income["cost_erp"].get("insurance_base")
         if not income["cost_erp"].get("employer_insurance"):
             items.append(f"Thuế TNDN: số BHXH, BHYT, BHTN doanh nghiệp đóng {income['span']}"
                          + (f" (lương đóng bảo hiểm trên hệ thống: {_vnd(insured)})" if insured and insured != "0"
                             else ""))
-        items.append(f"Thuế TNDN: tổng chi phí được trừ thực tế {income['span']}, gồm cả chi phí không có trên hệ "
-                     "thống (thuê mặt bằng, điện nước, khấu hao…)")
+        items.append(f"Thuế TNDN: tổng chi phí được trừ {income['span']} (gồm cả chi phí không có trên hệ thống: thuê "
+                     "mặt bằng, điện nước, khấu hao…)")
     if not items:
         return None
     return ("Để tính chính xác hơn, anh/chị có thể bổ sung:\n" + "\n".join(f"- {i};" for i in items)[:-1] + ".")

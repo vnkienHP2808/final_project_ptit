@@ -8,6 +8,7 @@ import asyncpg
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 
 from tests.integration.conftest import TEST_DATABASE_URL
 
@@ -53,11 +54,15 @@ async def test_0009_creates_and_drops_the_calculator_tables() -> None:
         url = raw(f"{base}/{DB}")
         await asyncio.to_thread(command.upgrade, config, "head")
         found = await existing_tables(url)
-        assert set(TABLES) <= found and "version=0009" in found
+        # head moves on (0010-0011 user memory, 17/11): the downgrade below also walks through the later revisions
+        head = ScriptDirectory.from_config(config).get_current_head()
+        assert set(TABLES) <= found and f"version={head}" in found
+        assert {"user_memories", "user_memory_settings", "answer_cases"} <= found
 
         await asyncio.to_thread(command.downgrade, config, "0008")
         found = await existing_tables(url)
         assert not set(TABLES) & found
+        assert not {"user_memories", "user_memory_settings", "answer_cases"} & found
         assert "legal_admin_audit" in found and "version=0008" in found
 
         await asyncio.to_thread(command.upgrade, config, "head")

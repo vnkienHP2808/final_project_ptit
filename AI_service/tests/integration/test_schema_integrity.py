@@ -297,3 +297,31 @@ async def test_changed_expert_basis_reopens_original_review_without_invalidating
         await session.refresh(corrected)
         assert original.review_status == "pending" and original.needs_expert
         assert corrected.review_status == "pending" and not corrected.needs_expert
+
+
+async def test_user_memory_and_answer_case_constraints(session_factory):
+    """Revisions 0010-0011 (research 2026-11-17): kinds and statuses are closed sets; one case per corrected answer."""
+    from sqlalchemy import text
+
+    async with session_factory() as session:
+        for statement in (
+            "INSERT INTO user_memories (id, user_id, kind, content) VALUES (gen_random_uuid(), 1, 'secret', 'x')",
+            "INSERT INTO user_memories (id, user_id, kind, content) VALUES (gen_random_uuid(), 1, 'fact', '')",
+            "INSERT INTO user_memories (id, user_id, kind, content, status) "
+            "VALUES (gen_random_uuid(), 1, 'fact', 'x', 'deleted')",
+            "INSERT INTO answer_cases (id, question, wrong_answer, corrected_answer, status) "
+            "VALUES (gen_random_uuid(), 'q', 'w', 'c', 'draft')",
+        ):
+            with pytest.raises(IntegrityError):
+                async with session.begin_nested():
+                    await session.execute(text(statement))
+        await session.execute(text("INSERT INTO user_memory_settings (user_id) VALUES (42)"))
+        assert (await session.execute(text("SELECT enabled FROM user_memory_settings WHERE user_id = 42"))).scalar()
+        # 0012: habits are a memory kind, with topic and evidence; user questions carry an embedding
+        await session.execute(text("INSERT INTO user_memories (id, user_id, kind, content, topic, evidence) VALUES "
+                                   "(gen_random_uuid(), 1, 'habit', 'Hay hỏi GTGT', 'Chủ đề hay hỏi', "
+                                   "'{\"count\": 2}'::jsonb)"))
+        assert (await session.execute(text(
+            "SELECT count(*) FROM information_schema.columns WHERE table_name = 'chat_messages' "
+            "AND column_name = 'embedding'"))).scalar() == 1
+

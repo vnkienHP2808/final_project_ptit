@@ -24,9 +24,12 @@ from app.modules.calculators.domain.period_common import (
     total,
 )
 
+# What the answer asks the user for, one line each. The words outside brackets must be ones quotes.read_amount
+# understands, and {span} names the period: the user may answer in these very words ("Điền vào ô chat" keeps them,
+# without the brackets; tests/unit/test_clarification_readable.py).
 MISSING = {
-    "vat_input_other": "thuế GTGT đầu vào của hóa đơn mua dịch vụ và chi phí khác không nhập qua phiếu nhập hàng "
-                       "(điện, nước, thuê mặt bằng, vận chuyển…) trong kỳ",
+    "vat_input_other": "thuế GTGT đầu vào của hóa đơn mua dịch vụ và chi phí khác không qua phiếu nhập hàng {span} "
+                       "(điện, nước, thuê mặt bằng, vận chuyển…)",
     "vat_carried": "số thuế GTGT còn được khấu trừ chuyển từ kỳ trước (nếu có)",
 }
 
@@ -121,7 +124,8 @@ def compute_vat(figures: dict, months: list[str], prior_revenue: Decimal | None,
     filing, filing_note = _filing(months, with_data, prior_revenue, run_rate(figures, with_data))
     assumptions.append(filing_note)
     return {**view, "status": "computed", "steps": steps, "assumptions": assumptions,
-            "missing": [text for key, text in MISSING.items() if key not in inputs], "given": given,
+            "missing": [text.format(span=span) for key, text in MISSING.items() if key not in inputs],
+            "given": given,
             "user_figures": [money(Decimal(inputs[k]["value"])) for k in given],
             "amount": money(max(difference, Decimal(0))),
             "carry_forward": money(-difference) if difference < 0 else None, "filing": filing,

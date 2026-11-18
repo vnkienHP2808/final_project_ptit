@@ -57,7 +57,8 @@ def test_keyword_overflow_preserves_every_search_term_and_all_fact_provenance():
     assert len(result._keyword_adjustments) == 3
 
 
-@pytest.mark.parametrize("mutation", ["source", "fact", "date", "unit_count", "keyword_type"])
+# An undated inherit_date_from is no longer an error: it is dropped (test_conversation_memory, live 16/11)
+@pytest.mark.parametrize("mutation", ["source", "fact", "unit_count", "keyword_type"])
 def test_safe_keyword_normalization_does_not_repair_semantic_errors(mutation):
     value = rewrite_payload()
     if mutation == "source":
@@ -65,8 +66,6 @@ def test_safe_keyword_normalization_does_not_repair_semantic_errors(mutation):
     elif mutation == "fact":
         value["conversation"]["facts"] = [{"field": "revenue", "quote": "Invented revenue",
             "source_turn_id": "u0", "period": "", "assertion": "reported", "replaces_fact_ids": []}]
-    elif mutation == "date":
-        value["conversation"]["inherit_date_from"] = "u0"
     elif mutation == "unit_count":
         value["units"] *= 3
     else:

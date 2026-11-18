@@ -50,7 +50,7 @@ FIELD_WORDS: dict[str, frozenset[tuple[str, ...]]] = {
     "taxable_income": _phrases("thu nhập tính thuế|tntt"),
     # never "giá vốn" or "lương" alone: one part of the costs is not the deductible costs
     "cost": _phrases("chi phí|chi phí được trừ|các khoản chi được trừ|khoản chi được trừ|chi phí hợp lý|"
-                     "chi phí hợp lệ|tổng chi phí"),
+                     "chi phí hợp lệ|tổng chi phí|tổng chi phí được trừ"),
     "other_income": _phrases("thu nhập khác|các khoản thu nhập khác|khoản thu nhập khác"),
     "exempt_income": _phrases("thu nhập được miễn thuế|thu nhập miễn thuế|các khoản thu nhập được miễn thuế"),
     "loss_carried": _phrases("lỗ|khoản lỗ|các khoản lỗ|lỗ được kết chuyển|lỗ kết chuyển|lỗ chuyển sang|"
@@ -78,7 +78,7 @@ DETAIL_WORDS: dict[str, frozenset[tuple[str, ...]]] = {
         "nhân viên|cá nhân|và|tiền|thưởng|tiền thưởng|hoa hồng|thù lao|dịch vụ|trong kỳ|thu nhập|thu nhập khác"),
     "employer_insurance": _phrases(
         "doanh nghiệp đóng|phần doanh nghiệp|công ty đóng|đóng|phần|của|và|các|khoản|tiền|cho|người lao động|"
-        "nhân viên|chi|chi phí|trích|phía|bên|xã hội|y tế|thất nghiệp"),
+        "nhân viên|chi|chi phí|trích|phía|bên|xã hội|y tế|thất nghiệp|số|số tiền"),
 }
 # A taxable_income quote that uses SHARED_WORDS must name its field ("thu nhập tính thuế"/"TNTT"); one with only a
 # number, a year, fillers or a loss/qualifier ("500 triệu", "năm 2026 là 500 triệu") is fine: the fact gives the field.
@@ -113,6 +113,7 @@ ANNUAL_WORDS = _phrases("năm|hằng năm|hàng năm|mỗi năm|một năm|cả 
 
 _TOKEN = re.compile(r"(?P<number>\d[\d.,]*\d|\d)|(?P<word>[^\W\d_]+)|(?P<sep>[,.;:()!\n\r])|(?P<other>\S)")
 _YEAR = re.compile(r"(?:19|20)\d{2}")
+_BARE_ZERO = re.compile(r"(?<![\d.,])0\s*$")
 # "2.500 tỷ": 2,5 nghìn tỷ or a mistyped 2,5 tỷ; the calculator refuses (app.shared.money is unchanged)
 _AMBIGUOUS_TY = re.compile(r"(?<![\d.,])\d{1,3}\.\d{3}\s*(?:tỷ|ty)(?!\w)")
 
@@ -211,6 +212,9 @@ def read_amount(quote: str, field: Field, current_year: int | None = None,
     An income part given as none ("không có thu nhập khác") reads as 0.
     """
     text = unicodedata.normalize("NFC", quote or "").lower()
+    if field in NONE_FIELDS:
+        # a zero needs no unit: "chuyển từ kỳ trước: 0" is none (any other bare number still refuses)
+        text = _BARE_ZERO.sub("0 đồng", text)
     span = None
     if months:
         found = months_phrase(text)
