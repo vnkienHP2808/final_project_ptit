@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { StateView } from '@/shared/design-system'
-import { newSessionId } from './assistant.util'
+import { StateView, useConfirm, useToast } from '@/shared/design-system'
+import type { ChatSessionSummary } from '@/shared/types/ai.type'
+import { newSessionId, plainExcerpt } from './assistant.util'
 import AssistantConversation from './components/conversation'
 import SessionList from './components/session-list'
 import { useAssistantSessions } from './hooks/use-assistant-sessions'
@@ -20,7 +21,11 @@ const AssistantPage = () => {
   const [reloadSignal, setReloadSignal] = useState(0)
 
   const markUnavailable = useCallback(() => setUnavailable(true), [])
-  const { sessions, hasMore, loading, error, loadMore, refresh } = useAssistantSessions(markUnavailable)
+  const { sessions, hasMore, loading, error, loadMore, refresh, remove } = useAssistantSessions(markUnavailable)
+  const confirm = useConfirm()
+  const toast = useToast()
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [memorySignal, setMemorySignal] = useState(0)
 
   const openSession = useCallback(
     (id: string, replace = false) => setSearchParams({ [SESSION_PARAM]: id }, { replace }),
@@ -39,6 +44,30 @@ const AssistantPage = () => {
   useEffect(() => {
     if (!sessionId) startNew(true)
   }, [sessionId, startNew])
+
+  /** Hỏi xác nhận rồi xóa phiên; xóa phiên đang mở thì chuyển sang cuộc trò chuyện mới */
+  const deleteSession = async (session: ChatSessionSummary) => {
+    // Tiêu đề là câu hỏi đầu tiên, có thể rất dài: hộp xác nhận chỉ lấy khoảng 60 ký tự đầu
+    const full = plainExcerpt(session.title) || 'cuộc trò chuyện này'
+    const title = full.length > 60 ? full.slice(0, 57).trimEnd() + '…' : full
+    const ok = await confirm({
+      title: `Xóa "${title}"?`,
+      description: 'Toàn bộ câu hỏi và câu trả lời của cuộc trò chuyện sẽ bị xóa, không khôi phục được.',
+      confirmText: 'Xóa',
+      cancelText: 'Hủy',
+      tone: 'danger'
+    })
+    if (!ok) return
+    setDeletingId(session.id)
+    const failed = await remove(session.id)
+    setDeletingId(null)
+    if (failed) {
+      toast.danger(failed)
+      return
+    }
+    toast.success('Đã xóa cuộc trò chuyện')
+    if (session.id === sessionId) startNew(true)
+  }
 
   if (unavailable) {
     return (
@@ -68,6 +97,9 @@ const AssistantPage = () => {
         }}
         onNew={() => startNew()}
         onLoadMore={() => void loadMore()}
+        onDelete={(s) => void deleteSession(s)}
+        deletingId={deletingId}
+        onOpenMemory={() => setMemorySignal((n) => n + 1)}
       />
       <div className='flex min-w-0 flex-1 flex-col'>
         {sessionId && (
@@ -79,6 +111,8 @@ const AssistantPage = () => {
             onSent={(id) => freshIds.current.delete(id)}
             onSettled={() => void refresh()}
             onUnavailable={markUnavailable}
+            memoryOpenSignal={memorySignal}
+            onOpenSession={(id) => openSession(id)}
           />
         )}
       </div>

@@ -1,8 +1,16 @@
-import { useState, type ReactNode, type Ref } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Icon } from '../core/Icon'
 import type { IconName } from '../core/icon-map'
 
-/** Question input for the assistant (Enter sends, Shift+Enter new line). */
+/** Chiều cao tối đa của ô nhập (px, khoảng 8 dòng); cao hơn thì cuộn trong ô */
+const COMPOSER_MAX_HEIGHT = 200
+const KEY_HINT = 'Enter để gửi · Shift + Enter xuống dòng'
+
+/**
+ * Question input for the assistant (Enter sends, Shift+Enter new line). Kiểu Claude: một khung bo tròn, ô nhập một dòng
+ * tự cao theo nội dung, nút gửi tròn nằm trong khung. Gợi ý phím chỉ dành cho trình đọc màn hình; `hint`/`tools` khi
+ * truyền vào thì hiện thành một hàng nhỏ dưới ô nhập.
+ */
 export interface ComposerProps {
   value?: string
   onChange?: (v: string) => void
@@ -25,7 +33,7 @@ export function Composer({
   placeholder = 'Hỏi về thuế, kế toán; có thể nhập tên hoặc SKU sản phẩm…',
   disabled = false,
   busy = false,
-  hint = 'Enter để gửi · Shift + Enter xuống dòng',
+  hint,
   tools,
   inputRef
 }: ComposerProps) {
@@ -37,6 +45,26 @@ export function Composer({
     onSubmit?.(v.trim())
     if (value === undefined) setInner('')
   }
+  const hintId = useId()
+  const box = useRef<HTMLTextAreaElement | null>(null)
+  // Gắn cả ref nội bộ (để tự co giãn) lẫn ref của nơi dùng
+  const setRef = useCallback(
+    (el: HTMLTextAreaElement | null) => {
+      box.current = el
+      if (typeof inputRef === 'function') inputRef(el)
+      else if (inputRef) inputRef.current = el
+    },
+    [inputRef]
+  )
+  // Ô nhập cao theo nội dung (một dòng khi trống), tối đa COMPOSER_MAX_HEIGHT rồi cuộn
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.style.height = 'auto'
+    const full = el.scrollHeight
+    el.style.height = full ? `${Math.min(full, COMPOSER_MAX_HEIGHT)}px` : ''
+    el.style.overflowY = full > COMPOSER_MAX_HEIGHT ? 'auto' : 'hidden'
+  }, [v])
   return (
     <form
       className='sb-composer'
@@ -45,35 +73,47 @@ export function Composer({
         send()
       }}
     >
-      <textarea
-        ref={inputRef}
-        rows={2}
-        value={v}
-        placeholder={placeholder}
-        disabled={disabled}
-        aria-label='Câu hỏi'
-        onChange={(e) => set(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault()
-            send()
-          }
-        }}
-      />
-      <div className='sb-composer__bar'>
-        <span className='sb-composer__hint'>
-          {tools}
-          {hint}
-        </span>
+      <div className='sb-composer__row'>
+        <textarea
+          ref={setRef}
+          rows={1}
+          value={v}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-label='Câu hỏi'
+          aria-describedby={hintId}
+          onChange={(e) => set(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              send()
+            }
+          }}
+        />
         <button
           type='submit'
           className='sb-composer__send'
           disabled={!v.trim() || busy || disabled}
           aria-label='Gửi câu hỏi'
         >
-          {busy ? <span className='sb-spinner' style={{ width: 14, height: 14 }} /> : <Icon name='send' size={15} />}
+          {busy ? (
+            <span className='sb-spinner' style={{ width: 14, height: 14 }} />
+          ) : (
+            <Icon name='arrow-up' size={16} />
+          )}
         </button>
       </div>
+      {(tools || hint) && (
+        <div className='sb-composer__bar'>
+          <span className='sb-composer__hint'>
+            {tools}
+            {hint}
+          </span>
+        </div>
+      )}
+      <span id={hintId} className='sr-only'>
+        {KEY_HINT}
+      </span>
     </form>
   )
 }

@@ -6,12 +6,14 @@ import type {
   ChatFeedbackResponse,
   ChatProduct,
   ChatProductList,
+  ChatProgressEvent,
   ChatRequest,
   ChatResponse,
   ChatSessionDetail,
   ChatSessionPage,
-  ChatProgressEvent,
-  ChatStage
+  ChatStage,
+  CompanyProfile,
+  MemoryOverview
 } from '@/shared/types/ai.type'
 
 // Hợp đồng P0.4: pipeline AI có hạn 55 s, proxy Java chờ 65 s. FE chờ đúng 65 s rồi báo "đang xử lý lâu",
@@ -122,8 +124,22 @@ const aiService = {
   // GET /ai/chat/sessions – danh sách phiên, mới nhất trước; không có total, hết khi items.length < size
   listSessions: (page: number, size = 20) => http.get<ChatSessionPage>('/ai/chat/sessions', { params: { page, size } }),
 
+  // Bộ nhớ theo tài khoản (research 2026-11-17): xem, bật/tắt, sửa, xóa một mục, xóa hết
+  getMemory: () => http.get<MemoryOverview>('/ai/chat/memory'),
+  setMemoryEnabled: (enabled: boolean) => http.patch<MemoryOverview>('/ai/chat/memory/settings', { enabled }),
+  editMemory: (id: string, content: string) =>
+    http.patch<MemoryOverview>(`/ai/chat/memory/${encodeURIComponent(id)}`, { content }),
+  deleteMemory: (id: string) => http.delete<void>(`/ai/chat/memory/${encodeURIComponent(id)}`),
+  clearMemory: () => http.delete<void>('/ai/chat/memory'),
+
+  // GET /ai/chat/company – hồ sơ thuế của công ty cho thanh ngữ cảnh (mọi vai trò)
+  getCompany: () => http.get<CompanyProfile>('/ai/chat/company'),
+
   // GET /ai/chat/{session_id} – toàn bộ tin nhắn của một phiên
   getSession: (sessionId: string) => http.get<ChatSessionDetail>(`/ai/chat/${encodeURIComponent(sessionId)}`),
+
+  // DELETE /ai/chat/{session_id} – chủ phiên xóa cuộc trò chuyện (404 không có, 403 phiên người khác, 409 đang trả lời)
+  deleteSession: (sessionId: string) => http.delete<void>(`/ai/chat/${encodeURIComponent(sessionId)}`),
 
   // POST /ai/chat/{session_id}/messages/{message_id}/feedback – đúng/sai
   sendFeedback: (sessionId: string, messageId: string, body: ChatFeedbackRequest) =>

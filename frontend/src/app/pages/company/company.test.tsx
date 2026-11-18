@@ -5,10 +5,15 @@ import { ToastProvider } from '@/shared/design-system'
 import type { Company } from '@/shared/types/company.type'
 import CompanyPage from './index'
 
-const svc = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), updateBankAccount: vi.fn() }))
+const svc = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), updateBankAccount: vi.fn(), updateTaxProfile: vi.fn() }))
 
 vi.mock('@/shared/services/company.service', () => ({
-  default: { get: svc.get, update: svc.update, updateBankAccount: svc.updateBankAccount }
+  default: {
+    get: svc.get,
+    update: svc.update,
+    updateBankAccount: svc.updateBankAccount,
+    updateTaxProfile: svc.updateTaxProfile
+  }
 }))
 
 const COMPANY: Company = {
@@ -301,5 +306,40 @@ describe('tài khoản ngân hàng', () => {
     await userEvent.click(within(bankCard()).getByRole('button', { name: 'Hoàn tác' }))
     expect(bank()).toHaveValue('MB Bank • 970422')
     expect(within(bankCard()).getByRole('button', { name: 'Lưu tài khoản' })).toBeDisabled()
+  })
+})
+
+describe('thông tin thuế (hồ sơ dùng chung cho Trợ lý AI)', () => {
+  const taxCard = () => cardOf('Thông tin thuế')
+
+  it('shows the saved profile and saves the edits with the general fields', async () => {
+    await loadPage({ ...COMPANY, businessType: 'UNKNOWN', vatMethod: 'DEDUCTION', mainIndustry: null })
+    expect(within(taxCard()).getByText('Chưa khai đủ')).toBeInTheDocument()
+    svc.updateTaxProfile.mockResolvedValue(
+      ok({ ...COMPANY, businessType: 'SOLE_PROPRIETOR', vatMethod: 'DEDUCTION', mainIndustry: 'Bán lẻ' })
+    )
+    await userEvent.selectOptions(within(taxCard()).getByLabelText('Loại hình'), 'SOLE_PROPRIETOR')
+    await userEvent.type(within(taxCard()).getByLabelText('Ngành nghề chính'), '  Bán lẻ ')
+    await userEvent.click(within(taxCard()).getByRole('button', { name: 'Lưu thông tin thuế' }))
+
+    await waitFor(() =>
+      expect(svc.updateTaxProfile).toHaveBeenCalledWith(7, {
+        businessType: 'SOLE_PROPRIETOR',
+        vatMethod: 'DEDUCTION',
+        mainIndustry: 'Bán lẻ'
+      })
+    )
+    expect(await within(taxCard()).findByText('Đã khai')).toBeInTheDocument()
+  })
+
+  it('offers the three business types of REPORT_ERD 4.1', async () => {
+    await loadPage()
+    const options = within(within(taxCard()).getByLabelText('Loại hình')).getAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual([
+      'Công ty TNHH, cổ phần',
+      'Doanh nghiệp tư nhân',
+      'Hộ, cá nhân kinh doanh',
+      'Chưa khai'
+    ])
   })
 })

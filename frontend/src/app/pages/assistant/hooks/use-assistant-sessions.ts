@@ -47,7 +47,19 @@ export function useAssistantSessions(onUnavailable: () => void) {
     void fetchPage(1)
   }, [fetchPage])
 
+  /** Xóa phiên trên server rồi bỏ khỏi danh sách; trả về câu báo lỗi, hoặc null khi đã xóa */
+  const remove = useCallback(async (id: string): Promise<string | null> => {
+    try {
+      await aiService.deleteSession(id)
+      setSessions((list) => list.filter((s) => s.id !== id))
+      return null
+    } catch (e) {
+      return describeAiError(e).message
+    }
+  }, [])
+
   return {
+    remove,
     sessions,
     hasMore,
     loading,

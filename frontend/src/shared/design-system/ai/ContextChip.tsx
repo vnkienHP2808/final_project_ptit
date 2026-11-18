@@ -26,6 +26,8 @@ export interface ContextChipProps {
   compact?: boolean
   onRemove?: () => void
   onChange?: () => void
+  /** Chữ của nút onChange (mặc định "Đổi") */
+  changeLabel?: string
 }
 
 export function ContextChip({
@@ -36,7 +38,8 @@ export function ContextChip({
   imageSrc,
   compact = false,
   onRemove,
-  onChange
+  onChange,
+  changeLabel = 'Đổi'
 }: ContextChipProps) {
   const k = KIND[kind] || KIND.general
   return (
@@ -72,7 +75,7 @@ export function ContextChip({
             padding: 4
           }}
         >
-          Đổi
+          {changeLabel}
         </button>
       )}
       {onRemove && (

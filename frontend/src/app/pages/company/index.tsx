@@ -3,9 +3,15 @@ import { Alert, Button, Card, PageHeader, Skeleton } from '@/shared/design-syste
 import companyService from '@/shared/services/company.service'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import type { Company, UpdateBankAccountRequest, UpdateCompanyRequest } from '@/shared/types/company.type'
+import type {
+  Company,
+  UpdateBankAccountRequest,
+  UpdateCompanyRequest,
+  UpdateTaxProfileRequest
+} from '@/shared/types/company.type'
 import CompanyInfoCard from './components/company-info-card'
 import BankAccountCard from './components/bank-account-card'
+import TaxProfileCard from './components/tax-profile-card'
 
 const CompanyPage = () => {
   const { showSuccess, showError } = useNotificationHook()
@@ -42,6 +48,19 @@ const CompanyPage = () => {
     if (!company) return false
     try {
       const response = await companyService.update(company.id, payload)
+      setCompany(response.data.data)
+      showSuccess(response.data.message)
+      return true
+    } catch (error) {
+      showError(getErrorMessage(error))
+      return false
+    }
+  }
+
+  const handleSaveTaxProfile = async (payload: UpdateTaxProfileRequest) => {
+    if (!company) return false
+    try {
+      const response = await companyService.updateTaxProfile(company.id, payload)
       setCompany(response.data.data)
       showSuccess(response.data.message)
       return true
@@ -117,7 +136,10 @@ const CompanyPage = () => {
         {/* Khối 1: thông tin doanh nghiệp (chỉnh sửa được) */}
         <CompanyInfoCard company={company} onSave={handleSaveCompanyInfo} />
 
-        {/* Khối 2: tài khoản ngân hàng nhận tiền (chỉnh sửa được) */}
+        {/* Khối 2: hồ sơ thuế dùng chung cho Trợ lý AI (spec 2026-11-17-company-profile-design) */}
+        <TaxProfileCard company={company} onSave={handleSaveTaxProfile} />
+
+        {/* Khối 3: tài khoản ngân hàng nhận tiền (chỉnh sửa được) */}
         <BankAccountCard company={company} onSave={handleSaveBankAccount} />
       </div>
     </div>

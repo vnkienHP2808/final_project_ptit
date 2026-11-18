@@ -1,5 +1,6 @@
-import { Alert, Button, DateText } from '@/shared/design-system'
+import { Alert, Button, DateText, IconButton } from '@/shared/design-system'
 import type { ChatSessionSummary } from '@/shared/types/ai.type'
+import { plainExcerpt } from '../../assistant.util'
 
 interface SessionListProps {
   sessions: ChatSessionSummary[]
@@ -10,6 +11,12 @@ interface SessionListProps {
   onSelect: (id: string) => void
   onNew: () => void
   onLoadMore: () => void
+  /** Bấm nút xóa của một phiên (trang hỏi xác nhận rồi mới xóa) */
+  onDelete?: (session: ChatSessionSummary) => void
+  /** Phiên đang xóa: khóa nút xóa của phiên đó */
+  deletingId?: string | null
+  /** Mở hộp "Trợ lý nhớ gì về tôi" */
+  onOpenMemory?: () => void
 }
 
 /** Thanh trái của trang Trợ lý: nút cuộc trò chuyện mới và lịch sử phiên (mới nhất trước) */
@@ -21,7 +28,10 @@ const SessionList = ({
   error,
   onSelect,
   onNew,
-  onLoadMore
+  onLoadMore,
+  onDelete,
+  deletingId,
+  onOpenMemory
 }: SessionListProps) => (
   <aside
     className='bg-surface-card border-border-default flex w-[280px] shrink-0 flex-col border-r'
@@ -31,6 +41,11 @@ const SessionList = ({
       <Button variant='primary' icon='plus' block onClick={onNew}>
         Cuộc trò chuyện mới
       </Button>
+      {onOpenMemory && (
+        <Button variant='ghost' size='sm' icon='bulb' block className='mt-2' onClick={onOpenMemory}>
+          Trợ lý nhớ gì về tôi
+        </Button>
+      )}
     </div>
     <div className='flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto px-2.5 py-3'>
       <div className='sb-sidebar__group text-text-muted px-2 pt-1 pb-2'>Lịch sử</div>
@@ -40,27 +55,40 @@ const SessionList = ({
       )}
       {sessions.map((s) => {
         const active = s.id === activeId
+        const title = plainExcerpt(s.title) || 'Cuộc trò chuyện chưa có tiêu đề'
+        const excerpt = plainExcerpt(s.last_message_excerpt)
         return (
-          <button
-            key={s.id}
-            type='button'
-            aria-current={active ? 'true' : undefined}
-            onClick={() => onSelect(s.id)}
-            className={
-              'flex cursor-pointer flex-col gap-[3px] rounded-lg border-0 px-2.5 py-[9px] text-left ' +
-              (active ? 'bg-[var(--ai-surface-strong)]' : 'bg-transparent hover:bg-[var(--surface-subtle)]')
-            }
-          >
-            <span className='text-text-strong truncate text-[13px] leading-snug font-medium'>
-              {s.title || 'Cuộc trò chuyện chưa có tiêu đề'}
-            </span>
-            {s.last_message_excerpt && (
-              <span className='text-text-secondary line-clamp-2 text-xs'>{s.last_message_excerpt}</span>
+          // Nút chọn và nút xóa là hai nút cạnh nhau (không lồng nút); nút xóa hiện khi rê chuột hoặc focus
+          <div key={s.id} className='group relative'>
+            <button
+              type='button'
+              aria-current={active ? 'true' : undefined}
+              onClick={() => onSelect(s.id)}
+              className={
+                'flex w-full cursor-pointer flex-col gap-[3px] rounded-lg border-0 py-[9px] pr-9 pl-2.5 text-left ' +
+                (active ? 'bg-[var(--ai-surface-strong)]' : 'bg-transparent hover:bg-[var(--surface-subtle)]')
+              }
+            >
+              <span className='text-text-strong truncate text-[13px] leading-snug font-medium'>{title}</span>
+              {excerpt && <span className='text-text-secondary line-clamp-2 text-xs'>{excerpt}</span>}
+              <span className='text-text-muted text-[11px]'>
+                <DateText value={s.updated_at} mode='relative' />
+              </span>
+            </button>
+            {onDelete && (
+              <IconButton
+                icon='delete'
+                label={`Xóa cuộc trò chuyện "${title}"`}
+                size='sm'
+                variant='danger-ghost'
+                tooltip={false}
+                loading={deletingId === s.id}
+                disabled={Boolean(deletingId)}
+                onClick={() => onDelete(s)}
+                className='absolute top-2 right-1.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100'
+              />
             )}
-            <span className='text-text-muted text-[11px]'>
-              <DateText value={s.updated_at} mode='relative' />
-            </span>
-          </button>
+          </div>
         )
       })}
       {hasMore && (

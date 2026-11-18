@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Icon } from '../core/Icon'
 import { IconButton } from '../core/IconButton'
+import { AssistantAvatar } from './AssistantMascot'
 
 /** Right-side (400px) assistant conversation panel, or the body of the dedicated assistant page. */
 export interface AIPanelProps {
@@ -47,9 +47,7 @@ export function AIPanel({
     >
       {variant === 'panel' && (
         <div className='sb-aipanel__head'>
-          <span className='sb-aipanel__mark'>
-            <Icon name='robot' />
-          </span>
+          <AssistantAvatar size={36} />
           <div className='sb-aipanel__title'>
             {title}
             <small>{subtitle}</small>
