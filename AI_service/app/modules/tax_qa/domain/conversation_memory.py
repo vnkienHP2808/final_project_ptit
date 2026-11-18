@@ -224,17 +224,24 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
     active = [f for f in facts.values() if not f.get("superseded_by") and
               (f["fact_id"] in selected_facts or f["fact_id"] in proposed_ids or f["fact_id"] in inherited)]
     evidence_ids = list(dict.fromkeys(c for key in related for c in prior[key].get("citation_ids", [])))[:12]
-    inherited_date = None
+    inherited_date, ignored_date = None, None
     date_source = plan["inherit_date_from"]
     if date_source:
-        if date_source not in related or not prior[date_source].get("date_supplied"):
-            raise ValueError("An inherited application date must reference an explicitly dated related turn")
-        inherited_date = prior[date_source].get("on_date")
+        # Only an explicitly dated related turn lends its date. Any other is dropped and the turn keeps its own date:
+        # live 16/11 the rewrite named an undated turn, the schema repair hit a provider error, and the whole answer
+        # fell back to a general one without its figures. Dropping it costs nothing the turn did not already have.
+        if date_source not in related:
+            ignored_date = {"turn_id": date_source[:40], "reason": "not a related turn"}
+        elif not prior[date_source].get("date_supplied"):
+            ignored_date = {"turn_id": date_source[:40], "reason": "related turn has no explicit date"}
+        else:
+            inherited_date = prior[date_source].get("on_date")
     return {"mode": mode, "related_turn_ids": related, "active_facts": active,
             "memory_chunk_ids": evidence_ids if mode not in {"new_topic", "cancel"} else [],
             "facts": list(facts.values())[-48:], "requests": view["requests"],
             "inherited_date": inherited_date, "tax_type": plan["tax_type"], "task": task,
-            "ignored_fact_ids": ignored_fact_ids, "ignored_facts": ignored_facts, "cancelled_turn_ids": cancelled}
+            "ignored_fact_ids": ignored_fact_ids, "ignored_facts": ignored_facts, "cancelled_turn_ids": cancelled,
+            "ignored_date_from": ignored_date}
 
 
 def completed_memory(state: dict, result: dict) -> dict:

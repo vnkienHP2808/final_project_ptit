@@ -1,4 +1,4 @@
--- Generated from AI_service Alembic revision 0005. Do not edit by hand.
+-- Generated from AI_service Alembic revision 0012. Do not edit by hand.
 -- For an EMPTY AI database only; existing installations must use alembic upgrade head.
 -- Requires PostgreSQL with pgvector. Never execute against the ERP database.
 BEGIN;
@@ -8,6 +8,7 @@ CREATE TABLE alembic_version (
     CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
 );
 
+-- Running upgrade  -> 0001
 
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -300,6 +301,7 @@ CREATE INDEX ix_chat_citations_message_id ON chat_citations (message_id);
 
 INSERT INTO alembic_version (version_num) VALUES ('0001') RETURNING alembic_version.version_num;
 
+-- Running upgrade 0001 -> 0002
 
 ALTER TABLE legal_chunks ADD COLUMN embedding_model VARCHAR(200);
 
@@ -309,6 +311,7 @@ UPDATE legal_chunks SET embedding_model = 'openai/text-embedding-3-large' WHERE 
 
 UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';
 
+-- Running upgrade 0002 -> 0003
 
 ALTER TABLE chat_sessions ALTER COLUMN user_id TYPE BIGINT USING CASE WHEN user_id ~ '^[0-9]{1,18}$' THEN user_id::bigint END;
 
@@ -356,6 +359,7 @@ ALTER TABLE pricing_suggestions ADD COLUMN applied_at TIMESTAMP WITH TIME ZONE;
 
 UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002';
 
+-- Running upgrade 0003 -> 0004
 
 DO $$ BEGIN
             IF EXISTS (SELECT 1 FROM forecasts WHERE variant_id IS NULL) THEN
@@ -676,6 +680,7 @@ ALTER TABLE tax_rules ADD CONSTRAINT ck_tax_rules_priority CHECK (priority >= 0)
 
 UPDATE alembic_version SET version_num='0004' WHERE alembic_version.version_num = '0003';
 
+-- Running upgrade 0004 -> 0005
 
 CREATE INDEX ix_ai_traces_job_id ON ai_traces (job_id);
 
@@ -689,4 +694,242 @@ CREATE INDEX ix_tax_rules_legal_document_id ON tax_rules (legal_document_id);
 
 UPDATE alembic_version SET version_num='0005' WHERE alembic_version.version_num = '0004';
 
+-- Running upgrade 0005 -> 0006
+
+ALTER TABLE chat_messages ADD COLUMN conversation_state JSONB DEFAULT '{}' NOT NULL;
+
+UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num = '0005';
+
+-- Running upgrade 0006 -> 0007
+
+ALTER TABLE ai_jobs ADD COLUMN created_by BIGINT;
+
+CREATE INDEX ix_ai_jobs_created_by ON ai_jobs (created_by);
+
+ALTER TABLE ai_jobs ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT now();
+
+UPDATE ai_jobs SET updated_at = coalesce(finished_at, started_at, created_at);
+
+ALTER TABLE ai_jobs ALTER COLUMN updated_at SET NOT NULL;
+
+CREATE INDEX ix_ai_jobs_status_updated ON ai_jobs (status, updated_at);
+
+ALTER TABLE chat_sessions ADD COLUMN locked_until TIMESTAMP WITH TIME ZONE;
+
+CREATE TABLE chat_idempotency_keys (
+    principal VARCHAR(100) NOT NULL, 
+    key VARCHAR(100) NOT NULL, 
+    request_hash VARCHAR(64) NOT NULL, 
+    status VARCHAR(20) NOT NULL, 
+    message_id UUID, 
+    response JSONB, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (principal, key), 
+    CONSTRAINT ck_chat_idempotency_keys_status CHECK (status IN ('running', 'done'))
+);
+
+CREATE INDEX ix_chat_idempotency_keys_expires ON chat_idempotency_keys (expires_at);
+
+UPDATE alembic_version SET version_num='0007' WHERE alembic_version.version_num = '0006';
+
+-- Running upgrade 0007 -> 0008
+
+ALTER TABLE legal_documents ADD CONSTRAINT ck_legal_documents_status CHECK (status IN ('pending', 'in_review', 'active', 'superseded', 'expired', 'failed', 'rejected', 'withdrawn'));
+
+ALTER TABLE legal_chunks ADD CONSTRAINT ck_legal_chunks_status CHECK (status IN ('staged', 'active', 'superseded', 'archived'));
+
+ALTER TABLE legal_document_versions ADD COLUMN review_status VARCHAR(20) DEFAULT 'published' NOT NULL;
+
+ALTER TABLE legal_document_versions ADD COLUMN pending_relations JSONB DEFAULT '[]'::jsonb NOT NULL;
+
+ALTER TABLE legal_document_versions ADD COLUMN ingest_report JSONB DEFAULT '{}'::jsonb NOT NULL;
+
+ALTER TABLE legal_document_versions ADD COLUMN file_hash VARCHAR(64);
+
+ALTER TABLE legal_document_versions ADD COLUMN uploaded_by BIGINT;
+
+ALTER TABLE legal_document_versions ADD COLUMN published_at TIMESTAMP WITH TIME ZONE;
+
+ALTER TABLE legal_document_versions ADD COLUMN published_by BIGINT;
+
+CREATE UNIQUE INDEX uq_legal_versions_file_hash ON legal_document_versions (file_hash) WHERE file_hash IS NOT NULL AND review_status NOT IN ('rejected', 'failed');
+
+ALTER TABLE legal_document_versions ADD CONSTRAINT ck_legal_versions_review_status CHECK (review_status IN ('ingesting', 'in_review', 'published', 'rejected', 'failed'));
+
+CREATE UNIQUE INDEX uq_legal_versions_one_pending ON legal_document_versions (document_id) WHERE review_status IN ('ingesting', 'in_review');
+
+ALTER TABLE legal_documents ADD COLUMN active_version_id UUID;
+
+CREATE INDEX ix_legal_documents_active_version_id ON legal_documents (active_version_id);
+
+ALTER TABLE legal_documents ADD CONSTRAINT fk_legal_documents_active_version FOREIGN KEY(active_version_id, id) REFERENCES legal_document_versions (id, document_id);
+
+UPDATE legal_documents AS d SET active_version_id = s.version_id
+        FROM (
+            SELECT DISTINCT ON (c.document_id) c.document_id, c.document_version_id AS version_id
+            FROM legal_chunks AS c
+            JOIN legal_document_versions AS v ON v.id = c.document_version_id
+            WHERE c.status = 'active' AND c.document_version_id IS NOT NULL
+            ORDER BY c.document_id, v.version_no DESC
+        ) AS s
+        WHERE d.id = s.document_id;
+
+CREATE TABLE legal_admin_audit (
+    id UUID NOT NULL, 
+    actor_id BIGINT NOT NULL, 
+    actor_roles TEXT[] NOT NULL, 
+    action VARCHAR(30) NOT NULL, 
+    document_id UUID NOT NULL, 
+    version_id UUID, 
+    before JSONB, 
+    after JSONB, 
+    reason TEXT, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_legal_admin_audit_action CHECK (action IN ('upload', 'upload_version', 'update_metadata', 'update_relations', 'publish', 'reject', 'restore_version', 'withdraw', 'reinstate', 'delete_draft'))
+);
+
+CREATE INDEX ix_legal_admin_audit_document_created ON legal_admin_audit (document_id, created_at);
+
+CREATE INDEX ix_legal_admin_audit_actor_created ON legal_admin_audit (actor_id, created_at);
+
+CREATE INDEX ix_legal_admin_audit_created ON legal_admin_audit (created_at);
+
+UPDATE alembic_version SET version_num='0008' WHERE alembic_version.version_num = '0007';
+
+-- Running upgrade 0008 -> 0009
+
+CREATE TABLE calculator_rules (
+    id UUID NOT NULL, 
+    tax_type VARCHAR(20) NOT NULL, 
+    rule_key VARCHAR(80) NOT NULL, 
+    value NUMERIC(20, 6), 
+    unit VARCHAR(10) NOT NULL, 
+    conditions JSONB DEFAULT '{}'::jsonb NOT NULL, 
+    period_from INTEGER NOT NULL, 
+    period_to INTEGER, 
+    legal_document_id UUID NOT NULL, 
+    verified_version_id UUID NOT NULL, 
+    verified_relation_ids JSONB DEFAULT '[]'::jsonb NOT NULL, 
+    structure_path VARCHAR(512) NOT NULL, 
+    chunk_id UUID NOT NULL, 
+    source_quote TEXT NOT NULL, 
+    status VARCHAR(30) NOT NULL, 
+    review_reason TEXT, 
+    verified_by BIGINT, 
+    verified_at TIMESTAMP WITH TIME ZONE, 
+    created_by BIGINT, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(legal_document_id) REFERENCES legal_documents (id) ON DELETE RESTRICT, 
+    FOREIGN KEY(chunk_id) REFERENCES legal_chunks (id) ON DELETE RESTRICT, 
+    CONSTRAINT fk_calculator_rules_version_document FOREIGN KEY(verified_version_id, legal_document_id) REFERENCES legal_document_versions (id, document_id) ON DELETE RESTRICT, 
+    CONSTRAINT ck_calculator_rules_tax_type CHECK (tax_type IN ('CIT')), 
+    CONSTRAINT ck_calculator_rules_unit CHECK (unit IN ('rate', 'vnd', 'none')), 
+    CONSTRAINT ck_calculator_rules_status CHECK (status IN ('active', 'needs_reverification', 'retired')), 
+    CONSTRAINT ck_calculator_rules_period CHECK (period_to IS NULL OR period_to >= period_from)
+);
+
+CREATE INDEX ix_calculator_rules_legal_document_id ON calculator_rules (legal_document_id);
+
+CREATE INDEX ix_calculator_rules_type_status_period ON calculator_rules (tax_type, status, period_from);
+
+CREATE TABLE calculator_rule_audit (
+    id UUID NOT NULL, 
+    actor_id BIGINT NOT NULL, 
+    actor_roles TEXT[] NOT NULL, 
+    action VARCHAR(20) NOT NULL, 
+    rule_id UUID NOT NULL, 
+    before JSONB, 
+    after JSONB, 
+    reason TEXT, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_calculator_rule_audit_action CHECK (action IN ('create', 'confirm', 'retire', 'flag'))
+);
+
+CREATE INDEX ix_calculator_rule_audit_rule_created ON calculator_rule_audit (rule_id, created_at);
+
+UPDATE alembic_version SET version_num='0009' WHERE alembic_version.version_num = '0008';
+
+-- Running upgrade 0009 -> 0010
+
+CREATE TABLE user_memories (
+    id UUID NOT NULL, 
+    user_id BIGINT NOT NULL, 
+    kind VARCHAR(20) NOT NULL, 
+    content TEXT NOT NULL, 
+    value JSONB DEFAULT '{}'::jsonb NOT NULL, 
+    quote TEXT, 
+    source_message_id UUID, 
+    embedding VECTOR(1024), 
+    status VARCHAR(20) DEFAULT 'active' NOT NULL, 
+    superseded_by UUID, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    last_used_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(source_message_id) REFERENCES chat_messages (id) ON DELETE SET NULL, 
+    FOREIGN KEY(superseded_by) REFERENCES user_memories (id) ON DELETE SET NULL, 
+    CONSTRAINT ck_user_memories_kind CHECK (kind IN ('address', 'preference', 'fact', 'correction')), 
+    CONSTRAINT ck_user_memories_status CHECK (status IN ('active', 'superseded')), 
+    CONSTRAINT ck_user_memories_content CHECK (char_length(content) BETWEEN 1 AND 500)
+);
+
+CREATE INDEX ix_user_memories_user_status_kind ON user_memories (user_id, status, kind);
+
+CREATE INDEX ix_user_memories_source_message_id ON user_memories (source_message_id);
+
+CREATE INDEX ix_user_memories_superseded_by ON user_memories (superseded_by);
+
+CREATE TABLE user_memory_settings (
+    user_id BIGINT NOT NULL, 
+    enabled BOOLEAN DEFAULT true NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    PRIMARY KEY (user_id)
+);
+
+UPDATE alembic_version SET version_num='0010' WHERE alembic_version.version_num = '0009';
+
+-- Running upgrade 0010 -> 0011
+
+CREATE TABLE answer_cases (
+    id UUID NOT NULL, 
+    message_id UUID, 
+    question TEXT NOT NULL, 
+    wrong_answer TEXT NOT NULL, 
+    corrected_answer TEXT NOT NULL, 
+    reason TEXT, 
+    embedding VECTOR(1024), 
+    status VARCHAR(20) DEFAULT 'active' NOT NULL, 
+    created_by BIGINT, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(message_id) REFERENCES chat_messages (id) ON DELETE SET NULL, 
+    CONSTRAINT ck_answer_cases_status CHECK (status IN ('active', 'retired'))
+);
+
+CREATE UNIQUE INDEX ix_answer_cases_message_id ON answer_cases (message_id);
+
+CREATE INDEX ix_answer_cases_status ON answer_cases (status);
+
+UPDATE alembic_version SET version_num='0011' WHERE alembic_version.version_num = '0010';
+
+-- Running upgrade 0011 -> 0012
+
+ALTER TABLE user_memories ADD COLUMN topic VARCHAR(40);
+
+ALTER TABLE user_memories ADD COLUMN evidence JSONB DEFAULT '{}'::jsonb NOT NULL;
+
+ALTER TABLE user_memories DROP CONSTRAINT ck_user_memories_kind;
+
+ALTER TABLE user_memories ADD CONSTRAINT ck_user_memories_kind CHECK (kind IN ('address', 'preference', 'fact', 'correction', 'habit'));
+
+ALTER TABLE chat_messages ADD COLUMN embedding VECTOR(1024);
+
+UPDATE alembic_version SET version_num='0012' WHERE alembic_version.version_num = '0011';
+
 COMMIT;
+

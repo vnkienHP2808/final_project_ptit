@@ -35,8 +35,12 @@ async def erp_engine():
         try:
             directory = Path(__file__).parents[3] / "db"
             await connection.execute((directory / "init.sql").read_text(encoding="utf-8"))
-            # init.sql seeds company 1, user 1, warehouse 1 and a sample product, so this data gets the next ids.
+            # init.sql now creates the schema only (its sample rows moved to seed.sql): the fixture adds the
+            # company, user and default warehouse the invoices need, so this data gets ids 1.
             await connection.execute("""
+                INSERT INTO company_info(name,tax_code) VALUES ('Test','0100000000');
+                INSERT INTO users(full_name,username,password,email) VALUES ('Test','tester','x','t@example.test');
+                INSERT INTO warehouses(name,address,is_default) VALUES ('Kho test','HN',true);
                 INSERT INTO tax_categories(name,rate,effective_from) VALUES ('Legacy zero',0,'2020-01-01');
                 INSERT INTO categories(name) VALUES ('Tools');
                 INSERT INTO products(name,category_id,unit,tax_category_id)
@@ -59,14 +63,14 @@ async def erp_engine():
         await admin.close()
 
 
-WIDGET = 2  # product and variant created by the fixture after init.sql's sample product
+WIDGET = 1  # product, variant and tax category created first by the fixture (init.sql seeds no rows)
 
 
 async def test_erp_migration_preserves_unknown_tax_treatment_and_normalizes_categories(erp_engine):
     tool = ERPDataTool(erp_engine)
     products = await tool.products({"product_ids": [WIDGET]})
     assert len(products) == 1 and products[0]["category"] == "Tools"
-    assert products[0]["tax_code"] == "LEGACY_2" and products[0]["treatment"] == "UNCLASSIFIED"
+    assert products[0]["tax_code"] == "LEGACY_1" and products[0]["treatment"] == "UNCLASSIFIED"
     assert await tool.company_context() == {}
     async with erp_engine.begin() as connection:
         await connection.execute(

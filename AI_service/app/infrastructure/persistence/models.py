@@ -480,6 +480,8 @@ class ChatMessage(Base):
     reply_to_message_id: Mapped[str | None] = mapped_column(
         ForeignKey("chat_messages.id", ondelete="SET NULL"), index=True
     )
+    # memory v2 (0012): embedding of a user question, to search the user's past conversations
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -720,3 +722,70 @@ class AISetting(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=text("now()")
     )
+
+
+class UserMemory(Base):
+    """What the assistant remembers about one account across conversations (research 2026-11-17 §4.2): how the user
+    wants to be addressed, stable preferences and facts, and corrections; each with the user's own words."""
+
+    __tablename__ = "user_memories"
+    __table_args__ = (
+        CheckConstraint("kind IN ('address', 'preference', 'fact', 'correction', 'habit')",
+                        name="ck_user_memories_kind"),
+        CheckConstraint("status IN ('active', 'superseded')", name="ck_user_memories_status"),
+        CheckConstraint("char_length(content) BETWEEN 1 AND 500", name="ck_user_memories_content"),
+        Index("ix_user_memories_user_status_kind", "user_id", "status", "kind"),
+    )
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
+    user_id: Mapped[int] = mapped_column(BigInteger)  # ERP users.id (logical reference, no cross-DB FK)
+    kind: Mapped[str] = mapped_column(String(20))
+    content: Mapped[str] = mapped_column(Text)
+    value: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    quote: Mapped[str | None] = mapped_column(Text)
+    topic: Mapped[str | None] = mapped_column(String(40))  # memory page topic; null means the kind's default topic
+    # habits (0012): the user questions that prove it, how many and in how many conversations
+    evidence: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    source_message_id: Mapped[str | None] = mapped_column(
+        ForeignKey("chat_messages.id", ondelete="SET NULL"), index=True)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+    status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
+    superseded_by: Mapped[str | None] = mapped_column(ForeignKey("user_memories.id", ondelete="SET NULL"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=func.now())
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UserMemorySetting(Base):
+    """Memory is on by default; a user may turn it off (research 2026-11-17 §4.4, decided 17/11)."""
+
+    __tablename__ = "user_memory_settings"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=func.now())
+
+
+class AnswerCase(Base):
+    """An answer an expert corrected: every account's similar questions are guided by it (system-wide learning only
+    through expert review, research 2026-11-17 §4.3)."""
+
+    __tablename__ = "answer_cases"
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'retired')", name="ck_answer_cases_status"),
+        Index("ix_answer_cases_status", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
+    message_id: Mapped[str | None] = mapped_column(
+        ForeignKey("chat_messages.id", ondelete="SET NULL"), index=True, unique=True)
+    question: Mapped[str] = mapped_column(Text)
+    wrong_answer: Mapped[str] = mapped_column(Text)
+    corrected_answer: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+    status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
+    created_by: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())

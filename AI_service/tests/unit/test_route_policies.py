@@ -15,7 +15,14 @@ EXPECTED = {
     ("GET", "/ai/chat/products"): "chat",
     ("GET", "/ai/chat/sessions"): "chat",
     ("GET", "/ai/chat/review-queue"): "chat_review",
+    ("GET", "/ai/chat/company"): "chat",  # the company tax profile for every role (17/11)
+    ("GET", "/ai/chat/memory"): "chat",  # per-account memory (research 2026-11-17)
+    ("PATCH", "/ai/chat/memory/settings"): "chat",
+    ("PATCH", "/ai/chat/memory/{memory_id}"): "chat",
+    ("DELETE", "/ai/chat/memory/{memory_id}"): "chat",
+    ("DELETE", "/ai/chat/memory"): "chat",
     ("GET", "/ai/chat/{session_id}"): "chat",
+    ("DELETE", "/ai/chat/{session_id}"): "chat",  # the owner deletes a conversation (16/11)
     ("POST", "/ai/chat/{session_id}/messages/{message_id}/feedback"): "chat",
     ("POST", "/ai/chat/{session_id}/expert-review"): "chat_review",
     ("GET", "/ai/jobs"): "jobs",

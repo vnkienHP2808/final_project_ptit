@@ -265,6 +265,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                         "tax_type": resolved["tax_type"], "inherited_date": resolved["inherited_date"],
                         "ignored_fact_ids": resolved.get("ignored_fact_ids", []),
                         "ignored_facts": resolved.get("ignored_facts", []),
+                        "ignored_date_from": resolved.get("ignored_date_from"),
                     }))
                     for fact in resolved["active_facts"]:
                         trace.record("conversation_fact", time.perf_counter(), output_excerpt=json.dumps({

@@ -79,6 +79,12 @@ class ProductReader(Protocol):
     async def products(self, scope: dict[str, object]) -> list[dict[str, Any]]: ...
 
 
+class CompanyReader(Protocol):
+    async def company_context(self) -> dict[str, Any]:
+        """The ERP company_info tax profile: business_type, tax_method (vat_method) and industry codes; UNKNOWN or
+        empty fields left out."""
+
+
 class RevenueReader(Protocol):
     async def annual_revenue(self, year: int) -> dict[str, Any]:
         """amount (VAT excluded, returns subtracted), sale_count, return_count, first_at, last_at of the year."""
@@ -123,6 +129,14 @@ class ChatRepository(Protocol):
     async def set_feedback(self, message_id: str, is_correct: bool, note: str | None) -> None: ...
     async def flag_for_review(self, message_id: str) -> bool: ...
     async def list_sessions(self, user_id: int | None, offset: int, limit: int) -> list[dict]: ...
+
+    async def question_for(self, message_id: str) -> str | None:
+        """The user's question an assistant answer replied to (latest user message before it)."""
+        ...
+
+    async def delete_session(self, session_id: str, now: datetime) -> bool:
+        """Delete the session unless a turn holds its lock; False when it was locked."""
+        ...
     async def review_queue(self, status: str, offset: int, limit: int) -> list[dict]: ...
 
 
