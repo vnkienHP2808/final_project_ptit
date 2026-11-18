@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import StreamingResponse
 
 from app.auth import Principal, allowed, require_internal_jwt, require_policy
-from app.bootstrap import get_chat_service, get_idempotency_store
+from app.bootstrap import get_chat_service, get_idempotency_store, get_memory_service
 from app.config import Settings, get_settings
 from app.entrypoints.schemas import (
     ChatFeedbackRequest,
@@ -19,9 +19,12 @@ from app.entrypoints.schemas import (
     ChatResponse,
     ChatSessionPage,
     ExpertReviewRequest,
+    MemoryEditRequest,
+    MemorySettingsRequest,
     ReviewQueuePage,
 )
 from app.modules.tax_qa.application.idempotency import IdempotencyStore, run_once
+from app.modules.tax_qa.application.memory import MemoryService
 from app.modules.tax_qa.application.service import ChatService
 from app.shared.errors import ApplicationError, InvalidInput, NotFound
 from app.shared.progress import listening
@@ -49,6 +52,7 @@ async def submit(request: ChatRequest, idempotency_key: str | None, principal: P
             request.as_of_date,
             **({"product_ids": request.product_ids} if request.product_ids else {}),
             roles=principal.roles,
+            use_memory=request.use_memory,
         )
         return ChatResponse(**result).model_dump(mode="json")
 
@@ -167,6 +171,69 @@ async def review_queue(
     return await service.review_queue(status, page, size)
 
 
+def memory_owner(principal: Principal) -> int:
+    """Memory belongs to a person: a service principal has none."""
+    if principal.user_ref is None:
+        raise InvalidInput("Bộ nhớ trợ lý chỉ dành cho tài khoản người dùng.", code="memory_needs_user")
+    return principal.user_ref
+
+
+@router.get("/memory", dependencies=CHAT)
+async def get_memory(
+    principal: Principal = Depends(require_internal_jwt), memory: MemoryService = Depends(get_memory_service)
+) -> dict:
+    """What the assistant remembers about this account: address, notes, on/off (research 2026-11-17 §4.4)."""
+    return await memory.overview(memory_owner(principal))
+
+
+@router.patch("/memory/settings", dependencies=CHAT)
+async def set_memory_settings(
+    body: MemorySettingsRequest,
+    principal: Principal = Depends(require_internal_jwt),
+    memory: MemoryService = Depends(get_memory_service),
+) -> dict:
+    return await memory.set_enabled(memory_owner(principal), body.enabled)
+
+
+@router.patch("/memory/{memory_id}", dependencies=CHAT)
+async def edit_memory(
+    memory_id: UUID,
+    body: MemoryEditRequest,
+    principal: Principal = Depends(require_internal_jwt),
+    memory: MemoryService = Depends(get_memory_service),
+) -> dict:
+    user_id = memory_owner(principal)
+    if not await memory.edit(user_id, str(memory_id), body.content):
+        raise NotFound("Không thấy mục ghi nhớ này.")
+    return await memory.overview(user_id)
+
+
+@router.delete("/memory/{memory_id}", status_code=204, dependencies=CHAT)
+async def delete_memory(
+    memory_id: UUID,
+    principal: Principal = Depends(require_internal_jwt),
+    memory: MemoryService = Depends(get_memory_service),
+) -> Response:
+    if not await memory.delete(memory_owner(principal), str(memory_id)):
+        raise NotFound("Không thấy mục ghi nhớ này.")
+    return Response(status_code=204)
+
+
+@router.delete("/memory", status_code=204, dependencies=CHAT)
+async def clear_memory(
+    principal: Principal = Depends(require_internal_jwt), memory: MemoryService = Depends(get_memory_service)
+) -> Response:
+    await memory.delete(memory_owner(principal))
+    return Response(status_code=204)
+
+
+@router.get("/company", dependencies=CHAT)
+async def company_profile(service: ChatService = Depends(get_chat_service)) -> dict:
+    """The company's tax profile (type, VAT method, main industry) for every role's assistant bar; the owner edits it
+    on the ERP Doanh nghiệp page (spec 2026-11-17-company-profile-design)."""
+    return await service.company_profile()
+
+
 @router.get("/products", dependencies=CHAT)
 async def product_catalog(service: ChatService = Depends(get_chat_service)) -> dict:
     return await service.product_catalog()
@@ -182,6 +249,17 @@ async def get_chat_history(
     return await service.history(
         session_id, principal.user_ref, can_review=allowed(principal, "chat_review", settings)
     )
+
+
+@router.delete("/{session_id}", status_code=204, dependencies=CHAT)
+async def delete_chat_session(
+    session_id: str,
+    principal: Principal = Depends(require_internal_jwt),
+    service: ChatService = Depends(get_chat_service),
+) -> Response:
+    """The owner deletes a conversation: 404 not found, 403 not_session_owner, 409 session_busy while answering."""
+    await service.delete_session(session_id, principal.user_ref)
+    return Response(status_code=204)
 
 
 @router.post("/{session_id}/expert-review", dependencies=REVIEW)

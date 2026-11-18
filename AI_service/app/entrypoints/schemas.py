@@ -29,6 +29,7 @@ class ChatRequest(BaseModel):
         default=None,
         description="Ngày áp dụng quy định (câu hỏi về kỳ trong quá khứ); mặc định là ngày hiện tại",
     )
+    use_memory: bool = Field(default=True, description="false: trò chuyện tạm, không dùng và không tạo bộ nhớ")
 
 
 class ChatResponse(BaseModel):
@@ -48,6 +49,8 @@ class ChatResponse(BaseModel):
     intent: str
     trace_id: str
     product_resolution: dict[str, Any] | None = None
+    # memory v2: what this turn saved/forgot and which memories it used (null without memory)
+    memory: dict[str, Any] | None = None
 
 
 class ExpertReviewRequest(BaseModel):
@@ -62,6 +65,15 @@ class ExpertReviewRequest(BaseModel):
         if not self.approved and not (self.reason or "").strip():
             raise ValueError("A rejection reason is required")
         return self
+
+
+class MemorySettingsRequest(BaseModel):
+    """Turn this account's assistant memory on or off (research 2026-11-17 §4.4)."""
+    enabled: bool
+
+
+class MemoryEditRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=500)
 
 
 class ChatFeedbackRequest(BaseModel):

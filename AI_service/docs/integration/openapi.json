@@ -1027,6 +1027,12 @@
             "minLength": 1,
             "title": "Session Id",
             "type": "string"
+          },
+          "use_memory": {
+            "default": true,
+            "description": "false: trò chuyện tạm, không dùng và không tạo bộ nhớ",
+            "title": "Use Memory",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1112,6 +1118,18 @@
           "intent": {
             "title": "Intent",
             "type": "string"
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory"
           },
           "message_id": {
             "title": "Message Id",
@@ -2492,6 +2510,35 @@
           "pending_relations"
         ],
         "title": "LegalVersionView",
+        "type": "object"
+      },
+      "MemoryEditRequest": {
+        "properties": {
+          "content": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "MemoryEditRequest",
+        "type": "object"
+      },
+      "MemorySettingsRequest": {
+        "description": "Turn this account's assistant memory on or off (research 2026-11-17 §4.4).",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "MemorySettingsRequest",
         "type": "object"
       },
       "MetadataUpdated": {
@@ -3881,6 +3928,198 @@
         ]
       }
     },
+    "/ai/chat/company": {
+      "get": {
+        "description": "The company's tax profile (type, VAT method, main industry) for every role's assistant bar; the owner edits it\non the ERP Doanh nghiệp page (spec 2026-11-17-company-profile-design).",
+        "operationId": "company_profile_ai_chat_company_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Company Profile Ai Chat Company Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Company Profile",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/ai/chat/memory": {
+      "delete": {
+        "operationId": "clear_memory_ai_chat_memory_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Memory",
+        "tags": [
+          "chat"
+        ]
+      },
+      "get": {
+        "description": "What the assistant remembers about this account: address, notes, on/off (research 2026-11-17 §4.4).",
+        "operationId": "get_memory_ai_chat_memory_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Memory Ai Chat Memory Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Memory",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/ai/chat/memory/settings": {
+      "patch": {
+        "operationId": "set_memory_settings_ai_chat_memory_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemorySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Set Memory Settings Ai Chat Memory Settings Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Memory Settings",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/ai/chat/memory/{memory_id}": {
+      "delete": {
+        "operationId": "delete_memory_ai_chat_memory__memory_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Memory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Memory",
+        "tags": [
+          "chat"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_memory_ai_chat_memory__memory_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Memory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryEditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Edit Memory Ai Chat Memory  Memory Id  Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Memory",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/ai/chat/products": {
       "get": {
         "operationId": "product_catalog_ai_chat_products_get",
@@ -4093,6 +4332,40 @@
       }
     },
     "/ai/chat/{session_id}": {
+      "delete": {
+        "description": "The owner deletes a conversation: 404 not found, 403 not_session_owner, 409 session_busy while answering.",
+        "operationId": "delete_chat_session_ai_chat__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Chat Session",
+        "tags": [
+          "chat"
+        ]
+      },
       "get": {
         "operationId": "get_chat_history_ai_chat__session_id__get",
         "parameters": [

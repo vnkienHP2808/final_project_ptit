@@ -117,8 +117,12 @@ def test_explicit_date_can_be_inherited_but_default_date_cannot():
     s = state()
     s["conversation_memory"] = {"requests": [{"turn_id": "u1", "question": "Tax?", "on_date": "2025-12-31",
                                                "date_supplied": False}]}
-    with pytest.raises(ValueError):
-        resolve_conversation(s, plan(inherit_date_from="u1"))
+    # An unproven inheritance is dropped and the turn goes on with its own date (live 16/11: the rewrite named an
+    # undated turn, the repair hit a provider error, and the whole answer lost its figures).
+    dropped = resolve_conversation(s, plan(inherit_date_from="u1"))
+    assert dropped["inherited_date"] is None
+    assert dropped["ignored_date_from"] == {"turn_id": "u1", "reason": "related turn has no explicit date"}
+    assert resolve_conversation(s, plan(inherit_date_from="u9"))["ignored_date_from"]["reason"] == "not a related turn"
     s["conversation_memory"]["requests"][0]["date_supplied"] = True
     assert resolve_conversation(s, plan(inherit_date_from="u1"))["inherited_date"] == "2025-12-31"
 

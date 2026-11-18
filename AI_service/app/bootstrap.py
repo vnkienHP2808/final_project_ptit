@@ -27,6 +27,7 @@ from app.infrastructure.persistence.document_registry import SqlAlchemyDocumentR
 from app.infrastructure.persistence.idempotency_store import SqlAlchemyIdempotencyStore
 from app.infrastructure.persistence.ingestion_uow import SqlAlchemyIngestionUnitOfWork
 from app.infrastructure.persistence.legal_admin_uow import SqlAlchemyLegalAdminUnitOfWork
+from app.infrastructure.persistence.memory_repository import SqlAlchemyMemoryRepository
 from app.infrastructure.storage.minio import MinioObjectStorage, download_object
 from app.modules.calculators.application.rules_admin import CalculatorRulesService
 from app.modules.calculators.application.service import CitCalculator, PeriodTaxCalculator
@@ -35,6 +36,7 @@ from app.modules.ingestion.pipeline import IngestionPipeline
 from app.modules.ingestion.service import DocumentService
 from app.modules.tax_qa.application.conversation_screen import ConversationScreen
 from app.modules.tax_qa.application.jev_guard import JevGuard
+from app.modules.tax_qa.application.memory import MemoryService
 from app.modules.tax_qa.application.service import ChatService
 from app.modules.tax_qa.retrieval import RetrievalService
 from app.modules.tax_qa.workflows.graph import run_tax_qa
@@ -88,7 +90,14 @@ def get_chat_service() -> ChatService:
         partial(SqlAlchemyChatUnitOfWork, get_session_factory()), workflow, deps.settings.history_max_turns,
         product_reader=reader,
         session_lock_seconds=deps.settings.chat_deadline_seconds + deps.settings.chat_session_lock_margin_seconds,
+        company_reader=reader,
+        memory=get_memory_service() if deps.settings.tax_qa_user_memory_enabled else None,
     )
+
+
+@lru_cache
+def get_memory_service() -> MemoryService:
+    return MemoryService(SqlAlchemyMemoryRepository(get_session_factory()), get_embedding_service(), get_gateway())
 
 
 def get_idempotency_store() -> SqlAlchemyIdempotencyStore:

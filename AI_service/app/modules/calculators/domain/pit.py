@@ -17,7 +17,8 @@ from app.modules.calculators.domain.period_common import (
     step,
 )
 
-MISSING = ["thuế TNCN đã khấu trừ khi trả các khoản thu nhập khác ngoài bảng lương trong kỳ (nếu có)"]
+# Readable by quotes.read_amount outside the brackets, {span} the period (as vat.MISSING)
+MISSING = ["thuế TNCN đã khấu trừ khi trả các khoản thu nhập khác ngoài bảng lương {span} (nếu có)"]
 
 
 def _final(month: dict) -> dict | None:
@@ -52,7 +53,7 @@ def compute_pit(figures: dict, months: list[str], span: str, inputs: dict | None
     filing = {"quarterly": True, "deadline": deadline(months, True), "basis": "filing.deadline",
               "deadlines": [{"months": months_label(months), "deadline": deadline(months, True)}]}
     return {**view, "status": "computed", "steps": steps, "assumptions": assumptions,
-            "missing": [] if "pit_other" in inputs else list(MISSING),
+            "missing": [] if "pit_other" in inputs else [m.format(span=span) for m in MISSING],
             "given": [k for k in ("pit_other",) if k in inputs],
             "user_figures": [money(other)] if "pit_other" in inputs else [],
             "amount": money(amount), "employees": employees, "total_income": money(income), "filing": filing,

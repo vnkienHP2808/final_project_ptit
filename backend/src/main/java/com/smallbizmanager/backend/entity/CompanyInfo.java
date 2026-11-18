@@ -62,6 +62,19 @@ public class CompanyInfo {
     @Column(name = "weekly_rest_days", length = 50, nullable = false)
     String weeklyRestDays = "SUNDAY";
 
+    // Hồ sơ thuế dùng chung cho mọi tài khoản (Trợ lý AI đọc ba cột này; cột và ràng buộc do db/migrations/002_ai_inputs.sql
+    // tạo, theo REPORT_ERD.md 4.1). Luật đối xử khác nhau giữa công ty, doanh nghiệp tư nhân và hộ kinh doanh.
+    // UNKNOWN | COMPANY | SOLE_PROPRIETOR | HOUSEHOLD
+    @Column(name = "business_type", length = 30, nullable = false)
+    String businessType = "UNKNOWN";
+
+    // UNKNOWN | DEDUCTION | DIRECT
+    @Column(name = "vat_method", length = 20, nullable = false)
+    String vatMethod = "UNKNOWN";
+
+    @Column(name = "main_industry", length = 255)
+    String mainIndustry;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     Instant createdAt;
