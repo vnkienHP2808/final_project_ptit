@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
-import { ToastProvider } from '@/shared/design-system'
+import { ConfirmProvider, ToastProvider } from '@/shared/design-system'
 import aiService from '@/shared/services/ai.service'
 import { AI_ERROR_MESSAGES, AI_GENERIC_ERROR, AI_PROXY_MISSING_MESSAGE } from '@/shared/services/ai-errors'
 import type { ChatProduct, ChatResponse, ChatSessionDetail, ChatProgressEvent } from '@/shared/types/ai.type'
@@ -21,6 +21,13 @@ vi.mock('@/shared/services/ai.service', () => {
       listSessions: vi.fn(),
       getSession: vi.fn(),
       sendFeedback: vi.fn(),
+      deleteSession: vi.fn(),
+      getCompany: vi.fn(() => Promise.reject(new Error('no profile'))),
+      getMemory: vi.fn(() => Promise.reject(new Error('no memory'))),
+      setMemoryEnabled: vi.fn(),
+      editMemory: vi.fn(),
+      deleteMemory: vi.fn(),
+      clearMemory: vi.fn(),
       listProducts: vi.fn()
     },
     CHAT_TIMEOUT_MS: 65_000
@@ -182,8 +189,10 @@ const renderPage = (entry = '/assistant') =>
   render(
     <MemoryRouter initialEntries={[entry]}>
       <ToastProvider>
-        <AssistantPage />
-        <LocationProbe />
+        <ConfirmProvider>
+          <AssistantPage />
+          <LocationProbe />
+        </ConfirmProvider>
       </ToastProvider>
     </MemoryRouter>
   )
@@ -438,7 +447,12 @@ it('feedback sends is_correct for the right message_id and marks the choice', as
   await ask('Câu hỏi')
   await screen.findByText('Đã trả lời')
   await userEvent.click(screen.getByRole('button', { name: 'Cần xem lại' }))
-  expect(ai.sendFeedback).toHaveBeenCalledWith(sid, 'e1c0b9ca-b083-4016-94f0-0238ef7fe73d', { is_correct: false })
+  // Hỏi sai ở đâu (không bắt buộc) rồi mới gửi; không ghi chú thì không gửi note
+  const dialog = await screen.findByRole('dialog', { name: 'Câu trả lời cần xem lại' })
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Gửi' }))
+  await waitFor(() =>
+    expect(ai.sendFeedback).toHaveBeenCalledWith(sid, 'e1c0b9ca-b083-4016-94f0-0238ef7fe73d', { is_correct: false })
+  )
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Cần xem lại' })).toHaveAttribute('aria-pressed', 'true')
   )
@@ -535,21 +549,41 @@ it('picks up to 3 products with the combobox and sends their ids', async () => {
   expect(ai.sendChat.mock.calls[0][0].product_ids).toEqual([1, 3])
 })
 
-it('business context set in the dialog is sent as company_context', async () => {
+it('the assistant bar shows the company tax profile read-only and sends no per-user context', async () => {
+  ai.getCompany.mockResolvedValue(
+    ok({
+      business_type: 'HOUSEHOLD',
+      business_type_label: 'Hộ, cá nhân kinh doanh',
+      vat_method: 'DIRECT',
+      vat_method_label: 'Phương pháp trực tiếp trên doanh thu',
+      industry: 'Bán lẻ tạp hóa',
+      configured: true
+    })
+  )
   ai.sendChat.mockImplementation((body) => Promise.resolve(ok(answered(body.session_id))))
   renderPage()
   await waitFor(() => expect(sessionInUrl()).not.toBeNull())
-  await userEvent.click(screen.getByRole('button', { name: 'Đổi' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Ngữ cảnh doanh nghiệp' })
-  await userEvent.selectOptions(within(dialog).getByLabelText('Loại hình'), 'Hộ kinh doanh')
-  await userEvent.type(within(dialog).getByLabelText('Ngành nghề'), 'Bán lẻ tạp hóa')
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Áp dụng' }))
-  expect(screen.getByText('Hộ kinh doanh · Bán lẻ tạp hóa')).toBeInTheDocument()
+  expect(await screen.findByText('Hộ, cá nhân kinh doanh · Bán lẻ tạp hóa')).toBeInTheDocument()
+  // Không có hộp chọn theo từng người; không có quyền sửa thì không có nút
+  expect(screen.queryByRole('button', { name: 'Đổi' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull()
   await ask('Kê khai thuế thế nào?')
-  expect(ai.sendChat.mock.calls[0][0].company_context).toEqual({
-    business_type: 'Hộ kinh doanh',
-    industry: 'Bán lẻ tạp hóa'
-  })
+  expect(ai.sendChat.mock.calls[0][0].company_context).toEqual({})
+})
+
+it('an unfilled company profile says so', async () => {
+  ai.getCompany.mockResolvedValue(
+    ok({
+      business_type: 'UNKNOWN',
+      business_type_label: null,
+      vat_method: 'UNKNOWN',
+      vat_method_label: null,
+      industry: null,
+      configured: false
+    })
+  )
+  renderPage()
+  expect(await screen.findByText('Chưa khai loại hình, ngành nghề')).toBeInTheDocument()
 })
 
 it('pipeline error (HTTP 200, status=error) shows the Vietnamese answer with the error badge', async () => {
@@ -580,7 +614,9 @@ const renderConversation = (loadHistory = false) =>
   render(
     <MemoryRouter>
       <ToastProvider>
-        <AssistantConversation variant='panel' sessionId='s-1' loadHistory={loadHistory} />
+        <ConfirmProvider>
+          <AssistantConversation variant='panel' sessionId='s-1' loadHistory={loadHistory} />
+        </ConfirmProvider>
       </ToastProvider>
     </MemoryRouter>
   )
@@ -765,9 +801,11 @@ it('going Back to a conversation created in this tab reloads it instead of showi
   render(
     <MemoryRouter initialEntries={['/assistant']}>
       <ToastProvider>
-        <AssistantPage />
-        <LocationProbe />
-        <Back />
+        <ConfirmProvider>
+          <AssistantPage />
+          <LocationProbe />
+          <Back />
+        </ConfirmProvider>
       </ToastProvider>
     </MemoryRouter>
   )
@@ -862,4 +900,236 @@ it('sending an unfilled figures template sends nothing and keeps the text', asyn
   expect(await screen.findByText('Anh/chị điền ít nhất một số liệu rồi gửi.')).toBeInTheDocument()
   expect(ai.sendChat).toHaveBeenCalledTimes(1)
   expect((screen.getByRole('textbox', { name: 'Câu hỏi' }) as HTMLTextAreaElement).value).toMatch(/^Bổ sung số liệu:/)
+})
+
+const sessionsFixture = [
+  {
+    id: 'sess-a',
+    title: 'Thuế quý 3',
+    status: 'active',
+    updated_at: '2026-11-16T03:12:45.120394Z',
+    last_message_excerpt: '**Tạm tính quý 3/2026** theo số liệu [C12] | Thuế GTGT | 113.753.858 đồng |'
+  },
+  {
+    id: 'sess-b',
+    title: 'Hóa đơn trả hàng',
+    status: 'active',
+    updated_at: '2026-11-15T03:12:45.120394Z',
+    last_message_excerpt: '- Lập hóa đơn điều chỉnh giảm'
+  }
+]
+
+it('the history preview shows plain text, without markdown marks', async () => {
+  ai.listSessions.mockResolvedValue(ok({ items: sessionsFixture, page: 1, size: 20 }))
+  renderPage()
+  expect(await screen.findByText('Tạm tính quý 3/2026 theo số liệu Thuế GTGT 113.753.858 đồng')).toBeInTheDocument()
+  expect(screen.getByText('Lập hóa đơn điều chỉnh giảm')).toBeInTheDocument()
+})
+
+it('deletes a conversation after confirming; cancelling or a failure keeps it', async () => {
+  ai.listSessions.mockResolvedValue(ok({ items: sessionsFixture, page: 1, size: 20 }))
+  ai.getSession.mockResolvedValue(ok({ session_id: 'sess-a', title: 'Thuế quý 3', status: 'active', messages: [] }))
+  ai.deleteSession.mockResolvedValue(ok(undefined) as never)
+  renderPage('/assistant?session=sess-a')
+  const history = await screen.findByRole('complementary', { name: 'Lịch sử trò chuyện' })
+  await within(history).findByText('Hóa đơn trả hàng')
+
+  // Hủy: không xóa
+  await userEvent.click(within(history).getByRole('button', { name: 'Xóa cuộc trò chuyện "Hóa đơn trả hàng"' }))
+  let dialog = await screen.findByRole('dialog', { name: 'Xóa "Hóa đơn trả hàng"?' })
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(ai.deleteSession).not.toHaveBeenCalled()
+
+  // Lỗi từ server: báo lỗi, giữ phiên
+  ai.deleteSession.mockRejectedValueOnce(
+    httpError(409, { code: 'session_busy', detail: 'Cuộc trò chuyện đang trả lời, hãy thử lại sau khi trả lời xong.' })
+  )
+  await userEvent.click(within(history).getByRole('button', { name: 'Xóa cuộc trò chuyện "Hóa đơn trả hàng"' }))
+  dialog = await screen.findByRole('dialog', { name: 'Xóa "Hóa đơn trả hàng"?' })
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa' }))
+  await waitFor(() => expect(ai.deleteSession).toHaveBeenCalledWith('sess-b'))
+  expect(within(history).getByText('Hóa đơn trả hàng')).toBeInTheDocument()
+
+  // Xóa phiên khác: bỏ khỏi danh sách, phiên đang mở giữ nguyên
+  await userEvent.click(within(history).getByRole('button', { name: 'Xóa cuộc trò chuyện "Hóa đơn trả hàng"' }))
+  dialog = await screen.findByRole('dialog', { name: 'Xóa "Hóa đơn trả hàng"?' })
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa' }))
+  expect(await screen.findByText('Đã xóa cuộc trò chuyện')).toBeInTheDocument()
+  await waitFor(() => expect(within(history).queryByText('Hóa đơn trả hàng')).toBeNull())
+  expect(sessionInUrl()).toBe('sess-a')
+
+  // Xóa phiên đang mở: chuyển sang cuộc trò chuyện mới
+  await userEvent.click(within(history).getByRole('button', { name: 'Xóa cuộc trò chuyện "Thuế quý 3"' }))
+  dialog = await screen.findByRole('dialog', { name: 'Xóa "Thuế quý 3"?' })
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa' }))
+  await waitFor(() => expect(ai.deleteSession).toHaveBeenLastCalledWith('sess-a'))
+  await waitFor(() => expect(sessionInUrl()).toMatch(/^[0-9a-f-]{36}$/))
+  expect(within(history).queryByText('Thuế quý 3')).toBeNull()
+})
+
+// Bộ nhớ theo tài khoản (research 2026-11-17)
+const memoryOverview = (over: Partial<import('@/shared/types/ai.type').MemoryOverview> = {}) =>
+  ok({
+    enabled: true,
+    address: { user: 'mày', self: 'tao' },
+    items: [
+      {
+        id: 'm1',
+        kind: 'address' as const,
+        content: 'Gọi người dùng là mày, tự xưng tao',
+        quote: 'tao hỏi mày',
+        created_at: '2026-11-17T01:00:00Z',
+        updated_at: '2026-11-17T01:00:00Z'
+      },
+      {
+        id: 'm2',
+        kind: 'preference' as const,
+        content: 'Người dùng muốn câu trả lời ngắn',
+        quote: 'trả lời ngắn thôi',
+        created_at: '2026-11-17T01:00:00Z',
+        updated_at: '2026-11-17T01:00:00Z'
+      }
+    ],
+    ...over
+  })
+
+it('the memory dialog lists what the assistant remembers and deletes, turns off and clears it', async () => {
+  ai.getMemory.mockResolvedValue(memoryOverview())
+  ai.deleteMemory.mockResolvedValue(ok(undefined) as never)
+  ai.setMemoryEnabled.mockResolvedValue(memoryOverview({ enabled: false }))
+  ai.clearMemory.mockResolvedValue(ok(undefined) as never)
+  renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: 'Trợ lý nhớ gì về tôi' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Trợ lý nhớ gì về tôi' })
+  expect(within(dialog).getByText('Người dùng muốn câu trả lời ngắn')).toBeInTheDocument()
+  expect(within(dialog).getByText(/Mày đã nói: "trả lời ngắn thôi"/)).toBeInTheDocument()
+  // Trình bày theo chủ đề như bộ nhớ của Claude
+  expect(within(dialog).getByRole('region', { name: 'Xưng hô' })).toHaveTextContent(
+    'Gọi người dùng là mày, tự xưng tao'
+  )
+  expect(within(dialog).getByRole('region', { name: 'Cách muốn được trả lời' })).toBeInTheDocument()
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa "Người dùng muốn câu trả lời ngắn"' }))
+  await waitFor(() => expect(ai.deleteMemory).toHaveBeenCalledWith('m2'))
+  await userEvent.click(within(dialog).getByRole('switch', { name: 'Cho trợ lý ghi nhớ' }))
+  await waitFor(() => expect(ai.setMemoryEnabled).toHaveBeenCalledWith(false))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa tất cả' }))
+  const sure = await screen.findByRole('dialog', { name: 'Xóa toàn bộ bộ nhớ?' })
+  await userEvent.click(within(sure).getByRole('button', { name: 'Xóa tất cả' }))
+  await waitFor(() => expect(ai.clearMemory).toHaveBeenCalled())
+})
+
+it('fixed texts follow the address the assistant remembers for this account', async () => {
+  ai.getMemory.mockResolvedValue(memoryOverview())
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(withFigures(body.session_id))))
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  await ask('Thuế quý 3 phải nộp bao nhiêu?')
+  expect(await screen.findByText('Mày trả lời trong ô bên dưới để trợ lý tra cứu tiếp.')).toBeInTheDocument()
+})
+
+it('"Cần xem lại" asks what was wrong and sends the note with the feedback', async () => {
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(answered(body.session_id))))
+  ai.sendFeedback.mockResolvedValue(
+    ok({ message_id: 'e1c0b9ca-b083-4016-94f0-0238ef7fe73d', is_correct: false }) as never
+  )
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  await ask('Thuế GTGT đầu vào dùng chung được khấu trừ thế nào?')
+  await userEvent.click(await screen.findByRole('button', { name: 'Cần xem lại' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Câu trả lời cần xem lại' })
+  await userEvent.type(within(dialog).getByLabelText('Sai ở đâu'), 'Thiếu trường hợp tài sản cố định')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Gửi' }))
+  await waitFor(() =>
+    expect(ai.sendFeedback).toHaveBeenCalledWith(expect.any(String), 'e1c0b9ca-b083-4016-94f0-0238ef7fe73d', {
+      is_correct: false,
+      note: 'Thiếu trường hợp tài sản cố định'
+    })
+  )
+})
+
+// Memory v2 (research 2026-11-17-memory-v2): thấy trợ lý đang học, hoàn tác, ký ức đã dùng, trò chuyện tạm
+const withMemory = (sessionId: string): ChatResponse => ({
+  ...answered(sessionId),
+  memory: {
+    saved: [{ id: 'mem-1', kind: 'preference', content: 'Người dùng dặn: trả lời ngắn gọn' }],
+    forgotten: [],
+    used: {
+      notes: ['Người dùng muốn có bảng tổng hợp'],
+      habits: ['Thường hỏi hạn nộp GTGT (3 lần, 2 cuộc trò chuyện)'],
+      cases: 0,
+      recent: 2,
+      history: [{ session_id: 'old-1', title: 'Hóa đơn trả hàng', date: '15/11/2026' }]
+    }
+  }
+})
+
+it('an answer shows what the assistant just remembered, with undo, and which memories it used', async () => {
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(withMemory(body.session_id))))
+  ai.deleteMemory.mockResolvedValue(ok(undefined) as never)
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  await ask('Nhớ giúp tôi là trả lời ngắn gọn')
+  expect(await screen.findByText('Đã ghi nhớ: trả lời ngắn gọn')).toBeInTheDocument()
+  const used = screen.getByRole('button', { name: /Dùng ký ức: 1 ghi nhớ · 1 thói quen · 1 cuộc trò chuyện cũ/ })
+  await userEvent.click(used)
+  expect(screen.getByText('Thường hỏi hạn nộp GTGT (3 lần, 2 cuộc trò chuyện)')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Hóa đơn trả hàng' }))
+  expect(sessionInUrl()).toBe('old-1')
+})
+
+it('undo removes the memory the answer just saved', async () => {
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(withMemory(body.session_id))))
+  ai.deleteMemory.mockResolvedValue(ok(undefined) as never)
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  await ask('Nhớ giúp tôi là trả lời ngắn gọn')
+  await screen.findByText('Đã ghi nhớ: trả lời ngắn gọn')
+  await userEvent.click(screen.getByRole('button', { name: 'Hoàn tác' }))
+  await waitFor(() => expect(ai.deleteMemory).toHaveBeenCalledWith('mem-1'))
+  expect(screen.queryByText('Đã ghi nhớ: trả lời ngắn gọn')).toBeNull()
+})
+
+it('a temporary chat sends use_memory false', async () => {
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(answered(body.session_id))))
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  const toggle = screen.getByRole('button', { name: 'Trò chuyện tạm' })
+  await userEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await ask('Câu hỏi riêng tư')
+  expect(ai.sendChat.mock.calls[0][0].use_memory).toBe(false)
+  await userEvent.click(toggle)
+  await ask('Câu hỏi bình thường')
+  await waitFor(() => expect(ai.sendChat).toHaveBeenCalledTimes(2))
+  expect(ai.sendChat.mock.calls[1][0].use_memory).toBeUndefined()
+})
+
+it('what the assistant learns in the background after an answer shows under that answer', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const learnedHabit = {
+    id: 'h1',
+    kind: 'habit' as const,
+    content: 'Thường hỏi hạn nộp GTGT (3 lần, 2 cuộc trò chuyện)',
+    quote: null,
+    topic: 'Chủ đề hay hỏi',
+    evidence: { count: 3, sessions: 2 },
+    created_at: '2026-11-17T01:00:00Z',
+    updated_at: '2026-11-17T01:00:00Z'
+  }
+  const empty = { enabled: true, address: { user: 'anh/chị', self: 'em' }, items: [] }
+  ai.getMemory
+    .mockResolvedValueOnce(ok(empty))
+    .mockResolvedValueOnce(ok(empty))
+    .mockResolvedValue(ok({ ...empty, items: [learnedHabit] }))
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(answered(body.session_id))))
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  await ask('Hạn nộp GTGT tháng 9?')
+  await screen.findByText('Đã trả lời')
+  await act(async () => {
+    vi.advanceTimersByTime(7000)
+  })
+  expect(await screen.findByText('Đã ghi nhớ: Thường hỏi hạn nộp GTGT (3 lần, 2 cuộc trò chuyện)')).toBeInTheDocument()
+  vi.useRealTimers()
 })

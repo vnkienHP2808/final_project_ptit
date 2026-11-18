@@ -9,6 +9,43 @@ interface AiErrorBody {
   [extra: string]: unknown
 }
 
+/** GET /ai/chat/company: hồ sơ thuế của công ty (mọi vai trò đọc được; chủ doanh nghiệp sửa ở trang Doanh nghiệp) */
+interface CompanyProfile {
+  business_type: 'UNKNOWN' | 'COMPANY' | 'SOLE_PROPRIETOR' | 'HOUSEHOLD'
+  business_type_label: string | null
+  vat_method: 'UNKNOWN' | 'DEDUCTION' | 'DIRECT'
+  vat_method_label: string | null
+  industry: string | null
+  /** Đã có loại hình và ngành nghề */
+  configured: boolean
+}
+
+/** Cách trợ lý xưng hô với một tài khoản (research 2026-11-17): user = gọi người dùng, self = tự xưng */
+interface MemoryAddress {
+  user: string
+  self: string
+}
+
+interface MemoryItem {
+  id: string
+  kind: 'address' | 'preference' | 'fact' | 'correction' | 'habit'
+  content: string
+  quote: string | null
+  /** Chủ đề trên trang bộ nhớ (Xưng hô, Cách muốn được trả lời, Vai trò và công việc, Chủ đề hay hỏi, Góp ý đã sửa) */
+  topic?: string
+  /** Thói quen: số câu hỏi và số cuộc trò chuyện chứng minh */
+  evidence?: { count?: number; sessions?: number }
+  created_at: string
+  updated_at: string
+}
+
+/** GET /ai/chat/memory: "Trợ lý nhớ gì về tôi" */
+interface MemoryOverview {
+  enabled: boolean
+  address: MemoryAddress
+  items: MemoryItem[]
+}
+
 interface ChatCompanyContext {
   business_type?: string | null
   tax_method?: string | null
@@ -23,6 +60,8 @@ interface ChatRequest {
   product_ids?: number[]
   /** YYYY-MM-DD; bỏ trống = hôm nay */
   as_of_date?: string | null
+  /** false: trò chuyện tạm, không dùng và không tạo bộ nhớ */
+  use_memory?: boolean
 }
 
 interface Citation {
@@ -74,6 +113,20 @@ interface ChatResponse {
   intent: string
   trace_id: string
   product_resolution: ProductResolution | null
+  /** Bộ nhớ của lượt này (research 2026-11-17-memory-v2): điều vừa ghi nhớ/quên và ký ức đã dùng */
+  memory?: ChatMemory | null
+}
+
+interface ChatMemory {
+  saved: { id: string; kind: string; content: string }[]
+  forgotten: string[]
+  used: {
+    notes: string[]
+    habits: string[]
+    cases: number
+    recent: number
+    history: { session_id: string; title: string; date: string }[]
+  }
 }
 
 interface ChatSessionSummary {
@@ -170,6 +223,11 @@ export type {
   ChatStage,
   ChatProgressEvent,
   ChatCompanyContext,
+  ChatMemory,
+  CompanyProfile,
+  MemoryAddress,
+  MemoryItem,
+  MemoryOverview,
   ChatRequest,
   Citation,
   ClarificationOption,

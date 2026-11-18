@@ -1,4 +1,11 @@
-import type { ChatStage, ChatStatus, Citation, ClarificationOption, ProductResolution } from '@/shared/types/ai.type'
+import type {
+  ChatMemory,
+  ChatStage,
+  ChatStatus,
+  Citation,
+  ClarificationOption,
+  ProductResolution
+} from '@/shared/types/ai.type'
 
 interface UserTurn {
   kind: 'user'
@@ -25,6 +32,8 @@ interface AssistantTurn {
   isCorrect: boolean | null
   time: string
   productResolution: ProductResolution | null
+  /** Bộ nhớ của lượt này (chỉ có khi vừa hỏi; lịch sử phiên không lưu) */
+  memory?: ChatMemory | null
   /** Các bước AI đã làm cho câu này (chỉ có khi vừa hỏi qua stream; lịch sử phiên không lưu) */
   thinking?: ThinkingTrace
   /** Câu trả lời vừa tới: hiện dần từng chữ một lần */

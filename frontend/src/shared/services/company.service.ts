@@ -1,6 +1,11 @@
 import http from '@/shared/services/http.service'
 import type { ApiResponse } from '@/shared/types/http.type'
-import type { Company, UpdateBankAccountRequest, UpdateCompanyRequest } from '@/shared/types/company.type'
+import type {
+  Company,
+  UpdateBankAccountRequest,
+  UpdateCompanyRequest,
+  UpdateTaxProfileRequest
+} from '@/shared/types/company.type'
 
 const companyService = {
   // GET /company – hồ sơ doanh nghiệp (chỉ 1 dòng dữ liệu)
@@ -11,7 +16,11 @@ const companyService = {
 
   // PUT /company/{id}/bank-account – cập nhật tài khoản nhận chuyển khoản
   updateBankAccount: (id: number, payload: UpdateBankAccountRequest) =>
-    http.put<ApiResponse<Company>>(`/company/${id}/bank-account`, payload)
+    http.put<ApiResponse<Company>>(`/company/${id}/bank-account`, payload),
+
+  // Hồ sơ thuế dùng chung cho Trợ lý AI, lưu riêng như tài khoản ngân hàng
+  updateTaxProfile: (id: number, payload: UpdateTaxProfileRequest) =>
+    http.put<ApiResponse<Company>>(`/company/${id}/tax-profile`, payload)
 }
 
 export default companyService

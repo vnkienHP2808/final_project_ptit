@@ -15,3 +15,12 @@ it('numbers citations in the order the answer cites them, uncited sources last (
     ['C9', 3]
   ])
 })
+
+it('addressText puts the remembered address into fixed texts', async () => {
+  const { addressText } = await import('./assistant.util')
+  expect(addressText('Anh/chị trả lời; em ghi nhận cho anh/chị.', { user: 'bố' })).toBe(
+    'Bố trả lời; em ghi nhận cho bố.'
+  )
+  expect(addressText('Anh/chị trả lời.', { user: 'anh/chị' })).toBe('Anh/chị trả lời.')
+  expect(addressText('Anh/chị trả lời.', null)).toBe('Anh/chị trả lời.')
+})
