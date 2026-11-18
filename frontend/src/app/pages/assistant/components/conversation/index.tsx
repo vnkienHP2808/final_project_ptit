@@ -1,36 +1,43 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { AuthContext } from '@/shared/context/AuthContext'
 import {
   AIMessage,
   AIPanel,
   Alert,
   AnswerDetails,
+  AssistantMascot,
   Button,
   ClarificationCard,
   Composer,
   ContextChip,
+  Dialog,
   formatDateText,
   Icon,
   LimitationNote,
   StarterPrompts,
   StateView,
   stripEmptyFill,
+  Textarea,
   ThinkingPanel,
   TypingIndicator,
   useToast,
   type CitationItem,
   type StarterPrompt
 } from '@/shared/design-system'
-import type { ProductRef } from '@/shared/types/ai.type'
+import type { MemoryItem, ProductRef } from '@/shared/types/ai.type'
 import type { AssistantTurn, CitationGroup, ContextProduct, ThreadItem } from '../../assistant.type'
 import type { InjectedProducts } from '@/app/layout/assistant-panel/assistant-panel.context'
 import { MAX_CONTEXT_PRODUCTS } from '../../assistant.util'
-import { groupCitations, stageLabel, thinkingSteps, worthShowing } from '../../assistant.util'
+import { addressText, groupCitations, stageLabel, thinkingSteps, worthShowing } from '../../assistant.util'
 import { useAssistantChat } from '../../hooks/use-assistant-chat'
-import { useCompanyContext } from '../../hooks/use-company-context'
+import { useAssistantMemory } from '../../hooks/use-assistant-memory'
+import MemoryChips from '../memory-chips'
+import MemoryDialog from '../memory-dialog'
+import { useCompanyProfile } from '../../hooks/use-company-profile'
 import { useTextReveal } from '../../hooks/use-text-reveal'
 import AnswerText from '../answer-text'
 import CitationPanel from '../citation-panel'
-import ContextDialog from '../context-dialog'
 import ProductPicker from '../product-picker'
 
 interface RevealingAnswerProps {
@@ -78,6 +85,9 @@ const PAGE_STARTERS: StarterPrompt[] = [
   }
 ]
 
+// Việc học nền sau câu trả lời mất vài giây (một lượt model rẻ): tải lại bộ nhớ lần nữa sau ngần này
+const LEARN_RECHECK_MS = 6000
+
 // Khoảng cách tới cuối khung (px) còn coi là "đang ở cuối": chữ hiện dần chỉ kéo khung theo khi người dùng ở đây
 const FOLLOW_GAP_PX = 160
 
@@ -98,6 +108,10 @@ interface AssistantConversationProps {
   onUnavailable?: () => void
   onClose?: () => void
   onExpand?: () => void
+  /** Tăng lên thì mở hộp "Trợ lý nhớ gì về tôi" (nút ở thanh lịch sử của trang Trợ lý) */
+  memoryOpenSignal?: number
+  /** Mở một cuộc trò chuyện cũ (từ "Dùng ký ức"); chỉ trang Trợ lý có */
+  onOpenSession?: (sessionId: string) => void
 }
 
 const productRefLabel = (p: ProductRef) => (p.skus[0] ? `${p.name} · ${p.skus[0]}` : p.name)
@@ -113,12 +127,17 @@ const AssistantConversation = ({
   onSettled,
   onUnavailable,
   onClose,
-  onExpand
+  onExpand,
+  memoryOpenSignal = 0,
+  onOpenSession
 }: AssistantConversationProps) => {
   const toast = useToast()
-  const { context, update: setContext } = useCompanyContext()
+  // Hồ sơ thuế của công ty: chỉ hiển thị; chủ doanh nghiệp/quản trị khai ở trang Doanh nghiệp
+  const company = useCompanyProfile()
+  const { user } = useContext(AuthContext) ?? {}
+  const canEditCompany = Boolean(user?.roles.some((r) => r === 'OWNER' || r === 'ADMIN'))
+  const navigate = useNavigate()
   const [products, setProducts] = useState<ContextProduct[]>([])
-  const [contextOpen, setContextOpen] = useState(false)
   const [source, setSource] = useState<CitationGroup | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   // Nội dung ô chat: "Điền vào ô chat" chèn mẫu số liệu vào đây (spec 2026-11-16-ai-answer-compact §4.4)
@@ -126,16 +145,52 @@ const AssistantConversation = ({
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const productIds = useMemo(() => products.map((p) => p.id), [products])
+  // Bộ nhớ của tài khoản: cách xưng hô trên các chữ cố định; tải lại sau mỗi câu trả lời (xưng hô có thể vừa đổi)
+  const memory = useAssistantMemory()
+  const say = (text: string) => addressText(text, memory.overview?.address)
+  // Trò chuyện tạm (như Temporary Chat/Incognito): không dùng, không tạo bộ nhớ
+  const [temporary, setTemporary] = useState(false)
+  const [memoryOpen, setMemoryOpen] = useState(false)
+  // Điều trợ lý tự học ngầm sau từng câu trả lời (key của lượt trả lời -> các mục mới)
+  const [learned, setLearned] = useState<Record<string, MemoryItem[]>>({})
+  const lastTurnKey = useRef<string | null>(null)
+  const learnTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(learnTimer.current), [])
+  useEffect(() => {
+    if (memoryOpenSignal > 0) {
+      void memory.reload()
+      setMemoryOpen(true)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [memoryOpenSignal])
+  const noteLearned = (items: MemoryItem[]) => {
+    const key = lastTurnKey.current
+    if (!key || !items.length) return
+    setLearned((map) => ({ ...map, [key]: [...(map[key] ?? []), ...items] }))
+  }
   const chat = useAssistantChat({
     sessionId,
     loadHistory,
-    companyContext: context,
     productIds,
     reloadSignal,
     onSent,
-    onSettled,
-    onUnavailable
+    onSettled: () => {
+      // Việc học chạy nền sau câu trả lời: tải lại ngay và sau vài giây để thấy điều vừa học
+      void memory.reload().then(noteLearned)
+      clearTimeout(learnTimer.current)
+      learnTimer.current = setTimeout(() => void memory.reload().then(noteLearned), LEARN_RECHECK_MS)
+      onSettled?.()
+    },
+    onUnavailable,
+    temporary
   })
+  useEffect(() => {
+    const last = [...chat.items].reverse().find((it) => it.kind === 'assistant')
+    lastTurnKey.current = last ? last.key : null
+  }, [chat.items])
+  // "Cần xem lại": hỏi thêm sai ở đâu (không bắt buộc); ghi chú giúp trợ lý nhớ để lần sau trả lời đúng ý
+  const [reviewing, setReviewing] = useState<string | null>(null)
+  const [reviewNote, setReviewNote] = useState('')
 
   useEffect(() => {
     setSource(null)
@@ -168,12 +223,21 @@ const AssistantConversation = ({
   }, [chat.items.length, chat.busy, chat.thinking?.stages.length])
 
   const isPage = variant === 'page'
-  const businessTitle =
-    [context.business_type, context.industry].filter(Boolean).join(' · ') || 'Chưa đặt loại hình và ngành nghề'
+  const businessTitle = company?.configured
+    ? [company.business_type_label, company.industry].filter(Boolean).join(' · ')
+    : 'Chưa khai loại hình, ngành nghề'
 
   const contextBar = (
-    <div className={'flex w-full flex-wrap items-center gap-2' + (isPage ? ' mx-auto max-w-[820px]' : '')}>
-      <ContextChip compact kind='business' title={businessTitle} onChange={() => setContextOpen(true)} />
+    <div className={'flex w-full flex-wrap items-center gap-2' + (isPage ? ' mx-auto max-w-[760px]' : '')}>
+      <span title={canEditCompany ? undefined : 'Chủ doanh nghiệp khai ở trang Doanh nghiệp'}>
+        <ContextChip
+          compact
+          kind='business'
+          title={businessTitle}
+          changeLabel={company?.configured ? 'Sửa' : 'Khai ở trang Doanh nghiệp'}
+          onChange={canEditCompany ? () => navigate('/company') : undefined}
+        />
+      </span>
       <ContextChip compact kind='period' title={'Áp dụng ngày ' + formatDateText(new Date(), 'date')} />
       {products.map((p) => (
         <ContextChip
@@ -189,6 +253,16 @@ const AssistantConversation = ({
         onAdd={(p) => setProducts((list) => [...list, { id: p.id, name: p.name }])}
         disabled={chat.busy}
       />
+      <button
+        type='button'
+        className={'sb-tempchat' + (temporary ? ' sb-tempchat--on' : '')}
+        aria-pressed={temporary}
+        title='Trò chuyện tạm: trợ lý không dùng và không ghi nhớ gì từ các câu hỏi lúc này'
+        onClick={() => setTemporary((v) => !v)}
+      >
+        <Icon name='eye-invisible' size={12} />
+        Trò chuyện tạm
+      </button>
     </div>
   )
 
@@ -197,21 +271,28 @@ const AssistantConversation = ({
       await navigator.clipboard.writeText(text)
       toast.success('Đã sao chép câu trả lời')
     } catch {
-      toast.danger('Không sao chép được. Anh/chị hãy chọn và sao chép thủ công.')
+      toast.danger(say('Không sao chép được. Anh/chị hãy chọn và sao chép thủ công.'))
     }
   }
 
-  const feedback = async (messageId: string, isCorrect: boolean) => {
-    const error = await chat.sendFeedback(messageId, isCorrect)
+  const feedback = async (messageId: string, isCorrect: boolean, note?: string) => {
+    const error = await chat.sendFeedback(messageId, isCorrect, note)
     if (error) toast.danger(error)
-    else toast.success(isCorrect ? 'Đã ghi nhận câu trả lời đúng' : 'Đã ghi nhận, câu trả lời sẽ được xem lại')
+    else
+      toast.success(
+        isCorrect
+          ? 'Đã ghi nhận câu trả lời đúng'
+          : note?.trim()
+            ? 'Đã ghi nhận; trợ lý sẽ nhớ góp ý này và câu trả lời sẽ được xem lại'
+            : 'Đã ghi nhận, câu trả lời sẽ được xem lại'
+      )
   }
 
   /** Gửi nội dung ô chat; tin từ mẫu bổ sung số liệu bỏ các dòng chưa điền, không còn dòng nào thì không gửi */
   const submit = (text: string) => {
     const question = stripEmptyFill(text)
     if (!question) {
-      toast.info('Anh/chị điền ít nhất một số liệu rồi gửi.')
+      toast.info(say('Anh/chị điền ít nhất một số liệu rồi gửi.'))
       return
     }
     setDraft('')
@@ -276,16 +357,34 @@ const AssistantConversation = ({
             feedback={showFeedback && done}
             feedbackValue={turn.isCorrect}
             feedbackDisabled={chat.feedbackPending === turn.messageId}
-            onFeedback={(ok) => void feedback(turn.messageId, ok)}
+            onFeedback={(ok) => {
+              if (ok) void feedback(turn.messageId, true)
+              else {
+                setReviewNote('')
+                setReviewing(turn.messageId)
+              }
+            }}
             onCopy={() => void copy(turn.answer)}
             details={
               done && (
-                <AnswerDetails
-                  caveats={turn.caveats}
-                  citations={items}
-                  onCitation={(c) => setSource(groups.find((g) => g.key === c.id) ?? null)}
-                  compact={!isPage}
-                />
+                <>
+                  <MemoryChips
+                    memory={turn.memory}
+                    learned={learned[turn.key]}
+                    onUndo={(id) => void memory.remove(id)}
+                    onOpenMemory={() => {
+                      void memory.reload()
+                      setMemoryOpen(true)
+                    }}
+                    onOpenSession={onOpenSession}
+                  />
+                  <AnswerDetails
+                    caveats={turn.caveats}
+                    citations={items}
+                    onCitation={(c) => setSource(groups.find((g) => g.key === c.id) ?? null)}
+                    compact={!isPage}
+                  />
+                </>
               )
             }
             extra={
@@ -311,7 +410,7 @@ const AssistantConversation = ({
                       hint={
                         turn.options.length
                           ? 'Chọn một phương án hoặc trả lời trong ô bên dưới.'
-                          : 'Anh/chị trả lời trong ô bên dưới để trợ lý tra cứu tiếp.'
+                          : say('Anh/chị trả lời trong ô bên dưới để trợ lý tra cứu tiếp.')
                       }
                       onSelect={(v) => void chat.send(v)}
                       onFill={fill}
@@ -323,8 +422,8 @@ const AssistantConversation = ({
                       title='Chọn sản phẩm'
                       question={
                         candidates.length > 1
-                          ? 'Có nhiều sản phẩm khớp. Anh/chị đang hỏi về sản phẩm nào?'
-                          : 'Có phải anh/chị đang hỏi về sản phẩm này?'
+                          ? say('Có nhiều sản phẩm khớp. Anh/chị đang hỏi về sản phẩm nào?')
+                          : say('Có phải anh/chị đang hỏi về sản phẩm này?')
                       }
                       options={candidates.map((p) => ({ value: String(p.id), label: productRefLabel(p) }))}
                       hint={
@@ -387,7 +486,7 @@ const AssistantConversation = ({
         expandDisabled={chat.busy}
         context={contextBar}
         composer={
-          <div className={isPage ? 'mx-auto max-w-[820px]' : undefined}>
+          <div className={isPage ? 'mx-auto max-w-[760px]' : undefined}>
             <Composer
               busy={chat.busy}
               disabled={chat.loading}
@@ -400,14 +499,14 @@ const AssistantConversation = ({
           </div>
         }
       >
-        <div className={'flex w-full flex-col gap-5' + (isPage ? ' mx-auto max-w-[820px]' : '')}>
+        <div className={'flex w-full flex-col' + (isPage ? ' mx-auto max-w-[760px] gap-8' : ' gap-6')}>
           {empty &&
             (isPage ? (
               <div className='flex flex-col gap-5 pt-8'>
                 <div>
-                  <span className='sb-aipanel__mark mb-3.5 !h-10 !w-10 text-xl'>
-                    <Icon name='robot' />
-                  </span>
+                  <div className='mb-2 -ml-2'>
+                    <AssistantMascot size={96} />
+                  </div>
                   <h2
                     className='text-text-strong'
                     style={{ font: 'var(--type-h1)', letterSpacing: 'var(--tracking-display)' }}
@@ -460,7 +559,38 @@ const AssistantConversation = ({
         </div>
       </AIPanel>
       <CitationPanel source={source} onClose={() => setSource(null)} />
-      <ContextDialog open={contextOpen} value={context} onClose={() => setContextOpen(false)} onApply={setContext} />
+      <MemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} memory={memory} />
+      <Dialog
+        open={reviewing !== null}
+        onClose={() => setReviewing(null)}
+        title='Câu trả lời cần xem lại'
+        description={say('Anh/chị cho biết sai ở đâu (không bắt buộc). Trợ lý sẽ nhớ góp ý để lần sau trả lời đúng ý.')}
+        icon='exclamation-circle'
+        footer={
+          <div className='flex justify-end gap-2'>
+            <Button onClick={() => setReviewing(null)}>Hủy</Button>
+            <Button
+              variant='primary'
+              onClick={() => {
+                const id = reviewing
+                setReviewing(null)
+                if (id) void feedback(id, false, reviewNote)
+              }}
+            >
+              Gửi
+            </Button>
+          </div>
+        }
+      >
+        <Textarea
+          aria-label='Sai ở đâu'
+          rows={4}
+          maxLength={2000}
+          value={reviewNote}
+          placeholder='Ví dụ: phải lập hóa đơn điều chỉnh giảm, không phải hóa đơn mới'
+          onChange={(e) => setReviewNote(e.target.value)}
+        />
+      </Dialog>
     </>
   )
 }
