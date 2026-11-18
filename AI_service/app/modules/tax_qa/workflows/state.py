@@ -16,6 +16,8 @@ class TaxQAState(TypedDict, total=False):
     company_context: dict[str, str | None]
     selected_products: list[dict]
     user_roles: list[str]  # the asker's role codes (JWT), spec 2026-11-15 §5: who may see the company's revenue
+    # Per-account memory and expert cases for this turn (research 2026-11-17): address, notes, cases
+    user_memory: dict
     cit_calculation: dict | None  # plan 2026-11-12: the calculator's result as plain data (domain/cit_calculation)
     period_tax: dict | None  # spec 2026-11-16: VAT/PIT of the period asked, computed from the ERP (domain/period_tax)
     vat_rules: dict | None  # spec 2026-11-02: labels of the pinned VAT rules, or {"status": "unavailable"}

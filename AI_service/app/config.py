@@ -135,6 +135,9 @@ class Settings(BaseSettings):
     tax_qa_case_planning_extra_context_tokens: int = Field(default=2000, ge=0)
     # spec 2026-10-31-agent-answer: one model researches and answers, a checker only gives feedback.
     tax_qa_agent_answer_enabled: bool = False
+    # Per-account memory (address, preferences, facts, corrections) and expert answer cases, on by default
+    # (research 2026-11-17-user-memory-research, decided 17/11); each user may still turn theirs off.
+    tax_qa_user_memory_enabled: bool = True
     tax_qa_agent_extra_context_tokens: int = Field(default=3000, ge=0)  # beyond max_context_tokens, for searches
     # agent_answer/agent_revise prompt. v2 (experiment 11/11) adds one rule: every statement cites a source and what
     # the source lacks goes to `missing`, not to an uncited statement that code drops silently. v4 (step 2, 15/11) is

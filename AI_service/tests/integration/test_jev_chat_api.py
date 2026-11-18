@@ -144,7 +144,7 @@ async def test_clarification_then_answer_keeps_history_sources_and_trace(jev_cha
     }
 
 
-@pytest.mark.parametrize("node", ["jev_route_and_guard", "jev_rerank_chunks", "jev_verify_citations"])
+@pytest.mark.parametrize("node", ["jev_route_and_guard", "jev_verify_citations"])
 async def test_provider_failure_keeps_error_code_and_withholds_draft(jev_chat, node):
     jev_chat.provider.fail_at = node
     result = await ask(jev_chat)
@@ -155,6 +155,17 @@ async def test_provider_failure_keeps_error_code_and_withholds_draft(jev_chat, n
     assert len(history["messages"]) == 2
     assert history["messages"][-1]["content"] == result["answer"]
     assert not any(c["task"] == "intent" for c in jev_chat.gateway.calls)
+
+
+async def test_a_failed_jev_ranking_falls_back_to_the_local_ranking(jev_chat, session_factory):
+    """be2169d (13/11 retail_044): one JEV ranking failure no longer fails the whole turn; the local ranking every
+    JEV-off run uses ranks the passages, with the relevance gate on the cosine scale, and the trace says so."""
+    jev_chat.provider.fail_at = "jev_rerank_chunks"
+    result = await ask(jev_chat)
+    assert result["status"] != "error" and result.get("error_code") != "jev_unavailable"
+    async with session_factory() as session:
+        nodes = set(await session.scalars(select(AITrace.node_name).where(AITrace.trace_id == result["trace_id"])))
+    assert "jev_rerank_fallback" in nodes
 
 
 async def test_chat_deadline_is_visible_to_the_http_caller(jev_chat):

@@ -7,7 +7,7 @@ import pytest
 
 from app.modules.tax_qa.application.service import ChatService
 from app.modules.tax_qa.domain.chat import SessionRecord, check_owner
-from app.shared.errors import AccessDenied
+from app.shared.errors import AccessDenied, Conflict, NotFound
 from tests.unit.test_chat_application import FakeUnitOfWork
 
 A, B, SERVICE = 7, 8, None
@@ -59,3 +59,26 @@ async def test_history_lets_a_reviewer_read_only_sessions_with_review_work():
         await service.history("s", B, can_review=True)
     with pytest.raises(AccessDenied):
         await service.history("s", B, can_review=False)
+
+
+async def test_only_the_owner_deletes_a_session_and_not_while_it_answers():
+    """Users delete their own conversations (feedback 16/11); a reviewer may read another's, never delete it."""
+    repo = SimpleNamespace(get_session=AsyncMock(return_value=session(A)), delete_session=AsyncMock(return_value=True))
+    uow = FakeUnitOfWork(repo)
+    service = ChatService(lambda: uow, AsyncMock(), 4)
+    with pytest.raises(AccessDenied):
+        await service.delete_session("s", B)
+    repo.delete_session.assert_not_awaited()
+
+    await service.delete_session("s", A)
+    repo.delete_session.assert_awaited_once()
+    assert repo.delete_session.await_args.args[0] == "s"
+
+    repo.delete_session.return_value = False  # a turn holds the session lock
+    with pytest.raises(Conflict) as busy:
+        await service.delete_session("s", A)
+    assert busy.value.code == "session_busy"
+
+    repo.get_session.return_value = None
+    with pytest.raises(NotFound):
+        await service.delete_session("missing", A)
