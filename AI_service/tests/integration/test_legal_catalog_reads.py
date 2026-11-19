@@ -50,6 +50,8 @@ async def test_list_filters_and_paging(session_factory, tmp_path):
     pending = (await service.list_documents(status="pending"))["items"]
     assert [d["document_id"] for d in pending] == [draft["document_id"]]
     assert pending[0]["pending_version"]["review_status"] == "ingesting"
+    awaiting = (await service.list_documents(status="awaiting_review"))["items"]
+    assert [d["document_id"] for d in awaiting] == [draft["document_id"]]
     assert (await service.list_documents(as_of=START - timedelta(days=1)))["total"] == 0
     assert (await service.list_documents(as_of=START + timedelta(days=1)))["total"] == 2
 
@@ -111,6 +113,9 @@ async def test_preview_lists_the_structure_and_diffs_against_the_active_version(
     v2 = await new_version(service, pipeline, v1["document_id"],
                            docx_bytes(tmp_path, "1/2026/TT", {CLAUSE: CHANGED_CLAUSE}))
     preview = await service.preview(v1["document_id"], v2["version_id"], page=1, size=3)
+    # a published document with a new version waiting is in the reviewer's queue too
+    assert [d["document_id"] for d in (await service.list_documents(status="awaiting_review"))["items"]] == [
+        v1["document_id"]]
     assert preview["against_version_id"] == v1["version_id"] and preview["review_status"] == "in_review"
     assert preview["diff"]["changed"] and all(p.startswith("Điều 3") for p in preview["diff"]["changed"])
     assert preview["diff"]["added"] == [] and preview["diff"]["removed"] == []
@@ -137,6 +142,13 @@ async def test_chunks_of_a_replaced_version_stay_readable_with_their_replacement
     assert chunk["replaced_by"] == {"version_id": v2["version_id"], "documents": []}
     article = (await service.chunks(v1["document_id"], structure_path="Điều 3", status="active"))["items"]
     assert article and all(i["structure_path"].startswith("Điều 3") and i["status"] == "active" for i in article)
+    # reading view: an article chunk already holds its clauses, so the clauses are not listed again
+    full = (await service.chunks(v1["document_id"], status="active", size=100))["items"]
+    reading = (await service.chunks(v1["document_id"], status="active", reading=True, size=100))["items"]
+    articles = {i["structure_path"] for i in full if i["level"] != "khoan"}
+    assert articles and {i["structure_path"] for i in reading} >= articles
+    assert all(i["level"] != "khoan" or i["structure_path"].split(" > ")[0] not in articles for i in reading)
+    assert len(reading) < len(full)
 
     a = await publish_new(service, pipeline, docx_bytes(tmp_path, "A/2026"), metadata("A/2026"))
     replaces = RelationRequest("replaces", target_document_id=a["document_id"], effective_from=SWITCH)

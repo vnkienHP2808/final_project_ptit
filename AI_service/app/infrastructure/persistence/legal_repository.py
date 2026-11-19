@@ -93,7 +93,8 @@ def document_snapshot(document: LegalDocument) -> dict:
     }
 
 
-async def replace_chunks(session: AsyncSession, document_id: str, chunks: list[LegalChunk]) -> None:
+async def replace_chunks(session: AsyncSession, document_id: str, chunks: list[LegalChunk],
+                         outline: dict | None = None) -> None:
     """Publish-mode ingestion (CLI catalog, legacy jobs): immutable versions; cited chunks are never deleted."""
     # Same order as a reviewer write (global admin lock, document lock, rows): a catalog document replacing
     # [A, B] while a reviewer publishes B must not deadlock on the old documents' rows (supersede runs after).
@@ -150,6 +151,7 @@ async def replace_chunks(session: AsyncSession, document_id: str, chunks: list[L
         review_status="published",
         published_at=utcnow(),
         uploaded_by=document.uploaded_by,
+        outline=outline or {},
     )
     session.add(version)
     await session.flush()
@@ -200,7 +202,7 @@ async def stage_chunks(session: AsyncSession, version_id: str, chunks: list[Lega
     return True
 
 
-async def finish_staging(session: AsyncSession, version_id: str, report: dict) -> bool:
+async def finish_staging(session: AsyncSession, version_id: str, report: dict, outline: dict | None = None) -> bool:
     """Only an `ingesting` version moves to `in_review`: a version the stale rule or a reviewer already closed
     must not be revived. The document row is locked first, the same order as the admin writes."""
     document_id = await session.scalar(
@@ -227,6 +229,7 @@ async def finish_staging(session: AsyncSession, version_id: str, report: dict) -
     )
     version.review_status = "in_review"
     version.ingest_report = report
+    version.outline = outline or {}
     document.status = document_status_after_ingestion(document.status, True)
     document.error = None
     return True

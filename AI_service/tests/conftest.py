@@ -208,6 +208,9 @@ class FakeObjectStorage:
     async def put(self, key: str, content: bytes) -> None:
         self.objects[key] = content
 
+    async def get(self, key: str, max_bytes: int) -> bytes | None:
+        return self.objects.get(key)
+
     async def delete(self, key: str) -> None:
         if self.fail_delete:
             raise OSError("object store unavailable")

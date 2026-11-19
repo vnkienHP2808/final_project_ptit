@@ -65,9 +65,9 @@ class SqlAlchemyIngestionUnitOfWork:
             for draft in drafts
         ]
 
-    async def replace_chunks(self, document_id, drafts, tax_types, vectors, embedding_model) -> None:
+    async def replace_chunks(self, document_id, drafts, tax_types, vectors, embedding_model, outline=None) -> None:
         rows = self._rows(document_id, drafts, tax_types, vectors, embedding_model)
-        await legal_repo.replace_chunks(self.session, document_id, rows)
+        await legal_repo.replace_chunks(self.session, document_id, rows, outline=outline)
 
     async def activate(self, document_id, tax_types, count) -> None:
         document = await legal_repo.get_document(self.session, document_id)
@@ -98,8 +98,8 @@ class SqlAlchemyIngestionUnitOfWork:
         rows = self._rows(document_id, drafts, tax_types, vectors, embedding_model)
         return await legal_repo.stage_chunks(self.session, version_id, rows)
 
-    async def finish_staging(self, version_id, report) -> bool:
-        return await legal_repo.finish_staging(self.session, version_id, report)
+    async def finish_staging(self, version_id, report, outline=None) -> bool:
+        return await legal_repo.finish_staging(self.session, version_id, report, outline=outline)
 
     async def mark_version_failed(self, version_id, code) -> None:
         await legal_repo.mark_version_failed(self.session, version_id, code)
