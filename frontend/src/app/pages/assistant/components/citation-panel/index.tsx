@@ -1,4 +1,5 @@
-import { Badge, SidePanel } from '@/shared/design-system'
+import { Link } from 'react-router-dom'
+import { Badge, Icon, SidePanel } from '@/shared/design-system'
 import type { CitationGroup } from '../../assistant.type'
 
 interface CitationPanelProps {
@@ -39,6 +40,18 @@ const CitationPanel = ({ source, onClose }: CitationPanelProps) => {
         <p className='text-text-muted text-xs leading-relaxed'>
           Trích từ kho văn bản pháp luật của trợ lý. Đối chiếu với văn bản gốc trước khi áp dụng.
         </p>
+        {source.documentNumber && (
+          <Link
+            to={`/legal/read?${new URLSearchParams({
+              number: source.documentNumber,
+              ...(source.chunkId ? { chunk: source.chunkId } : {})
+            })}`}
+            className='text-text-link inline-flex items-center gap-1.5 text-sm font-medium hover:underline'
+          >
+            <Icon name='book' size={14} />
+            Mở trong Kho luật
+          </Link>
+        )}
       </div>
     </SidePanel>
   )

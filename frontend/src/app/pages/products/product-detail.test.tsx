@@ -81,7 +81,13 @@ const httpError = (status: number) =>
     data: { message: status === 404 ? 'Không tìm thấy sản phẩm' : 'Máy chủ lỗi' }
   })
 
-const panel: AssistantPanelApi = { open: false, toggle: vi.fn(), close: vi.fn(), openWith: vi.fn() }
+const panel: AssistantPanelApi = {
+  open: false,
+  toggle: vi.fn(),
+  close: vi.fn(),
+  openWith: vi.fn(),
+  openWithDraft: vi.fn()
+}
 
 const renderAt = (path = '/products/9') =>
   render(

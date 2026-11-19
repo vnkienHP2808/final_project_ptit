@@ -56,7 +56,8 @@ function groupByLabel(citations: Citation[]): CitationGroup[] {
       n: citationNumber(c.label),
       documentNumber: c.document_number,
       structurePath: c.structure_path,
-      quotes: [c.quote]
+      quotes: [c.quote],
+      chunkId: c.chunk_id
     })
   })
   return [...groups.values()]
