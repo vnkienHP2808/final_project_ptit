@@ -45,6 +45,32 @@ class MinioObjectStorage:
             get_minio().put_object, get_settings().minio_bucket, key, io.BytesIO(content), len(content)
         )
 
+    async def get(self, key: str, max_bytes: int) -> bytes | None:
+        """The stored file, None when the key is gone; larger than max_bytes raises (read whole into memory)."""
+        from minio.error import S3Error
+
+        from app.shared.errors import InvalidInput
+
+        client, bucket = get_minio(), get_settings().minio_bucket
+        try:
+            stat = await asyncio.to_thread(client.stat_object, bucket, key)
+        except S3Error as exc:
+            if exc.code in ("NoSuchKey", "NoSuchBucket"):
+                return None
+            raise
+        if stat.size is not None and stat.size > max_bytes:
+            raise InvalidInput(f"The file is larger than {max_bytes} bytes", code="file_too_large")
+
+        def read() -> bytes:
+            response = client.get_object(bucket, key)
+            try:
+                return response.read()
+            finally:
+                response.close()
+                response.release_conn()
+
+        return await asyncio.to_thread(read)
+
     async def delete(self, key: str) -> None:
         # S3 semantics: deleting a key that is already gone succeeds.
         await asyncio.to_thread(get_minio().remove_object, get_settings().minio_bucket, key)

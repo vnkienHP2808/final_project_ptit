@@ -2227,6 +2227,74 @@
         "title": "LegalDocumentSummary",
         "type": "object"
       },
+      "LegalReading": {
+        "properties": {
+          "appendices": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingAppendix"
+            },
+            "title": "Appendices",
+            "type": "array"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "document": {
+            "$ref": "#/components/schemas/LegalDocumentSummary"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingFocus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outline_available": {
+            "title": "Outline Available",
+            "type": "boolean"
+          },
+          "preamble": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Preamble",
+            "type": "array"
+          },
+          "references": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "object"
+          },
+          "relations": {
+            "$ref": "#/components/schemas/LegalRelations"
+          },
+          "version": {
+            "$ref": "#/components/schemas/ReadingVersion"
+          }
+        },
+        "required": [
+          "document",
+          "relations",
+          "version",
+          "preamble",
+          "blocks",
+          "appendices",
+          "references",
+          "focus",
+          "outline_available"
+        ],
+        "title": "LegalReading",
+        "type": "object"
+      },
       "LegalRelationView": {
         "properties": {
           "affected_paths": {
@@ -2680,6 +2748,307 @@
           "expected_active_version_id"
         ],
         "title": "PublishRequest",
+        "type": "object"
+      },
+      "ReadingAmendment": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "document_number": {
+            "title": "Document Number",
+            "type": "string"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "relation_type": {
+            "enum": [
+              "replaces",
+              "amends",
+              "repeals"
+            ],
+            "title": "Relation Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "document_number",
+          "relation_type",
+          "effective_from"
+        ],
+        "title": "ReadingAmendment",
+        "type": "object"
+      },
+      "ReadingAppendix": {
+        "properties": {
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "is_form": {
+            "title": "Is Form",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "length": {
+            "title": "Length",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "label",
+          "title",
+          "is_form",
+          "length"
+        ],
+        "title": "ReadingAppendix",
+        "type": "object"
+      },
+      "ReadingBlock": {
+        "description": "chapter/section: label + title; article: one whole article (path \"Điều N\"); text: a document without\narticles, in order.",
+        "properties": {
+          "amended_by": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReadingAmendment"
+            },
+            "title": "Amended By",
+            "type": "array"
+          },
+          "chunk_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Id"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "kind": {
+            "enum": [
+              "chapter",
+              "section",
+              "article",
+              "text"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ReadingBlock",
+        "type": "object"
+      },
+      "ReadingFocus": {
+        "description": "The cited chunk: inside block_chunk_id at [start, end) when found there; version_id differs from the one\nread when it was cited from another version.",
+        "properties": {
+          "block_chunk_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Chunk Id"
+          },
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChunkReplacement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "status": {
+            "enum": [
+              "staged",
+              "active",
+              "superseded",
+              "archived"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "version_id",
+          "block_chunk_id",
+          "start",
+          "end",
+          "status",
+          "replaced_by"
+        ],
+        "title": "ReadingFocus",
+        "type": "object"
+      },
+      "ReadingVersion": {
+        "properties": {
+          "file_ext": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Ext"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "review_status": {
+            "enum": [
+              "ingesting",
+              "in_review",
+              "published",
+              "rejected",
+              "failed"
+            ],
+            "title": "Review Status",
+            "type": "string"
+          },
+          "version_id": {
+            "title": "Version Id",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version_id",
+          "version_no",
+          "review_status",
+          "is_active",
+          "published_at",
+          "file_ext"
+        ],
+        "title": "ReadingVersion",
         "type": "object"
       },
       "ReasonRequest": {
@@ -4584,7 +4953,8 @@
                     "failed",
                     "rejected",
                     "withdrawn",
-                    "not_yet_effective"
+                    "not_yet_effective",
+                    "awaiting_review"
                   ],
                   "type": "string"
                 },
@@ -4987,6 +5357,18 @@
             }
           },
           {
+            "description": "Reading view: leave out clauses already inside their article chunk",
+            "in": "query",
+            "name": "reading",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Reading view: leave out clauses already inside their article chunk",
+              "title": "Reading",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "query",
             "name": "page",
             "required": false,
@@ -5033,6 +5415,88 @@
           }
         },
         "summary": "Document Chunks",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/ai/documents/{document_id}/reading": {
+      "get": {
+        "description": "The whole text of a version for the reading page: articles with their Chương/Mục, the preamble, the list of\nappendices (each read with GET /chunks?chunk_id=), and the cited chunk's place.",
+        "operationId": "document_reading_ai_documents__document_id__reading_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default: the version in use",
+            "in": "query",
+            "name": "version_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the version in use",
+              "title": "Version Id"
+            }
+          },
+          {
+            "description": "A cited chunk to mark in the text",
+            "in": "query",
+            "name": "chunk_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A cited chunk to mark in the text",
+              "title": "Chunk Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalReading"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Document Reading",
         "tags": [
           "documents"
         ]
@@ -5283,6 +5747,60 @@
           }
         },
         "summary": "Upload Version",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/ai/documents/{document_id}/versions/{version_id}/file": {
+      "get": {
+        "operationId": "version_file_ai_documents__document_id__versions__version_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/pdf": {},
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+              "text/html; charset=utf-8": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Version File",
         "tags": [
           "documents"
         ]

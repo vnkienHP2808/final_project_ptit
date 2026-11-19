@@ -132,6 +132,8 @@ class LegalDocumentVersion(Base):
     review_status: Mapped[str] = mapped_column(String(20), default="published", server_default="published")
     pending_relations: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
     ingest_report: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    # preamble and Chương/Mục headings for the reading view (ingestion/domain/outline.py); {} before migration 0013
+    outline: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     file_hash: Mapped[str | None] = mapped_column(String(64))  # SHA-256 of the uploaded file
     uploaded_by: Mapped[int | None] = mapped_column(BigInteger)  # users.id in the Spring Boot database
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

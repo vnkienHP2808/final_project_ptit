@@ -177,8 +177,9 @@ class JobCreated(BaseModel):
 # ---------------------------------------------------------------- legal corpus admin (spec legal admin 5)
 
 DocumentStatus = Literal["pending", "in_review", "active", "superseded", "expired", "failed", "rejected", "withdrawn"]
-# GET /ai/documents?status= filters by the computed status, which can also be not_yet_effective.
-DocumentStatusFilter = Literal[DocumentStatus, "not_yet_effective"]
+# GET /ai/documents?status= filters by the computed status, which can also be not_yet_effective, or by
+# awaiting_review: documents with a draft version still ingesting or waiting for the reviewer.
+DocumentStatusFilter = Literal[DocumentStatus, "not_yet_effective", "awaiting_review"]
 VersionStatus = Literal["ingesting", "in_review", "published", "rejected", "failed"]
 ChunkStatus = Literal["staged", "active", "superseded", "archived"]
 AuditAction = Literal["upload", "upload_version", "update_metadata", "update_relations", "publish", "reject",
@@ -365,6 +366,68 @@ class LegalChunkPage(BaseModel):
     page: int
     size: int
     total: int
+
+
+class ReadingAmendment(BaseModel):
+    document_id: str
+    document_number: str
+    relation_type: RelationType
+    effective_from: date | None
+
+
+class ReadingBlock(BaseModel):
+    """chapter/section: label + title; article: one whole article (path "Điều N"); text: a document without
+    articles, in order."""
+
+    kind: Literal["chapter", "section", "article", "text"]
+    chunk_id: str | None = None
+    path: str | None = None
+    label: str | None = None
+    title: str | None = None
+    content: str | None = None
+    amended_by: list[ReadingAmendment] = []
+
+
+class ReadingAppendix(BaseModel):
+    chunk_id: str
+    label: str
+    title: str
+    is_form: bool
+    length: int  # characters; the text itself: GET /chunks?chunk_id=
+
+
+class ReadingVersion(BaseModel):
+    version_id: str
+    version_no: int
+    review_status: VersionStatus
+    is_active: bool
+    published_at: datetime | None
+    file_ext: str | None
+
+
+class ReadingFocus(BaseModel):
+    """The cited chunk: inside block_chunk_id at [start, end) when found there; version_id differs from the one
+    read when it was cited from another version."""
+
+    chunk_id: str
+    version_id: str | None
+    block_chunk_id: str | None
+    start: int | None
+    end: int | None
+    status: ChunkStatus
+    replaced_by: ChunkReplacement | None
+
+
+class LegalReading(BaseModel):
+    document: LegalDocumentSummary
+    relations: LegalRelations
+    version: ReadingVersion
+    preamble: list[str]
+    blocks: list[ReadingBlock]
+    appendices: list[ReadingAppendix]
+    references: dict[str, str]  # document number cited in the text -> document_id in the corpus
+    focus: ReadingFocus | None
+    outline_available: bool  # False: no Chương/Mục and no preamble known for this version
 
 
 class VersionDiff(BaseModel):
