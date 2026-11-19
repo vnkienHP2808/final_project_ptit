@@ -78,6 +78,8 @@ interface CitationGroup {
   documentNumber: string | null
   structurePath: string | null
   quotes: string[]
+  /** Đoạn đầu tiên của nhóm, để mở đúng chỗ trong Kho luật */
+  chunkId?: string
 }
 
 export type {

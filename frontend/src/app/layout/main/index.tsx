@@ -39,9 +39,19 @@ const MainLayout = () => {
     setInjected((prev) => ({ items, key: prev.key + 1 }))
     setPanelOpen(true)
   }, [])
+  const openWithDraft = useCallback((draft: string) => {
+    setInjected((prev) => ({ items: [], key: prev.key + 1, draft }))
+    setPanelOpen(true)
+  }, [])
   const api = useMemo<AssistantPanelApi>(
-    () => ({ open: panelOpen && !onAssistantPage, toggle: () => setPanelOpen((o) => !o), close, openWith }),
-    [panelOpen, onAssistantPage, close, openWith]
+    () => ({
+      open: panelOpen && !onAssistantPage,
+      toggle: () => setPanelOpen((o) => !o),
+      close,
+      openWith,
+      openWithDraft
+    }),
+    [panelOpen, onAssistantPage, close, openWith, openWithDraft]
   )
 
   return (

@@ -32,6 +32,12 @@ const router: RouteObject[] = [
       { index: true, lazy: () => import('./pages/dashboard').then((m) => ({ Component: m.default })) },
       // Trợ lý thuế: mọi vai trò đã đăng nhập (nhóm quyền chat của AI là *)
       { path: 'assistant', lazy: () => import('./pages/assistant').then((m) => ({ Component: m.default })) },
+      // Kho luật: mọi vai trò xem; nút ghi chỉ hiện với người duyệt (quyền thật do proxy Java chặn)
+      { path: 'legal', lazy: () => import('./pages/legal').then((m) => ({ Component: m.default })) },
+      {
+        path: 'legal/read/:documentId?',
+        lazy: () => import('./pages/legal-reader').then((m) => ({ Component: m.default }))
+      },
       {
         // Route chặn theo vai trò, trang con vẫn lazy-load bình thường
         element: <ProtectedRoute roles={COMPANY_ROLES} />,

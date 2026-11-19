@@ -35,6 +35,8 @@ const ATTENDANCE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 const MENU_ITEMS: MenuItemConfig[] = [
   { path: '/', label: 'Trang chủ' },
   { path: '/assistant', label: 'Trợ lý thuế' },
+  // Mọi vai trò được tra cứu; tải lên/duyệt chỉ TAX_REVIEWER, OWNER (legal.constant)
+  { path: '/legal', label: 'Kho luật' },
   { path: '/company', label: 'Doanh nghiệp', roles: COMPANY_ROLES },
   { path: '/customers', label: 'Khách hàng', roles: CUSTOMER_ROLES },
   { path: '/suppliers', label: 'Nhà cung cấp', roles: SUPPLIER_READ_ROLES },
