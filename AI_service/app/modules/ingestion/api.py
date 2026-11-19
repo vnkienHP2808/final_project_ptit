@@ -20,6 +20,7 @@ from app.entrypoints.schemas import (
     LegalChunkPage,
     LegalDocumentDetail,
     LegalDocumentPage,
+    LegalReading,
     LegalVersionPreview,
     MetadataUpdated,
     PublishRequest,
@@ -119,6 +120,7 @@ async def document_chunks(
     status: ChunkStatus | None = None,
     version_id: UUID | None = None,
     chunk_id: UUID | None = Query(None, description="Open one cited chunk"),
+    reading: bool = Query(False, description="Reading view: leave out clauses already inside their article chunk"),
     page: int = Query(1, ge=1),
     size: int = Query(50, ge=1, le=100),
     service: LegalAdminService = Depends(get_legal_admin_service),
@@ -126,8 +128,40 @@ async def document_chunks(
     return await service.chunks(
         str(document_id), structure_path=structure_path, status=status,
         version_id=str(version_id) if version_id else None, chunk_id=str(chunk_id) if chunk_id else None,
-        page=page, size=size,
+        reading=reading, page=page, size=size,
     )
+
+
+# The file a version was ingested from, served as stored (the Java proxy keeps only content-type: the page names it)
+FILE_TYPES = {
+    "pdf": "application/pdf",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "html": "text/html; charset=utf-8",
+    "htm": "text/html; charset=utf-8",
+}
+
+
+@router.get("/{document_id}/reading", response_model=LegalReading, dependencies=READ)
+async def document_reading(
+    document_id: UUID,
+    version_id: UUID | None = Query(None, description="Default: the version in use"),
+    chunk_id: UUID | None = Query(None, description="A cited chunk to mark in the text"),
+    service: LegalAdminService = Depends(get_legal_admin_service),
+) -> dict:
+    """The whole text of a version for the reading page: articles with their Chương/Mục, the preamble, the list of
+    appendices (each read with GET /chunks?chunk_id=), and the cited chunk's place."""
+    return await service.reading(str(document_id), version_id=str(version_id) if version_id else None,
+                                 chunk_id=str(chunk_id) if chunk_id else None)
+
+
+@router.get("/{document_id}/versions/{version_id}/file", dependencies=READ,
+            responses={200: {"content": {media: {} for media in sorted(set(FILE_TYPES.values()))}}})
+async def version_file(
+    document_id: UUID, version_id: UUID, service: LegalAdminService = Depends(get_legal_admin_service)
+) -> Response:
+    content, ext = await service.original_file(str(document_id), str(version_id))
+    return Response(content, media_type=FILE_TYPES.get(ext, "application/octet-stream"),
+                    headers={"Cache-Control": "private, max-age=300"})
 
 
 @router.get("/{document_id}/status", dependencies=READ)

@@ -7,7 +7,7 @@ MinIO file -> extract -> clean -> structure -> chunk -> tag tax types -> embed c
 import logging
 import tempfile
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
@@ -17,6 +17,7 @@ from app import tax_codes
 from app.config import Settings, get_settings
 from app.modules.ingestion.domain.chunk import ChunkDraft, chunk_articles
 from app.modules.ingestion.domain.clean import clean_legal_text
+from app.modules.ingestion.domain.outline import build_outline
 from app.modules.ingestion.domain.structure import parse_structure
 from app.modules.ingestion.extract import IngestionError, extract_text
 from app.modules.ingestion.ports import EventPublisher, UnitOfWorkFactory
@@ -55,13 +56,15 @@ class PreparedDocument:
     chunks: list[ChunkDraft]
     headings: list[str]
     text: str
+    outline: dict = field(default_factory=dict)  # preamble and Chương/Mục for the reading view
 
 
 def prepare_chunks(raw_text: str, min_tokens: int, max_tokens: int) -> PreparedDocument:
     text = clean_legal_text(raw_text)
     parsed = parse_structure(text)
     chunks = chunk_articles(parsed, min_tokens=min_tokens, max_tokens=max_tokens)
-    return PreparedDocument(chunks=chunks, headings=[a.heading() for a in parsed.articles], text=text)
+    return PreparedDocument(chunks=chunks, headings=[a.heading() for a in parsed.articles], text=text,
+                            outline=build_outline(parsed))
 
 
 def ingest_report(prepared: PreparedDocument, tax_types: list[str]) -> dict:
@@ -165,7 +168,8 @@ class IngestionPipeline:
                 vector_by_key = {c.key: v for c, v in zip(children, vectors, strict=True)}
 
                 await uow.replace_chunks(
-                    document.id, prepared.chunks, tax_types, vector_by_key, self.embedder.model_name
+                    document.id, prepared.chunks, tax_types, vector_by_key, self.embedder.model_name,
+                    outline=prepared.outline,
                 )
                 await uow.activate(document.id, tax_types, len(children))
                 superseded = await uow.supersede(document.id, replaces or [])
@@ -224,7 +228,7 @@ class IngestionPipeline:
                     version_id, document_id, prepared.chunks, tax_types, vector_by_key, self.embedder.model_name
                 )
                 report = ingest_report(prepared, tax_types)
-                if not staged or not await uow.finish_staging(version_id, report):
+                if not staged or not await uow.finish_staging(version_id, report, outline=prepared.outline):
                     # Rejected or failed (stale rule) while this job was running: leave it so.
                     await uow.rollback()
                     now = await uow.get_version(version_id)

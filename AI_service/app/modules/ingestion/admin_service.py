@@ -440,15 +440,32 @@ class LegalAdminService:
         return preview
 
     async def chunks(self, document_id: str, *, structure_path=None, status=None, version_id=None, chunk_id=None,
-                     page: int = 1, size: int = 50) -> dict:
+                     reading: bool = False, page: int = 1, size: int = 50) -> dict:
         async with self.uow_factory() as uow:
             found = await uow.list_chunks(document_id, structure_path=structure_path, status=status,
-                                          version_id=version_id, chunk_id=chunk_id,
+                                          version_id=version_id, chunk_id=chunk_id, reading=reading,
                                           offset=(page - 1) * size, limit=size)
         if found is None:
             raise NotFound("Document not found")
         items, total = found
         return {"items": items, "page": page, "size": size, "total": total}
+
+    async def reading(self, document_id: str, *, version_id: str | None = None, chunk_id: str | None = None) -> dict:
+        """The whole text of a version for the reading page (spec 2026-11-19-legal-reader §3.2)."""
+        async with self.uow_factory() as uow:
+            view = await uow.reading_view(document_id, version_id, chunk_id)
+        if view is None:
+            raise NotFound("Document or version not found", code="version_not_found")
+        return view
+
+    async def original_file(self, document_id: str, version_id: str) -> tuple[bytes, str]:
+        """(content, file extension) of the file a version was ingested from."""
+        async with self.uow_factory() as uow:
+            key = await uow.version_file(document_id, version_id)
+        content = await self.storage.get(key, self.max_upload_bytes) if key else None
+        if content is None:
+            raise NotFound("File not found", code="file_not_found")
+        return content, PurePosixPath(key).suffix.lstrip(".").lower()
 
     async def audit(self, *, document_id=None, actor_id=None, action=None, date_from=None, date_to=None,
                     page: int = 1, size: int = 50) -> dict:

@@ -1,12 +1,15 @@
 """Read models for the reviewer UI (spec 5.1): documents, versions with their diff, chunks with replacements."""
 
 from datetime import date
+from pathlib import PurePosixPath
 
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.infrastructure.persistence.legal_repository import ended_by, validity_status
 from app.infrastructure.persistence.models import LegalChunk, LegalDocument, LegalDocumentRelation, LegalDocumentVersion
+from app.modules.ingestion.domain import reading
 from app.modules.ingestion.domain.lifecycle import CHUNK_STATUSES, PENDING_VERSION_STATUSES, diff_versions
 
 NO_DIFF = {"added": [], "removed": [], "changed": []}
@@ -47,6 +50,10 @@ def computed_status(status: str, on: date):
     future = and_(LegalDocument.effective_from.is_not(None), LegalDocument.effective_from > on)
     if status == "not_yet_effective":
         return and_(active, future)
+    if status == "awaiting_review":
+        # the reviewer's queue: a new document or a new version of a published one not yet decided
+        return exists().where(LegalDocumentVersion.document_id == LegalDocument.id,
+                              LegalDocumentVersion.review_status.in_(PENDING_VERSION_STATUSES))
     if status == "superseded":
         return or_(LegalDocument.status == "superseded", and_(active, ~future, replaced))
     if status == "expired":
@@ -218,6 +225,22 @@ async def document_detail(session: AsyncSession, document_id: str) -> dict | Non
     }
 
 
+def readable():
+    """Reading view of a document: an article chunk already holds its clauses, so a clause chunk is left out when its
+    article chunk (same version and status; a split article as "Điều 3 (phần 1)") is there. Documents chunked only by
+    clause (most official letters) keep all their clause chunks."""
+    parent = aliased(LegalChunk)
+    covered = exists().where(
+        parent.document_id == LegalChunk.document_id,
+        parent.document_version_id.is_not_distinct_from(LegalChunk.document_version_id),
+        parent.status == LegalChunk.status,
+        parent.level != "khoan",
+        func.regexp_replace(parent.structure_path, r" \(phần \d+\)$", "")
+        == func.split_part(LegalChunk.structure_path, " > ", 1),
+    )
+    return or_(LegalChunk.level != "khoan", ~covered)
+
+
 async def _leaves(session: AsyncSession, version_id: str) -> list[tuple[str, str]]:
     rows = await session.execute(
         select(LegalChunk.structure_path, LegalChunk.content).where(
@@ -232,7 +255,7 @@ async def version_preview(session: AsyncSession, document_id: str, version_id: s
     if version is None or version.document_id != document_id:
         return None
     document = await session.get(LegalDocument, document_id)
-    in_version = LegalChunk.document_version_id == version_id
+    in_version = and_(LegalChunk.document_version_id == version_id, readable())
     total = await session.scalar(select(func.count()).select_from(LegalChunk).where(in_version))
     chunks = list(await session.scalars(
         select(LegalChunk).where(in_version).order_by(LegalChunk.order_no, LegalChunk.id).offset(offset).limit(limit)
@@ -256,7 +279,8 @@ async def version_preview(session: AsyncSession, document_id: str, version_id: s
 
 
 async def list_chunks(session: AsyncSession, document_id: str, *, structure_path=None, status=None, version_id=None,
-                      chunk_id=None, offset: int = 0, limit: int = 50) -> tuple[list[dict], int] | None:
+                      chunk_id=None, reading: bool = False, offset: int = 0,
+                      limit: int = 50) -> tuple[list[dict], int] | None:
     document = await session.get(LegalDocument, document_id)
     if document is None:
         return None
@@ -269,9 +293,89 @@ async def list_chunks(session: AsyncSession, document_id: str, *, structure_path
         conditions.append(LegalChunk.document_version_id == version_id)
     if chunk_id:
         conditions.append(LegalChunk.id == chunk_id)
+    if reading:
+        conditions.append(readable())
     total = await session.scalar(select(func.count()).select_from(LegalChunk).where(*conditions))
     chunks = list(await session.scalars(
         select(LegalChunk).where(*conditions).order_by(LegalChunk.order_no, LegalChunk.id).offset(offset).limit(limit)
     ))
     incoming = (await _relations(session, document_id))["incoming"]
     return [chunk_view(c, document, incoming) for c in chunks], total
+
+
+async def reading_view(session: AsyncSession, document_id: str, version_id: str | None,
+                       chunk_id: str | None) -> dict | None:
+    """The whole text of one version for the reading page (spec 2026-11-19-legal-reader §3.2). None: no such
+    document, or no such version of it (a document never published has no version to read by default)."""
+    document = await session.get(LegalDocument, document_id)
+    if document is None:
+        return None
+    version = await session.get(LegalDocumentVersion, version_id or document.active_version_id) \
+        if (version_id or document.active_version_id) else None
+    if version is None or version.document_id != document_id:
+        return None
+    rows = (await session.execute(
+        select(LegalChunk.id, LegalChunk.level, LegalChunk.structure_path, LegalChunk.order_no, LegalChunk.content,
+               LegalChunk.parent_chunk_id)
+        .where(LegalChunk.document_version_id == version.id, LegalChunk.level != "bieu_mau")
+    )).all()
+    chunks = [{"chunk_id": r.id, "level": r.level, "structure_path": r.structure_path, "order_no": r.order_no,
+               "content": r.content, "parent_chunk_id": r.parent_chunk_id} for r in rows]
+    if any(reading.is_article(c) for c in chunks):  # the clause chunks are copies of their article's text
+        texts = [c for c in chunks if c["level"] == "dieu"]
+    else:
+        texts = chunks
+    relations = await _relations(session, document_id)
+    blocks, outline_used = reading.reading_blocks(texts, dict(version.outline or {}), relations["incoming"])
+    appendices = [c for c in texts if reading.is_appendix(c)]
+    forms = set(await session.scalars(
+        select(LegalChunk.parent_chunk_id).where(LegalChunk.document_version_id == version.id,
+                                                 LegalChunk.level == "bieu_mau").distinct()
+    )) if appendices else set()
+    outline = dict(version.outline or {})
+    preamble = []
+    if any(b["kind"] == "article" for b in blocks):  # an official letter's text already starts with its letterhead
+        preamble = reading.trim_preamble(list(outline.get("preamble", [])), document.title)
+    numbers = reading.document_numbers([*preamble, *(b["content"] for b in blocks if "content" in b)])
+    numbers.discard(document.document_number)
+    references = dict((await session.execute(
+        select(LegalDocument.document_number, LegalDocument.id).where(LegalDocument.document_number.in_(numbers))
+    )).all()) if numbers else {}
+    pending = await _pending(session, [document_id])
+    ended = await ended_by(session, [document_id], date.today())
+    return {
+        "document": document_summary(document, pending.get(document_id), ended.get(document_id)),
+        "relations": relations,
+        "version": {"version_id": version.id, "version_no": version.version_no,
+                    "review_status": version.review_status, "is_active": version.id == document.active_version_id,
+                    "published_at": version.published_at,
+                    "file_ext": PurePosixPath(version.minio_key).suffix.lstrip(".").lower() or None},
+        "preamble": preamble,
+        "blocks": blocks,
+        "appendices": reading.appendix_items(appendices, forms),
+        "references": references,
+        "focus": await _focus(session, document, version.id, chunk_id, chunks, relations["incoming"])
+        if chunk_id else None,
+        "outline_available": outline_used,
+    }
+
+
+async def _focus(session: AsyncSession, document: LegalDocument, version_id: str, chunk_id: str,
+                 chunks: list[dict], incoming: list[dict]) -> dict | None:
+    chunk = await session.get(LegalChunk, chunk_id)
+    if chunk is None or chunk.document_id != document.id:
+        return None
+    view = chunk_view(chunk, document, incoming)
+    focus = {"chunk_id": chunk.id, "version_id": chunk.document_version_id, "block_chunk_id": None,
+             "start": None, "end": None, "status": chunk.status, "replaced_by": view["replaced_by"]}
+    if chunk.document_version_id != version_id:
+        return focus  # cited from another version: the page offers to open that one
+    by_id = {c["chunk_id"]: c for c in chunks}
+    block = by_id.get(chunk.parent_chunk_id) if chunk.parent_chunk_id else by_id.get(chunk.id)
+    if block is None or not (reading.is_article(block) or reading.is_appendix(block) or block["level"] != "dieu"):
+        return focus
+    focus["block_chunk_id"] = block["chunk_id"]
+    span = reading.focus_span(chunk.content, block["content"])
+    if span is not None:
+        focus["start"], focus["end"] = span
+    return focus
