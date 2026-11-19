@@ -202,6 +202,8 @@ const AssistantConversation = ({
   const injectedKey = injectedProducts?.key ?? 0
   useEffect(() => {
     const items = injectedRef.current?.items ?? []
+    const injectedDraft = injectedRef.current?.draft
+    if (injectedKey > 0 && injectedDraft) setDraft(injectedDraft)
     if (injectedKey === 0 || items.length === 0) return
     // Gộp vào ngữ cảnh đang có: bỏ trùng, giữ tối đa MAX_CONTEXT_PRODUCTS như ô chọn sản phẩm
     setProducts((list) => {

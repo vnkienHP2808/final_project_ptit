@@ -41,15 +41,17 @@ it('groups items in the design-system order', () => {
   expect(titles).toEqual(['', 'Bán hàng', 'Kho & mua hàng', 'Tài chính & thuế', 'Nhân sự', 'Hệ thống'])
 })
 
-it('the tax assistant sits right under Trang chủ for every role, with the robot icon and AI styling', () => {
+it('the tax assistant and Kho luật sit right under Trang chủ for every role, with AI styling', () => {
   for (const roles of [...ALL.map((r) => [r]), []] as RoleCode[][]) {
     const first = buildNavSections(roles)[0]
     expect(first.title).toBeUndefined()
-    expect(first.items.map((i) => i.key)).toEqual(['/', '/assistant'])
+    expect(first.items.map((i) => i.key)).toEqual(['/', '/assistant', '/legal'])
     expect(first.items[1]).toMatchObject({ label: 'Trợ lý thuế', icon: 'robot', ai: true })
+    expect(first.items[2]).toMatchObject({ label: 'Kho luật', icon: 'book', ai: true })
     expect(first.items[0].ai).toBeUndefined()
   }
   expect(findNavLabel('/assistant')).toBe('Trợ lý thuế')
+  expect(findNavLabel('/legal')).toBe('Kho luật')
 })
 
 it('findActiveKey picks the longest matching prefix and keeps "/" exact', () => {

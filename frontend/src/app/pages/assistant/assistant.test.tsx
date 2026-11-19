@@ -335,6 +335,11 @@ it('sending shows the question and a waiting bubble, then the answer with citati
   expect(within(panel).getByText('Nguồn trích dẫn C2')).toBeInTheDocument()
   expect(within(panel).getByText(/Cơ sở kinh doanh phải hạch toán riêng/)).toBeInTheDocument()
   expect(within(panel).getByText(/chỉ được khấu trừ …/)).toBeInTheDocument()
+  // Mở đúng đoạn được trích trong Kho luật
+  expect(within(panel).getByRole('link', { name: 'Mở trong Kho luật' })).toHaveAttribute(
+    'href',
+    '/legal/read?number=18%2FVBHN-BTC&chunk=9aa20520-4568-49e7-9115-03eb5ace575b'
+  )
 })
 
 it('needs_clarification shows the options; picking one sends the choice in the same session with a new key', async () => {

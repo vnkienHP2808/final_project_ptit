@@ -1,6 +1,8 @@
 :root {
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  /* Văn bản pháp luật (trang đọc toàn văn): chữ có chân như bản giấy; Times New Roman có đủ dấu tiếng Việt */
+  --font-serif: 'Times New Roman', 'Noto Serif', 'Liberation Serif', Georgia, serif;
   --font-numeric: var(--font-sans);
   --weight-regular: 400;
   --weight-medium: 500;

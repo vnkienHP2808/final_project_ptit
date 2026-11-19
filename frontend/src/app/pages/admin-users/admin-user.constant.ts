@@ -14,7 +14,15 @@ interface UserStatusMeta {
 const PRIVILEGED_ROLES: RoleCode[] = ['ADMIN', 'OWNER']
 const HR_ASSIGNABLE_ROLES: RoleCode[] = ['HR_STAFF', 'WAREHOUSE_STAFF', 'SALES_STAFF', 'ACCOUNTANT']
 
-const ALL_ROLES: RoleCode[] = ['ADMIN', 'OWNER', 'HR_STAFF', 'ACCOUNTANT', 'SALES_STAFF', 'WAREHOUSE_STAFF']
+const ALL_ROLES: RoleCode[] = [
+  'ADMIN',
+  'OWNER',
+  'HR_STAFF',
+  'ACCOUNTANT',
+  'SALES_STAFF',
+  'WAREHOUSE_STAFF',
+  'TAX_REVIEWER'
+]
 
 const ROLE_DESCRIPTIONS: Record<RoleCode, string> = {
   ADMIN: 'Toàn quyền quản trị hệ thống và tài khoản',
@@ -22,7 +30,8 @@ const ROLE_DESCRIPTIONS: Record<RoleCode, string> = {
   HR_STAFF: 'Quản lý tài khoản và hồ sơ nhân sự',
   ACCOUNTANT: 'Nghiệp vụ kế toán, thuế và bảng lương',
   SALES_STAFF: 'Bán hàng, khách hàng và hoá đơn',
-  WAREHOUSE_STAFF: 'Nhập xuất kho và quản lý hàng hoá'
+  WAREHOUSE_STAFF: 'Nhập xuất kho và quản lý hàng hoá',
+  TAX_REVIEWER: 'Duyệt kho luật và câu trả lời thuế của trợ lý'
 }
 
 // Màu thẻ vai trò theo tone của design system (thay bảng màu Ant Design ROLE_COLORS)
@@ -32,7 +41,8 @@ const ROLE_TONES: Record<RoleCode, Tone> = {
   HR_STAFF: 'attention',
   ACCOUNTANT: 'ai',
   SALES_STAFF: 'success',
-  WAREHOUSE_STAFF: 'neutral'
+  WAREHOUSE_STAFF: 'neutral',
+  TAX_REVIEWER: 'warning'
 }
 
 const USER_STATUSES: UserStatus[] = ['ACTIVE', 'INACTIVE', 'LOCKED']
