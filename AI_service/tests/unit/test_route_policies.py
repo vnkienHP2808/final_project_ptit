@@ -43,6 +43,8 @@ EXPECTED = {
     ("POST", "/ai/documents/{document_id}/reinstate"): "legal_write",
     ("GET", "/ai/documents/{document_id}/versions/{version_id}/preview"): "legal_read",
     ("GET", "/ai/documents/{document_id}/chunks"): "legal_read",
+    ("GET", "/ai/documents/{document_id}/reading"): "legal_read",
+    ("GET", "/ai/documents/{document_id}/versions/{version_id}/file"): "legal_read",
     ("GET", "/ai/admin/audit"): "legal_read",
     ("POST", "/ai/tax/check"): "tax",
     ("POST", "/ai/tax/scan"): "tax",

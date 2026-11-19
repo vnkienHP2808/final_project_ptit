@@ -300,5 +300,12 @@ class SqlAlchemyLegalAdminUnitOfWork:
     async def list_chunks(self, document_id: str, **filters) -> tuple[list[dict], int] | None:
         return await queries.list_chunks(self.session, document_id, **filters)
 
+    async def reading_view(self, document_id: str, version_id: str | None, chunk_id: str | None) -> dict | None:
+        return await queries.reading_view(self.session, document_id, version_id, chunk_id)
+
+    async def version_file(self, document_id: str, version_id: str) -> str | None:
+        version = await self.session.get(LegalDocumentVersion, version_id)
+        return version.minio_key if version is not None and version.document_id == document_id else None
+
     async def list_audit(self, **filters) -> tuple[list[dict], int]:
         return await audit_repo.list_audit(self.session, **filters)
