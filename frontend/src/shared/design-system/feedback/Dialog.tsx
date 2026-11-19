@@ -48,6 +48,9 @@ export function Dialog({
   const node = (
     <div
       className={'sb-overlay' + (inline ? ' sb-overlay--inline' : '')}
+      // Ngang lớp SidePanel phủ (--z-dialog): hộp thoại mở từ bảng phụ (duyệt, xác nhận) phải nằm trên bảng đó.
+      // Dialog gắn cuối body nên cùng z-index vẫn đứng trên bảng phụ nằm trong #root.
+      style={inline ? undefined : { zIndex: 'var(--z-dialog)' }}
       // Bấm vùng tối để đóng, trừ khi lúc nhấn chuột đang có lớp khác (menu, lịch) nằm trên: khi đó chỉ lớp đó đóng
       onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && wasTopAtPointerDown() && onClose?.()}
     >

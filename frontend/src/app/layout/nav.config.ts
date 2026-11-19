@@ -8,7 +8,8 @@ const NAV_GROUPS: Array<{ title?: string; items: Array<[path: string, icon: Icon
   {
     items: [
       ['/', 'home'],
-      ['/assistant', 'robot', true]
+      ['/assistant', 'robot', true],
+      ['/legal', 'book', true]
     ]
   },
   {
