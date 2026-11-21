@@ -5,6 +5,8 @@
 @import '../../shared/design-system/foundation.css' layer(base);
 @import '../../shared/design-system/components.css' layer(components);
 @import './layout.css' layer(components);
+@import './assistant.css' layer(components);
+@import './hero.css' layer(components);
 @import './legal-reader.css' layer(components);
 
 :root {

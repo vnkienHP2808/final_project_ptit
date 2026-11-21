@@ -20,6 +20,7 @@ import MainLayout from './layout/main'
 
 // /login và /403 trang công khai; các trang còn lại qua ProtectedRoute rồi vào MainLayout (header đăng xuất + footer)
 const router: RouteObject[] = [
+  { path: '/gioi-thieu', lazy: () => import('./pages/hero').then((m) => ({ Component: m.default })) },
   { path: '/login', lazy: () => import('./pages/login').then((m) => ({ Component: m.default })) },
   {
     path: '/',

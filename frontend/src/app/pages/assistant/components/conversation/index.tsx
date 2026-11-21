@@ -96,6 +96,7 @@ const NO_FEEDBACK = new Set(['needs_clarification', 'out_of_scope', 'error'])
 
 interface AssistantConversationProps {
   variant: 'page' | 'panel'
+  toolbar?: ReactNode
   sessionId: string
   /** false khi phiên vừa tạo ở FE */
   loadHistory: boolean
@@ -119,6 +120,7 @@ const productRefLabel = (p: ProductRef) => (p.skus[0] ? `${p.name} · ${p.skus[0
 /** Lõi hội thoại dùng chung cho trang Trợ lý (variant page) và panel phải (variant panel) */
 const AssistantConversation = ({
   variant,
+  toolbar,
   sessionId,
   loadHistory,
   reloadSignal,
@@ -486,7 +488,7 @@ const AssistantConversation = ({
         onExpand={onExpand}
         // Đang chờ thì không chuyển sang trang (trang tải lại từ server, câu trả lời đang chờ sẽ bị mất)
         expandDisabled={chat.busy}
-        context={contextBar}
+        context={toolbar ? <div className='app-assistant-context'>{toolbar}{contextBar}</div> : contextBar}
         composer={
           <div className={isPage ? 'mx-auto max-w-[760px]' : undefined}>
             <Composer
