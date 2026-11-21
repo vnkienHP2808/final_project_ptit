@@ -82,13 +82,23 @@
   --surface-hover: var(--slate-100);
   --surface-selected: var(--blue-50);
   --surface-overlay: rgba(15, 23, 42, 0.45);
-  --surface-nav: var(--slate-900);
-  --surface-nav-hover: rgba(255, 255, 255, 0.07);
-  --surface-nav-active: rgba(255, 255, 255, 0.12);
-  --text-nav: var(--slate-300);
-  --text-nav-active: #ffffff;
-  --border-nav: rgba(255, 255, 255, 0.08);
-  --text-nav-group: var(--slate-500);
+  --surface-app-wash: radial-gradient(900px 420px at 92% -8%, rgba(103, 232, 249, 0.26), transparent 62%),
+    radial-gradient(1100px 520px at 18% -18%, rgba(94, 136, 245, 0.22), transparent 64%),
+    linear-gradient(180deg, #f1f5ff 0%, #f6f8fc 38%, #f7f9fc 100%);
+  --surface-topbar: transparent;
+  --border-topbar: transparent;
+  --surface-nav: rgba(255, 255, 255, 0.78);
+  --surface-nav-hover: rgba(15, 23, 42, 0.05);
+  --surface-nav-active: #ffffff;
+  --shadow-nav-active: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px -4px rgba(36, 86, 224, 0.22);
+  --text-nav: var(--slate-500);
+  --text-nav-hover: var(--slate-900);
+  --text-nav-active: var(--blue-700);
+  --text-nav-brand: var(--slate-900);
+  --nav-count-bg: var(--blue-50);
+  --nav-count-fg: var(--blue-700);
+  --border-nav: rgba(15, 23, 42, 0.06);
+  --text-nav-group: var(--slate-400);
   --surface-tooltip: var(--slate-900);
   --text-tooltip: #ffffff;
   --surface-raised: #ffffff;

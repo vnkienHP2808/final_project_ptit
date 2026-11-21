@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Field, Input, PasswordInput } from '@/shared/design-system'
 import loginBg from '@/shared/design-system/assets/login-bg.jpg'
 import lockupSrc from '@/shared/design-system/assets/smallbiz-lockup.png'
@@ -110,6 +110,7 @@ const LoginPage = () => {
           Đăng nhập
         </Button>
 
+        <Link to='/gioi-thieu' className='text-center text-[13px]'>Tìm hiểu về SmallBiz Manager</Link>
         <p className='text-text-muted text-center text-[11px]'>© {new Date().getFullYear()} SmallBiz</p>
       </form>
     </div>

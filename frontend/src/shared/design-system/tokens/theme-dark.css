@@ -66,6 +66,13 @@
 
   --text-inverse: #0b111c;
   --surface-app: #0b111c;
+  --surface-app-wash: radial-gradient(900px 420px at 92% -8%, rgba(34, 195, 221, 0.1), transparent 62%),
+    radial-gradient(1100px 520px at 18% -18%, rgba(85, 131, 245, 0.14), transparent 64%);
+  --shadow-nav-active: none;
+  --text-nav-hover: #ffffff;
+  --text-nav-brand: #ffffff;
+  --nav-count-bg: rgba(255, 255, 255, 0.1);
+  --nav-count-fg: rgba(255, 255, 255, 0.82);
   --surface-card: #121a29;
   --surface-raised: #182133;
   --surface-subtle: #151e2f;

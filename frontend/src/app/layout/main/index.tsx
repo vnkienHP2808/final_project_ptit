@@ -58,7 +58,7 @@ const MainLayout = () => {
     <AssistantPanelContext.Provider value={api}>
       <DetailCrumbSetterContext.Provider value={setDetailLabel}>
         <DetailCrumbContext.Provider value={detailLabel}>
-          <div className='bg-surface-app flex h-dvh overflow-hidden'>
+          <div className='app-shell flex h-dvh overflow-hidden'>
             <Sidebar />
             <div className='flex min-w-0 flex-1 flex-col'>
               <Header />
