@@ -26,9 +26,7 @@ def user(*roles: str, sub: str = "5") -> Principal:
 @pytest.mark.parametrize(
     ("principal", "group", "expected"),
     [
-        (user("ACCOUNTANT"), "forecast", True),
-        (user("WAREHOUSE_STAFF"), "forecast", True),
-        (user("SALES_STAFF"), "forecast", False),
+        (user("WAREHOUSE_STAFF"), "tax", False),
         (user("ACCOUNTANT"), "tax", True),
         (user("HR_STAFF"), "tax", False),
         (user("OWNER"), "admin_usage", True),
@@ -52,9 +50,9 @@ def test_default_role_matrix(principal, group, expected):
 
 
 def test_role_policy_override_replaces_only_named_groups():
-    settings = make_settings(ai_role_policy={"forecast": ["OWNER"]})
-    assert allowed(user("ACCOUNTANT"), "forecast", settings) is False
-    assert allowed(user("ACCOUNTANT"), "tax", settings) is True
+    settings = make_settings(ai_role_policy={"tax": ["OWNER"]})
+    assert allowed(user("ACCOUNTANT"), "tax", settings) is False
+    assert allowed(user("ADMIN"), "legal_read", settings) is True
 
 
 def test_unknown_policy_group_fails_at_definition_time():
@@ -128,7 +126,7 @@ async def test_expired_token_has_token_expired_code():
 def test_validate_role_policy_rejects_unknown_group_keys():
     from app.auth import validate_role_policy
 
-    validate_role_policy(make_settings(ai_role_policy={"forecast": ["OWNER"]}))
+    validate_role_policy(make_settings(ai_role_policy={"tax": ["OWNER"]}))
     validate_role_policy(make_settings())
     with pytest.raises(ValueError, match="forcast"):
         validate_role_policy(make_settings(ai_role_policy={"forcast": ["OWNER"], "tax": ["OWNER"]}))

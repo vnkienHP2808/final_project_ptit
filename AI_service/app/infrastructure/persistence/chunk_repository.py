@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, case, func, or_, select, text, tuple_
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import tax_codes
+from app.infrastructure.persistence.consolidated_copies import consolidated_copies
 from app.infrastructure.persistence.document_reading_links import reviewed_document_reading_links
 from app.infrastructure.persistence.models import LegalChunk, LegalDocument, LegalDocumentRelation
 from app.infrastructure.persistence.policy_links import reviewed_policy_links
@@ -98,6 +99,7 @@ def as_passage(chunk: LegalChunk, document: LegalDocument, **fields) -> Retrieve
 
 class PgVectorChunkRepository:
     document_reading_links = staticmethod(reviewed_document_reading_links)
+    consolidated_copies = staticmethod(consolidated_copies)
 
     def __init__(self, session_factory) -> None:
         self.session_factory = session_factory
@@ -187,6 +189,55 @@ class PgVectorChunkRepository:
                 )
             ).all()
         return [as_passage(c, d, context_role="pinned") for c, d in rows]
+
+    @storage_errors
+    async def article_parts(self, document_number: str, path: str, on_date: date) -> list[RetrievedChunk]:
+        """An article and every passage under it ("Điều 9", "Điều 9 > Khoản 1 > …") of the document valid on the date,
+        in order: what the agent's read_article tool reads (spec 2026-11-18-agent-tools)."""
+        async with self.session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(LegalChunk, LegalDocument)
+                    .join(LegalDocument)
+                    .where(
+                        LegalDocument.document_number == document_number,
+                        or_(LegalChunk.structure_path == path, LegalChunk.structure_path.startswith(path + " >")),
+                        LegalDocument.source_type == "legal",
+                        *validity_filters(on_date),
+                    )
+                    .order_by(LegalChunk.order_no, LegalChunk.structure_path, LegalChunk.id)
+                )
+            ).all()
+        return [as_passage(c, d) for c, d in rows]
+
+    @storage_errors
+    async def known_documents(self, numbers: set[str]) -> set[str]:
+        """The numbers the corpus holds or is adding (any status but failed, rejected, withdrawn), plus the originals it
+        keeps only as a consolidated copy: search_web suggests the rest (spec 2026-11-20-web-search §4.2)."""
+        if not numbers:
+            return set()
+        async with self.session_factory() as session:
+            held = set(await session.scalars(select(LegalDocument.document_number).where(
+                LegalDocument.document_number.in_(numbers), LegalDocument.source_type == "legal",
+                LegalDocument.status.not_in(("failed", "rejected", "withdrawn")))))
+        return held | (numbers & set(consolidated_copies()))
+
+    @storage_errors
+    async def documents_in_force(self, on_date: date) -> list[tuple[str, str, date | None]]:
+        """(document_number, title, effective_from) of the legal documents in force on the date: read_article
+        resolves a reference that names a document by its title (spec 2026-11-18-agent-tools)."""
+        async with self.session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(LegalDocument.document_number, LegalDocument.title, LegalDocument.effective_from).where(
+                        LegalDocument.source_type == "legal",
+                        LegalDocument.status == "active",
+                        or_(LegalDocument.effective_from.is_(None), LegalDocument.effective_from <= on_date),
+                        or_(LegalDocument.effective_to.is_(None), LegalDocument.effective_to > on_date),
+                    )
+                )
+            ).all()
+        return [(number, title, start) for number, title, start in rows]
 
     @storage_errors
     async def form_search(self, lookup, on_date: date, top_k: int = 4) -> list[RetrievedChunk]:

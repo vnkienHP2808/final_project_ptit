@@ -42,7 +42,7 @@ async def http(session_factory):
 async def test_users_see_only_their_jobs_and_owner_sees_all(http, session_factory) -> None:
     async with session_factory() as session:
         mine = await create_job(session, http.redis, "tax_scan", {}, created_by=3)
-        theirs = await create_job(session, http.redis, "forecast", {}, created_by=4)
+        theirs = await create_job(session, http.redis, "document_ingestion", {}, created_by=4)
     async with http("3", "ACCOUNTANT") as accountant:
         listed = (await accountant.get("/ai/jobs")).json()["items"]
         assert [j["job_id"] for j in listed] == [mine.id]

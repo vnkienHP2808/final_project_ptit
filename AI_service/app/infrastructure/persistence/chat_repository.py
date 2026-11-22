@@ -3,7 +3,9 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infrastructure.persistence.agent_action_repository import as_row
 from app.infrastructure.persistence.models import (
+    AgentAction,
     ChatCitation,
     ChatMessage,
     ChatReview,
@@ -11,6 +13,7 @@ from app.infrastructure.persistence.models import (
     LegalChunk,
     LegalDocument,
 )
+from app.modules.tax_qa.domain.actions import action_card
 from app.modules.tax_qa.domain.chat import LegalBasis, MessageRecord, SessionRecord
 
 TITLE_MAX_LENGTH = 255
@@ -92,6 +95,18 @@ async def save_exchange(session: AsyncSession, session_id: str, question: str, r
     )
     session.add(reply)
     await session.flush()
+    turn = result.get("_user_message_id")
+    if turn:  # spec 2026-11-21-agent-confirmed-actions §3.3: cards shown join the reply, the rest of the turn closes
+        shown = [str(card["id"]) for card in result.get("actions") or []]
+        if shown:
+            await session.execute(update(AgentAction).where(
+                AgentAction.session_id == session_id, AgentAction.turn_id == turn, AgentAction.id.in_(shown),
+            ).values(message_id=reply.id))
+        closing = [AgentAction.session_id == session_id, AgentAction.turn_id == turn, AgentAction.status == "proposed"]
+        if shown:
+            closing.append(AgentAction.id.not_in(shown))
+        await session.execute(update(AgentAction).where(*closing).values(
+            status="dismissed", result_detail="answer_failed", updated_at=now))
     for order, citation in enumerate(result.get("citations") or []):
         session.add(
             ChatCitation(
@@ -135,6 +150,13 @@ async def messages_with_citations(session: AsyncSession, session_id: str) -> lis
                 "label": c.label,
             }
         )
+    cards: dict[str, list[dict]] = {}
+    replies = [m.id for m in messages if m.role == "assistant"]
+    if replies:
+        now = datetime.now(UTC)
+        for row in await session.scalars(select(AgentAction).where(AgentAction.message_id.in_(replies))
+                                         .order_by(AgentAction.label)):
+            cards.setdefault(row.message_id, []).append(action_card(as_row(row), now))
     return [
         {
             "message_id": m.id,
@@ -156,6 +178,9 @@ async def messages_with_citations(session: AsyncSession, session_id: str) -> lis
             "created_at": m.created_at,
             **({"product_resolution": m.conversation_state["product_resolution"]}
                if (m.conversation_state or {}).get("product_resolution") else {}),
+            **({"web_sources": m.conversation_state["web_sources"]}
+               if (m.conversation_state or {}).get("web_sources") else {}),
+            **({"actions": cards[m.id]} if m.id in cards else {}),
         }
         for m in messages
     ]

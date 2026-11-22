@@ -251,6 +251,7 @@ async def run_tax_qa(
     state["company_context"] = confirmed_company_context(state)
     state["selected_products"] = request.get("selected_products", [])
     state["user_roles"] = list(request.get("user_roles") or [])
+    state["user_id"] = request.get("user_id")  # who may confirm the turn's proposals (agent actions spec)
     state["product_candidates"] = request.get("product_candidates", [])
     memory_enabled = (deps.settings.tax_qa_conversation_memory_enabled or deps.settings.tax_qa_request_units_enabled
                       or deps.settings.tax_qa_case_resolution_enabled)

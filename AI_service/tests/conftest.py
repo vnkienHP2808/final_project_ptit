@@ -130,6 +130,32 @@ class FakeLLMGateway:
             return schema.model_validate_json(response)
         return schema.model_validate(response)
 
+    async def stream_text(
+        self,
+        task: str,
+        system: str,
+        user: str,
+        on_delta,
+        trace: TraceContext | None = None,
+        node_name: str | None = None,
+        prompt_version: str | None = None,
+        temperature: float = 0.2,
+    ) -> str:
+        """Hands over the pieces in responses[f"{task}_stream"] (default two); an exception there is raised after
+        the pieces before it, like a stream that broke."""
+        self.calls.append({"task": task, "system": system, "user": user, "schema": "stream"})
+        pieces = self.responses.get(f"{task}_stream", ["Chào ", "anh!"])
+        if isinstance(pieces, Exception):
+            raise pieces
+        for item in pieces:
+            if isinstance(item, Exception):
+                raise item
+            on_delta(item)
+        if trace is not None:
+            trace.record(node_name or task, time.perf_counter(), model_name=f"fake/{task}",
+                         prompt_version=prompt_version, output_tokens=10)
+        return "".join(pieces)
+
     async def text_completion(self, task: str, system: str, user: str, **kwargs: Any) -> str:
         self.calls.append({"task": task, "system": system, "user": user, "schema": None})
         return str(self.responses[task])

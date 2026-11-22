@@ -16,12 +16,12 @@ DEFAULT_ROLE_POLICY: dict[str, tuple[str, ...]] = {
     "legal_read": ("*",),
     "legal_write": ("TAX_REVIEWER", "OWNER"),
     "tax": ("ACCOUNTANT", "OWNER"),
-    "forecast": ("WAREHOUSE_STAFF", "ACCOUNTANT", "OWNER"),
     "jobs": ("*",),
     "jobs_all": ("OWNER",),
     "admin_usage": ("OWNER",),
+    "actions": ("*",),  # spec 2026-11-21-agent-confirmed-actions: the kind's roles are checked by the store
 }
-USER_ONLY_GROUPS = frozenset({"chat_review", "legal_write"})
+USER_ONLY_GROUPS = frozenset({"chat_review", "legal_write", "actions"})
 
 
 @dataclass(frozen=True)

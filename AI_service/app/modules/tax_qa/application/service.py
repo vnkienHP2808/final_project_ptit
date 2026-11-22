@@ -188,6 +188,7 @@ class ChatService:
                     "current_turn_id": user_message_id,
                     "conversation_memory": memory,
                     "user_roles": list(roles),
+                    "user_id": user_id,
                     **({"user_memory": memory_context} if memory_context else {}),
                     **({"selected_products": selected_products} if selected_products else {}),
                     **({"product_candidates": product_hints} if product_hints and not selected_products else {}),
@@ -211,6 +212,9 @@ class ChatService:
             result = {**result, "product_resolution": resolution,
                       "_conversation_state": {**result.get("_conversation_state", {}),
                                               "product_resolution": resolution}}
+        if result.get("web_sources"):  # shown again when the conversation is reopened
+            result = {**result, "_conversation_state": {**result.get("_conversation_state", {}),
+                                                        "web_sources": result["web_sources"]}}
         if selected_products:
             result = {**result, "_conversation_state": {**result.get("_conversation_state", {}),
                 "product_selection": {"products": selected_products,
@@ -257,6 +261,8 @@ class ChatService:
             )
             check_owner(chat, user_id, reviewer=reviewer)
             messages = await uow.chat.messages_with_citations(session_id)
+            if chat.user_id != user_id:  # a reviewer: the cards' buttons answer only to the owner
+                messages = [{k: v for k, v in m.items() if k != "actions"} for m in messages]
             return {"session_id": session_id, "title": chat.title, "status": chat.status, "messages": messages}
 
     async def delete_session(self, session_id: str, user_id: int | None) -> None:

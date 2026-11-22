@@ -10,12 +10,14 @@ from pydantic import ValidationError
 
 from app.config import Settings
 from app.graphs.tax_qa.schemas import IntentResult
+from app.infrastructure.llm.gateway import ToolCall, ToolStep, function_tool
 from app.modules.tax_qa.domain.citations import quote_in_source, source_quote_blocks_v2
 from app.modules.tax_qa.domain.clarification import QUESTIONS
 from app.modules.tax_qa.domain.products import product_snapshot
 from app.modules.tax_qa.domain.task_context import task_for_turn
 from app.modules.tax_qa.workflows.agent_answer import (
     FIELD_GUIDE,
+    AgentAnswer,
     AgentTurn,
     CheckResult,
     checked_options,
@@ -27,7 +29,9 @@ from app.modules.tax_qa.workflows.agent_answer import (
     render_answer,
     verify_statements,
 )
+from app.modules.tax_qa.workflows.agent_tools import TOOLS, document_number
 from app.modules.tax_qa.workflows.graph import run_tax_qa
+from app.modules.tax_qa.workflows.law_tools import consolidated_copy, covers, named_document, title_key
 from app.modules.tax_qa.workflows.nodes import make_nodes
 from app.modules.tax_qa.workflows.nodes.agent import (
     FLAGGED_KEPT_CAVEAT,
@@ -761,7 +765,7 @@ def test_agent_prompts_carry_no_wording_of_the_eval_rubric():
 
     from app.modules.tax_qa.domain.citations import normalize
     rubric = json.loads(Path("tests/eval/supermarket_qa.v1.json").read_text(encoding="utf-8"))["questions"]
-    for name, version in [(n, v) for n in ("agent_answer", "agent_revise") for v in ("v1", "v2", "v4")] + [
+    for name, version in [(n, v) for n in ("agent_answer", "agent_revise") for v in ("v1", "v2", "v4", "v5")] + [
             ("agent_check", "v1")]:
         system, user = load_prompt(name, version)
         prompt = normalize(system + "\n" + user)
@@ -890,3 +894,349 @@ async def test_v2_keeps_the_draft_answer_of_a_search_turn_that_is_cut():
     gateway = FakeLLMGateway({"answer": [turn(searches=[SEARCH], statements=ANSWER["statements"])]})
     out = await research(gateway, SearchRetrieval(fail=True), tax_qa_agent_prompt_version="v2")
     assert len(gateway.calls) == 1 and out["agent_turn"]["statements"] == ANSWER["statements"]
+
+
+# --- prompt v5 (spec 2026-11-18-agent-tools): native tool calling, the answer is an AgentAnswer
+V5 = {"tax_qa_agent_prompt_version": "v5"}
+V5_READ = {**V5, "tax_qa_agent_tools": ["search_law", "read_article"]}
+
+
+def answer(**fields):
+    wire = turn(**fields)
+    wire.pop("searches")
+    return wire
+
+
+def call(name, call_id="c1", **arguments):
+    return ToolCall(call_id, name, json.dumps(arguments, ensure_ascii=False))
+
+
+class ToolGateway(FakeLLMGateway):
+    """Scripted tool turns: each item is a list of ToolCall (the model calls tools) or an AgentAnswer dict; an
+    Exception item is raised. Records every turn's messages, tools and tool_choice."""
+
+    def __init__(self, steps, slow_from=None, **responses):
+        super().__init__(responses)
+        self.steps, self.turns, self.slow_from = list(steps), [], slow_from
+
+    async def tool_completion(self, task, messages, tools, schema, tool_choice="auto", **kwargs):
+        self.turns.append({"messages": [dict(m) for m in messages], "tools": [t.name for t in tools],
+                           "tool_choice": tool_choice, "schema": schema.__name__})
+        if self.slow_from is not None and len(self.turns) > self.slow_from:
+            await asyncio.sleep(1)
+        item = self.steps.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        if isinstance(item, list):
+            assert tool_choice != "none", "a turn without tools cannot call one"
+            return ToolStep(calls=item, message={"role": "assistant", "content": None, "tool_calls": [
+                {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}
+                for c in item]})
+        return ToolStep(calls=[], message=None, parsed=schema.model_validate(item))
+
+
+ANSWER5 = answer(statements=ANSWER["statements"])
+FOUND_ANSWER = answer(statements=[st("Hồ sơ gồm biên bản kiểm kê.", ("C2", 1))])
+
+
+def tool_messages(turn_record):
+    return [m for m in turn_record["messages"] if m["role"] == "tool"]
+
+
+def test_v5_answer_is_an_agent_turn_without_searches():
+    assert "searches" not in AgentAnswer.model_fields
+    assert AgentAnswer.model_validate(ANSWER5).as_turn().model_dump() == ANSWER
+
+
+def test_v5_tools_are_strict_functions_and_the_default_offers_only_the_search():
+    specs = [function_tool(t) for t in TOOLS.values()]
+    assert [s["function"]["name"] for s in specs] == ["search_law", "read_article", "search_web", "propose_product_tax",
+                                                             "propose_tax_profile"]
+    assert all(s["function"]["strict"] and s["function"]["parameters"]["additionalProperties"] is False
+               for s in specs)
+    assert Settings(_env_file=None).tax_qa_agent_tools == ["search_law"]
+
+
+@pytest.mark.parametrize("text,number", [("Nghị định 181/2025/NĐ-CP", "181/2025/NĐ-CP"),
+                                         ("114/vbhn-vpqh", "114/VBHN-VPQH"), ("5522/CT-CS", "5522/CT-CS"),
+                                         ("Luật Quản lý thuế", None)])
+def test_v5_reads_the_document_number_inside_what_the_model_wrote(text, number):
+    assert document_number(text) == number
+
+
+def test_v5_prompt_drops_the_searches_field_and_shares_its_system_with_the_revision():
+    system, user = load_prompt("agent_answer", "v5")
+    assert load_prompt("agent_revise", "v5")[0] == system
+    assert "searches" not in system and "Số lượt tìm" not in user and "{{previous}}" not in user
+    assert "CÔNG CỤ" in system and "search_law" not in system  # how to use a tool lives in its description
+
+
+async def test_v5_answers_from_the_context_when_it_calls_no_tool():
+    gateway = ToolGateway([ANSWER5])
+    out = await research(gateway, **V5)
+    assert out["agent_turn"] == ANSWER and out["agent_searches"] == []
+    first = gateway.turns[0]
+    assert first["tools"] == ["search_law"] and first["tool_choice"] == "auto" and first["schema"] == "AgentAnswer"
+    assert f"[Q{INVOICE_Q}] " in first["messages"][1]["content"]
+
+
+async def test_v5_a_search_call_appends_the_passage_and_sends_it_back_as_the_tool_result():
+    retrieval = SearchRetrieval()
+    gateway = ToolGateway([[call("search_law", query="hồ sơ tiêu hủy", tax_type="CIT")], FOUND_ANSWER])
+    out = await research(gateway, retrieval, **V5)
+    assert retrieval.queries and retrieval.queries[0].startswith("hồ sơ tiêu hủy")
+    assert [c["label"] for c in out["agent_chunks"]] == ["C1", "C2"]
+    sent = tool_messages(gateway.turns[1])
+    assert len(sent) == 1 and sent[0]["tool_call_id"] == "c1"
+    assert "[C2]" in sent[0]["content"] and "biên bản kiểm kê" in sent[0]["content"]
+    # the prefix stays as it was: the first two messages are the same in every turn
+    assert gateway.turns[1]["messages"][:2] == gateway.turns[0]["messages"][:2]
+    assert out["agent_searches"][0]["added"][0].startswith("C2 ") and out["agent_turn"]["searches"] == []
+
+
+V5_DRAFT = {**V5, "tax_qa_agent_draft_first": True}
+
+
+async def test_v5_draft_first_without_missing_answers_in_one_turn_without_tools():
+    gateway = ToolGateway([ANSWER5])
+    out = await research(gateway, **V5_DRAFT)
+    assert out["agent_turn"] == ANSWER and len(gateway.turns) == 1
+    assert gateway.turns[0]["tool_choice"] == "none"
+
+
+async def test_v5_draft_first_with_missing_keeps_the_draft_in_the_conversation_then_calls_tools():
+    retrieval = SearchRetrieval()
+    gateway = ToolGateway([answer(statements=ANSWER["statements"], missing=["hồ sơ tiêu hủy"]),
+                           [call("search_law", query="hồ sơ tiêu hủy", tax_type="CIT")], FOUND_ANSWER])
+    out = await research(gateway, retrieval, **V5_DRAFT)
+    assert [t["tool_choice"] for t in gateway.turns] == ["none", "auto", "auto"]
+    second = gateway.turns[1]["messages"]
+    assert second[:2] == gateway.turns[0]["messages"][:2]  # same cached prefix
+    assert second[2]["role"] == "assistant" and "hồ sơ tiêu hủy" in second[2]["content"]
+    assert second[3]["role"] == "user" and "bản nháp" in second[3]["content"].lower()
+    assert out["agent_turn"]["statements"] == FOUND_ANSWER["statements"]
+
+
+async def test_v5_draft_first_keeps_the_draft_when_the_turn_after_it_fails():
+    gateway = ToolGateway([answer(statements=ANSWER["statements"], missing=["x"]), LLMError("boom")])
+    out = await research(gateway, **V5_DRAFT)
+    assert out["agent_turn"]["statements"] == ANSWER["statements"] and out["agent_turn"]["missing"] == ["x"]
+
+
+async def test_v5_the_last_round_cannot_call_tools():
+    gateway = ToolGateway([[call("search_law", query="a", tax_type=None)],
+                           [call("search_law", query="b", tax_type=None)], ANSWER5])
+    await research(gateway, **V5)
+    assert [t["tool_choice"] for t in gateway.turns] == ["auto", "auto", "none"]
+
+
+async def test_v5_two_search_calls_are_two_lanes_of_one_search_and_a_third_is_refused():
+    retrieval = SearchRetrieval()
+    calls = [call("search_law", "c1", query="a", tax_type=None), call("search_law", "c2", query="b", tax_type=None),
+             call("search_law", "c3", query="c", tax_type=None)]
+    gateway = ToolGateway([calls, ANSWER5])
+    out = await research(gateway, retrieval, **V5)
+    assert sorted(q.split("\n")[0] for q in retrieval.queries) == ["a", "b"]
+    sent = {m["tool_call_id"]: m["content"] for m in tool_messages(gateway.turns[1])}
+    assert set(sent) == {"c1", "c2", "c3"} and sent["c3"].startswith("Bỏ qua")
+    assert [c["label"] for c in out["agent_chunks"]] == ["C1", "C2"]
+
+
+async def test_v5_a_tool_not_offered_or_with_bad_arguments_is_told_back():
+    gateway = ToolGateway([[call("read_article", document_number="1/2025/NĐ-CP", article=1, clause=None),
+                            ToolCall("c2", "search_law", "{not json")], ANSWER5])
+    out = await research(gateway, **V5)
+    sent = {m["tool_call_id"]: m["content"] for m in tool_messages(gateway.turns[1])}
+    assert sent["c1"].startswith("Lỗi") and sent["c2"].startswith("Lỗi") and out["agent_turn"] == ANSWER
+
+
+ARTICLE = "Điều 7. Giá tính thuế\nGiá tính thuế là giá bán chưa có thuế giá trị gia tăng."
+
+
+CLAUSE_2 = "2. Giá tính thuế đối với hàng hóa nhập khẩu là giá nhập tại cửa khẩu."
+
+
+class ArticleRetrieval(SearchRetrieval):
+    """The article 7 of 99/2099/TT-TEST ("Thông tư mẫu") with its clauses; the title resolves a named reference."""
+
+    def __init__(self):
+        super().__init__()
+        self.paths = []
+
+    async def article_parts(self, number, path, on_date):
+        self.paths.append((number, path))
+        if (number, path) != ("99/2099/TT-TEST", "Điều 7"):
+            return []
+        return [retrieved("k7", 1.0, path="Điều 7", content=ARTICLE),
+                retrieved("k7a", 1.0, path="Điều 7 > Khoản 1", content=ARTICLE),
+                retrieved("k7b", 1.0, path="Điều 7 > Khoản 2–3", content=CLAUSE_2)]
+
+    async def documents_in_force(self, on_date):
+        return DOCUMENTS
+
+
+DOCUMENTS = [("99/2099/TT-TEST", "Thông tư mẫu (bản hợp nhất)", date(2026, 1, 1)),
+             ("98/2098/TT-TEST", "Thông tư mẫu", date(2020, 1, 1)), ("1/2001/QH", "Luật khác", None)]
+
+
+async def test_v5_read_article_appends_the_article_named_in_a_reference():
+    retrieval = ArticleRetrieval()
+    gateway = ToolGateway([[call("read_article", document_number="Thông tư 99/2099/TT-TEST", article=7, clause=None)],
+                           answer(statements=[st("Giá tính thuế là giá bán chưa có thuế.", ("C2", 2))])])
+    out = await research(gateway, retrieval, **V5_READ)
+    assert retrieval.paths == [("99/2099/TT-TEST", "Điều 7")]
+    assert gateway.turns[0]["tools"] == ["search_law", "read_article"]
+    added = out["agent_chunks"][1]
+    assert added["label"] == "C2" and added["structure_path"] == "Điều 7" and added["context_role"] == "retrieved"
+    assert "Giá tính thuế là giá bán" in tool_messages(gateway.turns[1])[0]["content"]
+    assert out["agent_searches"][0]["tools"][0]["added"] == ["C2"]
+
+
+@pytest.mark.parametrize("arguments,note", [
+    ({"document_number": "99/2099/TT-TEST", "article": 8, "clause": None}, "Kho không có Điều 8"),
+    ({"document_number": "99/2099/TT-TEST", "article": 5, "clause": None}, "đã có trong NGUỒN"),
+    ({"document_number": "99/2099/TT-TEST", "article": 8, "clause": 2}, "Kho không có Điều 8 khoản 2"),
+    ({"document_number": "Luật thuế", "article": 7, "clause": None}, "Không xác định được văn bản")])
+async def test_v5_read_article_says_why_it_added_nothing(arguments, note):
+    gateway = ToolGateway([[call("read_article", **arguments)], ANSWER5])
+    out = await research(gateway, ArticleRetrieval(), state=agent_state(context_chunks=[
+        {**chunk(), "document_number": "99/2099/TT-TEST"}]), **V5_READ)
+    assert note in tool_messages(gateway.turns[1])[0]["content"] and len(out["agent_chunks"]) == 1
+
+
+@pytest.mark.parametrize("retrieval", [SearchRetrieval(fail=True), DiskFailRetrieval()])
+async def test_v5_a_failed_tool_is_told_back_and_the_model_answers_once(retrieval):
+    gateway = ToolGateway([[call("search_law", query="a", tax_type=None)], ANSWER5])
+    out = await research(gateway, retrieval, **V5)
+    assert out["agent_searches"] == [{"round": 1, "failed": "retrieval"}]
+    assert tool_messages(gateway.turns[1])[0]["content"].startswith("Công cụ lỗi")
+    assert gateway.turns[1]["tool_choice"] == "none" and out["agent_turn"] == ANSWER
+
+
+async def test_v5_a_failed_turn_after_a_tool_call_gets_one_answer_turn():
+    gateway = ToolGateway([[call("search_law", query="a", tax_type=None)], LLMError("down"), FOUND_ANSWER])
+    out = await research(gateway, **V5)
+    assert [t["tool_choice"] for t in gateway.turns] == ["auto", "auto", "none"]
+    assert out["agent_turn"]["statements"] == FOUND_ANSWER["statements"]
+
+
+async def test_v5_a_turn_without_time_for_the_round_after_it_cannot_call_tools():
+    state = agent_state(graph_started_at=time.perf_counter() - 30)
+    gateway = ToolGateway([ANSWER5])
+    out = await research(gateway, state=state, **V5)
+    assert gateway.turns[0]["tool_choice"] == "none"
+    assert out["agent_searches"] == [{"round": 1, "skipped": "time_budget", "before_turn": True}]
+
+
+async def test_v5_without_time_for_the_search_or_an_answer_finds_no_basis():
+    # 2.5 s >= 2 s at the start, so the turn may call tools; 1.5 s < 2 s after it: no search, no answer turn
+    gateway = ToolGateway([[call("search_law", query="a", tax_type=None)], ANSWER5], slow_from=0)
+    out = await research(gateway, **V5, **{**TIGHT, "tax_qa_agent_call_seconds": 2, "tax_qa_agent_plan_seconds": 0})
+    assert out["agent_searches"] == [{"round": 1, "skipped": "time_budget"}]
+    assert len(gateway.turns) == 1 and out["agent_turn"]["statements"] == []
+
+
+async def test_v5_revision_asks_for_an_agent_answer_and_keeps_an_agent_turn():
+    review = {"verdicts": [], "flagged": [{"statement": 1, "text": WIDE["text"], "problem": "x"}], "revised": False}
+    gateway = FakeLLMGateway({"answer": [answer(statements=[GOOD])]})
+    out = await run("agent_revise", gateway, checked_state([WIDE], agent_review=review), **V5)
+    assert gateway.calls[0]["schema"] == "AgentAnswer" and "Lượt này không gọi công cụ" in gateway.calls[0]["user"]
+    assert out["agent_turn"]["searches"] == [] and len(out["agent_kept"]) == 1
+
+
+@pytest.mark.parametrize("reference,number", [("Thông tư mẫu", "99/2099/TT-TEST"), ("thông tư  mẫu", "99/2099/TT-TEST"),
+                                              ("Luật khác", "1/2001/QH"), ("Thông tư", None)])
+def test_v5_a_document_named_by_title_resolves_to_the_latest_in_force(reference, number):
+    assert named_document(reference, DOCUMENTS) == number
+
+
+async def test_v5_read_article_follows_a_reference_by_title_and_clause():
+    retrieval = ArticleRetrieval()
+    gateway = ToolGateway([[call("read_article", document_number="Thông tư mẫu", article=7, clause=2)], ANSWER5])
+    out = await research(gateway, retrieval, **V5_READ)
+    assert retrieval.paths == [("99/2099/TT-TEST", "Điều 7")]
+    assert [c["structure_path"] for c in out["agent_chunks"][1:]] == ["Điều 7 > Khoản 2–3"]
+    assert "giá nhập tại cửa khẩu" in tool_messages(gateway.turns[1])[0]["content"]
+
+
+@pytest.mark.parametrize("path,clause,expected", [("Điều 9 > Khoản 3–6", 4, True), ("Điều 9 > Khoản 3–6", 7, False),
+                                                  ("Điều 9 > Khoản 1 > Điểm a–c", 1, True), ("Điều 9", 1, False),
+                                                  ("Điều 9 > Khoản 12 (phần 2/2)", 12, True)])
+def test_v5_a_clause_is_read_from_the_chunk_that_covers_it(path, clause, expected):
+    assert covers(path, clause) is expected
+
+
+REFERRING = ("Điều 4. Hồ sơ\nHồ sơ người phụ thuộc quy định tại khoản 6 Điều 47 của Nghị định số 253/2026/NĐ-CP gồm "
+             "giấy khai sinh.")
+
+
+def test_v5_points_out_the_number_bound_references_the_context_does_not_hold():
+    from app.modules.tax_qa.workflows.law_tools import unread_references
+    passages = quoted_chunks([chunk("C2", REFERRING, "k4", "Điều 4")])
+    assert unread_references(passages, passages) == ["khoản 6 Điều 47 253/2026/NĐ-CP"]
+    held = [*passages, {"document_number": "253/2026/NĐ-CP", "structure_path": "Điều 47 > Khoản 6"}]
+    assert unread_references(passages, held) == []
+
+
+class ReferringRetrieval(SearchRetrieval):
+    async def hybrid_search(self, query, keywords, **kwargs):
+        self.queries.append(query)
+        return [retrieved("k4", .9, path="Điều 4", content=REFERRING)]
+
+
+@pytest.mark.parametrize("settings,pointed", [(V5_READ, True), (V5, False)])
+async def test_v5_a_search_result_names_the_unread_references_only_with_read_article(settings, pointed):
+    gateway = ToolGateway([[call("search_law", query="hồ sơ người phụ thuộc", tax_type="PIT")], ANSWER5])
+    await research(gateway, ReferringRetrieval(), **settings)
+    sent = tool_messages(gateway.turns[1])[0]["content"]
+    assert ("DẪN CHIẾU TRONG NGUỒN CHƯA ĐỌC" in sent and "khoản 6 Điều 47 253/2026/NĐ-CP" in sent) is pointed
+
+
+async def test_v5_a_clause_without_its_own_passage_reads_the_whole_article_and_says_so():
+    gateway = ToolGateway([[call("read_article", document_number="99/2099/TT-TEST", article=7, clause=5)], ANSWER5])
+    out = await research(gateway, ArticleRetrieval(), **V5_READ)
+    sent = tool_messages(gateway.turns[1])[0]["content"]
+    assert sent.startswith("Kho không có khoản 5 riêng của Điều 7") and "Đã thêm vào NGUỒN" in sent
+    assert out["agent_chunks"][1]["structure_path"] == "Điều 7"
+
+
+COPIES = {"77/2077/NĐ-CP": {"title": "Nghị định mẫu", "copies": ["9/VBHN-BTC", "1/VBHN-BTC"]}}
+COPY_DOCUMENTS = [("9/VBHN-BTC", "Văn bản hợp nhất Nghị định mẫu", date(2026, 1, 1)),
+                  ("1/VBHN-BTC", "Nghị định khác (văn bản hợp nhất)", date(2026, 5, 1))]
+
+
+@pytest.mark.parametrize("title,key", [("Văn bản hợp nhất Luật Thuế giá trị gia tăng", "luat thue gia tri gia tang"),
+                                       ("Luật Thuế thu nhập doanh nghiệp (văn bản hợp nhất)",
+                                        "luat thue thu nhap doanh nghiep")])
+def test_v5_titles_compare_without_the_consolidated_marking(title, key):
+    assert title_key(title) == key
+
+
+def test_v5_an_original_kept_as_a_consolidated_copy_resolves_to_the_copy_with_its_title():
+    # 1/VBHN-BTC is listed but consolidates another decree (one number, two documents): only the title decides
+    assert consolidated_copy("77/2077/NĐ-CP", COPIES, COPY_DOCUMENTS) == "9/VBHN-BTC"
+    assert consolidated_copy("78/2078/NĐ-CP", COPIES, COPY_DOCUMENTS) is None
+
+
+class CopyRetrieval(ArticleRetrieval):
+    async def article_parts(self, number, path, on_date):
+        self.paths.append((number, path))
+        return [retrieved("k9", 1.0, path="Điều 7", content=ARTICLE)] if (number, path) == ("9/VBHN-BTC", "Điều 7") \
+            else []
+
+    def consolidated_copies(self):
+        return COPIES
+
+    async def documents_in_force(self, on_date):
+        return COPY_DOCUMENTS
+
+
+async def test_v5_read_article_reads_an_original_through_its_consolidated_copy():
+    retrieval = CopyRetrieval()
+    gateway = ToolGateway([[call("read_article", document_number="Nghị định số 77/2077/NĐ-CP", article=7,
+                                 clause=None)], ANSWER5])
+    out = await research(gateway, retrieval, **V5_READ)
+    assert retrieval.paths == [("77/2077/NĐ-CP", "Điều 7"), ("9/VBHN-BTC", "Điều 7")]
+    sent = tool_messages(gateway.turns[1])[0]["content"]
+    assert sent.startswith("Kho giữ 77/2077/NĐ-CP dưới dạng văn bản hợp nhất 9/VBHN-BTC") and "[C2]" in sent
+    assert out["agent_chunks"][1]["chunk_id"] == "k9"

@@ -16,12 +16,14 @@ from app.infrastructure.llm.typesafe import TypeSafeDecisionClient
 from app.infrastructure.messaging.job_queue import RedisJobQueue
 from app.infrastructure.messaging.legal_events import RedisLegalEventPublisher
 from app.infrastructure.messaging.redis import get_redis, redis_dependency
+from app.infrastructure.persistence.agent_action_repository import SqlAlchemyAgentActions
 from app.infrastructure.persistence.calculator_rule_repository import (
     SqlAlchemyCalculatorRulesUnitOfWork,
     SqlAlchemyRuleSnapshotSource,
 )
 from app.infrastructure.persistence.chat_uow import SqlAlchemyChatUnitOfWork
 from app.infrastructure.persistence.chunk_repository import PgVectorChunkRepository
+from app.infrastructure.persistence.corpus_suggestion_repository import SqlAlchemyCorpusSuggestions
 from app.infrastructure.persistence.database import get_session, get_session_factory
 from app.infrastructure.persistence.document_registry import SqlAlchemyDocumentRegistry
 from app.infrastructure.persistence.idempotency_store import SqlAlchemyIdempotencyStore
@@ -29,6 +31,7 @@ from app.infrastructure.persistence.ingestion_uow import SqlAlchemyIngestionUnit
 from app.infrastructure.persistence.legal_admin_uow import SqlAlchemyLegalAdminUnitOfWork
 from app.infrastructure.persistence.memory_repository import SqlAlchemyMemoryRepository
 from app.infrastructure.storage.minio import MinioObjectStorage, download_object
+from app.infrastructure.web_search.tavily import TavilySearch
 from app.modules.calculators.application.rules_admin import CalculatorRulesService
 from app.modules.calculators.application.service import CitCalculator, PeriodTaxCalculator
 from app.modules.ingestion.admin_service import LegalAdminService
@@ -75,12 +78,31 @@ def get_conversation_screen() -> ConversationScreen | None:
     return ConversationScreen(get_embedding_service(), settings)
 
 
+@lru_cache
+def get_web_search() -> TavilySearch | None:
+    """spec 2026-11-20-web-search: only with a key and a domain list; the agent offers search_web only then."""
+    settings = get_settings()
+    if not settings.tavily_api_key or not settings.web_search_domains:
+        return None
+    return TavilySearch(settings.tavily_api_key, settings.tavily_base_url)
+
+
+def get_agent_actions() -> SqlAlchemyAgentActions:
+    return SqlAlchemyAgentActions(get_session_factory(), get_settings())
+
+
+def get_corpus_suggestions() -> SqlAlchemyCorpusSuggestions:
+    return SqlAlchemyCorpusSuggestions(get_session_factory())
+
+
 def get_chat_service() -> ChatService:
     reader = ERPDataTool() if get_settings().erp_read_database_url else None
     deps = TaxQADeps(
         gateway=get_gateway(), retrieval=get_retrieval_service(), settings=get_settings(), jev=get_jev_guard(),
         product_reader=reader, cit_calculator=get_cit_calculator(), conversation_screen=get_conversation_screen(),
         revenue_reader=reader, period_reader=reader, period_calculator=PeriodTaxCalculator(),
+        web_search=get_web_search(), corpus_suggestions=get_corpus_suggestions(),
+        action_reader=reader, agent_actions=get_agent_actions(),
     )
 
     async def workflow(request, trace):
@@ -147,3 +169,35 @@ def get_job_queue(
     redis: Redis = Depends(redis_dependency),
 ) -> JobQueue:
     return RedisJobQueue(session, redis)
+
+
+class PinnedVatSources:
+    """Luồng 2 RuleSources: the passages chat pins for a product's VAT rate (spec 2026-11-02 §3), numbered C1…"""
+
+    def __init__(self, retrieval) -> None:
+        self.retrieval = retrieval
+
+    async def vat_rate_sources(self, on_date) -> list[dict]:
+        from app.modules.tax_qa.domain.vat_rules import PINNED_RULES
+        from app.modules.tax_qa.workflows.agent_answer import passage_entry
+
+        found = await self.retrieval.passages_by_path({(d, p) for d, p, _ in PINNED_RULES}, on_date)
+        by_path = {(c.document_number, c.structure_path): c for c in found}
+        entries: list[dict] = []
+        for document, path, _ in PINNED_RULES:
+            if (chunk := by_path.get((document, path))) is not None:
+                entries.append(passage_entry(f"C{len(entries) + 1}", chunk))
+        return entries
+
+
+def get_alert_store():
+    from app.infrastructure.persistence.alert_repository import SqlAlchemyAlertStore
+
+    return SqlAlchemyAlertStore(get_session_factory())
+
+
+def get_tax_scan_deps():
+    from app.modules.tax_alert.application.ports import ScanDeps
+
+    return ScanDeps(products=ERPDataTool(), sources=PinnedVatSources(get_retrieval_service()),
+                    store=get_alert_store(), gateway=get_gateway(), settings=get_settings())

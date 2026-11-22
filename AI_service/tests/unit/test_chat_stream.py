@@ -14,7 +14,7 @@ from app.entrypoints.errors import install_error_handlers
 from app.modules.tax_qa import api
 from app.modules.tax_qa.workflows.graph import STAGES, reporting
 from app.shared.errors import Conflict, ServiceUnavailable
-from app.shared.progress import listening, report_stage, report_step
+from app.shared.progress import listening, report_delta, report_stage, report_step
 from tests.conftest import FakeIdempotencyStore
 
 REPLY = {"session_id": "s", "message_id": "00000000-0000-0000-0000-000000000001", "answer": "A",
@@ -248,3 +248,24 @@ async def test_nodes_are_not_described_without_a_listener(monkeypatch):
 
     await reporting(STAGES["agent_check"], node, "agent_check")({})
     assert called == []
+
+
+async def test_reply_pieces_go_out_as_delta_events_in_order_before_the_result():
+    async def ask(*args, **kwargs):
+        report_stage("replying")
+        for text in ("Chào ", "anh", "!"):
+            report_delta(text)
+            await asyncio.sleep(0)
+        return {**REPLY, "answer": "Chào anh!", "intent": "conversation"}
+
+    found = events((await post(stream_app(ask))).text)
+    assert found[:-1] == [("progress", {"stage": "replying"}), ("delta", {"text": "Chào "}),
+                          ("delta", {"text": "anh"}), ("delta", {"text": "!"})]
+    assert found[-1][0] == "result" and found[-1][1]["answer"] == "Chào anh!"
+
+
+def test_an_empty_piece_is_not_reported():
+    seen = []
+    with listening(lambda kind, data: seen.append(kind)):
+        report_delta("")
+    assert seen == []

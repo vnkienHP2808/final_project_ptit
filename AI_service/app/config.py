@@ -40,6 +40,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://ai_service:change-me@localhost:5433/ai"
     erp_read_database_url: str | None = None
+    # MCP server (spec 2026-11-18-agent-tools): expose the ERP read tools (products, monthly figures) to MCP clients.
+    mcp_erp_tools_enabled: bool = False
     redis_url: str = "redis://localhost:6380/0"
     jobs_stream: str = "ai:jobs"
     events_stream: str = "ai:events"
@@ -142,7 +144,43 @@ class Settings(BaseSettings):
     # agent_answer/agent_revise prompt. v2 (experiment 11/11) adds one rule: every statement cites a source and what
     # the source lacks goes to `missing`, not to an uncited statement that code drops silently. v4 (step 2, 15/11) is
     # v2 in ReAct/IRCoT form: a turn that still searches writes only cases and searches, the last turn the answer.
-    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4"] = "v1"
+    # v5 (spec 2026-11-18-agent-tools) is v4 with native tool calling: the model calls the tools listed in
+    # tax_qa_agent_tools through the API instead of writing searches, and answers in strict JSON when done.
+    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5"] = "v1"
+    # v5 only: the tools offered, in order (agent_tools.TOOLS). One list, so a measurement changes only the tools.
+    # "search_web" (spec 2026-11-20-web-search) is offered only after the corpus fell short, and only with a key and
+    # a domain list below.
+    tax_qa_agent_tools: list[Literal["search_law", "read_article", "search_web", "propose_product_tax",
+                                     "propose_tax_profile"]] = Field(default_factory=lambda: ["search_law"])
+    # Web search (spec 2026-11-20-web-search): only inside these domains (a host equal to one or under it), never
+    # the open web. Empty list or no key: the tool is never offered. Secondary domains are only labelled as such.
+    tavily_api_key: str | None = Field(default=None, repr=False)
+    tavily_base_url: str = "https://api.tavily.com"
+    web_search_domains: list[str] = Field(default_factory=list)
+    web_search_secondary_domains: list[str] = Field(default_factory=list)
+    web_search_max_results: int = Field(default=5, ge=1, le=10)
+    web_search_timeout_s: float = Field(default=6.0, gt=0)
+    web_search_max_calls_per_turn: int = Field(default=1, ge=0, le=3)
+    web_search_snippet_chars: int = Field(default=400, ge=50, le=2000)
+    # Confirmed actions (spec 2026-11-21-agent-confirmed-actions §6): who may confirm each kind (the tool is offered
+    # only to them; Java checks its own ai.actions.roles again), how long a proposal stays open, how long an applied
+    # one can be undone, how many proposals one turn may make, how long Java holds a claim before it can be retaken.
+    agent_action_roles: dict[Literal["set_product_tax_category", "update_company_tax_profile"], list[str]] = Field(
+        default_factory=lambda: {"set_product_tax_category": ["ACCOUNTANT", "OWNER"],
+                                 "update_company_tax_profile": ["ADMIN", "OWNER"]})
+    agent_action_ttl_minutes: int = Field(default=30, ge=1, le=1440)
+    agent_action_undo_hours: int = Field(default=24, ge=0, le=168)
+    agent_action_max_per_turn: int = Field(default=3, ge=1, le=10)
+    agent_action_claim_lease_s: int = Field(default=120, ge=10, le=3600)
+    # v5 only: the first turn answers from the context it was given (no tools) before any tool call, as the v2 turn
+    # drafted before it searched; a draft with nothing missing is the answer. 016 (AGENT_TOOLS_20261118): the branch in
+    # the first context was dropped once later tool results came in.
+    tax_qa_agent_draft_first: bool = False
+    # Luồng 2 (spec 2026-11-19-tax-alert-scan): the tax_scan job. Off: the job fails with HANDLER_NOT_IMPLEMENTED.
+    tax_alert_scan_enabled: bool = False
+    tax_alert_batch_size: int = Field(default=10, ge=1, le=25)  # products per model call
+    tax_alert_max_products: int = Field(default=500, ge=1, le=5000)
+    tax_alert_batch_seconds: float = Field(default=60.0, gt=0)
     # A step runs only if the turn can still finish it inside chat_deadline_seconds. Measured 14/11 on 406 saved Luna
     # turns (docs/verification/TIME_BUDGET_20261114): research turn p75 12.9 s, search round p75 2.2 s, check p95
     # 2.7 s + the margin, revision p50 8.5 s. The spike values (10/5/6) let 24 turns start a round that timed out.
@@ -150,8 +188,8 @@ class Settings(BaseSettings):
     tax_qa_agent_search_seconds: float = Field(default=2.5, ge=0)
     tax_qa_agent_check_seconds: float = Field(default=5.0, ge=0)
     tax_qa_agent_revise_seconds: float = Field(default=10.0, ge=0)
-    # v4 only: a turn that writes cases and searches but no answer. Estimate before measuring (call ≈ 2.3 s + 7.1 ms ×
-    # output tokens, p75 turn without the statements, options and missing it no longer writes).
+    # v4 and v5: a turn that writes cases and searches (v5: tool calls) but no answer. Estimate before measuring
+    # (call ≈ 2.3 s + 7.1 ms × output tokens, p75 turn without the statements, options and missing it no longer writes).
     tax_qa_agent_plan_seconds: float = Field(default=8.0, ge=0)
     # Time kept for agent_respond and the response path: every step after the first model turn is cut at
     # remaining - margin, so an overrun costs that step, not the whole checked answer.
@@ -195,6 +233,9 @@ class Settings(BaseSettings):
     conversation_screen_min_similarity: float = Field(default=0.70, ge=0, le=1)
     conversation_screen_min_margin: float = Field(default=0.10, ge=0, le=1)
     conversation_screen_neighbours: int = Field(default=3, ge=1, le=10)
+    # plan 2026-11-20-conversation-streaming: a message the screen found to be clear dialogue is answered in plain
+    # text that streams to the reader piece by piece (`delta` events), as chat products do, instead of a JSON route.
+    tax_qa_conversation_stream_enabled: bool = False
     enable_jev: bool = False
     jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"
     jev_model: Literal["jev-1.14"] = "jev-1.14"
@@ -202,6 +243,10 @@ class Settings(BaseSettings):
     jev_output_usd_per_million: float = Field(default=0.0, ge=0)
     jev_timeout_s: float = Field(default=10.0, gt=0)
     jev_rerank_candidates: int = Field(default=30, ge=1, le=30)
+    # When JEV ranking fails, rank locally (true) or keep the fused order at once (false). Measured 19/11 on the dev
+    # machine, 30 corpus passages: bge-reranker-v2-m3 CPU ~45 s, T500 GPU 26–34 s per query, so the local ranking
+    # mostly hits rerank_timeout_s (30 s) and ends on the fused order anyway (AGENT_TOOLS_20261118/SUMMARY A3).
+    jev_fallback_local_rerank: bool = True
     jev_rerank_min_score: float = Field(default=1.2, ge=0, le=3)
     jev_noul_threshold: float = Field(default=0.5, ge=0, le=1)
     jev_claim_noul_threshold: float = Field(default=0.45, gt=0, le=1)

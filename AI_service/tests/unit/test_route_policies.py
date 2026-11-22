@@ -45,15 +45,18 @@ EXPECTED = {
     ("GET", "/ai/documents/{document_id}/chunks"): "legal_read",
     ("GET", "/ai/documents/{document_id}/reading"): "legal_read",
     ("GET", "/ai/documents/{document_id}/versions/{version_id}/file"): "legal_read",
+    ("GET", "/ai/documents/suggestions"): "legal_write",  # spec 2026-11-20-web-search: reviewers only
+    ("GET", "/ai/actions/{action_id}"): "chat",  # spec 2026-11-21-agent-confirmed-actions: the session owner
+    ("POST", "/ai/actions/{action_id}/dismiss"): "chat",
+    ("POST", "/ai/actions/{action_id}/claim"): "actions",  # Java only; the store checks the kind's roles
+    ("POST", "/ai/actions/{action_id}/result"): "actions",
+    ("PATCH", "/ai/documents/suggestions/{suggestion_id}"): "legal_write",
     ("GET", "/ai/admin/audit"): "legal_read",
     ("POST", "/ai/tax/check"): "tax",
     ("POST", "/ai/tax/scan"): "tax",
     ("GET", "/ai/alerts"): "tax",
+    ("GET", "/ai/alerts/{alert_id}"): "tax",
     ("POST", "/ai/alerts/{alert_id}/feedback"): "tax",
-    ("POST", "/ai/forecast/run"): "forecast",
-    ("GET", "/ai/forecast/{product_id}"): "forecast",
-    ("GET", "/ai/suggestions/restock"): "forecast",
-    ("GET", "/ai/suggestions/pricing"): "forecast",
     ("GET", "/ai/jobs/{job_id}"): "jobs",
     ("GET", "/ai/admin/usage"): "admin_usage",
     ("GET", "/ai/calculators/rules"): "legal_read",
@@ -97,7 +100,6 @@ def test_every_ai_route_has_exactly_its_spec_policy():
 @pytest.mark.parametrize(("method", "path"), sorted(EXPECTED))
 async def test_every_ai_route_requires_a_token(method, path):
     concrete = re.sub(r"\{[^}]+\}", "00000000-0000-0000-0000-000000000000", path)
-    concrete = concrete.replace("/ai/forecast/00000000-0000-0000-0000-000000000000", "/ai/forecast/1")
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as client:
         response = await client.request(method, concrete)
     assert response.status_code == 401, (method, path, response.text)
