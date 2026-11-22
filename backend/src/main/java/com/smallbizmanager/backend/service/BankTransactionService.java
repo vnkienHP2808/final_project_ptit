@@ -22,6 +22,7 @@ import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.BankTransactionStatus;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
 import com.smallbizmanager.backend.exception.AppException;
+import com.smallbizmanager.backend.exception.InvoiceConfirmFailedException;
 import com.smallbizmanager.backend.repository.BankTransactionRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 
@@ -96,7 +97,8 @@ public class BankTransactionService {
         );
     }
 
-    @Transactional
+    // InvoiceConfirmFailedException: trạng thái NEEDS_REFUND đã ghi phải được lưu dù trả lỗi về
+    @Transactional(noRollbackFor = InvoiceConfirmFailedException.class)
     public void resolveBankTransaction(Long id, ResolveBankTransactionRequest request, Long userId) {
         BankTransaction bt = bankTransactionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AppException("BANK_TRANSACTION_NOT_FOUND", "Không tìm thấy giao dịch ngân hàng", HttpStatus.NOT_FOUND));
@@ -107,13 +109,14 @@ public class BankTransactionService {
                     HttpStatus.CONFLICT);
         }
  
+        // ghi chú gán trước để vẫn được lưu khi xác nhận đơn lỗi (giao dịch chuyển NEEDS_REFUND)
+        if (request.note() != null && !request.note().isBlank()) {
+            bt.setNote(request.note().trim());
+        }
+
         switch (request.action()) {
             case ASSIGN_INVOICE -> assignInvoice(bt, request, userId);
             case MARK_REFUNDED -> bt.setStatus(BankTransactionStatus.REFUNDED);
-        }
- 
-        if (request.note() != null && !request.note().isBlank()) {
-            bt.setNote(request.note().trim());
         }
         bankTransactionRepository.save(bt);
     }
@@ -146,12 +149,12 @@ public class BankTransactionService {
  
         if (invoice.getStatus() == InvoiceStatus.DRAFT) {
             try {
-                invoiceService.confirmInvoiceTransfer(invoice.getId(), userId);
+                invoiceService.confirmTransferForBankTransaction(invoice.getId(), userId);
             } catch (AppException ex) {
                 bt.setStatus(BankTransactionStatus.NEEDS_REFUND);
                 bt.setMatchedInvoice(invoice);
                 bankTransactionRepository.save(bt);
-                throw new AppException("INVOICE_CONFIRM_FAILED", "Không thể xác nhận hóa đơn: " + ex.getMessage(), HttpStatus.CONFLICT);
+                throw new InvoiceConfirmFailedException(ex.getMessage());
             }
         }
  

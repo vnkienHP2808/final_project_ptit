@@ -143,25 +143,6 @@ public class EmployeeService {
                 attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE_PHOTO, id)));
     }
 
-    @Transactional
-    public EmployeeResponse replacePhoto(Long id, MultipartFile file, Long uploaderId) {
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND));
-        if (Boolean.TRUE.equals(employee.getIsDeleted())) {
-            throw new AppException("EMPLOYEE_NOT_FOUND", "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND);
-        }
-
-        if (file == null || file.isEmpty()) {
-            throw new AppException("FILE_REQUIRED", "Vui lòng chọn ảnh nhân viên", HttpStatus.BAD_REQUEST);
-        }
-
-        String photoKey = savePhoto(id, file, uploaderId);
-
-        return toResponse(employee,
-                attachmentUrl(attachmentService.primaryFileKey(AttachmentEntityType.EMPLOYEE, id)),
-                attachmentUrl(photoKey));
-    }
-
     private List<Role> resolveAccountRoles(List<String> roleCodes) {
         List<String> codes = (roleCodes == null ? List.<String>of() : roleCodes).stream()
                 .filter(code -> code != null && !code.isBlank())

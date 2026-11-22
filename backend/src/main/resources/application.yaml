@@ -121,6 +121,10 @@ jwt:
   access-token-expiration-ms: 900000       # 15 phút
   refresh-token-expiration-ms: 604800000   # 7 ngày
 
+# Tích điểm khách hàng: mỗi vnd-per-point đồng trên hóa đơn bán đã hoàn tất được 1 điểm (làm tròn xuống)
+loyalty:
+  vnd-per-point: ${LOYALTY_VND_PER_POINT:10000}
+
 # Tích hợp AI service (PLATFORM_API_CONTRACT.md). Backend chỉ là proxy /api/ai/** -> /ai/**,
 # không chứa logic nghiệp vụ AI.
 ai:
@@ -129,7 +133,7 @@ ai:
 
   http:
     connect-timeout-ms: 5000
-    # Mặc định cho phần lớn endpoint (documents, tax, forecast, jobs).
+    # Mặc định cho phần lớn endpoint (documents, tax, jobs).
     default-read-timeout-ms: 15000
     # Chat chạy pipeline dài (AI tự giới hạn 55s) nên phải chờ lâu hơn.
     chat-read-timeout-ms: 65000
@@ -144,6 +148,23 @@ ai:
     ttl-seconds: 300
     # AI không cho phép lệch iat, nên lùi iat 30s để bù lệch giờ giữa 2 container.
     clock-skew-seconds: 30
+
+  # Luồng 2: lịch xếp job quét thuế suất GTGT (POST /ai/tax/scan). Tắt mặc định; worker AI cũng cần
+  # TAX_ALERT_SCAN_ENABLED=true. run-as-username là tài khoản OWNER/ACCOUNTANT mà job chạy dưới tên.
+  tax-scan:
+    enabled: ${AI_TAX_SCAN_ENABLED:false}
+    cron: ${AI_TAX_SCAN_CRON:0 30 1 * * *}
+    zone: ${AI_TAX_SCAN_ZONE:Asia/Ho_Chi_Minh}
+    run-as-username: ${AI_TAX_SCAN_RUN_AS:}
+
+  # Hành động có xác nhận (spec AI 2026-11-21-agent-confirmed-actions): vai trò được xác nhận từng loại thao tác.
+  # Phải khớp AGENT_ACTION_ROLES của AI; Java là chốt cuối. result-retry-delays-ms: thời gian chờ giữa các lần báo
+  # kết quả cho AI khi lỗi mạng.
+  actions:
+    roles:
+      set_product_tax_category: ${AI_ACTION_ROLES_PRODUCT_TAX:ACCOUNTANT,OWNER}
+      update_company_tax_profile: ${AI_ACTION_ROLES_TAX_PROFILE:ADMIN,OWNER}
+    result-retry-delays-ms: ${AI_ACTION_RESULT_RETRY_DELAYS_MS:500,1000,2000}
 
 # Webhook SePay: secret HMAC do SePay cấp khi tạo webhook, tên header chứa chữ ký
 sepay:
