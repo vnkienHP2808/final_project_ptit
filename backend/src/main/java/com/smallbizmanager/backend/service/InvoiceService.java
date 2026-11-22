@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.LoyaltyProperties;
 import com.smallbizmanager.backend.dto.CartLine;
 import com.smallbizmanager.backend.dto.InvoiceItemCalc;
 import com.smallbizmanager.backend.dto.ValidatedCart;
@@ -83,6 +84,7 @@ public class InvoiceService {
     StockMovementRepository stockMovementRepository;
     CodeGenerator codeGenerator;
     TaxCategoryValidator taxCategoryValidator;
+    LoyaltyProperties loyalty;
 
     @Transactional
     public InvoiceDetailResponse createInvoiceCash(CreateInvoiceRequest request, Long creatorId) {
@@ -140,15 +142,9 @@ public class InvoiceService {
         }
         List<StockWarningResponse> stockWarnings = buildStockWarnings(cart.warehouse().getId(), cart.variantMap(), requestedByVariant);
 
-        Integer earnedPoints = 0;
-        if (cart.customer() != null) {
-            earnedPoints = cart.grandTotal().divide(BigDecimal.valueOf(10000), 0, RoundingMode.DOWN).intValue();
-            if (earnedPoints > 0) {
-                customerRepository.addPoints(cart.customer().getId(), earnedPoints);
-            }
-        }
+        addEarnedPoints(savedInvoice);
 
-        return toInvoiceDetailResponse(savedInvoice, invoiceItems, creator.getFullName(), earnedPoints, stockWarnings);
+        return toInvoiceDetailResponse(savedInvoice, invoiceItems, creator.getFullName(), stockWarnings);
     }
 
     @Transactional
@@ -208,6 +204,17 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceDetailResponse confirmInvoiceTransfer(Long invoiceId, Long userId){
+        return confirmTransfer(invoiceId, userId);
+    }
+
+    // Gán tay giao dịch ngân hàng vào đơn nháp: giao dịch DB riêng, để lỗi xác nhận không kéo rollback
+    // trạng thái NEEDS_REFUND mà BankTransactionService ghi lại (cùng cách autoConfirmTransfer của webhook)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public InvoiceDetailResponse confirmTransferForBankTransaction(Long invoiceId, Long userId){
+        return confirmTransfer(invoiceId, userId);
+    }
+
+    private InvoiceDetailResponse confirmTransfer(Long invoiceId, Long userId){
         Invoice invoice = lockTransferDraft(invoiceId, true);
 
         User user = userRepository.findById(userId)
@@ -276,20 +283,21 @@ public class InvoiceService {
         }
         List<StockWarningResponse> stockWarnings = buildStockWarnings(invoice.getWarehouse().getId(), variantMap, requestedByVariant);
 
-        Integer earnedPoints = 0;
-        if (invoice.getCustomer() != null) {
-            earnedPoints = invoice.getTotalAmount().divide(BigDecimal.valueOf(10000), 0, RoundingMode.DOWN).intValue();
-            if (earnedPoints > 0) {
-                customerRepository.addPoints(invoice.getCustomer().getId(), earnedPoints);
-            }
-        }
+        addEarnedPoints(invoice);
 
         return toInvoiceDetailResponse(
             invoice,
             items,
             user.getFullName(),
-            earnedPoints,
             stockWarnings);
+    }
+
+    // cộng điểm khi hóa đơn bán hoàn tất (tiền mặt lúc tạo, chuyển khoản lúc xác nhận)
+    private void addEarnedPoints(Invoice invoice) {
+        int earned = loyalty.pointsFor(invoice);
+        if (earned > 0) {
+            customerRepository.addPoints(invoice.getCustomer().getId(), earned);
+        }
     }
 
     @Transactional 
@@ -355,7 +363,6 @@ public class InvoiceService {
                 invoice,
                 items,
                 creatorName,
-                0,
                 List.of());
     }
 
@@ -592,7 +599,6 @@ public class InvoiceService {
             Invoice invoice,
             List<InvoiceItem> invoiceItems,
             String creatorName,
-            Integer earnedPoints,
             List<StockWarningResponse> stockWarnings) {
 
         List<InvoiceDetailResponse.InvoiceItemDetailResponse> itemResponses = invoiceItems.stream()
@@ -624,6 +630,7 @@ public class InvoiceService {
                 invoice.getStatus().name(),
                 invoice.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime(),
                 creatorName,
+                loyalty.pointsFor(invoice),
                 itemResponses,
                 stockWarnings
         );

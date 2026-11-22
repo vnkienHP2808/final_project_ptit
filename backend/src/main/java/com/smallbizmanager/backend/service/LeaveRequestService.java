@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -46,6 +47,7 @@ public class LeaveRequestService {
     AttendanceRepository attendanceRepository;
     AttendanceCalendarService attendanceCalendarService;
     ApplicationEventPublisher eventPublisher;
+    PayrollLockChecker payrollLockChecker;
 
     // tự đăng ký cho mình (nhân viên có tài khoản)
     @Transactional
@@ -115,6 +117,8 @@ public class LeaveRequestService {
         if (leaveRequest.getStatus() != LeaveStatus.PENDING) {
             throw new AppException("LEAVE_REQUEST_ALREADY_PROCESSED", "Đơn đã được xử lý, không thể duyệt lại", HttpStatus.CONFLICT);
         }
+        // duyệt đơn ghi chấm công, nên mọi tháng đơn đi qua phải chưa có bảng lương duyệt/chốt
+        requireNoLockedPayroll(leaveRequest.getStartDate(), leaveRequest.getEndDate());
 
         Employee employee = leaveRequest.getEmployee();
         // thông báo đếm toàn bộ ngày trong đơn; quỹ phép trừ theo ngày làm việc
@@ -211,6 +215,16 @@ public class LeaveRequestService {
         return leaveRequestRepository.searchLeaveRequestsEmployee(id, status, pageable)
                 .map(leaveRequest -> toCreateLeaveRequestResponse(leaveRequest, leaveRequest.getEmployee()));
     }
+    private void requireNoLockedPayroll(LocalDate start, LocalDate end) {
+        for (YearMonth ym = YearMonth.from(start); !ym.isAfter(YearMonth.from(end)); ym = ym.plusMonths(1)) {
+            if (payrollLockChecker.isLocked(ym.toString())) {
+                throw new AppException("PAYROLL_LOCKED",
+                        "Tháng %s đã có bảng lương duyệt/chốt, không duyệt được đơn nghỉ rơi vào tháng này".formatted(ym),
+                        HttpStatus.CONFLICT);
+            }
+        }
+    }
+
     private User getExistingUser(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND));
