@@ -14,6 +14,7 @@ import {
   SALARY_RULE_ROLES,
   STOCKTAKE_ROLES,
   SUPPLIER_READ_ROLES,
+  TAX_ALERT_ROLES,
   TAX_CATEGORY_ROLES
 } from '@/shared/constants/menu.constant'
 import MainLayout from './layout/main'
@@ -117,6 +118,16 @@ const router: RouteObject[] = [
           {
             path: 'tax-categories',
             lazy: () => import('./pages/tax-categories').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        // Cảnh báo thuế suất (Luồng 2): kế toán và chủ doanh nghiệp xử lý cảnh báo, chạy quét
+        element: <ProtectedRoute roles={TAX_ALERT_ROLES} />,
+        children: [
+          {
+            path: 'tax-alerts',
+            lazy: () => import('./pages/tax-alerts').then((m) => ({ Component: m.default }))
           }
         ]
       },

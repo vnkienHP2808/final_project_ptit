@@ -1,6 +1,5 @@
 import { formatDateText } from '@/shared/design-system'
 import type {
-  ChatCompanyContext,
   ChatHistoryMessage,
   ChatResponse,
   ChatSessionDetail,
@@ -78,7 +77,9 @@ const responseToTurn = (res: ChatResponse): AssistantTurn => ({
   isCorrect: null,
   time: clock(new Date()),
   productResolution: res.product_resolution,
-  memory: res.memory ?? null
+  memory: res.memory ?? null,
+  webSources: res.web_sources ?? [],
+  actions: res.actions ?? []
 })
 
 const historyToItem = (m: ChatHistoryMessage): ThreadItem => {
@@ -98,7 +99,9 @@ const historyToItem = (m: ChatHistoryMessage): ThreadItem => {
     needsExpert: Boolean(m.needs_expert),
     isCorrect: m.is_correct,
     time: clock(m.created_at),
-    productResolution: m.product_resolution ?? null
+    productResolution: m.product_resolution ?? null,
+    webSources: m.web_sources ?? [],
+    actions: m.actions ?? []
   }
 }
 
@@ -130,15 +133,6 @@ const addressText = (text: string, address?: { user: string } | null): string =>
 
 const historyToThread = (detail: ChatSessionDetail): ThreadItem[] => detail.messages.map(historyToItem)
 
-/** Ngữ cảnh doanh nghiệp: có ít nhất một trường thì gửi (thay ngữ cảnh đã lưu của phiên), không thì gửi {} */
-const toCompanyContext = (ctx: ChatCompanyContext): ChatCompanyContext => {
-  const out: ChatCompanyContext = {}
-  if (ctx.business_type?.trim()) out.business_type = ctx.business_type.trim()
-  if (ctx.tax_method?.trim()) out.tax_method = ctx.tax_method.trim()
-  if (ctx.industry?.trim()) out.industry = ctx.industry.trim()
-  return out
-}
-
 /** Chữ hiện trong bong bóng đang chờ theo giai đoạn AI báo về; chưa có giai đoạn thì dùng chữ mặc định */
 const STAGE_LABELS: Record<ChatStage, string> = {
   understanding: 'Đang đọc câu hỏi…',
@@ -163,6 +157,8 @@ const STAGE_DONE_LABELS: Record<ChatStage, string> = {
 
 /** Ghi một sự kiện tiến trình: giai đoạn mới đóng giai đoạn trước; dòng mô tả thuộc giai đoạn gần nhất */
 const addProgress = (trace: ThinkingTrace, event: ChatProgressEvent, now: number): ThinkingTrace => {
+  // Đoạn chữ của câu trả lời không phải một bước suy nghĩ
+  if (event.type === 'delta') return trace
   const stages = trace.stages.slice()
   const last = stages[stages.length - 1]
   if (event.type === 'stage') {
@@ -212,8 +208,7 @@ export {
   citationNumber,
   groupCitations,
   responseToTurn,
-  historyToThread,
-  toCompanyContext
+  historyToThread
 }
 
 /** Số sản phẩm tối đa gắn vào một câu hỏi (ô chọn sản phẩm và "Hỏi trợ lý về sản phẩm này") */

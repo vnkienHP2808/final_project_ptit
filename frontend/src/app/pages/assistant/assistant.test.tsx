@@ -223,7 +223,7 @@ afterEach(() => {
 it('creates a new session id in the URL and shows the empty state', async () => {
   renderPage()
   await waitFor(() => expect(sessionInUrl()).toMatch(/^[0-9a-f-]{36}$/))
-  expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Câu hỏi' })).toHaveValue('')
   // Phiên mới do FE tạo thì không cần tải lịch sử
   expect(ai.getSession).not.toHaveBeenCalled()
 })
@@ -239,7 +239,7 @@ it.each([
   expect(await screen.findByText(AI_GENERIC_ERROR)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Đóng lịch sử' }))
   expect(screen.getByRole('button', { name: 'Cuộc trò chuyện mới' })).toBeEnabled()
-  expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Câu hỏi' })).toHaveValue('')
 })
 
 it('the waiting bubble follows the stage the AI reports, then gives way to the answer', async () => {
@@ -296,6 +296,30 @@ it('a reply that only read the question shows no thinking panel and appears at o
   await waitFor(() => expect(sessionInUrl()).not.toBeNull())
   await ask('chào bạn')
   expect(await screen.findByText('Chào anh/chị, tôi có thể giúp gì?')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /suy nghĩ/ })).toBeNull()
+})
+
+it('a streamed dialogue reply shows each piece as it arrives, then stays as the answer', async () => {
+  let resolve!: (v: AxiosResponse<ChatResponse>) => void
+  let report!: (event: ChatProgressEvent) => void
+  ai.streamChat.mockImplementationOnce((_body, _key, onProgress) => {
+    report = onProgress!
+    return new Promise((r) => (resolve = r))
+  })
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  const sid = sessionInUrl()!
+  await ask('chào em')
+  act(() => report({ type: 'stage', stage: 'replying' }))
+  act(() => report({ type: 'delta', text: 'Chào anh, ' }))
+  expect(screen.getByText(/Chào anh,/)).toBeInTheDocument()
+  expect(screen.queryByText('Đang trả lời…')).toBeNull()
+  act(() => report({ type: 'delta', text: 'em giúp gì được ạ?' }))
+  expect(screen.getByText('Chào anh, em giúp gì được ạ?')).toBeInTheDocument()
+
+  await act(async () => resolve(ok({ ...answered(sid), answer: 'Chào anh, em giúp gì được ạ?', citations: [] })))
+  // Chữ đã hiện đủ khi stream: không hiện dần lần nữa, không có khối suy nghĩ
+  expect(screen.getAllByText('Chào anh, em giúp gì được ạ?')).toHaveLength(1)
   expect(screen.queryByRole('button', { name: /suy nghĩ/ })).toBeNull()
 })
 
@@ -513,7 +537,7 @@ it('opens a session from the URL and from the history list; loads more pages; st
 
   await userEvent.click(screen.getByRole('button', { name: 'Cuộc trò chuyện mới' }))
   await waitFor(() => expect(sessionInUrl()).toMatch(/^[0-9a-f-]{36}$/))
-  expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Câu hỏi' })).toHaveValue('')
 })
 
 it('history shows feedback already given and the expert author', async () => {
@@ -831,7 +855,6 @@ it('going Back to a conversation created in this tab reloads it instead of showi
   await waitFor(() => expect(sessionInUrl()).toBe(sidA))
   await waitFor(() => expect(ai.getSession).toHaveBeenCalledWith(sidA))
   expect(await screen.findByText('Câu trả lời phiên A đã lưu.')).toBeInTheDocument()
-  expect(screen.queryByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeNull()
 })
 
 it('clicking the open conversation in the history list reloads it (review 5)', async () => {

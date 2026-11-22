@@ -39,6 +39,8 @@ interface InvoiceDetail {
   status: InvoiceStatus
   createdAt: string
   createdByName: string | null
+  // điểm tích lũy hóa đơn này mang lại cho khách (0: khách lẻ, chưa hoàn tất, trả hàng)
+  earnedPoints: number
   items: InvoiceItemDetail[]
   stockWarnings: InvoiceStockWarning[]
 }

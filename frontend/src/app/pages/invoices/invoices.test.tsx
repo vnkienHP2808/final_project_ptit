@@ -110,6 +110,7 @@ const DETAIL: InvoiceDetail = {
   status: 'COMPLETED',
   createdAt: '2026-10-30T08:15:00',
   createdByName: 'Thu ngân',
+  earnedPoints: 125,
   items: [
     {
       variantId: 1,
@@ -325,6 +326,7 @@ describe('thao tác hóa đơn', () => {
     const total = within(tfoot).getByText('Tổng cộng').parentElement as HTMLElement
     expect(total).toHaveTextContent('1.250.000')
     expect(within(dialog).getByText('Hoàn tất').closest('.sb-badge')).not.toBeNull()
+    expect(within(dialog).getByText('+125 điểm')).toBeInTheDocument()
     // Hóa đơn đã hoàn tất thì không còn nút xác nhận/hủy
     expect(within(dialog).queryByRole('button', { name: 'Hủy hóa đơn' })).toBeNull()
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Đóng' })[0])

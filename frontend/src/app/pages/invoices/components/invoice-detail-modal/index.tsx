@@ -119,6 +119,10 @@ const InvoiceDetailModal = ({ invoice, loadingInvoiceId, onClose, onConfirm, onC
               { label: 'Trạng thái', value: <StatusBadge kind='invoice' status={invoice.status} /> },
               { label: 'Thời gian', value: <DateText value={invoice.createdAt} mode='datetime' /> },
               { label: 'Người tạo', value: invoice.createdByName || '—' },
+              {
+                label: 'Điểm tích lũy',
+                value: invoice.earnedPoints > 0 ? `+${formatNumber(invoice.earnedPoints)} điểm` : '—'
+              },
               { label: 'Số dòng hàng', value: invoice.items.length }
             ]}
           />

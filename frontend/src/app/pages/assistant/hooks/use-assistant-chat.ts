@@ -92,6 +92,9 @@ export function useAssistantChat({
   /** Các bước AI báo về cho câu đang chờ (khối "Đang suy nghĩ…"); null khi không chờ */
   const [thinking, setThinking] = useState<ThinkingTrace | null>(null)
   const thinkingRef = useRef<ThinkingTrace | null>(null)
+  /** Chữ câu xã giao AI đang gửi dần (sự kiện delta), hiện ngay như Claude/ChatGPT; rỗng khi không có */
+  const [liveAnswer, setLiveAnswer] = useState('')
+  const liveRef = useRef('')
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [feedbackPending, setFeedbackPending] = useState<string | null>(null)
@@ -112,6 +115,8 @@ export function useAssistantChat({
     setStage(null)
     thinkingRef.current = value ? { startedAt: Date.now(), stages: [] } : null
     setThinking(thinkingRef.current)
+    liveRef.current = ''
+    setLiveAnswer('')
   }
 
   const load = useCallback(async (sid: string) => {
@@ -203,16 +208,23 @@ export function useAssistantChat({
         aiService.newIdempotencyKey(),
         (event) => {
           if (sessionRef.current !== sid || !busyRef.current || !thinkingRef.current) return
+          if (event.type === 'delta') {
+            liveRef.current += event.text
+            setLiveAnswer(liveRef.current)
+            return
+          }
           if (event.type === 'stage') setStage(event.stage)
           thinkingRef.current = addProgress(thinkingRef.current, event, Date.now())
           setThinking(thinkingRef.current)
         }
       )
       const trace = thinkingRef.current
-      // Câu trả lời đến qua stream hiện dần như đang viết (kể cả câu xã giao); khối suy nghĩ chỉ khi AI đã tra cứu
+      // Câu trả lời đến qua stream hiện dần như đang viết; chữ đã gửi dần (delta) thì đã hiện đủ, không hiện lại.
+      // Khối suy nghĩ chỉ khi AI đã tra cứu.
+      const streamed = liveRef.current.length > 0
       pushItem(sid, {
         ...responseToTurn(data),
-        ...(trace?.stages.length ? { reveal: true } : {}),
+        ...(trace?.stages.length && !streamed ? { reveal: true } : {}),
         ...(worthShowing(trace) ? { thinking: finishTrace(trace, Date.now()) } : {})
       })
       callbacks.current.onSettled?.()
@@ -263,6 +275,7 @@ export function useAssistantChat({
     busy,
     stage,
     thinking,
+    liveAnswer,
     loading,
     loadError,
     feedbackPending,

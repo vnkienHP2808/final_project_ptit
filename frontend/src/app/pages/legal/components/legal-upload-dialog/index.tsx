@@ -44,6 +44,8 @@ interface LegalUploadDialogProps {
   open: boolean
   /** Có = tải phiên bản mới cho văn bản này; không = văn bản mới */
   target: LegalDocumentDetail | null
+  /** Văn bản mới điền sẵn vài trường (vd. từ đề xuất bổ sung: số hiệu, tên) */
+  prefill?: Partial<LegalMetadataValues> | null
   onClose: () => void
   onUploaded: (documentId: string) => void
 }
@@ -52,7 +54,7 @@ interface LegalUploadDialogProps {
  * Tải văn bản (hoặc phiên bản mới) lên: AI xếp hàng nạp rồi để ở trạng thái "Chờ duyệt".
  * Trợ lý chưa dùng cho tới khi người duyệt công bố.
  */
-const LegalUploadDialog = ({ open, target, onClose, onUploaded }: LegalUploadDialogProps) => {
+const LegalUploadDialog = ({ open, target, prefill, onClose, onUploaded }: LegalUploadDialogProps) => {
   const [files, setFiles] = useState<File[]>([])
   const [meta, setMeta] = useState<LegalMetadataValues>(EMPTY_METADATA)
   const [relations, setRelations] = useState<RelationRow[]>([])
@@ -63,11 +65,11 @@ const LegalUploadDialog = ({ open, target, onClose, onUploaded }: LegalUploadDia
   useEffect(() => {
     if (!open) return
     setFiles([])
-    setMeta(target ? fromDoc(target) : EMPTY_METADATA)
+    setMeta(target ? fromDoc(target) : { ...EMPTY_METADATA, ...prefill })
     setRelations([])
     setSubmitted(false)
     setError(null)
-  }, [open, target])
+  }, [open, target, prefill])
 
   const invalid =
     !files.length || Object.keys(metadataErrors(meta)).length > 0 || relations.some((r) => relationError(r))

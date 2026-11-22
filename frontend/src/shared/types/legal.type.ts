@@ -270,7 +270,28 @@ interface LegalReading {
   outline_available: boolean
 }
 
+type CorpusSuggestionStatus = 'open' | 'dismissed' | 'ingested'
+
+/** Văn bản trợ lý gặp khi tìm web mà kho chưa có (spec 2026-11-20-web-search §4.5), chỉ người duyệt xem */
+interface CorpusSuggestion {
+  id: string
+  document_number: string
+  title: string
+  url: string
+  domain: string
+  kind: 'official' | 'secondary'
+  seen_count: number
+  first_seen_at: string
+  last_seen_at: string
+  status: CorpusSuggestionStatus
+  handled_by: number | null
+  handled_at: string | null
+  note: string | null
+}
+
 export type {
+  CorpusSuggestion,
+  CorpusSuggestionStatus,
   LegalReading,
   LegalReadingAmendment,
   LegalReadingAppendix,
