@@ -45,9 +45,6 @@ def _normal(text: str | None) -> str:
     return unicodedata.normalize("NFC", text or "").lower()
 
 
-def mentions_flag(fact: CitFact) -> bool:
-    quote = _normal(fact["quote"])
-    return any(word in quote for word in KEYWORDS.get(fact["field"], ()))
 
 
 def _parse(tokens: list[str], keywords: list[tuple[str, ...]]) -> list[Item]:

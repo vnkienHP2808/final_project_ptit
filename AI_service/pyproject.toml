@@ -32,6 +32,8 @@ local = ["sentence-transformers>=3.0,<6.0"]
 eval = ["matplotlib>=3.8,<4.0"]
 # Optional TypeSafe decision layer; baseline does not import the SDK.
 jev = ["typesafe-sdk==0.7.5"]
+# MCP server exposing the agent's tools to MCP clients (spec 2026-11-18-agent-tools): uv sync --extra mcp
+mcp = ["mcp>=1.10,<2"]
 
 [dependency-groups]
 dev = [

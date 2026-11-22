@@ -1,4 +1,4 @@
--- Generated from AI_service Alembic revision 0012. Do not edit by hand.
+-- Generated from AI_service Alembic revision 0015. Do not edit by hand.
 -- For an EMPTY AI database only; existing installations must use alembic upgrade head.
 -- Requires PostgreSQL with pgvector. Never execute against the ERP database.
 BEGIN;
@@ -930,6 +930,85 @@ ALTER TABLE user_memories ADD CONSTRAINT ck_user_memories_kind CHECK (kind IN ('
 ALTER TABLE chat_messages ADD COLUMN embedding VECTOR(1024);
 
 UPDATE alembic_version SET version_num='0012' WHERE alembic_version.version_num = '0011';
+
+-- Running upgrade 0012 -> 0013
+
+ALTER TABLE legal_document_versions ADD COLUMN outline JSONB DEFAULT '{}'::jsonb NOT NULL;
+
+UPDATE alembic_version SET version_num='0013' WHERE alembic_version.version_num = '0012';
+
+-- Running upgrade 0013 -> 0014
+
+CREATE TABLE corpus_suggestions (
+    id UUID NOT NULL, 
+    document_number VARCHAR(100) NOT NULL, 
+    title TEXT NOT NULL, 
+    url TEXT NOT NULL, 
+    domain VARCHAR(255) NOT NULL, 
+    kind VARCHAR(20) NOT NULL, 
+    seen_count INTEGER DEFAULT 1 NOT NULL, 
+    first_seen_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    last_seen_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    status VARCHAR(20) DEFAULT 'open' NOT NULL, 
+    handled_by BIGINT, 
+    handled_at TIMESTAMP WITH TIME ZONE, 
+    note TEXT, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_corpus_suggestions_status CHECK (status IN ('open', 'dismissed', 'ingested')), 
+    CONSTRAINT ck_corpus_suggestions_kind CHECK (kind IN ('official', 'secondary')), 
+    CONSTRAINT ck_corpus_suggestions_seen_count CHECK (seen_count >= 1)
+);
+
+CREATE UNIQUE INDEX uq_corpus_suggestions_open_number ON corpus_suggestions (document_number) WHERE status = 'open';
+
+CREATE INDEX ix_corpus_suggestions_status_seen ON corpus_suggestions (status, seen_count);
+
+UPDATE alembic_version SET version_num='0014' WHERE alembic_version.version_num = '0013';
+
+-- Running upgrade 0014 -> 0015
+
+CREATE TABLE agent_actions (
+    id UUID NOT NULL, 
+    session_id VARCHAR(100) NOT NULL, 
+    turn_id UUID NOT NULL, 
+    message_id UUID, 
+    user_id BIGINT, 
+    label VARCHAR(8) NOT NULL, 
+    kind VARCHAR(40) NOT NULL, 
+    target_key VARCHAR(60) NOT NULL, 
+    target JSONB NOT NULL, 
+    before JSONB NOT NULL, 
+    after JSONB NOT NULL, 
+    evidence JSONB DEFAULT '[]'::jsonb NOT NULL, 
+    status VARCHAR(20) DEFAULT 'proposed' NOT NULL, 
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    claim_token UUID, 
+    claimed_at TIMESTAMP WITH TIME ZONE, 
+    claimed_by BIGINT, 
+    outcome VARCHAR(20), 
+    applied_at TIMESTAMP WITH TIME ZONE, 
+    undo_until TIMESTAMP WITH TIME ZONE, 
+    undone_at TIMESTAMP WITH TIME ZONE, 
+    result_detail TEXT, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_agent_actions_kind CHECK (kind IN ('set_product_tax_category', 'update_company_tax_profile')), 
+    CONSTRAINT ck_agent_actions_status CHECK (status IN ('proposed', 'expired', 'dismissed', 'superseded', 'claimed', 'applied', 'stale', 'failed', 'undo_claimed', 'undone')), 
+    CONSTRAINT ck_agent_actions_outcome CHECK (outcome IS NULL OR outcome IN ('applied', 'stale', 'failed', 'undone', 'undo_stale', 'undo_failed')), 
+    FOREIGN KEY(session_id) REFERENCES chat_sessions (id) ON DELETE CASCADE, 
+    FOREIGN KEY(message_id) REFERENCES chat_messages (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_agent_actions_session ON agent_actions (session_id, turn_id);
+
+CREATE INDEX ix_agent_actions_message ON agent_actions (message_id);
+
+CREATE INDEX ix_agent_actions_user_status ON agent_actions (user_id, status);
+
+CREATE UNIQUE INDEX uq_agent_actions_open_target ON agent_actions (session_id, kind, target_key) WHERE status = 'proposed';
+
+UPDATE alembic_version SET version_num='0015' WHERE alembic_version.version_num = '0014';
 
 COMMIT;
 

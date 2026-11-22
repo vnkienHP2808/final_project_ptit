@@ -52,6 +52,13 @@ class ERPDataTool:
         return {k: v for k, v in (rows[0] if rows else {}).items() if v not in (None, "UNKNOWN")}
 
     @product_read_errors
+    async def tax_profile(self) -> dict:
+        """The raw tax profile a confirmed action may change (spec 2026-11-21-agent-confirmed-actions §3.2)."""
+        rows = await self._rows("SELECT id, business_type, vat_method, main_industry FROM company_info "
+                                "ORDER BY id LIMIT 1")
+        return dict(rows[0]) if rows else {}
+
+    @product_read_errors
     async def products(self, scope: dict[str, object]) -> list[dict[str, object]]:
         filters = ["NOT p.is_deleted"]
         limit = scope.get("limit", 100)
@@ -74,6 +81,11 @@ class ERPDataTool:
                            f"(SELECT 1 FROM unnest(CAST(:search_tokens AS text[])) token "
                            f"WHERE token = ANY(string_to_array({name}, ' '))))")
             priority = f"CASE WHEN {exact_sku} THEN 0 WHEN {exact_name} THEN 1 ELSE 2 END, "
+        if "after_id" in scope:  # keyset paging for a scan of every product (spec 2026-11-19-tax-alert-scan)
+            if type(scope["after_id"]) is not int or scope["after_id"] < 0:
+                raise ValueError("after_id must be a non-negative integer")
+            filters.append("p.id > :after_id")
+            parameters["after_id"] = scope["after_id"]
         for key, column in (("product_ids", "p.id"), ("category_ids", "p.category_id")):
             if key in scope:
                 ids = scope[key]
@@ -122,6 +134,26 @@ class ERPDataTool:
             {"reference_id": reference_id, "days": days},
         )
         return [float(row["quantity"]) for row in rows]
+
+    @product_read_errors
+    async def tax_categories(self) -> list[dict]:
+        """ERP tax categories (Luồng 2: the category Java applies when the accountant confirms an alert)."""
+        return await self._rows("SELECT id, code, rate, tax_type, treatment FROM tax_categories ORDER BY id")
+
+    async def sold_product_ids(self, days: int = 30) -> set[int]:
+        """Products with a completed sale in the last `days` days (Luồng 2 severity)."""
+        if not 1 <= days <= 3650:
+            raise ValueError("days must be between 1 and 3650")
+        rows = await self._rows(
+            """
+            SELECT DISTINCT v.product_id FROM invoices i JOIN invoice_items li ON li.invoice_id = i.id
+            JOIN product_variants v ON v.id = li.variant_id
+            WHERE i.status = 'COMPLETED' AND i.type = 'SALE'
+                AND i.created_at >= CURRENT_DATE - CAST(:days AS integer) + 1
+        """,
+            {"days": days},
+        )
+        return {int(row["product_id"]) for row in rows}
 
     async def sales_series(self, product_id: int) -> list[float]:
         return await self._sales("p.id", product_id, 180)

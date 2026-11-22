@@ -7,9 +7,10 @@ from app.entrypoints import admin, jobs
 from app.entrypoints.errors import install_error_handlers
 from app.entrypoints.lifespan import lifespan
 from app.modules.calculators import api as calculators
-from app.modules.forecasting import api as forecast
 from app.modules.ingestion import api as documents
+from app.modules.ingestion import suggestions_api as suggestions
 from app.modules.tax_alert import api as tax
+from app.modules.tax_qa import actions_api as actions
 from app.modules.tax_qa import api as chat
 
 settings = get_settings()
@@ -20,7 +21,8 @@ install_error_handlers(app)
 
 # Every /ai route requires the internal JWT issued by Spring Boot; /health stays public for probes.
 protected = [Depends(require_internal_jwt)]
-for module in (chat, documents, tax, forecast, jobs, admin, calculators):
+# suggestions before documents: /ai/documents/{document_id} would read "suggestions" as an id
+for module in (chat, actions, suggestions, documents, tax, jobs, admin, calculators):
     app.include_router(module.router, dependencies=protected)
 app.include_router(documents.audit_router, dependencies=protected)  # GET /ai/admin/audit (legal_read)
 

@@ -32,6 +32,70 @@ class ChatRequest(BaseModel):
     use_memory: bool = Field(default=True, description="false: trò chuyện tạm, không dùng và không tạo bộ nhớ")
 
 
+class WebSourceDocument(BaseModel):
+    number: str
+    in_corpus: bool | None = None  # None: the corpus lookup failed
+
+
+class WebSource(BaseModel):
+    """A web result beside the answer (spec 2026-11-20-web-search §4.4): a reference not checked against the corpus,
+    never a citation."""
+    label: str
+    title: str
+    url: str
+    domain: str
+    kind: Literal["official", "secondary"]
+    documents: list[WebSourceDocument] = Field(default_factory=list)
+
+
+class ActionEvidence(BaseModel):
+    label: str
+    document_number: str | None = None
+    structure_path: str | None = None
+
+
+class ActionChange(BaseModel):
+    field: str
+    label: str
+    before: str
+    after: str
+
+
+class ActionCard(BaseModel):
+    """An ERP change the agent proposed (spec 2026-11-21-agent-confirmed-actions §3.3); text built by code."""
+    id: UUID
+    label: str
+    kind: Literal["set_product_tax_category", "update_company_tax_profile"]
+    title: str
+    changes: list[ActionChange]
+    evidence: list[ActionEvidence] = Field(default_factory=list)
+    status: Literal["proposed", "expired", "dismissed", "superseded", "claimed", "applied", "stale", "failed",
+                    "undo_claimed", "undone"]
+    expires_at: datetime
+    undo_until: datetime | None = None
+    result_detail: str | None = None
+
+
+class ActionClaimBody(BaseModel):
+    op: Literal["apply", "undo"]
+
+
+class ActionClaim(BaseModel):
+    id: UUID
+    kind: str
+    op: Literal["apply", "undo"]
+    target: dict
+    before: dict
+    after: dict
+    claim_token: UUID
+
+
+class ActionResultBody(BaseModel):
+    claim_token: UUID
+    outcome: Literal["applied", "stale", "failed", "undone", "undo_stale", "undo_failed"]
+    detail: str | None = Field(default=None, max_length=1000)
+
+
 class ChatResponse(BaseModel):
     session_id: str
     message_id: str
@@ -51,6 +115,8 @@ class ChatResponse(BaseModel):
     product_resolution: dict[str, Any] | None = None
     # memory v2: what this turn saved/forgot and which memories it used (null without memory)
     memory: dict[str, Any] | None = None
+    web_sources: list[WebSource] | None = None  # spec 2026-11-20-web-search: null when the turn did not search the web
+    actions: list[ActionCard] | None = None  # spec 2026-11-21-agent-confirmed-actions: cards by code
 
 
 class ExpertReviewRequest(BaseModel):
@@ -155,18 +221,33 @@ class ProductInput(BaseModel):
     category: str | None = None
     hs_code: str | None = None
     tax_category_id: int | None = None
+    # ERP category id: the accountant's category mapping rules match on it (spec 2026-11-19-tax-alert-scan §5).
+    category_id: int | None = None
 
 
 class TaxCheckRequest(BaseModel):
     product: ProductInput
 
 
+class LegalBasisItem(BaseModel):
+    legal_document_id: str | None = None
+    chunk_id: str | None = None
+    document_number: str | None = None
+    structure_path: str | None = None
+    quote: str | None = None
+
+
 class TaxCheckResponse(BaseModel):
+    """The rule layer's answer while the product form is open; "pending" leaves the decision to the scan."""
     verdict: Literal["ok", "mismatch", "pending"]
     rule_code: str | None = None
+    severity: Literal["high", "medium", "low"] | None = None
     suggested_rate: float | None = None
-    legal_basis: list[dict[str, Any]] = Field(default_factory=list)
-    job_id: str | None = None
+    suggested_treatment: str | None = None
+    suggested_tax_category_id: int | None = None
+    reasoning: str | None = None
+    legal_basis: list[LegalBasisItem] = Field(default_factory=list)
+    job_id: str | None = None  # kept for older callers; the check is instant and never queues a job
 
 
 class JobCreated(BaseModel):
@@ -542,3 +623,32 @@ class CalculatorRuleCreate(BaseModel):
 class CalculatorRuleConfirm(BaseModel):
     expected_updated_at: datetime = Field(description="updated_at the reviewer saw; 409 stale_rule if it changed")
     reason: str | None = Field(default=None, max_length=4000)
+
+
+class CorpusSuggestionItem(BaseModel):
+    """A document the web named and the corpus lacks (spec 2026-11-20-web-search §4.5)."""
+    id: str
+    document_number: str
+    title: str
+    url: str
+    domain: str
+    kind: Literal["official", "secondary"]
+    seen_count: int
+    first_seen_at: datetime
+    last_seen_at: datetime
+    status: Literal["open", "dismissed", "ingested"]
+    handled_by: int | None = None
+    handled_at: datetime | None = None
+    note: str | None = None
+
+
+class CorpusSuggestionPage(BaseModel):
+    items: list[CorpusSuggestionItem]
+    page: int
+    size: int
+    total: int
+
+
+class CorpusSuggestionPatch(BaseModel):
+    status: Literal["dismissed", "ingested"]
+    note: str | None = Field(default=None, max_length=2000)

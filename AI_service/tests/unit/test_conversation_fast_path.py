@@ -10,6 +10,9 @@ from app.infrastructure.llm.gateway import build_routes
 from app.modules.tax_qa.application.conversation_screen import EXAMPLES, ConversationScreen, load_examples
 from app.modules.tax_qa.workflows.graph import run_tax_qa
 from app.modules.tax_qa.workflows.schemas import ConversationResult
+from app.prompts.registry import render_prompt
+from app.shared.errors import LLMUnavailableError
+from app.shared.progress import listening
 from app.shared.tracing import TraceContext
 from tests.unit.test_conversation import conversation_deps
 from tests.unit.test_tax_qa_graph import request
@@ -128,3 +131,64 @@ async def test_examples_are_embedded_once():
     first, second = await screen.screen("Hello"), await screen.screen("5 tỷ")
     assert screen.embedder.batches == 2  # one batch per label, on the first call only
     assert first["dialogue_only"] and not second["dialogue_only"]
+
+
+# plan 2026-11-20-conversation-streaming: clear dialogue streams plain text to the reader as the model writes it.
+
+def streaming_deps(**kwargs):
+    dependency, gateway, retrieval, provider, embedder = screened_deps(**kwargs)
+    settings = dependency.settings.model_copy(update={"tax_qa_conversation_stream_enabled": True})
+    return replace(dependency, settings=settings), gateway, retrieval, provider
+
+
+async def test_clear_dialogue_streams_its_reply_piece_by_piece():
+    dependency, gateway, retrieval, provider = streaming_deps()
+    seen = []
+    with listening(lambda kind, data: seen.append((kind, data))):
+        result = await run_tax_qa(request("Hello"), dependency, TraceContext())
+    assert [d["text"] for k, d in seen if k == "delta"] == ["Chào ", "anh!"]
+    assert result["answer"] == "Chào anh!" and result["intent"] == "conversation" and result["status"] == "answered"
+    assert result["citation_check"]["streamed"] is True
+    assert [(c["task"], c["schema"]) for c in gateway.calls] == [("conversation", "stream")]
+    assert "không JSON" in gateway.calls[0]["system"]
+    assert retrieval.search_calls == [] and provider.calls == []
+
+
+async def test_a_streamed_reply_without_a_listener_is_the_same_answer():
+    dependency, gateway, _, _ = streaming_deps()
+    result = await run_tax_qa(request("Hello"), dependency)
+    assert result["answer"] == "Chào anh!"
+
+
+async def test_a_mixed_message_is_still_routed_not_streamed():
+    dependency, gateway, retrieval, _ = streaming_deps(intent="tax_question")
+    result = await run_tax_qa(request("chào em, thuế gtgt bánh?"), dependency)
+    assert result["intent"] == "tax_question" and retrieval.search_calls
+    assert all(c["schema"] != "stream" for c in gateway.calls)
+
+
+async def test_streaming_off_keeps_the_routed_json_reply():
+    dependency, gateway, _, _, _ = screened_deps()
+    result = await run_tax_qa(request("Hello"), dependency)
+    assert result["answer"] == "Phản hồi do model kiểm thử tạo."
+    assert [c["schema"] for c in gateway.calls] == ["ConversationResult"]
+
+
+@pytest.mark.parametrize("pieces", [LLMUnavailableError("down"), ["Chào ", LLMUnavailableError("cut")]])
+async def test_a_failed_stream_ends_the_turn_with_the_usual_error_reply(pieces):
+    dependency, gateway, _, _ = streaming_deps()
+    gateway.set("conversation_stream", pieces)
+    result = await run_tax_qa(request("Hello"), dependency)
+    assert result["status"] == "error" and result["error_code"] == "conversation_unavailable"
+
+
+async def test_citation_labels_never_reach_the_saved_reply():
+    dependency, gateway, _, _ = streaming_deps()
+    gateway.set("conversation_stream", ["Chào anh [C1]", "!"])
+    result = await run_tax_qa(request("Hello"), dependency)
+    assert result["answer"] == "Chào anh!"
+
+
+def test_the_reply_prompt_asks_for_plain_text_and_keeps_the_guardrails():
+    system, user = render_prompt("conversation_reply", "v1", history="", question="Hello")
+    assert "không JSON" in system and "[C1]" in system and "Hello" in user
