@@ -46,7 +46,27 @@ async def document_ingestion(job: AIJob) -> dict:
                 await session.commit()
 
 
-HANDLERS: dict[str, JobHandler] = {"system_probe": system_probe, "document_ingestion": document_ingestion}
+async def tax_scan(job: AIJob) -> dict:
+    """Luồng 2 job (spec 2026-11-19-tax-alert-scan): scope = {product_ids?, category_ids?, on_date?}."""
+    from app.bootstrap import get_tax_scan_deps
+    from app.infrastructure.persistence.traces import trace_rows
+    from app.modules.tax_alert.workflow import run_scan
+    from app.shared.tracing import TraceContext
+
+    if not get_settings().tax_alert_scan_enabled:
+        raise NotImplementedError("tax_scan is off (TAX_ALERT_SCAN_ENABLED=false)")
+    trace = TraceContext(trace_id=job.trace_id, flow="tax_alert", job_id=job.id)
+    try:
+        return await run_scan(get_tax_scan_deps(), job.scope or {}, job_id=job.id, trace=trace)
+    finally:
+        if trace.events:
+            async with get_session_factory()() as session:
+                session.add_all(trace_rows(trace))
+                await session.commit()
+
+
+HANDLERS: dict[str, JobHandler] = {"system_probe": system_probe, "document_ingestion": document_ingestion,
+                                   "tax_scan": tax_scan}
 
 _callback_tasks: set[asyncio.Task] = set()
 
@@ -112,7 +132,9 @@ async def process_job(job_id: str, *, reclaimed: bool = False) -> bool:
             if handler is None:
                 raise NotImplementedError(f"No handler registered for {job.job_type}")
             result = await handler(job)
-            await finish_job(session, job, "done", result)
+            # A handler that finished with per-item errors (tax_scan: a failed model batch) did not do all its work.
+            partial = isinstance(result, dict) and bool(result.get("errors"))
+            await finish_job(session, job, "partial_failed" if partial else "done", result)
         except NotImplementedError as exc:
             await session.rollback()
             job = await session.get(AIJob, job_id)

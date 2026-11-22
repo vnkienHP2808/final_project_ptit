@@ -156,8 +156,9 @@ class RetrievalService:
             )
 
     async def rerank(
-        self, query: str, candidates: list[RetrievedChunk], top_k: int | None = None
+        self, query: str, candidates: list[RetrievedChunk], top_k: int | None = None, local: bool = True
     ) -> list[RetrievedChunk]:
+        """local=False keeps the fused order without the cross-encoder (JEV fallback, jev_fallback_local_rerank)."""
         top_k = top_k or self.settings.rerank_top_k
         if not candidates:
             return []
@@ -174,7 +175,7 @@ class RetrievalService:
                 )
             return rows[:top_k]
 
-        if self.reranker is None:
+        if self.reranker is None or not local:
             return select(candidates)
         pool = candidates[: self.settings.rerank_candidates]
         try:
@@ -195,6 +196,26 @@ class RetrievalService:
         """Passages pinned by path (spec 2026-11-02 §3); none when the repository cannot read them."""
         lookup = getattr(self.repository, "passages_by_path", None)
         return await lookup(targets, on_date) if lookup else []
+
+    async def article_parts(self, document_number: str, path: str, on_date):
+        """An article and the passages under it (read_article, spec 2026-11-18); none without a repository method."""
+        lookup = getattr(self.repository, "article_parts", None)
+        return await lookup(document_number, path, on_date) if lookup else []
+
+    def consolidated_copies(self) -> dict:
+        """Originals the corpus keeps only as a consolidated copy (read_article reads the copy)."""
+        lookup = getattr(self.repository, "consolidated_copies", None)
+        return lookup() if lookup else {}
+
+    async def known_documents(self, numbers: set[str]) -> set[str]:
+        """The document numbers the corpus holds (search_web, spec 2026-11-20); none without a repository method."""
+        lookup = getattr(self.repository, "known_documents", None)
+        return await lookup(numbers) if lookup else set()
+
+    async def documents_in_force(self, on_date):
+        """(number, title, effective_from) of the documents in force (read_article resolves a document by name)."""
+        lookup = getattr(self.repository, "documents_in_force", None)
+        return await lookup(on_date) if lookup else []
 
     async def expand_context(
         self, chunks: list[RetrievedChunk], max_tokens: int | None = None, on_date: date | None = None

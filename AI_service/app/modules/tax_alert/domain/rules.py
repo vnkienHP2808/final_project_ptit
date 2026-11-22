@@ -1,0 +1,160 @@
+"""Luồng 2 domain (spec 2026-11-19-tax-alert-scan §3): the rule layer that decides before any model call, the code check
+of a model verdict, severity, the alert fingerprint and the scan summary. Pure functions: no I/O, no model."""
+
+import hashlib
+import json
+from collections import Counter
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.shared.tax_categories import TAXED_RATES as TAXED_RATES
+from app.shared.tax_categories import matching_tax_category as matching_tax_category
+
+UNTAXED = {"EXEMPT", "NOT_SUBJECT"}
+SUGGESTABLE = ("TAXABLE", "ZERO_RATED", "EXEMPT")
+GAP_FOR_HIGH = Decimal(5)  # percentage points (Kien_truc_luong_AI §4.4.5)
+SEVERITY_NAMES = {"high": "mức cao", "medium": "mức trung bình", "low": "mức thấp"}
+
+
+@dataclass(frozen=True)
+class FeedbackState:
+    """The accountant's latest answer on the product, and the product version it answered."""
+    action: str  # confirm | dismiss | override
+    product_updated_at: datetime | None
+
+
+@dataclass(frozen=True)
+class RuleVerdict:
+    kind: Literal["ok", "alert", "undecided"]
+    rule_code: str | None = None
+    severity: str | None = None
+    suggested_rate: Decimal | None = None
+    suggested_treatment: str | None = None
+    reasoning: str | None = None
+    legal_document_id: str | None = None
+
+
+def in_domain(treatment: str | None, rate: Decimal | None) -> bool:
+    if treatment in UNTAXED:
+        return True
+    return rate is not None and Decimal(rate) in TAXED_RATES.get(treatment or "", set())
+
+
+def rule_verdict(product: dict, feedback: FeedbackState | None, mappings: list[dict]) -> RuleVerdict:
+    """§3.1, in order: what the accountant already answered for this version of the product, the value domain, a
+    category mapping; anything else goes to the model."""
+    if product.get("tax_type") != "VAT":
+        return RuleVerdict("ok", "other_tax_type")
+    if feedback is not None and feedback.product_updated_at == product.get("updated_at"):
+        return RuleVerdict("ok", "confirmed")
+    treatment, rate = product.get("treatment"), product.get("rate")
+    if treatment == "UNCLASSIFIED":
+        return RuleVerdict("alert", "unclassified", "medium",
+                           reasoning="Sản phẩm gắn loại thuế chưa phân loại; cần chọn thuế suất GTGT.")
+    if not in_domain(treatment, rate):
+        return RuleVerdict("alert", "value_domain", "high",
+                           reasoning=f"Mức {rate}% với cách tính {treatment} không phải thuế suất GTGT hợp lệ.")
+    for mapping in mappings:  # tax_rules rows of type category_mapping, in priority order
+        if mapping.get("category_id") != product.get("category_id"):
+            continue
+        allowed = {Decimal(str(r)) for r in mapping.get("allowed_rates") or []}
+        if Decimal(rate or 0) in allowed:
+            return RuleVerdict("ok", "category_mapping")
+        suggested = next(iter(allowed)) if len(allowed) == 1 else None
+        return RuleVerdict("alert", "category_mapping", None, suggested,
+                           None if suggested is None else ("TAXABLE" if suggested else "ZERO_RATED"),
+                           "Nhóm hàng có thuế suất xác định trong bảng luật của kế toán.",
+                           mapping.get("legal_document_id"))
+    return RuleVerdict("undecided")
+
+
+class BasisRef(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(description="Nhãn đoạn NGUỒN, dạng C#.")
+    quote_index: int = Field(description="Số thứ tự câu [Q#] trong đoạn đó.")
+
+
+class ProductVerdict(BaseModel):
+    """The model's verdict on one product (prompt tax_alert_evaluate)."""
+    model_config = ConfigDict(extra="forbid")
+    product_id: int
+    verdict: Literal["ok", "mismatch", "unsure"]
+    suggested_rate: float | None = Field(description="Thuế suất GTGT đúng (%), khi verdict = mismatch.")
+    suggested_treatment: Literal["TAXABLE", "ZERO_RATED", "EXEMPT"] | None
+    basis: list[BasisRef] = Field(description="Các câu nguồn quyết định thuế suất đúng.")
+    reasoning: str = Field(description="Tối đa 2 câu: sản phẩm thuộc nhóm nào trong câu nguồn.")
+
+
+class ProductVerdicts(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    verdicts: list[ProductVerdict]
+
+
+@dataclass(frozen=True)
+class CheckedVerdict:
+    verdict: Literal["ok", "mismatch", "unsure"]
+    reason: str | None = None
+    suggested_rate: Decimal | None = None
+    suggested_treatment: str | None = None
+    quotes: list[tuple[str, str]] | None = None
+
+
+def check_verdict(verdict: ProductVerdict, product: dict, sources: dict[str, list[str]]) -> CheckedVerdict:
+    """§3.2: a mismatch stands only with quotes that are in the sources and a suggestion in the value domain that
+    differs from the current one; otherwise it is unsure (counted, no alert)."""
+    if verdict.verdict != "mismatch":
+        return CheckedVerdict(verdict.verdict)
+    if not verdict.basis:
+        return CheckedVerdict("unsure", "no_basis")
+    quotes = []
+    for ref in verdict.basis:
+        sentences = sources.get(ref.label) or []
+        if not 1 <= ref.quote_index <= len(sentences):
+            return CheckedVerdict("unsure", "citation_not_in_sources")
+        quotes.append((ref.label, sentences[ref.quote_index - 1]))
+    treatment = verdict.suggested_treatment
+    if treatment is None:
+        return CheckedVerdict("unsure", "no_suggestion")
+    rate = Decimal(0) if treatment == "EXEMPT" else (
+        None if verdict.suggested_rate is None else Decimal(str(verdict.suggested_rate)))
+    if rate is None:
+        return CheckedVerdict("unsure", "no_suggestion")
+    if not in_domain(treatment, rate):
+        return CheckedVerdict("unsure", "rate_outside_domain")
+    if treatment == product.get("treatment") and rate == Decimal(product.get("rate") or 0):
+        return CheckedVerdict("unsure", "same_as_current")
+    return CheckedVerdict("mismatch", None, rate, treatment, quotes)
+
+
+def alert_severity(current: Decimal | None, suggested: Decimal | None, sold_recently: bool) -> str:
+    """Deterministic (§3.2): a gap of 5 points or more on a product sold in the last 30 days is high."""
+    if suggested is None or current is None:
+        return "medium"
+    return "high" if abs(Decimal(current) - Decimal(suggested)) >= GAP_FOR_HIGH and sold_recently else "medium"
+
+
+def fingerprint(product: dict, suggested_rate: Decimal | None, suggested_treatment: str | None,
+                basis_document: str | None) -> str:
+    """Same product content and same suggestion ⇒ same open alert (the unique index de-duplicates)."""
+    key = [product.get("id"), product.get("name") or "", product.get("description") or "", product.get("category_id"),
+           product.get("tax_category_id"), None if suggested_rate is None else str(Decimal(suggested_rate).normalize()),
+           suggested_treatment, basis_document]
+    return hashlib.sha256(json.dumps(key, ensure_ascii=False).encode()).hexdigest()
+
+
+def scan_summary(scanned: int, alerts: list[dict], unsure: int) -> str:
+    """Plain counts, no model (§3.4)."""
+    if not alerts:
+        head = f"Đã quét {scanned} sản phẩm: không có cảnh báo"
+    else:
+        by_severity = Counter(a["severity"] for a in alerts)
+        levels = ", ".join(f"{by_severity[s]} {SEVERITY_NAMES[s]}" for s in ("high", "medium", "low") if by_severity[s])
+        groups = ", ".join(f"{name} ({n})" for name, n in Counter(a.get("category") or "Chưa có nhóm"
+                                                                  for a in alerts).most_common())
+        head = f"Đã quét {scanned} sản phẩm: {len(alerts)} cảnh báo ({levels}); theo nhóm hàng: {groups}"
+    tail = f". {unsure} sản phẩm chưa đủ căn cứ để kết luận, cần kế toán xem." if unsure else "."
+    return head + tail

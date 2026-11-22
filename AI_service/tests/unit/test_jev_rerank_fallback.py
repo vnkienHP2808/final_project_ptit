@@ -40,6 +40,32 @@ async def test_a_failed_jev_ranking_falls_back_to_the_local_ranking():
     assert [e.node_name for e in trace.events] == ["jev_rerank_fallback"]
 
 
+class SlowReranker:
+    def __init__(self) -> None:
+        self.called = False
+
+    async def score(self, query, texts):
+        self.called = True
+        return [1.0] * len(texts)
+
+
+async def test_without_local_fallback_a_failed_jev_ranking_keeps_the_fused_order_at_once():
+    from app.modules.tax_qa.retrieval import RetrievalService
+
+    reranker = SlowReranker()
+    settings = Settings(_env_file=None, enable_jev=True, jev_fallback_local_rerank=False)
+    service = RetrievalService(None, None, reranker, settings)
+    ranked = await JevRetrieval(service, TimedOutGuard(), settings, None).rerank(
+        "q", [chunk(1, 0.8), chunk(2, 0.6)], top_k=1)
+    assert [c.chunk_id for c in ranked] == ["c1"] and all(c.jev_fallback for c in ranked)
+    assert not reranker.called
+    # the default keeps today's behaviour: the local ranking runs
+    on = Settings(_env_file=None, enable_jev=True)
+    await JevRetrieval(RetrievalService(None, None, reranker, on), TimedOutGuard(), on, None).rerank(
+        "q", [chunk(1, 0.8)], top_k=1)
+    assert reranker.called
+
+
 def test_the_gate_reads_the_scale_that_ranked_the_passages():
     jev_on, jev_off = Settings(_env_file=None, enable_jev=True), Settings(_env_file=None)
     ranked_by_jev = [replace(chunk(1, 0.8), rerank_score=2.0)]

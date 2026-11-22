@@ -15,6 +15,7 @@ class TaxQAState(TypedDict, total=False):
     history: list[dict[str, str]]  # [{role, content}], oldest first
     company_context: dict[str, str | None]
     selected_products: list[dict]
+    user_id: int | None  # spec 2026-11-21-agent-confirmed-actions: who may confirm the turn's proposals
     user_roles: list[str]  # the asker's role codes (JWT), spec 2026-11-15 §5: who may see the company's revenue
     # Per-account memory and expert cases for this turn (research 2026-11-17): address, notes, cases
     user_memory: dict
@@ -57,6 +58,8 @@ class TaxQAState(TypedDict, total=False):
     agent_dropped: list[dict]
     agent_review: dict | None
     agent_searches: list[dict]
+    agent_actions: list[dict]  # same spec: the proposals stored this turn (rows), shown as cards if answered
+    agent_web: list[dict]  # spec 2026-11-20-web-search: the web results of the turn, never sources
     graph_started_at: float  # time.perf_counter() when the graph started; budget checks inside the graph
 
     answer: dict[str, Any] | None

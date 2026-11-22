@@ -14,6 +14,7 @@ from app.shared.tracing import TraceContext
 
 class Gateway(Protocol):
     async def structured_completion(self, task: str, system: str, user: str, schema: type, **kwargs) -> Any: ...
+    async def stream_text(self, task: str, system: str, user: str, on_delta: Any, **kwargs) -> str: ...
 
 
 class JevDecisionGuard(Protocol):
@@ -50,6 +51,7 @@ class PromptVersions:
     clarify: str = "v2"
     missing_info: str = "v1"
     conversation: str = "v2"
+    conversation_reply: str = "v1"
 
 
 @dataclass
@@ -65,6 +67,38 @@ class TaxQADeps:
     revenue_reader: "RevenueReader | None" = None  # spec 2026-11-15-cit-revenue-from-invoices
     period_reader: "TaxPeriodReader | None" = None  # spec 2026-11-16-period-tax-calculation
     period_calculator: PeriodTaxCalculatorPort | None = None  # same spec: wired by app.bootstrap
+    web_search: "WebSearch | None" = None  # spec 2026-11-20-web-search: None without a key or a domain list
+    corpus_suggestions: "CorpusSuggestions | None" = None  # same spec: documents to add, for TAX_REVIEWER
+    action_reader: "ActionReader | None" = None  # spec 2026-11-21-agent-confirmed-actions: the ERP, read only
+    agent_actions: "AgentActions | None" = None  # same spec: proposals Java applies on confirm
+
+
+@dataclass(frozen=True)
+class WebHit:
+    """One web search result as the provider gave it, before any filtering."""
+    title: str
+    url: str
+    snippet: str
+
+
+class WebSearch(Protocol):
+    async def search(self, query: str, domains: list[str], limit: int, timeout_s: float) -> list[WebHit]:
+        """Results inside `domains` as the provider understands them; raises WebSearchError. Callers filter again."""
+
+
+class CorpusSuggestions(Protocol):
+    async def record(self, entries: list[dict[str, Any]]) -> None:
+        """Documents the web named and the corpus lacks (document_number, title, url, domain, kind)."""
+
+
+class ActionReader(Protocol):
+    async def products(self, scope: dict[str, object]) -> list[dict[str, Any]]: ...
+    async def tax_categories(self) -> list[dict]: ...
+    async def tax_profile(self) -> dict: ...
+
+
+class AgentActions(Protocol):
+    async def propose(self, draft: dict[str, Any]) -> dict[str, Any]: ...
 
 
 class QAWorkflow(Protocol):

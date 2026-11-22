@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.infrastructure.persistence.models import AIJob
 from app.shared.errors import NotFound, ServiceUnavailable
 
-JOB_TYPES = {"document_ingestion", "tax_scan", "forecast", "system_probe"}
+JOB_TYPES = {"document_ingestion", "tax_scan", "system_probe"}
 TERMINAL = {"done", "partial_failed", "failed"}
 
 

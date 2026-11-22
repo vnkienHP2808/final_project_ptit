@@ -52,6 +52,10 @@ class JevUnavailableError(LLMError):
     """An enabled experimental decision layer could not return a complete valid decision."""
 
 
+class WebSearchError(Exception):
+    """The web search provider failed, timed out or answered in an unexpected shape."""
+
+
 class RetrievalError(Exception):
     """The chunk store is unavailable."""
 

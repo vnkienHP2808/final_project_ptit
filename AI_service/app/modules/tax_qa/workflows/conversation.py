@@ -1,6 +1,7 @@
 """Model-generated dialogue, with a hand-back to grounded business workflows."""
 
 import json
+import re
 import time
 
 from pydantic import Field, model_validator
@@ -17,7 +18,11 @@ from app.modules.tax_qa.workflows.schemas import ConversationResult
 from app.modules.tax_qa.workflows.state import TaxQAState
 from app.prompts.registry import render_prompt
 from app.shared.errors import LLMError
+from app.shared.progress import report_delta
 from app.shared.tracing import TraceContext
+
+CITATION_LABEL = re.compile(r"\s*\[C\d+\]", re.IGNORECASE)
+UNAVAILABLE = "Hiện mình chưa thể tạo phản hồi do dịch vụ mô hình gặp sự cố. Bạn thử lại sau nhé."
 
 CANCEL_INSTRUCTIONS = """
 OPEN_REQUESTS là các yêu cầu nghiệp vụ USER chưa được trả lời. Chỉ khi câu mới nói rõ bỏ/không cần
@@ -75,15 +80,47 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return {"conversation_screen": result}
         return {"conversation_screen": result, "intent": "conversation", "tax_type": None, "source_type": "legal"}
 
+    async def stream_reply(state: TaxQAState) -> dict:
+        """Plan 2026-11-20-conversation-streaming: the screen already decided this is dialogue, so the model writes
+        the reply as plain text and each piece goes to the reader as it arrives, as chat products do."""
+        system, user = render_prompt(
+            "conversation_reply",
+            versions.conversation_reply,
+            history=format_history(state.get("history", []), deps.settings.history_max_turns),
+            question=state["question"],
+        )
+        try:
+            text = await deps.gateway.stream_text(
+                "conversation", system, user, report_delta, trace=trace, node_name="generate_conversation",
+                prompt_version=versions.conversation_reply)
+        except LLMError:
+            return {"response": response(state, answer=UNAVAILABLE, status="error",
+                                         error_code="conversation_unavailable")}
+        # The prompt forbids citation labels; one that slips through never reaches the saved reply.
+        answer = CITATION_LABEL.sub("", text).strip()
+        return {
+            "response": response(
+                state,
+                answer=answer,
+                intent="conversation",
+                confidence=1.0,
+                citation_check={"mode": "conversation", "generated": True, "grounding": "assistant_capabilities",
+                                "streamed": True},
+            )
+        }
+
     async def generate_conversation(state: TaxQAState) -> dict:
+        requests = conversation_view(state)["requests"]
+        pending = open_requests(requests)
+        screened = (state.get("conversation_screen") or {}).get("dialogue_only")
+        if screened and not pending and deps.settings.tax_qa_conversation_stream_enabled:
+            return await stream_reply(state)
         system, user = render_prompt(
             "conversation",
             versions.conversation,
             history=format_history(state.get("history", []), deps.settings.history_max_turns),
             question=state["question"],
         )
-        requests = conversation_view(state)["requests"]
-        pending = open_requests(requests)
         schema = ConversationResult
         if pending:
             questions = {r["turn_id"]: r["question"] for r in requests}
@@ -106,7 +143,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return {
                 "response": response(
                     state,
-                    answer="Hiện mình chưa thể tạo phản hồi do dịch vụ mô hình gặp sự cố. Bạn thử lại sau nhé.",
+                    answer=UNAVAILABLE,
                     status="error",
                     error_code="conversation_unavailable",
                 )
