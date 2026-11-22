@@ -7,7 +7,6 @@ public enum Group {
     LEGAL_READ,
     LEGAL_WRITE,
     TAX,
-    FORECAST,
     JOBS,
     ADMIN_USAGE
 }

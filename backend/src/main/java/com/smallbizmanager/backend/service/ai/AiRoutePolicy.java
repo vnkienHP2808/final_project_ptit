@@ -1,5 +1,7 @@
 package com.smallbizmanager.backend.service.ai;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
 
@@ -16,11 +18,23 @@ public class AiRoutePolicy {
     private static final Set<String> ANY = Set.of();
     private static final Set<String> REVIEWERS = Set.of("TAX_REVIEWER", "OWNER");
     private static final Set<String> TAX_ROLES = Set.of("ACCOUNTANT", "OWNER");
-    private static final Set<String> FORECAST_ROLES = Set.of("WAREHOUSE_STAFF", "ACCOUNTANT", "OWNER");
     private static final Set<String> OWNER_ONLY = Set.of("OWNER");
 
+    // Decode once at the policy boundary (the AI side decodes the same way), keeping '+' literal, then lowercase.
+    private static String normalize(String path) {
+        if (path == null || path.isBlank()) {
+            return "/";
+        }
+        return URLDecoder.decode(path.replace("+", "%2B"), StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+    }
+
     public Group groupOf(String method, String path) {
-        String normalized = path == null || path.isBlank() ? "/" : path.toLowerCase(Locale.ROOT);
+        String normalized;
+        try {
+            normalized = normalize(path);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
         boolean read = HttpMethod.GET.matches(method) || HttpMethod.HEAD.matches(method);
 
         // 2 route chat đặc biệt phải xét trước nhóm /chat chung.
@@ -43,8 +57,8 @@ public class AiRoutePolicy {
         if (normalized.startsWith("/tax") || normalized.startsWith("/alerts")) {
             return Group.TAX;
         }
-        if (normalized.startsWith("/forecast") || normalized.startsWith("/suggestions")) {
-            return Group.FORECAST;
+        if (normalized.startsWith("/actions")) {
+            return Group.CHAT;
         }
         if (normalized.startsWith("/jobs")) {
             return Group.JOBS;
@@ -54,6 +68,20 @@ public class AiRoutePolicy {
     }
 
     public boolean isAllowed(String method, String path, Set<String> roleCodes) {
+        // Allow-list under /actions: claim/result are called only by AiActionService, and a deny-list is bypassable
+        // with percent-encoding (the AI side decodes); '%' can never match these patterns.
+        String normalized;
+        try {
+            normalized = normalize(path);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        if (normalized.startsWith("/actions")) {
+            boolean get = HttpMethod.GET.matches(method == null ? "" : method.toUpperCase(Locale.ROOT));
+            boolean post = HttpMethod.POST.matches(method == null ? "" : method.toUpperCase(Locale.ROOT));
+            return (get && normalized.matches("^/actions/[0-9a-f-]{36}/?$"))
+                    || (post && normalized.matches("^/actions/[0-9a-f-]{36}/dismiss/?$"));
+        }
         Group group = groupOf(method, path);
         if (group == null) {
             return true;
@@ -63,7 +91,6 @@ public class AiRoutePolicy {
             case CHAT, JOBS, LEGAL_READ -> ANY;
             case CHAT_REVIEW, LEGAL_WRITE -> REVIEWERS;
             case TAX -> TAX_ROLES;
-            case FORECAST -> FORECAST_ROLES;
             case ADMIN_USAGE -> OWNER_ONLY;
         };
 

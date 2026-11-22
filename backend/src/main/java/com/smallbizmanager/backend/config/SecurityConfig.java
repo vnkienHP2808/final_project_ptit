@@ -40,7 +40,6 @@ public class SecurityConfig {
     //-FILE NÀY THÌ ĐỂ SAU NÀY CODE HẾT API THÌ SỬA 1 THỂ-
     //----------------------------------------------------
     private static final String[] PUBLIC_URLS = {
-            "/api/v1/auth/**",
             "/api/auth/**",
             "/api/webhooks/**",
             "/actuator/health",
