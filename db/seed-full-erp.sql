@@ -38,7 +38,8 @@ ON CONFLICT(code) DO NOTHING;
 CREATE TEMP TABLE demo_accounts(n,username,full_name,role_code) ON COMMIT DROP AS VALUES
 (1,'demo_owner','Nguyễn Minh Anh','OWNER'),(2,'demo_admin','Trần Hoàng Nam','ADMIN'),
 (3,'demo_sales','Lê Thu Hà','SALES_STAFF'),(4,'demo_warehouse','Phạm Đức Huy','WAREHOUSE_STAFF'),
-(5,'demo_accountant','Hoàng Ngọc Lan','ACCOUNTANT'),(6,'demo_hr','Vũ Thanh Tâm','HR_STAFF');
+(5,'demo_accountant','Hoàng Ngọc Lan','ACCOUNTANT'),(6,'demo_hr','Vũ Thanh Tâm','HR_STAFF'),
+(7,'demo_tax_reviewer','Đặng Thu Trang','TAX_REVIEWER');
 INSERT INTO users(full_name,username,password,email,status)
 SELECT full_name,username,'$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW',
        username || '@erp-demo.example','ACTIVE'::user_status FROM demo_accounts

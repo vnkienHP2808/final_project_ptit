@@ -259,11 +259,6 @@ public class PayrollService {
 
     // Bước 4-8: tổng thu nhập -> bảo hiểm -> thuế TNCN -> khấu trừ khác -> thực nhận.
     // Dùng chung cho cả tính mới lẫn sửa tay phụ cấp/thưởng/khấu trừ.
-    void recalcTotals(Payroll row, SalaryRuleSnapshot rules) {
-        LocalDate periodEnd = periodEnd(row.getPeriod());
-        recalcTotals(row, rules, taxPolicyService.snapshot(periodEnd).orElse(null));
-    }
-
     void recalcTotals(Payroll row, SalaryRuleSnapshot rules, TaxPolicySnapshot taxPolicy) {
         BigDecimal allowance = orZero(row.getAllowance());
         BigDecimal bonus = orZero(row.getBonus());

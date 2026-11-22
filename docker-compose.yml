@@ -164,6 +164,10 @@ services:
       AI_BASE_URL: ${AI_BASE_URL:-http://ai-service:8000}
       INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-${AI_INTERNAL_JWT_SECRET:?set INTERNAL_JWT_SECRET}}
       CALLBACK_JWT_SECRET: ${AI_CALLBACK_JWT_SECRET:-}
+      # Luồng 2: lịch quét thuế (tắt mặc định), xem ai.tax-scan trong application.yaml
+      AI_TAX_SCAN_ENABLED: ${AI_TAX_SCAN_ENABLED:-false}
+      AI_TAX_SCAN_CRON: ${AI_TAX_SCAN_CRON:-0 30 1 * * *}
+      AI_TAX_SCAN_RUN_AS: ${AI_TAX_SCAN_RUN_AS:-}
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
