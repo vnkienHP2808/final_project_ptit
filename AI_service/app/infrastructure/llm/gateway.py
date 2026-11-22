@@ -6,12 +6,14 @@ import asyncio
 import json
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
 import httpx
 from openai import (
     APIConnectionError,
+    APIError,
     APIStatusError,
     APITimeoutError,
     AsyncOpenAI,
@@ -56,6 +58,23 @@ class LLMCallResult:
     calls: int = 1  # HTTP completions behind this result; a schema repair is one more full-prompt call
     # One entry per HTTP completion: which provider served it, how long it took and how fast it generated.
     call_details: list[dict] = field(default_factory=list)
+    tool_calls: list[dict] = field(default_factory=list)  # {"id", "name", "arguments"} when the model called tools
+
+
+@dataclass(frozen=True, slots=True)
+class ToolCall:
+    id: str
+    name: str
+    arguments: str  # JSON text as the model wrote it; the caller validates it against the tool's parameters
+
+
+@dataclass(slots=True)
+class ToolStep:
+    """One model turn of a tool-calling loop: either the tools it called (with the assistant message the next turn
+    must carry) or its final answer parsed into the schema."""
+    calls: list[ToolCall]
+    message: dict[str, Any] | None
+    parsed: Any = None
 
 
 def build_routes(settings: Settings) -> dict[str, ModelRoute]:
@@ -179,6 +198,17 @@ def response_format_for(schema: type[BaseModel]) -> dict[str, Any]:
     }
 
 
+def function_tool(tool: Any) -> dict[str, Any]:
+    """A tool (name, description, pydantic parameter model) as an OpenAI-compatible function with a strict schema;
+    a dict is taken as already in that form."""
+    if isinstance(tool, dict):
+        return tool
+    from openai.lib._pydantic import to_strict_json_schema
+
+    return {"type": "function", "function": {"name": tool.name, "description": tool.description,
+                                             "parameters": to_strict_json_schema(tool.parameters), "strict": True}}
+
+
 PROVIDER_ORDER = {
     "anthropic/": ["Anthropic", "Google Vertex", "Amazon Bedrock"],
     "openai/": ["OpenAI", "Azure"],
@@ -254,6 +284,55 @@ class LLMGateway:
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         response_format = response_format_for(schema)
         result = await self._call(task, messages, response_format, temperature)
+        return await self._parse(task, messages, result, schema, response_format, temperature, trace, node_name,
+                                 prompt_version, user)
+
+    async def tool_completion(
+        self,
+        task: str,
+        messages: list[dict[str, Any]],
+        tools: list[Any],
+        schema: type[T],
+        tool_choice: str = "auto",
+        trace: TraceContext | None = None,
+        node_name: str | None = None,
+        prompt_version: str | None = None,
+        temperature: float = 0.0,
+    ) -> ToolStep:
+        """One turn of a native tool-calling loop (spec 2026-11-18-agent-tools): the model either calls tools or
+        answers in `schema` (strict JSON, repaired once like structured_completion). With tool_choice "none" a tool
+        call is not accepted: the content must be the answer."""
+        response_format = response_format_for(schema)
+        tools = [function_tool(t) for t in tools]
+        result = await self._call(task, messages, response_format, temperature, tools=tools, tool_choice=tool_choice)
+        last = str(messages[-1].get("content") or "")
+        if result.tool_calls and tool_choice != "none":
+            calls = [ToolCall(c["id"], c["name"], c["arguments"]) for c in result.tool_calls]
+            message = {"role": "assistant", "content": result.content or None, "tool_calls": [
+                {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}
+                for c in calls]}
+            result.content = json.dumps({"tool_calls": result.tool_calls}, ensure_ascii=False)
+            self._trace(trace, node_name or task, result, prompt_version, last)
+            return ToolStep(calls=calls, message=message)
+        parsed = await self._parse(task, messages, result, schema, response_format, temperature, trace, node_name,
+                                   prompt_version, last, tools=tools, tool_choice="none")
+        return ToolStep(calls=[], message=None, parsed=parsed)
+
+    async def _parse(
+        self,
+        task: str,
+        messages: list[dict[str, Any]],
+        result: LLMCallResult,
+        schema: type[T],
+        response_format: dict[str, Any],
+        temperature: float,
+        trace: TraceContext | None,
+        node_name: str | None,
+        prompt_version: str | None,
+        user: str,
+        **call_options: Any,
+    ) -> T:
+        """The reply parsed into `schema`; an invalid reply gets one repair call (same tools, if any, not callable)."""
         try:
             parsed = schema.model_validate_json(_strip_code_fence(result.content))
         except (ValidationError, json.JSONDecodeError) as first_error:
@@ -296,7 +375,7 @@ class LLMGateway:
                 },
             ]
             try:
-                repaired = await self._call(task, repair_messages, response_format, temperature)
+                repaired = await self._call(task, repair_messages, response_format, temperature, **call_options)
             except LLMError:
                 if strict_contract:
                     self._trace(trace, node_name or task, result, prompt_version, user)
@@ -337,14 +416,132 @@ class LLMGateway:
         self._trace(trace, node_name or task, result, prompt_version, user)
         return result.content
 
+    async def stream_text(
+        self,
+        task: str,
+        system: str,
+        user: str,
+        on_delta: Callable[[str], None],
+        trace: TraceContext | None = None,
+        node_name: str | None = None,
+        prompt_version: str | None = None,
+        temperature: float = 0.2,
+    ) -> str:
+        """Plain text handed to on_delta piece by piece as the model writes it, as chat products stream a reply.
+
+        Before the first piece a failure moves to the next model at once (no backoff: the reader is waiting). After
+        it the reader has already seen text from this model, so a broken stream raises instead of starting over.
+        """
+        route = self.routes[task]
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        candidates = [route.primary] + ([route.fallback] if route.fallback else [])
+        started = time.perf_counter()
+        last_error: Exception | None = None
+        for index, model in enumerate(candidates):
+            pieces: list[str] = []
+            first_ms: int | None = None
+            usage: Any = None
+            provider: Any = None
+            try:
+                kwargs = self._kwargs(route, model, messages, None, temperature)
+                kwargs["stream"] = True
+                kwargs["stream_options"] = {"include_usage": True}
+                stream = await self.client.chat.completions.create(**kwargs)
+                async for chunk in stream:
+                    extra = chunk.model_extra or {}
+                    usage = chunk.usage or usage
+                    provider = provider or extra.get("provider")
+                    for choice in chunk.choices or []:
+                        text = getattr(choice.delta, "content", None) if choice.delta else None
+                        if text:
+                            if first_ms is None:
+                                first_ms = round((time.perf_counter() - started) * 1000)
+                            pieces.append(text)
+                            on_delta(text)
+            except (APIError, LLMUnavailableError, httpx.HTTPError, json.JSONDecodeError) as exc:
+                # APIError covers connection, timeout and status errors, and the SDK's own error for a chunk
+                # that carries one.
+                if pieces:
+                    raise LLMUnavailableError(f"{task}: {model} stream broke after it started ({exc})") from exc
+                last_error = exc
+                log.warning("stream from model %s failed before any text (task=%s): %s", model, task, exc)
+                continue
+            content = "".join(pieces)
+            if not content.strip():
+                last_error = LLMUnavailableError(f"{task}: {model} streamed no text")
+                continue
+            duration_ms = round((time.perf_counter() - started) * 1000)
+            output_tokens = getattr(usage, "completion_tokens", 0) or 0
+            result = LLMCallResult(
+                model=model,
+                content=content,
+                input_tokens=getattr(usage, "prompt_tokens", 0) or 0,
+                output_tokens=output_tokens,
+                used_fallback=index > 0,
+                duration_ms=duration_ms,
+                cost=_usage_cost(usage),
+                cached_input_tokens=_cached_tokens(usage),
+                call_details=[{"provider": str(provider)[:40] if provider else None, "duration_ms": duration_ms,
+                               "first_text_ms": first_ms, "output_tokens": output_tokens,
+                               "tokens_per_s": round(output_tokens / (duration_ms / 1000), 1) if duration_ms else None,
+                               "output_chars": None}],
+            )
+            self._trace(trace, node_name or task, result, prompt_version, user)
+            return content
+        raise LLMUnavailableError(f"{task}: all models failed ({last_error})") from last_error
+
     # ------------------------------------------------------------------ internals
+
+    def _kwargs(
+        self,
+        route: ModelRoute,
+        model: str,
+        messages: list[dict[str, Any]],
+        response_format: dict[str, Any] | None,
+        temperature: float,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | None = None,
+    ) -> dict[str, Any]:
+        kwargs: dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "timeout": route.timeout_seconds,
+        }
+        # OpenRouter returns the billed cost in `usage.cost` when asked to.
+        extra_body: dict[str, Any] = {
+            "usage": {"include": True},
+            "provider": build_provider_policy(model, self.settings.llm_data_collection),
+        }
+        if effort := NO_TEMPERATURE_REASONING.get(model):
+            # No endpoint of these models accepts temperature; with require_parameters it filters out
+            # every provider (gpt-6-luna: 404 "No endpoints found", 29/10).
+            extra_body["reasoning"] = {"effort": effort, "exclude": True}
+            if model in SEEDED_MODELS:
+                kwargs["seed"] = LLM_SEED
+        else:
+            kwargs["temperature"] = temperature
+        if model.startswith("deepseek/"):
+            # Hybrid models think by default: on 28/10 thinking took ~90% of the output, truncated a
+            # rewrite's JSON at max_tokens and doubled its latency. Every task here is schema-bound.
+            extra_body["reasoning"] = {"enabled": False}
+        if route.max_tokens:
+            kwargs["max_tokens"] = route.max_tokens
+        if response_format is not None:
+            kwargs["response_format"] = response_format
+        if tools:
+            kwargs["tools"] = tools
+            kwargs["tool_choice"] = tool_choice or "auto"
+        kwargs["extra_body"] = extra_body
+        return kwargs
 
     async def _call(
         self,
         task: str,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         response_format: dict[str, Any] | None,
         temperature: float,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | None = None,
     ) -> LLMCallResult:
         route = self.routes[task]
         candidates = [route.primary] + ([route.fallback] if route.fallback else [])
@@ -354,35 +551,13 @@ class LLMGateway:
             used_fallback = index > 0
             for attempt in range(self.settings.llm_max_retries + 1):
                 try:
-                    kwargs: dict[str, Any] = {
-                        "model": model,
-                        "messages": messages,
-                        "timeout": route.timeout_seconds,
-                    }
-                    # OpenRouter returns the billed cost in `usage.cost` when asked to.
-                    extra_body: dict[str, Any] = {
-                        "usage": {"include": True},
-                        "provider": build_provider_policy(model, self.settings.llm_data_collection),
-                    }
-                    if effort := NO_TEMPERATURE_REASONING.get(model):
-                        # No endpoint of these models accepts temperature; with require_parameters it filters out
-                        # every provider (gpt-6-luna: 404 "No endpoints found", 29/10).
-                        extra_body["reasoning"] = {"effort": effort, "exclude": True}
-                        if model in SEEDED_MODELS:
-                            kwargs["seed"] = LLM_SEED
-                    else:
-                        kwargs["temperature"] = temperature
-                    if model.startswith("deepseek/"):
-                        # Hybrid models think by default: on 28/10 thinking took ~90% of the output, truncated a
-                        # rewrite's JSON at max_tokens and doubled its latency. Every task here is schema-bound.
-                        extra_body["reasoning"] = {"enabled": False}
-                    if route.max_tokens:
-                        kwargs["max_tokens"] = route.max_tokens
-                    if response_format is not None:
-                        kwargs["response_format"] = response_format
-                    kwargs["extra_body"] = extra_body
+                    kwargs = self._kwargs(route, model, messages, response_format, temperature, tools, tool_choice)
                     response = await self.client.chat.completions.create(**kwargs)
-                    content = (response.choices[0].message.content or "") if response.choices else ""
+                    message = response.choices[0].message if response.choices else None
+                    content = (message.content or "") if message else ""
+                    tool_calls = [{"id": c.id, "name": c.function.name, "arguments": c.function.arguments or "{}"}
+                                  for c in (getattr(message, "tool_calls", None) or [])
+                                  if getattr(c, "function", None) is not None]
                     usage = response.usage
                     duration_ms = round((time.perf_counter() - started) * 1000)
                     output_tokens = getattr(usage, "completion_tokens", 0) or 0
@@ -400,6 +575,7 @@ class LLMGateway:
                                        "output_tokens": output_tokens,
                                        "tokens_per_s": round(output_tokens / (duration_ms / 1000), 1)
                                        if duration_ms else None, "output_chars": _field_chars(content)}],
+                        tool_calls=tool_calls,
                     )
                 except APITimeoutError as exc:
                     # A stalled provider rarely recovers within the same call budget: go to the fallback model now,

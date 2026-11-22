@@ -34,7 +34,9 @@ class JevRetrieval:
             log.warning("JEV ranking failed, local ranking used instead: %s", exc)
             if self.trace is not None:
                 self.trace.record("jev_rerank_fallback", started, output_excerpt=str(exc)[:200])
-            ranked = [replace(c, jev_fallback=True) for c in await self.real.rerank(query, candidates, top_k)]
+            # jev_fallback_local_rerank off: the fused order at once (the local ranking mostly times out, Báo cáo).
+            extra = {} if getattr(self.settings, "jev_fallback_local_rerank", True) else {"local": False}
+            ranked = [replace(c, jev_fallback=True) for c in await self.real.rerank(query, candidates, top_k, **extra)]
         if capture := getattr(self.real, "capture_ranking", None):
             capture(ranked)
         return ranked
@@ -49,6 +51,20 @@ class JevRetrieval:
 
     async def passages_by_path(self, *args, **kwargs):
         if lookup := getattr(self.real, "passages_by_path", None):
+            return await lookup(*args, **kwargs)
+        return []
+
+    async def article_parts(self, *args, **kwargs):
+        if lookup := getattr(self.real, "article_parts", None):
+            return await lookup(*args, **kwargs)
+        return []
+
+    def consolidated_copies(self):
+        lookup = getattr(self.real, "consolidated_copies", None)
+        return lookup() if lookup else {}
+
+    async def documents_in_force(self, *args, **kwargs):
+        if lookup := getattr(self.real, "documents_in_force", None):
             return await lookup(*args, **kwargs)
         return []
 

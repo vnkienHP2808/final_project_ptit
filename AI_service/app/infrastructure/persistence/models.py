@@ -585,7 +585,7 @@ class AITrace(Base):
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
     trace_id: Mapped[str] = mapped_column(String(64), index=True)
-    flow: Mapped[str | None] = mapped_column(String(30), index=True)  # tax_qa, ingestion, tax_alert, forecast
+    flow: Mapped[str | None] = mapped_column(String(30), index=True)  # tax_qa, ingestion, tax_alert
     job_id: Mapped[str | None] = mapped_column(ForeignKey("ai_jobs.id", ondelete="SET NULL"), index=True)
     session_id: Mapped[str | None] = mapped_column(String(100), index=True)
     node_name: Mapped[str] = mapped_column(String(100))
@@ -791,3 +791,77 @@ class AnswerCase(Base):
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
     created_by: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
+
+class CorpusSuggestion(Base):
+    """A document the web named and the corpus lacks, for TAX_REVIEWER to add (spec 2026-11-20-web-search §4.5).
+    Never holds the question, the company or who asked: only what identifies the document."""
+
+    __tablename__ = "corpus_suggestions"
+    __table_args__ = (
+        CheckConstraint("status IN ('open', 'dismissed', 'ingested')", name="ck_corpus_suggestions_status"),
+        CheckConstraint("kind IN ('official', 'secondary')", name="ck_corpus_suggestions_kind"),
+        CheckConstraint("seen_count >= 1", name="ck_corpus_suggestions_seen_count"),
+        Index("uq_corpus_suggestions_open_number", "document_number", unique=True,
+              postgresql_where=text("status = 'open'")),
+        Index("ix_corpus_suggestions_status_seen", "status", "seen_count"),
+    )
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
+    document_number: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    domain: Mapped[str] = mapped_column(String(255))
+    kind: Mapped[str] = mapped_column(String(20))
+    seen_count: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    status: Mapped[str] = mapped_column(String(20), default="open", server_default="open")
+    handled_by: Mapped[int | None] = mapped_column(BigInteger)  # users.id in the Spring Boot database
+    handled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class AgentAction(Base):
+    """An ERP change the tax agent proposed; Java applies it when the asker confirms (spec
+    2026-11-21-agent-confirmed-actions §3.4). AI reads the ERP only."""
+
+    __tablename__ = "agent_actions"
+    __table_args__ = (
+        CheckConstraint("kind IN ('set_product_tax_category', 'update_company_tax_profile')",
+                        name="ck_agent_actions_kind"),
+        CheckConstraint("status IN ('proposed', 'expired', 'dismissed', 'superseded', 'claimed', 'applied', 'stale', "
+                        "'failed', 'undo_claimed', 'undone')", name="ck_agent_actions_status"),
+        CheckConstraint("outcome IS NULL OR outcome IN ('applied', 'stale', 'failed', 'undone', 'undo_stale', "
+                        "'undo_failed')", name="ck_agent_actions_outcome"),
+        Index("ix_agent_actions_session", "session_id", "turn_id"),
+        Index("ix_agent_actions_message", "message_id"),
+        Index("ix_agent_actions_user_status", "user_id", "status"),
+        Index("uq_agent_actions_open_target", "session_id", "kind", "target_key", unique=True,
+              postgresql_where=text("status = 'proposed'")),
+    )
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
+    session_id: Mapped[str] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"))
+    turn_id: Mapped[str] = mapped_column(UUID(as_uuid=False))
+    message_id: Mapped[str | None] = mapped_column(ForeignKey("chat_messages.id", ondelete="SET NULL"))
+    user_id: Mapped[int | None] = mapped_column(BigInteger)  # users.id in the Spring Boot database
+    label: Mapped[str] = mapped_column(String(8))
+    kind: Mapped[str] = mapped_column(String(40))
+    target_key: Mapped[str] = mapped_column(String(60))
+    target: Mapped[dict] = mapped_column(JSONB)
+    before: Mapped[dict] = mapped_column(JSONB)
+    after: Mapped[dict] = mapped_column(JSONB)
+    evidence: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    status: Mapped[str] = mapped_column(String(20), default="proposed", server_default="proposed")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    claim_token: Mapped[str | None] = mapped_column(UUID(as_uuid=False))
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    claimed_by: Mapped[int | None] = mapped_column(BigInteger)
+    outcome: Mapped[str | None] = mapped_column(String(20))
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    undo_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result_detail: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())

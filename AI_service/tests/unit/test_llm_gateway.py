@@ -418,3 +418,117 @@ async def test_the_last_model_still_retries_a_rate_limit(gateway: LLMGateway):
     assert result.intent == "y"
     assert calls == ["primary/model", "fallback/model", "fallback/model"]  # nothing left to fail over to
 
+
+
+# Native tool calling (spec 2026-11-18-agent-tools)
+SEARCH_TOOL = {"type": "function", "function": {"name": "search_law", "description": "Tìm luật.", "parameters": {
+    "type": "object", "additionalProperties": False, "required": ["query"],
+    "properties": {"query": {"type": "string"}}}, "strict": True}}
+
+
+def tool_call_json(*calls: tuple[str, str, str]) -> dict:
+    body = chat_completion_json("")
+    body["choices"][0]["message"] = {"role": "assistant", "content": None, "tool_calls": [
+        {"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}
+        for call_id, name, arguments in calls]}
+    body["choices"][0]["finish_reason"] = "tool_calls"
+    return body
+
+
+@respx.mock
+async def test_a_tool_turn_returns_the_calls_and_the_assistant_message_for_the_next_turn(gateway):
+    route = respx.post(CHAT_URL).mock(return_value=httpx.Response(200, json=tool_call_json(
+        ("call_1", "search_law", '{"query": "thuế suất nước khoáng"}'))))
+    trace = TraceContext()
+    messages = [{"role": "system", "content": "s"}, {"role": "user", "content": "q"}]
+    step = await gateway.tool_completion("answer", messages, [SEARCH_TOOL], IntentOut, trace=trace,
+                                         node_name="agent_research")
+    body = json.loads(route.calls[0].request.read())
+    assert body["tools"] == [SEARCH_TOOL] and body["tool_choice"] == "auto"
+    assert body["response_format"]["json_schema"]["name"] == "IntentOut"
+    assert [(c.id, c.name, c.arguments) for c in step.calls] == [
+        ("call_1", "search_law", '{"query": "thuế suất nước khoáng"}')]
+    assert step.parsed is None and step.message["tool_calls"][0]["function"]["name"] == "search_law"
+    assert "search_law" in trace.events[0].output_excerpt
+
+
+@respx.mock
+async def test_a_tool_turn_with_an_answer_parses_it_into_the_schema(gateway):
+    respx.post(CHAT_URL).mock(return_value=httpx.Response(200, json=chat_completion_json(
+        '{"intent": "tax_question", "confidence": 0.9}')))
+    step = await gateway.tool_completion("answer", [{"role": "user", "content": "q"}], [SEARCH_TOOL], IntentOut)
+    assert step.calls == [] and step.parsed.intent == "tax_question"
+
+
+@respx.mock
+async def test_with_tool_choice_none_a_tool_call_is_not_an_answer_and_is_repaired_without_tools_callable(gateway):
+    route = respx.post(CHAT_URL).mock(side_effect=[
+        httpx.Response(200, json=tool_call_json(("call_1", "search_law", "{}"))),
+        httpx.Response(200, json=chat_completion_json('{"intent": "x", "confidence": 1}'))])
+    step = await gateway.tool_completion("answer", [{"role": "user", "content": "q"}], [SEARCH_TOOL], IntentOut,
+                                         tool_choice="none")
+    assert step.parsed.intent == "x" and route.call_count == 2
+    assert all(json.loads(c.request.read())["tool_choice"] == "none" for c in route.calls)
+
+
+def sse(*chunks: dict) -> httpx.Response:
+    """An OpenAI-style streamed completion: one `data:` line per chunk, then [DONE]."""
+    body = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+    return httpx.Response(200, content=body.encode(), headers={"Content-Type": "text/event-stream"})
+
+
+def piece(text: str, model: str = "primary/model") -> dict:
+    return {"id": "c1", "object": "chat.completion.chunk", "created": 0, "model": model,
+            "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}]}
+
+
+def usage_chunk(model: str = "primary/model") -> dict:
+    return {"id": "c1", "object": "chat.completion.chunk", "created": 0, "model": model, "choices": [],
+            "usage": {"prompt_tokens": 40, "completion_tokens": 6, "total_tokens": 46, "cost": 0.00001}}
+
+
+@respx.mock
+async def test_stream_text_hands_each_piece_over_as_it_arrives_and_traces_the_usage(gateway: LLMGateway) -> None:
+    gateway.routes["conversation"] = type(gateway.routes["conversation"])("primary/model", "fallback/model", 5, 500)
+    route = respx.post(CHAT_URL).mock(return_value=sse(piece("Chào "), piece("anh"), piece("!"), usage_chunk()))
+    seen: list[str] = []
+    trace = TraceContext()
+    text = await gateway.stream_text("conversation", "sys", "user", seen.append, trace=trace, node_name="reply")
+    assert text == "Chào anh!" and seen == ["Chào ", "anh", "!"]
+    body = json.loads(route.calls[0].request.read())
+    assert body["stream"] is True and body["stream_options"] == {"include_usage": True}
+    event = next(e for e in trace.events if e.node_name == "reply")
+    assert event.output_tokens == 6 and event.estimated_cost == pytest.approx(0.00001)
+    assert event.model_name == "primary/model"
+
+
+@respx.mock
+async def test_stream_text_moves_to_the_fallback_model_when_the_primary_fails_before_any_text(
+    gateway: LLMGateway,
+) -> None:
+    gateway.routes["conversation"] = type(gateway.routes["conversation"])("primary/model", "fallback/model", 5, 500)
+    respx.post(CHAT_URL).mock(side_effect=[httpx.Response(503, json={"error": {"message": "down"}}),
+                                           sse(piece("Xin chào", "fallback/model"), usage_chunk("fallback/model"))])
+    seen: list[str] = []
+    assert await gateway.stream_text("conversation", "sys", "user", seen.append) == "Xin chào"
+    assert seen == ["Xin chào"]
+
+
+@respx.mock
+async def test_stream_text_does_not_restart_on_another_model_once_text_was_shown(gateway: LLMGateway) -> None:
+    gateway.routes["conversation"] = type(gateway.routes["conversation"])("primary/model", "fallback/model", 5, 500)
+    broken = {**piece(""), "choices": [{"index": 0, "delta": {"content": ""}, "finish_reason": "error"}],
+              "error": {"code": 502, "message": "provider dropped"}}
+    route = respx.post(CHAT_URL).mock(return_value=sse(piece("Chào"), broken))
+    seen: list[str] = []
+    with pytest.raises(LLMUnavailableError):
+        await gateway.stream_text("conversation", "sys", "user", seen.append)
+    assert seen == ["Chào"] and route.call_count == 1
+
+
+@respx.mock
+async def test_stream_text_raises_when_every_model_fails(gateway: LLMGateway) -> None:
+    gateway.routes["conversation"] = type(gateway.routes["conversation"])("primary/model", "fallback/model", 5, 500)
+    respx.post(CHAT_URL).mock(return_value=httpx.Response(403, json={"error": {"message": "Key limit exceeded"}}))
+    with pytest.raises(LLMUnavailableError):
+        await gateway.stream_text("conversation", "sys", "user", lambda _: None)

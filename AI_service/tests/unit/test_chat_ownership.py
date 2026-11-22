@@ -82,3 +82,22 @@ async def test_only_the_owner_deletes_a_session_and_not_while_it_answers():
     repo.get_session.return_value = None
     with pytest.raises(NotFound):
         await service.delete_session("missing", A)
+
+
+async def test_a_reviewer_reading_another_users_session_gets_no_live_cards():
+    """Cards carry buttons that only the owner may press; a reviewer would only see 404s."""
+    card = {"id": "a1", "label": "A1", "status": "proposed"}
+
+    def repo():
+        return SimpleNamespace(
+            get_session=AsyncMock(return_value=session(A)),
+            has_reviewable_messages=AsyncMock(return_value=True),
+            messages_with_citations=AsyncMock(return_value=[{"role": "assistant", "content": "x", "actions": [card]},
+                                                            {"role": "user", "content": "q"}]),
+        )
+
+    service = ChatService(lambda: FakeUnitOfWork(repo()), AsyncMock(), 4)
+    owned = (await service.history("s", A))["messages"]
+    assert owned[0]["actions"] == [card]
+    reviewed = (await service.history("s", B, can_review=True))["messages"]
+    assert all("actions" not in m for m in reviewed) and reviewed[0]["content"] == "x"

@@ -90,7 +90,10 @@ def frame(kind: str, data: dict) -> str:
 @router.post("/stream", dependencies=CHAT, response_class=StreamingResponse, responses={200: {
     "description": "Server-sent events: `progress` {stage} when a stage starts (understanding, searching, drafting, "
                    "checking, revising, replying), `step` {text} with one line about what a step did (made by code "
-                   "from its result, never the draft answer; it belongs to the last stage sent), then `result` with "
+                   "from its result, never the draft answer; it belongs to the last stage sent), `delta` {text} "
+                   "with the next piece of a dialogue reply as the model writes it (only while "
+                   "TAX_QA_CONVERSATION_STREAM_ENABLED; the pieces joined are the answer, `result` still carries the "
+                   "saved one), then `result` with "
                    "the POST /ai/chat body, or `error` {code, "
                    "detail}. A `: ping` comment comes when nothing else was sent for CHAT_STREAM_HEARTBEAT_SECONDS. "
                    "404 while CHAT_STREAM_ENABLED is off.",

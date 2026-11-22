@@ -64,6 +64,22 @@ class AgentTurn(BaseModel):
     missing: list[str]
 
 
+class AgentAnswer(BaseModel):
+    """The final turn of the tool-calling agent (prompt v5, spec 2026-11-18-agent-tools): an AgentTurn without
+    `searches`, since searching is a tool call. Downstream nodes keep reading it as an AgentTurn."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    provider_strict_json: ClassVar[bool] = True
+    cases: list[Case]
+    statements: list[Statement]
+    clarification: str | None
+    clarification_field: MissingField | None
+    clarification_options: list[Option]
+    missing: list[str]
+
+    def as_turn(self) -> AgentTurn:
+        return AgentTurn.model_validate({**self.model_dump(), "searches": []})
+
+
 class Verdict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     statement: int
@@ -155,6 +171,10 @@ def verify_statements(turn: AgentTurn, chunks: list[dict], question: str,
     by_label = {c["label"]: c for c in chunks}
     kept, dropped = [], []
     for s in turn.statements:
+        if any(r.label.strip().upper().startswith("W") for r in s.evidence):
+            # a web result is never a source (spec 2026-11-20-web-search §4.3)
+            dropped.append({"text": s.text, "reason": "web_evidence"})
+            continue
         refs = [r for r in s.evidence
                 if r.label in by_label and 1 <= r.quote_index <= len(by_label[r.label]["quotes"])]
         if not refs or len(refs) != len(s.evidence):

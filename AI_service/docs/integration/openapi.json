@@ -1,6 +1,315 @@
 {
   "components": {
     "schemas": {
+      "ActionCard": {
+        "description": "An ERP change the agent proposed (spec 2026-11-21-agent-confirmed-actions §3.3); text built by code.",
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ActionChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/ActionEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "set_product_tax_category",
+              "update_company_tax_profile"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "result_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Detail"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "expired",
+              "dismissed",
+              "superseded",
+              "claimed",
+              "applied",
+              "stale",
+              "failed",
+              "undo_claimed",
+              "undone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "undo_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Until"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "title",
+          "changes",
+          "status",
+          "expires_at"
+        ],
+        "title": "ActionCard",
+        "type": "object"
+      },
+      "ActionChange": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "label",
+          "before",
+          "after"
+        ],
+        "title": "ActionChange",
+        "type": "object"
+      },
+      "ActionClaim": {
+        "properties": {
+          "after": {
+            "additionalProperties": true,
+            "title": "After",
+            "type": "object"
+          },
+          "before": {
+            "additionalProperties": true,
+            "title": "Before",
+            "type": "object"
+          },
+          "claim_token": {
+            "format": "uuid",
+            "title": "Claim Token",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "apply",
+              "undo"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "target": {
+            "additionalProperties": true,
+            "title": "Target",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "op",
+          "target",
+          "before",
+          "after",
+          "claim_token"
+        ],
+        "title": "ActionClaim",
+        "type": "object"
+      },
+      "ActionClaimBody": {
+        "properties": {
+          "op": {
+            "enum": [
+              "apply",
+              "undo"
+            ],
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "ActionClaimBody",
+        "type": "object"
+      },
+      "ActionEvidence": {
+        "properties": {
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "structure_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure Path"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "ActionEvidence",
+        "type": "object"
+      },
+      "ActionResultBody": {
+        "properties": {
+          "claim_token": {
+            "format": "uuid",
+            "title": "Claim Token",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "outcome": {
+            "enum": [
+              "applied",
+              "stale",
+              "failed",
+              "undone",
+              "undo_stale",
+              "undo_failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_token",
+          "outcome"
+        ],
+        "title": "ActionResultBody",
+        "type": "object"
+      },
+      "AlertFeedbackRequest": {
+        "description": "The accountant's answer on an alert (spec 2026-11-19-tax-alert-scan §3.5).",
+        "properties": {
+          "action": {
+            "enum": [
+              "confirm",
+              "dismiss",
+              "override"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "chosen_tax_category_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Tax Category Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "AlertFeedbackRequest",
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -1044,6 +1353,20 @@
       },
       "ChatResponse": {
         "properties": {
+          "actions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ActionCard"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actions"
+          },
           "answer": {
             "title": "Answer",
             "type": "string"
@@ -1170,6 +1493,20 @@
           "trace_id": {
             "title": "Trace Id",
             "type": "string"
+          },
+          "web_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WebSource"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Web Sources"
           }
         },
         "required": [
@@ -1374,6 +1711,170 @@
           }
         },
         "title": "CompanyContext",
+        "type": "object"
+      },
+      "CorpusSuggestionItem": {
+        "description": "A document the web named and the corpus lacks (spec 2026-11-20-web-search §4.5).",
+        "properties": {
+          "document_number": {
+            "title": "Document Number",
+            "type": "string"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "handled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handled At"
+          },
+          "handled_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handled By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "official",
+              "secondary"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "seen_count": {
+            "title": "Seen Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "dismissed",
+              "ingested"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "document_number",
+          "title",
+          "url",
+          "domain",
+          "kind",
+          "seen_count",
+          "first_seen_at",
+          "last_seen_at",
+          "status"
+        ],
+        "title": "CorpusSuggestionItem",
+        "type": "object"
+      },
+      "CorpusSuggestionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CorpusSuggestionItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "title": "CorpusSuggestionPage",
+        "type": "object"
+      },
+      "CorpusSuggestionPatch": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "enum": [
+              "dismissed",
+              "ingested"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "CorpusSuggestionPatch",
         "type": "object"
       },
       "DocumentIngestRequest": {
@@ -1725,6 +2226,67 @@
           "job_id"
         ],
         "title": "JobCreated",
+        "type": "object"
+      },
+      "LegalBasisItem": {
+        "properties": {
+          "chunk_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Id"
+          },
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
+          },
+          "legal_document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Document Id"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "structure_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure Path"
+          }
+        },
+        "title": "LegalBasisItem",
         "type": "object"
       },
       "LegalChunkPage": {
@@ -2673,6 +3235,17 @@
             ],
             "title": "Category"
           },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
           "description": {
             "anyOf": [
               {
@@ -3421,6 +3994,7 @@
         "type": "object"
       },
       "TaxCheckResponse": {
+        "description": "The rule layer's answer while the product form is open; \"pending\" leaves the decision to the scan.",
         "properties": {
           "job_id": {
             "anyOf": [
@@ -3435,11 +4009,21 @@
           },
           "legal_basis": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/LegalBasisItem"
             },
             "title": "Legal Basis",
             "type": "array"
+          },
+          "reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning"
           },
           "rule_code": {
             "anyOf": [
@@ -3452,6 +4036,22 @@
             ],
             "title": "Rule Code"
           },
+          "severity": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
           "suggested_rate": {
             "anyOf": [
               {
@@ -3462,6 +4062,28 @@
               }
             ],
             "title": "Suggested Rate"
+          },
+          "suggested_tax_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Tax Category Id"
+          },
+          "suggested_treatment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Treatment"
           },
           "verdict": {
             "enum": [
@@ -3607,6 +4229,75 @@
         ],
         "title": "VersionDiff",
         "type": "object"
+      },
+      "WebSource": {
+        "description": "A web result beside the answer (spec 2026-11-20-web-search §4.4): a reference not checked against the corpus,\nnever a citation.",
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/WebSourceDocument"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "official",
+              "secondary"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "title",
+          "url",
+          "domain",
+          "kind"
+        ],
+        "title": "WebSource",
+        "type": "object"
+      },
+      "WebSourceDocument": {
+        "properties": {
+          "in_corpus": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Corpus"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ],
+        "title": "WebSourceDocument",
+        "type": "object"
       }
     }
   },
@@ -3616,6 +4307,198 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/ai/actions/{action_id}": {
+      "get": {
+        "operationId": "get_action_ai_actions__action_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Action",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/ai/actions/{action_id}/claim": {
+      "post": {
+        "operationId": "claim_action_ai_actions__action_id__claim_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionClaimBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionClaim"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim Action",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/ai/actions/{action_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_action_ai_actions__action_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss Action",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
+    "/ai/actions/{action_id}/result": {
+      "post": {
+        "operationId": "report_action_ai_actions__action_id__result_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionResultBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Action",
+        "tags": [
+          "actions"
+        ]
+      }
+    },
     "/ai/admin/audit": {
       "get": {
         "operationId": "audit_log_ai_admin_audit_get",
@@ -3843,21 +4726,115 @@
     "/ai/alerts": {
       "get": {
         "operationId": "list_alerts_ai_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "confirmed",
+                    "dismissed",
+                    "overridden",
+                    "stale"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "open",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Size",
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "items": {},
-                    "type": "array"
-                  },
+                  "additionalProperties": true,
                   "title": "Response List Alerts Ai Alerts Get",
                   "type": "object"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Alerts",
@@ -3866,8 +4843,54 @@
         ]
       }
     },
+    "/ai/alerts/{alert_id}": {
+      "get": {
+        "operationId": "get_alert_ai_alerts__alert_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Alert Ai Alerts  Alert Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Alert",
+        "tags": [
+          "tax"
+        ]
+      }
+    },
     "/ai/alerts/{alert_id}/feedback": {
       "post": {
+        "description": "Records the answer and returns what Java applies to the ERP (`apply`); AI never writes the ERP database.",
         "operationId": "alert_feedback_ai_alerts__alert_id__feedback_post",
         "parameters": [
           {
@@ -3875,6 +4898,7 @@
             "name": "alert_id",
             "required": true,
             "schema": {
+              "format": "uuid",
               "title": "Alert Id",
               "type": "string"
             }
@@ -3884,9 +4908,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "title": "Payload",
-                "type": "object"
+                "$ref": "#/components/schemas/AlertFeedbackRequest"
               }
             }
           },
@@ -4681,7 +5703,7 @@
                 }
               }
             },
-            "description": "Server-sent events: `progress` {stage} when a stage starts (understanding, searching, drafting, checking, revising, replying), `step` {text} with one line about what a step did (made by code from its result, never the draft answer; it belongs to the last stage sent), then `result` with the POST /ai/chat body, or `error` {code, detail}. A `: ping` comment comes when nothing else was sent for CHAT_STREAM_HEARTBEAT_SECONDS. 404 while CHAT_STREAM_ENABLED is off."
+            "description": "Server-sent events: `progress` {stage} when a stage starts (understanding, searching, drafting, checking, revising, replying), `step` {text} with one line about what a step did (made by code from its result, never the draft answer; it belongs to the last stage sent), `delta` {text} with the next piece of a dialogue reply as the model writes it (only while TAX_QA_CONVERSATION_STREAM_ENABLED; the pieces joined are the answer, `result` still carries the saved one), then `result` with the POST /ai/chat body, or `error` {code, detail}. A `: ping` comment comes when nothing else was sent for CHAT_STREAM_HEARTBEAT_SECONDS. 404 while CHAT_STREAM_ENABLED is off."
           },
           "422": {
             "content": {
@@ -5089,6 +6111,133 @@
           }
         },
         "summary": "Ingest Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/ai/documents/suggestions": {
+      "get": {
+        "operationId": "list_suggestions_ai_documents_suggestions_get",
+        "parameters": [
+          {
+            "description": "all: mọi trạng thái",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "description": "all: mọi trạng thái",
+              "enum": [
+                "open",
+                "dismissed",
+                "ingested",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpusSuggestionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Suggestions",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/ai/documents/suggestions/{suggestion_id}": {
+      "patch": {
+        "operationId": "update_suggestion_ai_documents_suggestions__suggestion_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "suggestion_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Suggestion Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorpusSuggestionPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpusSuggestionItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Suggestion",
         "tags": [
           "documents"
         ]
@@ -6124,93 +7273,6 @@
         ]
       }
     },
-    "/ai/forecast/run": {
-      "post": {
-        "operationId": "run_forecast_ai_forecast_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": true,
-                "title": "Payload",
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobCreated"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Run Forecast",
-        "tags": [
-          "forecast"
-        ]
-      }
-    },
-    "/ai/forecast/{product_id}": {
-      "get": {
-        "operationId": "latest_forecast_ai_forecast__product_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "product_id",
-            "required": true,
-            "schema": {
-              "title": "Product Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Latest Forecast Ai Forecast  Product Id  Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Latest Forecast",
-        "tags": [
-          "forecast"
-        ]
-      }
-    },
     "/ai/jobs": {
       "get": {
         "operationId": "list_job_page_ai_jobs_get",
@@ -6370,60 +7432,9 @@
         ]
       }
     },
-    "/ai/suggestions/pricing": {
-      "get": {
-        "operationId": "pricing_suggestions_ai_suggestions_pricing_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "items": {},
-                    "type": "array"
-                  },
-                  "title": "Response Pricing Suggestions Ai Suggestions Pricing Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Pricing Suggestions",
-        "tags": [
-          "forecast"
-        ]
-      }
-    },
-    "/ai/suggestions/restock": {
-      "get": {
-        "operationId": "restock_suggestions_ai_suggestions_restock_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "items": {},
-                    "type": "array"
-                  },
-                  "title": "Response Restock Suggestions Ai Suggestions Restock Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Restock Suggestions",
-        "tags": [
-          "forecast"
-        ]
-      }
-    },
     "/ai/tax/check": {
       "post": {
+        "description": "Instant rule check of the product form (no model call); \"pending\" means the next scan decides.",
         "operationId": "tax_check_ai_tax_check_post",
         "requestBody": {
           "content": {
