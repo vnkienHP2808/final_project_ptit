@@ -28,7 +28,9 @@ const svc = vi.hoisted(() => ({
   withdraw: vi.fn(),
   reinstate: vi.fn(),
   update: vi.fn(),
-  remove: vi.fn()
+  remove: vi.fn(),
+  suggestions: vi.fn(),
+  closeSuggestion: vi.fn()
 }))
 const auth = vi.hoisted(() => ({ roles: ['OWNER'] as RoleCode[] }))
 
@@ -357,5 +359,79 @@ describe('người duyệt', () => {
     await userEvent.type(within(dialog).getByLabelText(/^Lý do/), 'Đã có văn bản thay thế')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ngừng dùng' }))
     await waitFor(() => expect(svc.withdraw).toHaveBeenCalledWith('d-new', 'Đã có văn bản thay thế'))
+  })
+})
+
+describe('đề xuất bổ sung (spec 2026-11-20-web-search)', () => {
+  const SUGGESTION = {
+    id: 's1',
+    document_number: '20/2026/TT-BTC',
+    title: 'Thông tư 20/2026/TT-BTC về hóa đơn',
+    url: 'https://vbpl.vn/a',
+    domain: 'vbpl.vn',
+    kind: 'official' as const,
+    seen_count: 3,
+    first_seen_at: '2026-11-18T00:00:00Z',
+    last_seen_at: '2026-11-20T00:00:00Z',
+    status: 'open' as const,
+    handled_by: null,
+    handled_at: null,
+    note: null
+  }
+
+  beforeEach(() => {
+    svc.suggestions.mockImplementation(() => ok({ items: [SUGGESTION], page: 1, size: 20, total: 1 }))
+    svc.closeSuggestion.mockImplementation(() => ok({ ...SUGGESTION, status: 'ingested' }))
+  })
+
+  it('người duyệt mở tab, thấy đề xuất có link nguồn an toàn; Đã nạp gọi PATCH', async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('tab', { name: /Đề xuất bổ sung/ }))
+    expect(params().get('view')).toBe('suggestions')
+    expect(await screen.findByText('20/2026/TT-BTC')).toBeInTheDocument()
+    expect(svc.suggestions).toHaveBeenCalledWith('open', 1, 20)
+    const link = screen.getByRole('link', { name: /Mở nguồn: vbpl.vn/ })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    await userEvent.click(screen.getByRole('button', { name: 'Đã nạp' }))
+    await waitFor(() => expect(svc.closeSuggestion).toHaveBeenCalledWith('s1', 'ingested', undefined))
+  })
+
+  it('bỏ qua kèm ghi chú không bắt buộc', async () => {
+    renderPage('/legal?view=suggestions')
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ qua' }))
+    const dialog = await screen.findByRole('dialog', { name: /Bỏ qua 20\/2026\/TT-BTC/ })
+    const confirm = within(dialog).getByRole('button', { name: 'Bỏ qua' })
+    expect(confirm).toBeEnabled()
+    await userEvent.type(within(dialog).getByLabelText(/^Ghi chú/), 'không liên quan')
+    await userEvent.click(confirm)
+    await waitFor(() => expect(svc.closeSuggestion).toHaveBeenCalledWith('s1', 'dismissed', 'không liên quan'))
+  })
+
+  it('tải văn bản lên từ đề xuất: form điền sẵn số hiệu, tải xong đánh dấu đã nạp', async () => {
+    svc.upload.mockImplementation(() => ok({ document_id: 'd-new', job_id: 'j', version_id: 'v2', status: 'queued' }))
+    renderPage('/legal?view=suggestions')
+    const table = (await screen.findByText('20/2026/TT-BTC')).closest('table') as HTMLElement
+    await userEvent.click(within(table).getByRole('button', { name: 'Tải văn bản lên' }))
+    const dialog = screen.getByRole('dialog', { name: 'Tải văn bản lên' })
+    expect(within(dialog).getByLabelText(/^Số hiệu/)).toHaveValue('20/2026/TT-BTC')
+    expect(within(dialog).getByLabelText(/^Tên văn bản/)).toHaveValue('Thông tư 20/2026/TT-BTC về hóa đơn')
+    const file = new File(['x'], 'tt.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    })
+    await userEvent.upload(document.body.querySelector('input[type=file]') as HTMLInputElement, file)
+    await userEvent.click(within(dialog).getByText('GTGT'))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tải lên' }))
+    await waitFor(() => expect(svc.upload).toHaveBeenCalledTimes(1))
+    expect(svc.upload.mock.calls[0][0]).toMatchObject({ document_number: '20/2026/TT-BTC' })
+    await waitFor(() => expect(svc.closeSuggestion).toHaveBeenCalledWith('s1', 'ingested', 'Đã tải văn bản lên kho'))
+  })
+
+  it('vai trò khác không thấy tab, kể cả khi mở thẳng URL', async () => {
+    auth.roles = ['ACCOUNTANT']
+    renderPage('/legal?view=suggestions')
+    expect(await screen.findByText('219/2013/TT-BTC')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Đề xuất bổ sung/ })).toBeNull()
+    expect(svc.suggestions).not.toHaveBeenCalled()
   })
 })

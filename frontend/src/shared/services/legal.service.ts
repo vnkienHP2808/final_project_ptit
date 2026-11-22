@@ -1,5 +1,7 @@
 import http from '@/shared/services/http.service'
 import type {
+  CorpusSuggestion,
+  CorpusSuggestionStatus,
   LegalAuditEntry,
   LegalChunkView,
   LegalDocumentDetail,
@@ -91,7 +93,16 @@ const legalService = {
   withdraw: (id: string, reason: string) => http.post<LegalVersionActionResult>(`${doc(id)}/withdraw`, { reason }),
   reinstate: (id: string, reason: string) => http.post<LegalVersionActionResult>(`${doc(id)}/reinstate`, { reason }),
   update: (id: string, patch: LegalMetadataPatch) => http.patch<unknown>(doc(id), patch),
-  remove: (id: string) => http.delete<void>(doc(id))
+  remove: (id: string) => http.delete<void>(doc(id)),
+
+  /** Đề xuất bổ sung kho (chỉ người duyệt): văn bản trợ lý gặp trên web mà kho chưa có */
+  suggestions: (status: CorpusSuggestionStatus | 'all', page = 1, size = 20) =>
+    http.get<LegalPage<CorpusSuggestion>>('/ai/documents/suggestions', { params: { status, page, size } }),
+  closeSuggestion: (id: string, status: Exclude<CorpusSuggestionStatus, 'open'>, note?: string) =>
+    http.patch<CorpusSuggestion>(`/ai/documents/suggestions/${encodeURIComponent(id)}`, {
+      status,
+      note: note?.trim() || null
+    })
 }
 
 export default legalService

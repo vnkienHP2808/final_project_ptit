@@ -2,6 +2,7 @@ import { AxiosError, isAxiosError, type AxiosResponse } from 'axios'
 import http from '@/shared/services/http.service'
 import { foldVietnamese } from '@/shared/design-system/extra/normalize'
 import type {
+  ActionCard,
   ChatFeedbackRequest,
   ChatFeedbackResponse,
   ChatProduct,
@@ -94,6 +95,8 @@ const aiService = {
         if (item.event === 'progress' && data?.stage) onProgress?.({ type: 'stage', stage: data.stage })
         else if (item.event === 'step' && typeof data?.text === 'string' && data.text)
           onProgress?.({ type: 'step', text: data.text })
+        else if (item.event === 'delta' && typeof data?.text === 'string' && data.text)
+          onProgress?.({ type: 'delta', text: data.text })
       }
       seen = events.length
     }
@@ -156,7 +159,13 @@ const aiService = {
     return data.items.filter(
       (p) => foldVietnamese(p.name).includes(needle) || p.variants.some((v) => foldVietnamese(v.sku).includes(needle))
     )
-  }
+  },
+
+  // Hành động có xác nhận: xem và bỏ qua qua proxy; xác nhận/hoàn tác qua route riêng của Java (ghi ERP)
+  getAction: (id: string) => http.get<ActionCard>(`/ai/actions/${encodeURIComponent(id)}`),
+  dismissAction: (id: string) => http.post<ActionCard>(`/ai/actions/${encodeURIComponent(id)}/dismiss`),
+  confirmAction: (id: string) => http.post<ActionCard>(`/ai/actions/${encodeURIComponent(id)}/confirm`),
+  undoAction: (id: string) => http.post<ActionCard>(`/ai/actions/${encodeURIComponent(id)}/undo`)
 }
 
 export { CHAT_TIMEOUT_MS }

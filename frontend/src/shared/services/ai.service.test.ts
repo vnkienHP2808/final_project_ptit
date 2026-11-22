@@ -79,6 +79,22 @@ data: ${JSON.stringify({ text })}
   ])
 })
 
+it('streamChat passes reply pieces (delta) in order and still returns the saved body', async () => {
+  const DELTA = (text: string) => `event: delta
+data: ${JSON.stringify({ text })}
+
+`
+  streamed(PROGRESS('replying'), DELTA('Chào '), DELTA(''), DELTA('anh!'), RESULT)
+  const seen: unknown[] = []
+  const { data } = await aiService.streamChat(body, 'key-1', (e) => seen.push(e))
+  expect(seen).toEqual([
+    { type: 'stage', stage: 'replying' },
+    { type: 'delta', text: 'Chào ' },
+    { type: 'delta', text: 'anh!' }
+  ])
+  expect(data.answer).toBe('A')
+})
+
 it('streamChat turns an error event into an axios error with the AI code', async () => {
   streamed(PROGRESS('understanding'), 'event: error\ndata: {"code": "erp_unavailable", "detail": "ERP"}\n\n')
   await expect(aiService.streamChat(body, 'key-1')).rejects.toMatchObject({

@@ -33,6 +33,7 @@ const NAV_GROUPS: Array<{ title?: string; items: Array<[path: string, icon: Icon
     items: [
       ['/bank-transactions', 'bank'],
       ['/tax-categories', 'percentage'],
+      ['/tax-alerts', 'warning', true],
       ['/salary-rules', 'calculator'],
       ['/payrolls', 'money-collect']
     ]

@@ -6,7 +6,6 @@ import {
   AIPanel,
   Alert,
   AnswerDetails,
-  AssistantMascot,
   Button,
   ClarificationCard,
   Composer,
@@ -15,15 +14,13 @@ import {
   formatDateText,
   Icon,
   LimitationNote,
-  StarterPrompts,
   StateView,
   stripEmptyFill,
   Textarea,
   ThinkingPanel,
   TypingIndicator,
   useToast,
-  type CitationItem,
-  type StarterPrompt
+  type CitationItem
 } from '@/shared/design-system'
 import type { MemoryItem, ProductRef } from '@/shared/types/ai.type'
 import type { AssistantTurn, CitationGroup, ContextProduct, ThreadItem } from '../../assistant.type'
@@ -39,6 +36,8 @@ import { useTextReveal } from '../../hooks/use-text-reveal'
 import AnswerText from '../answer-text'
 import CitationPanel from '../citation-panel'
 import ProductPicker from '../product-picker'
+import ActionCards from '../action-cards'
+import WebSources from '../web-sources'
 
 interface RevealingAnswerProps {
   text: string
@@ -58,33 +57,6 @@ const RevealingAnswer = ({ text, active, onGrow, children }: RevealingAnswerProp
   return <>{children(shown, done, finish)}</>
 }
 
-const PAGE_STARTERS: StarterPrompt[] = [
-  {
-    title: 'Ước tính thuế TNDN năm 2026',
-    hint: 'Thuế suất theo doanh thu năm',
-    icon: 'calculator',
-    question: 'Doanh nghiệp nhỏ nộp thuế thu nhập doanh nghiệp năm 2026 theo thuế suất nào?'
-  },
-  {
-    title: 'Kiểm tra mức thuế VAT',
-    hint: 'Hàng hóa nào được giảm thuế GTGT',
-    icon: 'percentage',
-    question: 'Những mặt hàng nào đang được giảm thuế GTGT xuống 8%?'
-  },
-  {
-    title: 'Hóa đơn trả hàng',
-    hint: 'Khi nào phải lập hóa đơn điều chỉnh',
-    icon: 'file-text',
-    question: 'Khách trả hàng thì hóa đơn xử lý thế nào?'
-  },
-  {
-    title: 'Chi phí được trừ',
-    hint: 'Điều kiện chứng từ để tính vào chi phí',
-    icon: 'account-book',
-    question: 'Chi phí điện nước thuê nhà có được tính vào chi phí được trừ không?'
-  }
-]
-
 // Việc học nền sau câu trả lời mất vài giây (một lượt model rẻ): tải lại bộ nhớ lần nữa sau ngần này
 const LEARN_RECHECK_MS = 6000
 
@@ -96,6 +68,7 @@ const NO_FEEDBACK = new Set(['needs_clarification', 'out_of_scope', 'error'])
 
 interface AssistantConversationProps {
   variant: 'page' | 'panel'
+  toolbar?: ReactNode
   sessionId: string
   /** false khi phiên vừa tạo ở FE */
   loadHistory: boolean
@@ -119,6 +92,7 @@ const productRefLabel = (p: ProductRef) => (p.skus[0] ? `${p.name} · ${p.skus[0
 /** Lõi hội thoại dùng chung cho trang Trợ lý (variant page) và panel phải (variant panel) */
 const AssistantConversation = ({
   variant,
+  toolbar,
   sessionId,
   loadHistory,
   reloadSignal,
@@ -223,6 +197,12 @@ const AssistantConversation = ({
   useEffect(() => {
     scrollToEnd()
   }, [chat.items.length, chat.busy, chat.thinking?.stages.length])
+  // Chữ xã giao đang gửi dần: cuộn theo như khi hiện dần câu trả lời
+  const liveLength = chat.liveAnswer.length
+  useEffect(() => {
+    if (liveLength) followEnd()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveLength])
 
   const isPage = variant === 'page'
   const businessTitle = company?.configured
@@ -386,6 +366,8 @@ const AssistantConversation = ({
                     onCitation={(c) => setSource(groups.find((g) => g.key === c.id) ?? null)}
                     compact={!isPage}
                   />
+                  <ActionCards cards={turn.actions} />
+                  <WebSources sources={turn.webSources} />
                 </>
               )
             }
@@ -476,8 +458,6 @@ const AssistantConversation = ({
     )
   }
 
-  const empty = chat.items.length === 0 && !chat.busy && !chat.loading && !chat.loadError
-
   return (
     <>
       <AIPanel
@@ -486,7 +466,7 @@ const AssistantConversation = ({
         onExpand={onExpand}
         // Đang chờ thì không chuyển sang trang (trang tải lại từ server, câu trả lời đang chờ sẽ bị mất)
         expandDisabled={chat.busy}
-        context={contextBar}
+        context={toolbar ? <div className='app-assistant-context'>{toolbar}{contextBar}</div> : contextBar}
         composer={
           <div className={isPage ? 'mx-auto max-w-[760px]' : undefined}>
             <Composer
@@ -502,37 +482,6 @@ const AssistantConversation = ({
         }
       >
         <div className={'flex w-full flex-col' + (isPage ? ' mx-auto max-w-[760px] gap-8' : ' gap-6')}>
-          {empty &&
-            (isPage ? (
-              <div className='flex flex-col gap-5 pt-8'>
-                <div>
-                  <div className='mb-2 -ml-2'>
-                    <AssistantMascot size={96} />
-                  </div>
-                  <h2
-                    className='text-text-strong'
-                    style={{ font: 'var(--type-h1)', letterSpacing: 'var(--tracking-display)' }}
-                  >
-                    Hỏi rõ vấn đề. Hiểu rõ căn cứ.
-                  </h2>
-                  <p className='text-text-muted mt-1.5 max-w-[560px] text-sm'>
-                    Đặt câu hỏi về thuế và kế toán. Trợ lý trả lời kèm trích dẫn văn bản pháp luật; có thể gắn sản phẩm
-                    để hỏi về mức thuế của sản phẩm đó.
-                  </p>
-                </div>
-                <StarterPrompts items={PAGE_STARTERS} onPick={(p) => void chat.send(p.question ?? p.title)} />
-              </div>
-            ) : (
-              <div className='flex flex-col gap-2.5'>
-                <p className='text-text-secondary text-sm leading-relaxed'>
-                  Hỏi về thuế và kế toán của doanh nghiệp. Câu trả lời kèm căn cứ pháp lý.
-                </p>
-                <StarterPrompts
-                  items={PAGE_STARTERS.slice(0, 2)}
-                  onPick={(p) => void chat.send(p.question ?? p.title)}
-                />
-              </div>
-            ))}
           {chat.loading && <StateView kind='loading' compact title='Đang tải cuộc trò chuyện…' />}
           {chat.loadError && (
             <Alert
@@ -549,7 +498,11 @@ const AssistantConversation = ({
           )}
           {chat.items.map(renderItem)}
           {chat.busy &&
-            (worthShowing(chat.thinking) ? (
+            (chat.liveAnswer ? (
+              <AIMessage feedback={false}>
+                <AnswerText text={chat.liveAnswer} citations={[]} onCitation={setSource} caret />
+              </AIMessage>
+            ) : worthShowing(chat.thinking) ? (
               <AIMessage
                 feedback={false}
                 thinking={<ThinkingPanel steps={thinkingSteps(chat.thinking)} startedAt={chat.thinking.startedAt} />}

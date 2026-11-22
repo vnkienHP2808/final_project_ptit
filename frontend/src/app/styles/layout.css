@@ -1,3 +1,21 @@
+/* Nền liên tục sau thanh điều hướng và nội dung, theo bản thiết kế 22/11. */
+.app-shell {
+  background-color: var(--surface-app);
+  background-image: var(--surface-app-wash);
+}
+.sb-sidebar__nav > .sb-tooltip {
+  flex-shrink: 0;
+  justify-content: center;
+}
+.sb-sidebar__nav > .sb-navitem {
+  flex-shrink: 0;
+}
+.sb-sidebar__nav {
+  overflow-x: hidden;
+}
+.sb-sidebar--collapsed .sb-sidebar__group {
+  flex-shrink: 0;
+}
 /* Các lưới dựa vào chiều rộng nội dung thực tế, kể cả khi sidebar hoặc panel AI đang mở. */
 .app-page-content {
   container-type: inline-size;

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Button, useConfirm, useToast } from '@/shared/design-system'
+import { Alert, Button, Tabs, useConfirm, useToast } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import legalService from '@/shared/services/legal.service'
-import type { LegalDocumentDetail, LegalVersionView } from '@/shared/types/legal.type'
+import type { CorpusSuggestion, LegalDocumentDetail, LegalVersionView } from '@/shared/types/legal.type'
 import LegalDetailPanel, { type LegalDetailActions, type LegalDetailTab } from './components/legal-detail-panel'
 import LegalEditDialog from './components/legal-edit-dialog'
 import LegalFilters from './components/legal-filters'
@@ -11,6 +11,7 @@ import LegalHeader from './components/legal-header'
 import LegalReasonDialog, { type ReasonRequest } from './components/legal-reason-dialog'
 import LegalReviewDialog from './components/legal-review-dialog'
 import LegalStats from './components/legal-stats'
+import LegalSuggestions from './components/legal-suggestions'
 import LegalTable from './components/legal-table'
 import LegalUploadDialog from './components/legal-upload-dialog'
 import useLegalDocument from './hooks/use-legal-document'
@@ -19,6 +20,12 @@ import useLegalStats from './hooks/use-legal-stats'
 import { canWriteLegal, legalErrorMessage } from './legal.util'
 
 const TABS: LegalDetailTab[] = ['info', 'content', 'versions', 'audit']
+
+/** Hai khu của trang: văn bản trong kho (mọi vai trò) và đề xuất bổ sung (chỉ người duyệt) */
+const VIEWS = [
+  { value: 'documents', label: 'Văn bản trong kho', icon: 'book' as const },
+  { value: 'suggestions', label: 'Đề xuất bổ sung', icon: 'file-search' as const }
+]
 
 /**
  * Kho luật: mọi vai trò tra cứu văn bản trợ lý đang dùng; người duyệt (TAX_REVIEWER, OWNER) tải lên, duyệt,
@@ -45,6 +52,15 @@ const LegalPage = () => {
   const [reviewVersion, setReviewVersion] = useState<string | null>(null)
   const [reasonRequest, setReasonRequest] = useState<ReasonRequest | null>(null)
   const [lookupError, setLookupError] = useState<string | null>(null)
+  // Tải văn bản lên từ một đề xuất: điền sẵn số hiệu, tên; tải xong thì đánh dấu đề xuất đã nạp
+  const [fromSuggestion, setFromSuggestion] = useState<CorpusSuggestion | null>(null)
+  const [suggestionsKey, setSuggestionsKey] = useState(0)
+  const view = canWrite && params.get('view') === 'suggestions' ? 'suggestions' : 'documents'
+  // Cùng một object khi đề xuất không đổi: form tải lên chỉ điền lại lúc mở
+  const prefill = useMemo(
+    () => fromSuggestion && { document_number: fromSuggestion.document_number, title: fromSuggestion.title },
+    [fromSuggestion]
+  )
 
   const setUrl = useCallback(
     (changes: Record<string, string | undefined>) =>
@@ -89,6 +105,12 @@ const LegalPage = () => {
     }
   }, [number, setUrl])
 
+  const openUpload = (suggestion: CorpusSuggestion | null = null) => {
+    setUploadTarget(null)
+    setFromSuggestion(suggestion)
+    setUploadOpen(true)
+  }
+
   const refresh = () => {
     list.reload()
     detail.reload()
@@ -119,6 +141,7 @@ const LegalPage = () => {
     review: (versionId) => setReviewVersion(versionId),
     uploadVersion: () => {
       setUploadTarget(doc)
+      setFromSuggestion(null)
       setUploadOpen(true)
     },
     edit: () => setEditing(doc),
@@ -183,69 +206,71 @@ const LegalPage = () => {
 
   return (
     <div className='flex w-full min-w-0 flex-col gap-5'>
-      <LegalHeader
-        canWrite={canWrite}
-        isLoading={list.isLoading}
-        onReload={refresh}
-        onUpload={() => {
-          setUploadTarget(null)
-          setUploadOpen(true)
-        }}
-      />
+      <LegalHeader canWrite={canWrite} isLoading={list.isLoading} onReload={refresh} onUpload={() => openUpload()} />
+      {canWrite && (
+        <Tabs
+          tabs={VIEWS}
+          value={view}
+          onChange={(v) => setUrl({ view: v === 'suggestions' ? 'suggestions' : undefined })}
+        />
+      )}
       {lookupError && (
         <Alert tone='warning' onClose={() => setLookupError(null)}>
           {lookupError}
         </Alert>
       )}
-      <LegalStats
-        stats={stats}
-        isLoading={statsLoading}
-        selected={list.filters.status}
-        highlightQueue={canWrite}
-        onSelect={list.setStatus}
-      />
-      {list.loadError ? (
-        <Alert
-          tone='danger'
-          title='Không tải được kho luật'
-          actions={
-            <Button size='sm' icon='reload' onClick={list.reload}>
-              Thử lại
-            </Button>
-          }
-        >
-          {list.loadError}
-        </Alert>
+      {view === 'suggestions' ? (
+        <LegalSuggestions reloadKey={suggestionsKey} onUpload={(s) => openUpload(s)} />
       ) : (
-        <LegalTable
-          rows={list.items}
-          total={list.total}
-          page={list.page}
-          pageSize={list.pageSize}
-          isLoading={list.isLoading}
-          hasFilters={list.hasFilters}
-          canWrite={canWrite}
-          selectedId={docId}
-          onOpen={(d) => openDocument(d.document_id)}
-          onPageChange={list.handlePageChange}
-          onClearFilters={list.resetFilters}
-          onUpload={() => {
-            setUploadTarget(null)
-            setUploadOpen(true)
-          }}
-          toolbar={
-            <LegalFilters
-              searchInput={list.searchInput}
-              filters={list.filters}
+        <>
+          <LegalStats
+            stats={stats}
+            isLoading={statsLoading}
+            selected={list.filters.status}
+            highlightQueue={canWrite}
+            onSelect={list.setStatus}
+          />
+          {list.loadError ? (
+            <Alert
+              tone='danger'
+              title='Không tải được kho luật'
+              actions={
+                <Button size='sm' icon='reload' onClick={list.reload}>
+                  Thử lại
+                </Button>
+              }
+            >
+              {list.loadError}
+            </Alert>
+          ) : (
+            <LegalTable
+              rows={list.items}
+              total={list.total}
+              page={list.page}
+              pageSize={list.pageSize}
+              isLoading={list.isLoading}
               hasFilters={list.hasFilters}
-              onSearchChange={list.handleSearchChange}
-              onStatusChange={list.setStatus}
-              onTaxTypeChange={list.setTaxType}
-              onDocumentTypeChange={list.setDocumentType}
-              onReset={list.resetFilters}
+              canWrite={canWrite}
+              selectedId={docId}
+              onOpen={(d) => openDocument(d.document_id)}
+              onPageChange={list.handlePageChange}
+              onClearFilters={list.resetFilters}
+              onUpload={() => openUpload()}
+              toolbar={
+                <LegalFilters
+                  searchInput={list.searchInput}
+                  filters={list.filters}
+                  hasFilters={list.hasFilters}
+                  onSearchChange={list.handleSearchChange}
+                  onStatusChange={list.setStatus}
+                  onTaxTypeChange={list.setTaxType}
+                  onDocumentTypeChange={list.setDocumentType}
+                  onReset={list.resetFilters}
+                />
+              }
             />
-          }
-        />
+          )}
+        </>
       )}
 
       <LegalDetailPanel
@@ -268,10 +293,18 @@ const LegalPage = () => {
       <LegalUploadDialog
         open={uploadOpen}
         target={uploadTarget}
+        prefill={prefill}
         onClose={() => setUploadOpen(false)}
         onUploaded={(id) => {
           setUploadOpen(false)
           toast.success('Đã tải lên. Văn bản đang được nạp, sau đó chờ duyệt.')
+          if (fromSuggestion) {
+            legalService
+              .closeSuggestion(fromSuggestion.id, 'ingested', 'Đã tải văn bản lên kho')
+              .then(() => setSuggestionsKey((k) => k + 1))
+              .catch((e) => toast.danger(legalErrorMessage(e)))
+            setFromSuggestion(null)
+          }
           list.reload()
           if (id === docId) detail.reload()
           else openDocument(id)

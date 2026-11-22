@@ -223,7 +223,7 @@ afterEach(() => {
 it('creates a new session id in the URL and shows the empty state', async () => {
   renderPage()
   await waitFor(() => expect(sessionInUrl()).toMatch(/^[0-9a-f-]{36}$/))
-  expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Câu hỏi' })).toHaveValue('')
   // Phiên mới do FE tạo thì không cần tải lịch sử
   expect(ai.getSession).not.toHaveBeenCalled()
 })
@@ -235,9 +235,11 @@ it.each([
 ])('keeps the chatbot usable when the session API returns %s with HTTP 200', async (_, body) => {
   ai.listSessions.mockResolvedValue(ok(body) as never)
   renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: 'Mở lịch sử trò chuyện' }))
   expect(await screen.findByText(AI_GENERIC_ERROR)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Đóng lịch sử' }))
   expect(screen.getByRole('button', { name: 'Cuộc trò chuyện mới' })).toBeEnabled()
-  expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Câu hỏi' })).toHaveValue('')
 })
 
 it('the waiting bubble follows the stage the AI reports, then gives way to the answer', async () => {
@@ -294,6 +296,30 @@ it('a reply that only read the question shows no thinking panel and appears at o
   await waitFor(() => expect(sessionInUrl()).not.toBeNull())
   await ask('chào bạn')
   expect(await screen.findByText('Chào anh/chị, tôi có thể giúp gì?')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /suy nghĩ/ })).toBeNull()
+})
+
+it('a streamed dialogue reply shows each piece as it arrives, then stays as the answer', async () => {
+  let resolve!: (v: AxiosResponse<ChatResponse>) => void
+  let report!: (event: ChatProgressEvent) => void
+  ai.streamChat.mockImplementationOnce((_body, _key, onProgress) => {
+    report = onProgress!
+    return new Promise((r) => (resolve = r))
+  })
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  const sid = sessionInUrl()!
+  await ask('chào em')
+  act(() => report({ type: 'stage', stage: 'replying' }))
+  act(() => report({ type: 'delta', text: 'Chào anh, ' }))
+  expect(screen.getByText(/Chào anh,/)).toBeInTheDocument()
+  expect(screen.queryByText('Đang trả lời…')).toBeNull()
+  act(() => report({ type: 'delta', text: 'em giúp gì được ạ?' }))
+  expect(screen.getByText('Chào anh, em giúp gì được ạ?')).toBeInTheDocument()
+
+  await act(async () => resolve(ok({ ...answered(sid), answer: 'Chào anh, em giúp gì được ạ?', citations: [] })))
+  // Chữ đã hiện đủ khi stream: không hiện dần lần nữa, không có khối suy nghĩ
+  expect(screen.getAllByText('Chào anh, em giúp gì được ạ?')).toHaveLength(1)
   expect(screen.queryByRole('button', { name: /suy nghĩ/ })).toBeNull()
 })
 
@@ -496,6 +522,7 @@ it('opens a session from the URL and from the history list; loads more pages; st
 
   expect(await screen.findByText('Câu trả lời đã lưu trong lịch sử.')).toBeInTheDocument()
   expect(ai.getSession).toHaveBeenCalledWith('sess-3')
+  await userEvent.click(screen.getByRole('button', { name: 'Mở lịch sử trò chuyện' }))
   expect(await screen.findByText('Phiên số 0')).toBeInTheDocument()
   expect(screen.getByText('Trích đoạn 0')).toBeInTheDocument()
 
@@ -510,7 +537,7 @@ it('opens a session from the URL and from the history list; loads more pages; st
 
   await userEvent.click(screen.getByRole('button', { name: 'Cuộc trò chuyện mới' }))
   await waitFor(() => expect(sessionInUrl()).toMatch(/^[0-9a-f-]{36}$/))
-  expect(screen.getByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Câu hỏi' })).toHaveValue('')
 })
 
 it('history shows feedback already given and the expert author', async () => {
@@ -819,6 +846,7 @@ it('going Back to a conversation created in this tab reloads it instead of showi
   await ask('Câu hỏi phiên A')
   await screen.findByText('Đã trả lời')
 
+  await userEvent.click(screen.getByRole('button', { name: 'Mở lịch sử trò chuyện' }))
   await userEvent.click(await screen.findByText('Phiên B'))
   await waitFor(() => expect(sessionInUrl()).toBe('sess-b'))
   expect(await screen.findByText('Câu trả lời đã lưu trong lịch sử.')).toBeInTheDocument()
@@ -827,7 +855,6 @@ it('going Back to a conversation created in this tab reloads it instead of showi
   await waitFor(() => expect(sessionInUrl()).toBe(sidA))
   await waitFor(() => expect(ai.getSession).toHaveBeenCalledWith(sidA))
   expect(await screen.findByText('Câu trả lời phiên A đã lưu.')).toBeInTheDocument()
-  expect(screen.queryByText('Hỏi rõ vấn đề. Hiểu rõ căn cứ.')).toBeNull()
 })
 
 it('clicking the open conversation in the history list reloads it (review 5)', async () => {
@@ -850,6 +877,7 @@ it('clicking the open conversation in the history list reloads it (review 5)', a
   renderPage('/assistant?session=sess-3')
   expect(await screen.findByText('Câu trả lời đã lưu trong lịch sử.')).toBeInTheDocument()
   expect(ai.getSession).toHaveBeenCalledTimes(1)
+  await userEvent.click(screen.getByRole('button', { name: 'Mở lịch sử trò chuyện' }))
   await userEvent.click(await screen.findByText('Phiên số 3'))
   await waitFor(() => expect(ai.getSession).toHaveBeenCalledTimes(2))
   expect(ai.getSession).toHaveBeenLastCalledWith('sess-3')
@@ -927,6 +955,7 @@ const sessionsFixture = [
 it('the history preview shows plain text, without markdown marks', async () => {
   ai.listSessions.mockResolvedValue(ok({ items: sessionsFixture, page: 1, size: 20 }))
   renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: 'Mở lịch sử trò chuyện' }))
   expect(await screen.findByText('Tạm tính quý 3/2026 theo số liệu Thuế GTGT 113.753.858 đồng')).toBeInTheDocument()
   expect(screen.getByText('Lập hóa đơn điều chỉnh giảm')).toBeInTheDocument()
 })
@@ -936,6 +965,7 @@ it('deletes a conversation after confirming; cancelling or a failure keeps it', 
   ai.getSession.mockResolvedValue(ok({ session_id: 'sess-a', title: 'Thuế quý 3', status: 'active', messages: [] }))
   ai.deleteSession.mockResolvedValue(ok(undefined) as never)
   renderPage('/assistant?session=sess-a')
+  await userEvent.click(await screen.findByRole('button', { name: 'Mở lịch sử trò chuyện' }))
   const history = await screen.findByRole('complementary', { name: 'Lịch sử trò chuyện' })
   await within(history).findByText('Hóa đơn trả hàng')
 
@@ -943,7 +973,7 @@ it('deletes a conversation after confirming; cancelling or a failure keeps it', 
   await userEvent.click(within(history).getByRole('button', { name: 'Xóa cuộc trò chuyện "Hóa đơn trả hàng"' }))
   let dialog = await screen.findByRole('dialog', { name: 'Xóa "Hóa đơn trả hàng"?' })
   await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Xóa "Hóa đơn trả hàng"?' })).toBeNull())
   expect(ai.deleteSession).not.toHaveBeenCalled()
 
   // Lỗi từ server: báo lỗi, giữ phiên

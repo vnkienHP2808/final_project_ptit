@@ -7,6 +7,8 @@ export interface ReasonRequest {
   confirmText: string
   icon: IconName
   tone?: 'info' | 'warning' | 'danger'
+  /** Ghi chú không bắt buộc (vd. bỏ qua đề xuất): bỏ yêu cầu độ dài tối thiểu, đổi nhãn ô */
+  optional?: boolean
   /** Trả về true khi xong (đóng hộp), false để giữ hộp cho người dùng sửa */
   onConfirm: (reason: string) => Promise<boolean>
 }
@@ -27,7 +29,7 @@ const LegalReasonDialog = ({ request, onClose }: { request: ReasonRequest | null
     if (done) onClose()
   }
 
-  const short = reason.trim().length < MIN_REASON
+  const short = !request?.optional && reason.trim().length < MIN_REASON
   return (
     <Dialog
       open={!!request}
@@ -53,7 +55,12 @@ const LegalReasonDialog = ({ request, onClose }: { request: ReasonRequest | null
         </>
       }
     >
-      <Field label='Lý do' required htmlFor='legal-reason' hint='Ghi vào nhật ký của văn bản, người khác xem được.'>
+      <Field
+        label={request?.optional ? 'Ghi chú' : 'Lý do'}
+        required={!request?.optional}
+        htmlFor='legal-reason'
+        hint={request?.optional ? 'Không bắt buộc.' : 'Ghi vào nhật ký của văn bản, người khác xem được.'}
+      >
         <Textarea
           id='legal-reason'
           rows={3}
