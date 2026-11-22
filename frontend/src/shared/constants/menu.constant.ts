@@ -19,6 +19,8 @@ const PURCHASE_ORDER_WRITE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
 const TAX_CATEGORY_ROLES: RoleCode[] = ['ACCOUNTANT', 'WAREHOUSE_STAFF', 'OWNER']
 // Nhân viên kho chỉ được xem danh mục thuế, không được sửa
 const TAX_CATEGORY_WRITE_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
+// Cảnh báo thuế suất (Luồng 2): khớp nhóm quyền "tax" của AI service, vai trò khác nhận 403 role_forbidden
+const TAX_ALERT_ROLES: RoleCode[] = ['ACCOUNTANT', 'OWNER']
 const PRODUCT_READ_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'ACCOUNTANT', 'OWNER']
 // Kế toán chỉ xem sản phẩm để gắn mức thuế; nhân viên kho/quản lý mới được sửa
 const PRODUCT_WRITE_ROLES: RoleCode[] = ['WAREHOUSE_STAFF', 'OWNER']
@@ -46,6 +48,7 @@ const MENU_ITEMS: MenuItemConfig[] = [
   { path: '/bank-transactions', label: 'Đối soát ngân hàng', roles: BANK_TRANSACTION_ROLES },
   { path: '/purchase-orders', label: 'Phiếu nhập hàng', roles: PURCHASE_ORDER_READ_ROLES },
   { path: '/tax-categories', label: 'Mức thuế VAT', roles: TAX_CATEGORY_ROLES },
+  { path: '/tax-alerts', label: 'Cảnh báo thuế', roles: TAX_ALERT_ROLES },
   { path: '/salary-rules', label: 'Quy tắc lương', roles: SALARY_RULE_ROLES },
   { path: '/payrolls', label: 'Bảng lương', roles: PAYROLL_ROLES },
   { path: '/employees', label: 'Nhân viên', roles: EMPLOYEE_ROLES },
@@ -65,6 +68,7 @@ export {
   PURCHASE_ORDER_WRITE_ROLES,
   TAX_CATEGORY_ROLES,
   TAX_CATEGORY_WRITE_ROLES,
+  TAX_ALERT_ROLES,
   PRODUCT_READ_ROLES,
   PRODUCT_WRITE_ROLES,
   INVOICE_ROLES,

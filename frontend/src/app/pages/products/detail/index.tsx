@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   Button,
@@ -14,7 +14,8 @@ import {
 } from '@/shared/design-system'
 import DetailPage from '@/shared/components/detail-page'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
-import { PRODUCT_WRITE_ROLES } from '@/shared/constants/menu.constant'
+import { PRODUCT_WRITE_ROLES, TAX_ALERT_ROLES } from '@/shared/constants/menu.constant'
+import { ERP_ACTION_EVENT, type ErpActionDetail } from '@/app/pages/assistant/components/action-cards/erp-action-event'
 import { useAssistantPanel } from '@/app/layout/assistant-panel/assistant-panel.context'
 import { useDetailCrumb } from '@/app/layout/detail-crumb.context'
 import type { ProductImage, ProductVariant } from '@/shared/types/product.type'
@@ -76,11 +77,23 @@ const ProductDetailPage = () => {
   const navigate = useNavigate()
   const { user } = useAuthenHook()
   const canWrite = user?.roles.some((role) => PRODUCT_WRITE_ROLES.includes(role)) ?? false
+  // Kế toán/chủ doanh nghiệp thấy gợi ý mức VAT của AI trong form (nhóm quyền "tax" của AI)
+  const canCheckTax = user?.roles.some((role) => TAX_ALERT_ROLES.includes(role)) ?? false
   const assistantPanel = useAssistantPanel()
   const detail = useProductDetail(productId)
   const categoryState = useProductCategories()
   const actions = useProductActions({ onReload: detail.reload, onGoToFirstPage: () => {} })
   const [tab, setTab] = useState('info')
+
+  // An assistant card changed a product's tax category: show the new value
+  const { reload } = detail
+  useEffect(() => {
+    const onApplied = (event: Event) => {
+      if ((event as CustomEvent<ErpActionDetail>).detail?.kind === 'set_product_tax_category') reload()
+    }
+    window.addEventListener(ERP_ACTION_EVENT, onApplied)
+    return () => window.removeEventListener(ERP_ACTION_EVENT, onApplied)
+  }, [reload])
 
   const summary = detail.product?.productSumary
   const variants = detail.product?.productVariantSumaries ?? []
@@ -230,6 +243,7 @@ const ProductDetailPage = () => {
         onCancel={actions.closeFormModal}
         onSubmit={actions.handleFormSubmit}
         onCategoryCreated={categoryState.reload}
+        canCheckTax={canCheckTax}
       />
     </>
   )

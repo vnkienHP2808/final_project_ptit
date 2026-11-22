@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { Sidebar } from '@/shared/design-system'
+import { Sidebar, Tooltip } from '@/shared/design-system'
 import markSrc from '@/shared/design-system/assets/smallbiz-mark.png'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import { buildNavSections, findActiveKey } from '@/app/layout/nav.config'
@@ -14,7 +14,7 @@ const getInitialCollapsed = () => {
   } catch {
     // localStorage bị chặn: dùng mặc định theo bề rộng màn hình
   }
-  return window.innerWidth < 1024
+  return true
 }
 
 const AppSidebar = () => {
@@ -46,18 +46,27 @@ const AppSidebar = () => {
       collapsed={isCollapsed}
       onToggleCollapse={toggleSidebar}
       logoSrc={markSrc}
-      renderItem={(item, props) => (
-        <NavLink
-          key={item.key}
-          to={item.key}
-          end={item.key === '/'}
-          className={props.className}
-          title={props.title}
-          aria-current={props['aria-current']}
-        >
-          {props.children}
-        </NavLink>
-      )}
+      renderItem={(item, props) => {
+        const link = (
+          <NavLink
+            key={item.key}
+            to={item.key}
+            end={item.key === '/'}
+            className={props.className}
+            aria-label={isCollapsed ? item.label : undefined}
+            aria-current={props['aria-current']}
+          >
+            {props.children}
+          </NavLink>
+        )
+        return isCollapsed ? (
+          <Tooltip key={item.key} content={item.label} placement='right'>
+            {link}
+          </Tooltip>
+        ) : (
+          link
+        )
+      }}
     />
   )
 }

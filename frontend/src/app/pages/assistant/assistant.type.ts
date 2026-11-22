@@ -1,10 +1,12 @@
 import type {
+  ActionCard,
   ChatMemory,
   ChatStage,
   ChatStatus,
   Citation,
   ClarificationOption,
-  ProductResolution
+  ProductResolution,
+  WebSource
 } from '@/shared/types/ai.type'
 
 interface UserTurn {
@@ -34,6 +36,10 @@ interface AssistantTurn {
   productResolution: ProductResolution | null
   /** Bộ nhớ của lượt này (chỉ có khi vừa hỏi; lịch sử phiên không lưu) */
   memory?: ChatMemory | null
+  /** Nguồn web tham khảo (chưa đối chiếu) khi kho thiếu văn bản */
+  webSources?: WebSource[]
+  /** Thẻ đề xuất thao tác ERP (chỉ chạy khi người dùng xác nhận) */
+  actions?: ActionCard[]
   /** Các bước AI đã làm cho câu này (chỉ có khi vừa hỏi qua stream; lịch sử phiên không lưu) */
   thinking?: ThinkingTrace
   /** Câu trả lời vừa tới: hiện dần từng chữ một lần */

@@ -29,6 +29,8 @@ import type {
 import type { TaxCategory } from '@/shared/types/tax-category.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import CategoryFormModal from '../category-form-modal'
+import TaxCheckHint from '../tax-check-hint'
+import useTaxCheck from '../../hooks/use-tax-check'
 import { formatFileSize, formatStock, parseAttributes } from '../../product.util'
 
 interface ProductFormModalProps {
@@ -41,6 +43,8 @@ interface ProductFormModalProps {
   onSubmit: (submission: { payload: CreateProductRequest | UpdateProductRequest; images: File[] }) => Promise<boolean>
   /** Gọi sau khi tạo nhóm hàng nhanh để trang cha tải lại danh sách nhóm */
   onCategoryCreated: () => void
+  /** Người dùng có quyền Cảnh báo thuế (TAX_ALERT_ROLES): hiện gợi ý mức VAT từ /ai/tax/check */
+  canCheckTax?: boolean
 }
 
 interface VariantRow {
@@ -83,7 +87,8 @@ const ProductFormModal = ({
   isCategoryLoading,
   onCancel,
   onSubmit,
-  onCategoryCreated
+  onCategoryCreated,
+  canCheckTax = false
 }: ProductFormModalProps) => {
   const isEditMode = Boolean(product)
 
@@ -533,6 +538,18 @@ const ProductFormModal = ({
 
   const selectedCategory = categories.find((category) => category.id === categoryId) ?? null
 
+  // Gợi ý mức VAT theo luật cố định của AI; chỉ gợi ý, không chặn lưu
+  const taxCheck = useTaxCheck({
+    enabled: open && canCheckTax,
+    product: {
+      id: product?.productSumary.productId ?? null,
+      name,
+      category: selectedCategory?.name ?? null,
+      category_id: categoryId ?? null,
+      tax_category_id: taxCategoryId ?? null
+    }
+  })
+
   return (
     <>
       <Dialog
@@ -634,6 +651,14 @@ const ProductFormModal = ({
                   value: tax.id,
                   label: `${tax.name} (${Number(tax.rate)}%)`
                 }))}
+              />
+              <TaxCheckHint
+                result={taxCheck}
+                currentTaxCategoryId={taxCategoryId}
+                onApply={(id) => {
+                  setTaxCategoryId(id)
+                  clearFormError()
+                }}
               />
             </Field>
           </div>

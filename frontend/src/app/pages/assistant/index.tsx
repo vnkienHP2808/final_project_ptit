@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { StateView, useConfirm, useToast } from '@/shared/design-system'
+import { Button, IconButton, Popover, StateView, useConfirm, useToast } from '@/shared/design-system'
 import type { ChatSessionSummary } from '@/shared/types/ai.type'
 import { newSessionId, plainExcerpt } from './assistant.util'
 import AssistantConversation from './components/conversation'
@@ -9,7 +9,7 @@ import { useAssistantSessions } from './hooks/use-assistant-sessions'
 
 const SESSION_PARAM = 'session'
 
-/** Trang Trợ lý thuế (mọi vai trò): lịch sử phiên bên trái, hội thoại ở giữa. Phiên đang mở nằm trong ?session= */
+/** Trang Trợ lý thuế: lịch sử nổi khi mở, phiên đang xem giữ trong ?session=. */
 const AssistantPage = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const sessionId = searchParams.get(SESSION_PARAM)
@@ -26,6 +26,8 @@ const AssistantPage = () => {
   const toast = useToast()
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [memorySignal, setMemorySignal] = useState(0)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const openSession = useCallback(
     (id: string, replace = false) => setSearchParams({ [SESSION_PARAM]: id }, { replace }),
@@ -50,6 +52,7 @@ const AssistantPage = () => {
     // Tiêu đề là câu hỏi đầu tiên, có thể rất dài: hộp xác nhận chỉ lấy khoảng 60 ký tự đầu
     const full = plainExcerpt(session.title) || 'cuộc trò chuyện này'
     const title = full.length > 60 ? full.slice(0, 57).trimEnd() + '…' : full
+    setConfirmingDelete(true)
     const ok = await confirm({
       title: `Xóa "${title}"?`,
       description: 'Toàn bộ câu hỏi và câu trả lời của cuộc trò chuyện sẽ bị xóa, không khôi phục được.',
@@ -57,6 +60,7 @@ const AssistantPage = () => {
       cancelText: 'Hủy',
       tone: 'danger'
     })
+    setConfirmingDelete(false)
     if (!ok) return
     setDeletingId(session.id)
     const failed = await remove(session.id)
@@ -82,29 +86,66 @@ const AssistantPage = () => {
   }
 
   return (
-    <div className='flex h-full min-h-0'>
-      <SessionList
-        sessions={sessions}
-        activeId={sessionId}
-        hasMore={hasMore}
-        loading={loading}
-        error={error}
-        onSelect={(id) => {
-          // Chọn từ lịch sử thì luôn tải lại từ server, kể cả phiên vừa tạo trong tab này hoặc phiên đang mở
-          freshIds.current.delete(id)
-          if (id === sessionId) setReloadSignal((n) => n + 1)
-          else openSession(id)
-        }}
-        onNew={() => startNew()}
-        onLoadMore={() => void loadMore()}
-        onDelete={(s) => void deleteSession(s)}
-        deletingId={deletingId}
-        onOpenMemory={() => setMemorySignal((n) => n + 1)}
-      />
+    <div className='app-assistant-page flex h-full min-h-0'>
       <div className='flex min-w-0 flex-1 flex-col'>
         {sessionId && (
           <AssistantConversation
             variant='page'
+            toolbar={
+              <div className='app-assistant-toolbar'>
+                <Popover
+                  open={historyOpen}
+                  onOpenChange={(open) => {
+                    if (!confirmingDelete) setHistoryOpen(open)
+                  }}
+                  className='app-history-popover'
+                  trigger={
+                    <Button
+                      variant={historyOpen ? 'subtle' : 'ghost'}
+                      size='sm'
+                      icon='history'
+                      aria-label='Mở lịch sử trò chuyện'
+                    >
+                      Lịch sử
+                    </Button>
+                  }
+                >
+                  <SessionList
+                    sessions={sessions}
+                    activeId={sessionId}
+                    hasMore={hasMore}
+                    loading={loading}
+                    error={error}
+                    onSelect={(id) => {
+                      freshIds.current.delete(id)
+                      if (id === sessionId) setReloadSignal((n) => n + 1)
+                      else openSession(id)
+                      setHistoryOpen(false)
+                    }}
+                    onClose={() => setHistoryOpen(false)}
+                    onRetry={() => void refresh()}
+                    onLoadMore={() => void loadMore()}
+                    onDelete={(s) => void deleteSession(s)}
+                    deletingId={deletingId}
+                  />
+                </Popover>
+                <IconButton
+                  icon='plus'
+                  label='Cuộc trò chuyện mới'
+                  size='sm'
+                  onClick={() => {
+                    startNew()
+                    setHistoryOpen(false)
+                  }}
+                />
+                <IconButton
+                  icon='bulb'
+                  label='Trợ lý nhớ gì về tôi'
+                  size='sm'
+                  onClick={() => setMemorySignal((n) => n + 1)}
+                />
+              </div>
+            }
             sessionId={sessionId}
             loadHistory={!freshIds.current.has(sessionId)}
             reloadSignal={reloadSignal}

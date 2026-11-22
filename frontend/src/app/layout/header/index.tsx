@@ -95,6 +95,7 @@ const Header = () => {
                   ]
                 : []),
               { key: 'divider', type: 'divider' },
+              { key: 'about', label: 'Giới thiệu SmallBiz', icon: 'info-circle', onSelect: () => navigate('/gioi-thieu') },
               { key: 'logout', label: 'Đăng xuất', icon: 'logout', danger: true, onSelect: handleLogout }
             ]}
           />

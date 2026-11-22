@@ -14,12 +14,14 @@ import {
   SALARY_RULE_ROLES,
   STOCKTAKE_ROLES,
   SUPPLIER_READ_ROLES,
+  TAX_ALERT_ROLES,
   TAX_CATEGORY_ROLES
 } from '@/shared/constants/menu.constant'
 import MainLayout from './layout/main'
 
 // /login và /403 trang công khai; các trang còn lại qua ProtectedRoute rồi vào MainLayout (header đăng xuất + footer)
 const router: RouteObject[] = [
+  { path: '/gioi-thieu', lazy: () => import('./pages/hero').then((m) => ({ Component: m.default })) },
   { path: '/login', lazy: () => import('./pages/login').then((m) => ({ Component: m.default })) },
   {
     path: '/',
@@ -116,6 +118,16 @@ const router: RouteObject[] = [
           {
             path: 'tax-categories',
             lazy: () => import('./pages/tax-categories').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        // Cảnh báo thuế suất (Luồng 2): kế toán và chủ doanh nghiệp xử lý cảnh báo, chạy quét
+        element: <ProtectedRoute roles={TAX_ALERT_ROLES} />,
+        children: [
+          {
+            path: 'tax-alerts',
+            lazy: () => import('./pages/tax-alerts').then((m) => ({ Component: m.default }))
           }
         ]
       },

@@ -12,7 +12,9 @@ body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--text-body);
-  background: var(--surface-app);
+  background-color: var(--surface-app);
+  background-image: var(--surface-app-wash);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   font-synthesis: none;
   text-rendering: optimizeLegibility;

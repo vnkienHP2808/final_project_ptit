@@ -12,7 +12,8 @@
   width: auto;
   flex: 1;
   border-left: 0;
-  background: var(--surface-card);
+  background: transparent;
+  min-height: 0;
 }
 .sb-aipanel__head {
   display: flex;
@@ -78,6 +79,11 @@
 }
 .sb-aipanel--page .sb-aipanel__log {
   padding: 36px 32px 24px;
+}
+.sb-aipanel--page .sb-aipanel__context {
+  background: transparent;
+  border-bottom: 0;
+  padding: 12px 16px;
 }
 .sb-aipanel__foot {
   padding: 10px 14px 12px;

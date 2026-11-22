@@ -29,7 +29,7 @@ export interface NavItemRenderProps {
   children: ReactNode
 }
 
-/** Dark slate primary navigation with grouped, role-filtered destinations. */
+/** Light navigation rail with grouped, role-filtered destinations; supports both themes. */
 export interface SidebarProps {
   sections: NavSection[]
   activeKey?: string
@@ -117,6 +117,8 @@ export function Sidebar({
             className='sb-navitem'
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            aria-expanded={!collapsed}
           >
             <span className='sb-navitem__icon'>
               <Icon name={collapsed ? 'menu-unfold' : 'menu-fold'} />
