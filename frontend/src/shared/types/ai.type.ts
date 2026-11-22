@@ -97,6 +97,18 @@ interface ProductResolution {
   more_candidates?: boolean
 }
 
+/** Kết quả web cạnh câu trả lời (spec 2026-11-20-web-search §4.4): nguồn tham khảo chưa đối chiếu, không phải căn cứ */
+interface WebSource {
+  label: string
+  title: string
+  url: string
+  domain: string
+  /** secondary: trang tổng hợp (thuvienphapluat, luatvietnam…) */
+  kind: 'official' | 'secondary'
+  /** Số hiệu văn bản trang web nhắc tới; in_corpus null: không tra được kho */
+  documents: { number: string; in_corpus: boolean | null }[]
+}
+
 interface ChatResponse {
   session_id: string
   message_id: string
@@ -115,6 +127,10 @@ interface ChatResponse {
   product_resolution: ProductResolution | null
   /** Bộ nhớ của lượt này (research 2026-11-17-memory-v2): điều vừa ghi nhớ/quên và ký ức đã dùng */
   memory?: ChatMemory | null
+  /** Có khi trợ lý tìm trên các trang được phép vì kho thiếu */
+  web_sources?: WebSource[] | null
+  /** Thẻ đề xuất thao tác ERP kèm câu trả lời */
+  actions?: ActionCard[] | null
 }
 
 interface ChatMemory {
@@ -162,6 +178,8 @@ interface ChatHistoryMessage {
   citations: Citation[]
   created_at: string
   product_resolution?: ProductResolution
+  web_sources?: WebSource[]
+  actions?: ActionCard[] | null
 }
 
 interface ChatSessionDetail {
@@ -216,7 +234,51 @@ type ChatStage = 'understanding' | 'searching' | 'drafting' | 'checking' | 'revi
 
 /** POST /ai/chat/stream – một sự kiện tiến trình: giai đoạn mới, hoặc một dòng mô tả việc vừa làm (code AI viết từ
  * kết quả từng bước, không phải bản nháp câu trả lời) thuộc giai đoạn gần nhất */
-type ChatProgressEvent = { type: 'stage'; stage: ChatStage } | { type: 'step'; text: string }
+/** stage/step: tiến trình; delta: một đoạn chữ của câu xã giao AI đang viết (ghép lại là câu trả lời) */
+type ChatProgressEvent =
+  | { type: 'stage'; stage: ChatStage }
+  | { type: 'step'; text: string }
+  | { type: 'delta'; text: string }
+
+export type ActionStatus =
+  | 'proposed'
+  | 'expired'
+  | 'dismissed'
+  | 'superseded'
+  | 'claimed'
+  | 'applied'
+  | 'stale'
+  | 'failed'
+  | 'undo_claimed'
+  | 'undone'
+
+export interface ActionChange {
+  field: string
+  label: string
+  before: string
+  after: string
+}
+
+export interface ActionEvidence {
+  label: string
+  document_number?: string | null
+  structure_path?: string | null
+}
+
+/** Thẻ đề xuất thao tác ERP (spec AI 2026-11-21-agent-confirmed-actions §3.3): chữ do code dựng. */
+export interface ActionCard {
+  id: string
+  label: string
+  kind: 'set_product_tax_category' | 'update_company_tax_profile'
+  title: string
+  changes: ActionChange[]
+  evidence: ActionEvidence[]
+  status: ActionStatus
+  expires_at: string
+  undo_until?: string | null
+  result_detail?: string | null
+  sync_pending?: boolean
+}
 
 export type {
   AiErrorBody,
@@ -243,5 +305,6 @@ export type {
   ChatFeedbackResponse,
   ChatProductVariant,
   ChatProduct,
-  ChatProductList
+  ChatProductList,
+  WebSource
 }

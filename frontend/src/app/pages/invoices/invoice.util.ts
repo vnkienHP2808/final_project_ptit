@@ -23,16 +23,7 @@ const INVOICE_TYPE_LABELS: Record<InvoiceType, string> = {
   RETURN: 'Trả hàng'
 }
 
-const formatInvoiceDateTime = (value: string) => dayjs(value).format('DD/MM/YYYY HH:mm')
-
 // Hạn QR là 10 phút kể từ lúc tạo; trả về số giây còn lại (âm = đã hết hạn)
 const getRemainingSeconds = (expiresAt: string) => dayjs(expiresAt).diff(dayjs(), 'second')
 
-export {
-  INVOICE_STATUS_META,
-  INVOICE_PAYMENT_META,
-  getInvoicePaymentMeta,
-  INVOICE_TYPE_LABELS,
-  formatInvoiceDateTime,
-  getRemainingSeconds
-}
+export { INVOICE_STATUS_META, INVOICE_PAYMENT_META, getInvoicePaymentMeta, INVOICE_TYPE_LABELS, getRemainingSeconds }

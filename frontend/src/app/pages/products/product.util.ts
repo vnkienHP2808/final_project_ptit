@@ -25,8 +25,6 @@ const formatAttributes = (attributes: Record<string, unknown> | null | undefined
   return entries.map(([key, value]) => `${key}: ${String(value)}`).join(' · ')
 }
 
-const formatVariantLabel = (variant: ProductVariant) => `${variant.variantName} · ${variant.sku}`
-
 const getStockTone = (quantity?: number | null) => {
   const value = Number(quantity ?? 0)
   if (value <= 0) return 'text-red-600'
@@ -64,7 +62,6 @@ export {
   formatStock,
   formatFileSize,
   formatAttributes,
-  formatVariantLabel,
   getStockTone,
   parseAttributes,
   countBelowMinimum,

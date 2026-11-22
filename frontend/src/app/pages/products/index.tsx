@@ -1,7 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, Tabs } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
-import { PRODUCT_WRITE_ROLES } from '@/shared/constants/menu.constant'
+import { PRODUCT_WRITE_ROLES, TAX_ALERT_ROLES } from '@/shared/constants/menu.constant'
 import ProductHeader, { type ProductTabKey } from './components/product-header'
 import ProductToolbar from './components/product-toolbar'
 import ProductTable from './components/product-table'
@@ -46,6 +46,8 @@ const ProductsPage = () => {
   })
 
   const canWrite = user?.roles.some((role) => PRODUCT_WRITE_ROLES.includes(role)) ?? false
+  // Kế toán/chủ doanh nghiệp thấy gợi ý mức VAT của AI trong form (nhóm quyền "tax" của AI)
+  const canCheckTax = user?.roles.some((role) => TAX_ALERT_ROLES.includes(role)) ?? false
 
   const activeTab: ProductTabKey = searchParams.get('tab') === CATEGORIES_TAB ? CATEGORIES_TAB : PRODUCTS_TAB
 
@@ -176,6 +178,7 @@ const ProductsPage = () => {
         onCancel={closeFormModal}
         onSubmit={handleFormSubmit}
         onCategoryCreated={categoryState.reload}
+        canCheckTax={canCheckTax}
       />
 
       <CategoryFormModal

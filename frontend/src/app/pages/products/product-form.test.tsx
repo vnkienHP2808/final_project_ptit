@@ -5,6 +5,7 @@ import type { Category } from '@/shared/types/category.type'
 import type { CreateProductRequest, ProductDetail, UpdateProductRequest } from '@/shared/types/product.type'
 import CategoryFormModal from './components/category-form-modal'
 import ProductFormModal from './components/product-form-modal'
+import { TAX_CHECK_DEBOUNCE_MS } from './hooks/use-tax-check'
 
 vi.mock('@/shared/services/tax-category.service', () => ({
   default: {
@@ -29,6 +30,8 @@ vi.mock('@/shared/services/tax-category.service', () => ({
   }
 }))
 const createCategory = vi.fn()
+const taxCheck = vi.fn()
+vi.mock('@/shared/services/tax-alert.service', () => ({ default: { check: (p: unknown) => taxCheck(p) } }))
 vi.mock('@/shared/services/category.service', () => ({ default: { create: (p: unknown) => createCategory(p) } }))
 
 const categories: Category[] = [
@@ -38,7 +41,11 @@ const categories: Category[] = [
 
 type Submission = { payload: CreateProductRequest | UpdateProductRequest; images: File[] }
 
-const renderForm = (product: ProductDetail | null = null, onSubmit = vi.fn(() => Promise.resolve(true))) => {
+const renderForm = (
+  product: ProductDetail | null = null,
+  onSubmit = vi.fn(() => Promise.resolve(true)),
+  canCheckTax = false
+) => {
   const onCancel = vi.fn()
   const onCategoryCreated = vi.fn()
   render(
@@ -51,6 +58,7 @@ const renderForm = (product: ProductDetail | null = null, onSubmit = vi.fn(() =>
         onCancel={onCancel}
         onSubmit={onSubmit}
         onCategoryCreated={onCategoryCreated}
+        canCheckTax={canCheckTax}
       />
     </ToastProvider>
   )
@@ -425,5 +433,74 @@ describe('variant table layout (review Đợt 2)', () => {
     expect(widths.reduce((sum, w) => sum + w, 0) + 160).toBeLessThanOrEqual(1074)
     // Tiêu đề "Tồn tối thiểu" không xuống dòng cần ~103 px (đo trên Chromium)
     expect(widths[names.indexOf('Tồn tối thiểu')]).toBeLessThanOrEqual(104)
+  })
+})
+
+describe('gợi ý mức VAT từ AI (Luồng 2)', () => {
+  const MISMATCH = {
+    verdict: 'mismatch',
+    rule_code: 'category_mapping',
+    severity: 'high',
+    suggested_rate: 8,
+    suggested_treatment: 'TAXABLE',
+    suggested_tax_category_id: 8,
+    reasoning: 'Nhóm hàng có thuế suất xác định trong bảng luật của kế toán.',
+    legal_basis: [],
+    job_id: null
+  }
+
+  it('lệch mức thì cảnh báo dưới ô Mức VAT; "Dùng loại thuế đề xuất" chọn đúng loại thuế', async () => {
+    taxCheck.mockResolvedValue({ data: MISMATCH })
+    const onSubmit = vi.fn(() => Promise.resolve(true))
+    renderForm(null, onSubmit, true)
+    await waitForTax()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Nhóm sản phẩm' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Đồ uống' }))
+    await userEvent.type(screen.getByLabelText(/^Tên sản phẩm/), 'Nước suối')
+
+    expect(await screen.findByText('Mức VAT có thể chưa đúng', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.getByText('Nhóm hàng có thuế suất xác định trong bảng luật của kế toán.')).toBeInTheDocument()
+    expect(screen.getByText('8% · Chịu thuế')).toBeInTheDocument()
+    expect(taxCheck).toHaveBeenLastCalledWith({
+      id: null,
+      name: 'Nước suối',
+      category: 'Đồ uống',
+      category_id: 3,
+      tax_category_id: 7
+    })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dùng loại thuế đề xuất' }))
+    expect(screen.getByLabelText(/^Mức VAT/)).toHaveValue('8')
+  })
+
+  it('khớp luật thì chỉ hiện một dòng nhỏ; lỗi mạng hay 403 thì không hiện gì', async () => {
+    taxCheck.mockResolvedValue({ data: { ...MISMATCH, verdict: 'ok', suggested_tax_category_id: null } })
+    renderForm(null, undefined, true)
+    await waitForTax()
+    await userEvent.type(screen.getByLabelText(/^Tên sản phẩm/), 'Nước suối')
+    expect(await screen.findByText('Mức VAT khớp quy tắc thuế đã biết', {}, { timeout: 3000 })).toBeInTheDocument()
+
+    taxCheck.mockRejectedValue(
+      Object.assign(new Error('403'), {
+        isAxiosError: true,
+        response: { status: 403, data: { code: 'role_forbidden' } }
+      })
+    )
+    await userEvent.selectOptions(screen.getByLabelText(/^Mức VAT/), '8')
+    await waitFor(() => expect(taxCheck).toHaveBeenLastCalledWith(expect.objectContaining({ tax_category_id: 8 })), {
+      timeout: 3000
+    })
+    expect(screen.queryByText('Mức VAT khớp quy tắc thuế đã biết')).toBeNull()
+    expect(screen.queryByText('Mức VAT có thể chưa đúng')).toBeNull()
+  })
+
+  it('vai trò không có quyền Cảnh báo thuế thì không gọi AI', async () => {
+    taxCheck.mockResolvedValue({ data: MISMATCH })
+    renderForm()
+    await waitForTax()
+    await userEvent.type(screen.getByLabelText(/^Tên sản phẩm/), 'Nước suối')
+    await new Promise((resolve) => setTimeout(resolve, TAX_CHECK_DEBOUNCE_MS + 200))
+    expect(taxCheck).not.toHaveBeenCalled()
+    expect(screen.queryByText('Mức VAT có thể chưa đúng')).toBeNull()
   })
 })
