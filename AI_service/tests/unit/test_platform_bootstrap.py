@@ -113,7 +113,11 @@ def test_api_and_worker_wait_for_success_and_do_not_receive_admin_credentials():
     "revision,count,model,accepted",
     [
         ("0009", 9291, "BAAI/bge-m3", True),
+        # A volume already upgraded by an earlier ai-init run is a later revision of the same chain.
+        ("0012", 9291, "BAAI/bge-m3", True),
+        ("0015", 9291, "BAAI/bge-m3", True),
         ("0008", 9291, "BAAI/bge-m3", False),
+        ("9999", 9291, "BAAI/bge-m3", False),
         ("0009", 0, "BAAI/bge-m3", False),
         ("0009", 9291, "another-model", False),
     ],
@@ -135,6 +139,33 @@ async def test_prepared_database_is_checked_without_recreating_data(monkeypatch,
     connection.transaction.assert_called_once_with(readonly=True)
     connection.execute.assert_not_awaited()
     connection.close.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("current,upgrades", [("0009", True), (None, False)])
+async def test_packaged_dump_is_upgraded_to_the_code_head_once(monkeypatch, capsys, current, upgrades):
+    from alembic import command
+
+    head = bootstrap.head_revision()
+    states = iter([current or head, head])
+    monkeypatch.setattr(bootstrap, "database_revision", AsyncMock(side_effect=lambda _: next(states)))
+    upgrade = Mock()
+    monkeypatch.setattr(command, "upgrade", upgrade)
+    await bootstrap.upgrade_database(SimpleNamespace())
+    assert upgrade.called is upgrades
+    if upgrades:
+        assert upgrade.call_args.args[1] == "head"
+        assert f"0009 -> {head}" in capsys.readouterr().out
+
+
+@pytest.mark.asyncio
+async def test_a_migration_that_stops_short_of_head_blocks_startup(monkeypatch):
+    from alembic import command
+
+    monkeypatch.setattr(bootstrap, "database_revision", AsyncMock(side_effect=["0009", "0011"]))
+    monkeypatch.setattr(command, "upgrade", Mock())
+    with pytest.raises(ValueError):
+        await bootstrap.upgrade_database(SimpleNamespace())
 
 
 def _fake_rule_seed(monkeypatch, outcome):
