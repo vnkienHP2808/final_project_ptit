@@ -2,7 +2,9 @@
 
 ERP administrator credentials exist only in this one-shot container. Existing
 credentials are verified, never silently rotated. This container never re-indexes
-the legal corpus or recreates the AI database.
+the legal corpus or recreates the AI database; it only applies the Alembic
+migrations added after the packaged dump, so the dump need not be repackaged
+for every schema change.
 """
 
 import asyncio
@@ -202,13 +204,66 @@ def prepare_storage(corpus: Path, required_keys: list[str]) -> None:
             storage.fput_object(settings.minio_bucket, key, str(source))
 
 
+def alembic_config():
+    from alembic.config import Config
+
+    config = Config(str(ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(ROOT / "migrations"))
+    return config
+
+
+def revisions_since(base: str) -> set[str]:
+    """The packaged revision and every later one in the migration chain."""
+    from alembic.script import ScriptDirectory
+
+    script = ScriptDirectory.from_config(alembic_config())
+    return {rev.revision for rev in script.iterate_revisions("heads", base)} | {base}
+
+
+def head_revision() -> str:
+    from alembic.script import ScriptDirectory
+
+    return ScriptDirectory.from_config(alembic_config()).get_current_head()
+
+
+async def database_revision(settings) -> str | None:
+    connection = await asyncpg.connect(**connection_options(settings.database_url))
+    try:
+        return await connection.fetchval("SELECT version_num FROM alembic_version")
+    finally:
+        await connection.close()
+
+
+async def upgrade_database(settings) -> None:
+    """Brings the restored dump (or an older volume) up to the code's head revision."""
+    from alembic import command
+
+    before = await database_revision(settings)
+    head = head_revision()
+    if before == head:
+        print(f"AI database schema is current (revision {head})", flush=True)
+        return
+    print(f"Upgrading AI database schema {before} -> {head}", flush=True)
+    # env.py calls asyncio.run, so Alembic needs its own thread (and event loop).
+    await asyncio.to_thread(command.upgrade, alembic_config(), "head")
+    after = await database_revision(settings)
+    if after != head:
+        raise ValueError("AI database migration did not reach the code's head revision")
+    print(f"AI database schema upgraded to revision {after}", flush=True)
+
+
 async def validate_database(settings, manifest: dict) -> int:
+    accepted = revisions_since(manifest["revision"])
     connection = await asyncpg.connect(**connection_options(settings.database_url))
     try:
         async with connection.transaction(readonly=True):
             revision = await connection.fetchval("SELECT version_num FROM alembic_version")
-            if revision != manifest["revision"]:
-                raise ValueError("AI database revision does not match the prepared database package")
+            if revision not in accepted:
+                # Older than the package (wrong dump) or newer than this code (pull the latest code).
+                raise ValueError(
+                    f"AI database revision {revision} is not the packaged revision "
+                    f"{manifest['revision']} or a later one known to this code"
+                )
             count = await connection.fetchval(
                 "SELECT count(*) FROM legal_chunks WHERE status='active' AND level='khoan' AND embedding IS NOT NULL"
             )
@@ -259,6 +314,7 @@ async def initialize() -> None:
     database_manifest = json.loads((ROOT / "database/manifest.json").read_text(encoding="utf-8"))
     count = await validate_database(settings, database_manifest)
     print(f"Prepared database is ready: {count} existing embedded clauses; no re-indexing", flush=True)
+    await upgrade_database(settings)
     await seed_calculator_rules()
     print("Provisioning read-only ERP access", flush=True)
     await provision_erp(settings)
