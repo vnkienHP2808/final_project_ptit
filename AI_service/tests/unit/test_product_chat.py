@@ -99,3 +99,17 @@ async def test_real_workflow_preserves_product_context_through_rewrite_generatio
         calls = [c for c in gateway.calls if c["task"] == task]
         assert calls and "Trà xanh" in calls[0]["user"]
         assert "không phải nguồn luật" in calls[0]["user"]
+
+
+async def test_the_picker_catalog_holds_every_product_not_just_the_first_page():
+    """The picker filters the catalog in the browser; product 101 (La Vie in the demo seed) must be in it."""
+    rows = [{**deepcopy(PRODUCT), "id": i, "name": f"SP {i}"} for i in range(1, 231)]
+
+    async def page(scope):
+        after = scope.get("after_id", 0)
+        return [r for r in rows if r["id"] > after][: scope["limit"]]
+
+    reader = SimpleNamespace(products=AsyncMock(side_effect=page))
+    catalog = await ChatService(lambda: uow(), AsyncMock(), 4, reader).product_catalog()
+    assert [p["id"] for p in catalog["items"]] == list(range(1, 231))
+    assert [c.args[0]["after_id"] for c in reader.products.await_args_list] == [0, 100, 200]

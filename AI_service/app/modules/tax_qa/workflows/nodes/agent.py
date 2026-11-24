@@ -4,6 +4,7 @@ feedback and the same model revises once; code checks every citation and amount.
 import asyncio
 import json
 import logging
+import re
 import time
 from collections import Counter
 from datetime import UTC, datetime
@@ -60,15 +61,18 @@ from app.modules.tax_qa.workflows.agent_answer import (
     remaining_seconds,
     render_answer,
     verify_statements,
+    without_action_talk,
 )
 from app.modules.tax_qa.workflows.agent_tools import (
     ACTION_TOOLS,
     MAX_CALLS,
+    ActionCheck,
     ProposeProductTax,
     ProposeTaxProfile,
     ReadArticle,
     SearchLaw,
     SearchWeb,
+    TaxScope,
     ToolArgumentError,
     article_path,
     document_number,
@@ -93,19 +97,13 @@ from app.modules.tax_qa.workflows.nodes.common import (
 )
 from app.modules.tax_qa.workflows.progress_details import documents, listing
 from app.modules.tax_qa.workflows.state import TaxQAState
-from app.modules.tax_qa.workflows.web_tools import (
-    WEB_FAILED,
-    format_web,
-    screen_query,
-    suggestions,
-    web_entries,
-    web_sources,
-    with_corpus,
-)
+from app.modules.tax_qa.workflows.web_lookup import search_web
+from app.modules.tax_qa.workflows.web_tools import web_sources
 from app.prompts.registry import render_prompt
-from app.shared.errors import JevUnavailableError, LLMError, RetrievalError, ServiceUnavailable, WebSearchError
+from app.shared.errors import JevUnavailableError, LLMError, RetrievalError, ServiceUnavailable
 from app.shared.progress import report_step
 from app.shared.tracing import TraceContext
+from app.tax_codes import ALL_CODES, DESCRIPTIONS
 
 log = logging.getLogger(__name__)
 
@@ -119,7 +117,14 @@ UNREAD = "\n\nDẪN CHIẾU TRONG NGUỒN CHƯA ĐỌC (read_article nếu nội
 # and makes one answer turn when a round ends without one (search skipped or failed, next turn failed).
 REACT_VERSIONS = frozenset({"v4"})
 # Native tool calling (spec 2026-11-18-agent-tools): the model calls tools through the API and answers in AgentAnswer.
-TOOL_VERSIONS = frozenset({"v5"})
+# v6 = v5 + when to call propose_* (plan 2026-11-22 1b); v7 = v6, the proposal left to code (ACTION_CARD_LINE);
+# v8 = v7 + the usual case of an ERP product concluded first (report "Cải thiện trợ lý thuế sau đo lần hai", 0 USD
+# checks 23/11), and code drops what the answer says about proposals (without_action_talk)
+TOOL_VERSIONS = frozenset({"v5", "v6", "v7", "v8"})
+ACTION_TALK_VERSIONS = frozenset({"v8"})
+# v8: a revision that keeps no statement falls back to the ones the checker did not flag (23/11 act_04: three kept
+# statements, one flagged, the revision answered nothing and the turn became insufficient_evidence)
+KEEP_UNFLAGGED_VERSIONS = frozenset({"v8"})
 NO_TIME_FOR_TOOLS = "Không còn thời gian gọi công cụ: trả lời từ NGUỒN đã có."
 TOOL_FAILED = "Công cụ lỗi, không thêm được nguồn: trả lời từ NGUỒN đã có."
 NOTHING_ADDED = "Không thêm được đoạn mới (đã có trong NGUỒN hoặc không tìm thấy)."
@@ -129,8 +134,26 @@ ACTION_STORE_FAILED = "Không tạo được đề xuất: chưa lưu được �
 ACTION_ERP_FAILED = "Không tạo được đề xuất: chưa đọc được dữ liệu ERP. Trả lời mà không có đề xuất."
 # Appended to an insufficient_evidence turn that still shows a profile card (the user's own data needs no legal basis).
 PROFILE_CARD_LINE = "Đã tạo đề xuất {labels} cập nhật hồ sơ thuế, chờ bạn bấm Xác nhận."
+# An answered turn with cards (plan 2026-11-22): said by code, so the model never has to cite it.
+ACTION_CARD_LINE = "Đã tạo đề xuất {labels} ({titles}), chờ bạn bấm Xác nhận."
 WEB_CAVEAT = ("Một số văn bản liên quan chưa có trong kho đã đối chiếu; xem mục Nguồn web tham khảo (chưa đối chiếu) "
               "và kiểm tra văn bản gốc trước khi áp dụng.")
+SCOPE_TAXES = 4  # items searched by the scope step (plan 2026-11-22 item 10), the prompt asks for at most four
+SCOPE_NOTE = ("\n\nCÁC Ý GIAO DỊCH CHẠM TỚI (hệ thống xác định, không phải nguồn): {aspects}. Kết luận cho từng ý "
+              "trong statements, mỗi kết luận dẫn NGUỒN; ý nào NGUỒN chưa đủ để kết luận thì ghi vào missing, nêu rõ "
+              "ý đó.\n")
+WEB_QUERY_CHARS = 300  # the user's question as the code-called web query (plan 2026-11-22 item 5)
+WEB_FIRST = ("\n\nLOẠI THUẾ NGOÀI KHO: câu hỏi thuộc loại thuế hoặc lĩnh vực mà kho không phân loại, kho có thể không "
+             "có văn bản điều chỉnh. Hệ thống đã tìm trên các trang được phép; kết quả [W#] không phải nguồn, không "
+             "đưa vào evidence. Phần kho chưa có ghi vào missing, nêu số hiệu văn bản mà kết quả web cho biết.\n")
+# PROVINCIAL_WEB_20261123: what the query is for, then what the model is told about the results
+WEB_PROVINCIAL_QUERY = ("\n\nĐoạn kho vừa đọc giao việc quy định cho Hội đồng nhân dân cấp tỉnh; kho không chứa nghị "
+                        "quyết của tỉnh. Viết câu tìm văn bản quy định phần câu hỏi cần (loại văn bản, cơ quan, nội "
+                        "dung).\n")
+WEB_PROVINCIAL = ("\n\nVĂN BẢN ĐỊA PHƯƠNG: một đoạn trên giao việc quy định cho Hội đồng nhân dân cấp tỉnh, kho không "
+                  "chứa nghị quyết của tỉnh. Hệ thống đã tìm trên các trang được phép; kết quả [W#] không phải nguồn, "
+                  "không đưa vào evidence. Phần kho chưa có ghi vào missing, nêu số hiệu văn bản mà kết quả web cho "
+                  "biết.\n")
 DRAFT_FIRST = ("Trên là bản nháp của bạn từ NGUỒN ban đầu. Gọi công cụ cho phần missing và trường hợp chưa có câu "
                "nguồn; rồi viết lại câu trả lời đầy đủ: giữ các trường hợp và ý của bản nháp đã có câu nguồn, thêm ý "
                "từ nguồn mới.")
@@ -213,13 +236,34 @@ def identities(state: TaxQAState) -> list[str]:
             if isinstance(v, dict) and isinstance(v.get("sku"), str)]
 
 
-def opens_web(entries: list[dict]) -> bool:
+# A rule left to the provincial council: the figure sits in a provincial resolution, a document the corpus never
+# holds (0 USD checks 23/11 §4: caught web_06 in both runs, no turn whose corpus held the answer, none of FULL50 v5).
+PROVINCIAL_RULE = re.compile(r"Hội đồng nhân dân (?:cấp )?(?:tỉnh|các tỉnh)[^.;]{0,80}(?:quy định|quyết định|ban hành)",
+                             re.IGNORECASE)
+
+
+def opens_web(entries: list[dict], added: list[dict] = (), provincial: bool = False) -> bool:
     """The corpus fell short in this round (spec 2026-11-20-web-search §3): a read_article found no such document or
-    article, or the round searched and no search added a passage."""
+    article, or the round searched and no search added a passage; with `provincial`, also a passage read in the round
+    that leaves its rule to the provincial council."""
     if any(e.get("tool") == "read_article" and missing_in_corpus(e.get("skipped", "")) for e in entries):
+        return True
+    if provincial and provincial_rule(added):
         return True
     searched = [e for e in entries if e.get("tool") == "search_law" and "args" in e]
     return bool(searched) and not any(e.get("added") for e in searched)
+
+
+def provincial_rule(added: list[dict]) -> str:
+    """The first sentence, in the passages a round added, that leaves its rule to the provincial council; ""."""
+    for c in added:
+        content = c.get("content", "")
+        if match := PROVINCIAL_RULE.search(content):
+            start = max(content.rfind("\n", 0, match.start()), content.rfind(". ", 0, match.start())) + 1
+            end = next((i for i in (content.find(".", match.end()), content.find("\n", match.end())) if i >= 0),
+                       len(content))
+            return f"{c.get('document_number', '')}: {content[start:end + 1].strip()}".strip(": ")
+    return ""
 
 
 def company(state: TaxQAState) -> str:
@@ -308,37 +352,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         return added, room - sum(p.token_count for p in passages), {**entry, "added": [c["label"] for c in added]}, why
 
     async def web(state: TaxQAState, args: SearchWeb, found: list[dict]) -> tuple[dict, str]:
-        """search_web: the allowed domains only, the hosts checked again by code; the results join `found` with
-        whether the corpus holds each document they name, and the missing ones become corpus suggestions."""
-        entry = {"tool": "search_web", "args": args.model_dump()}
-        if why := screen_query(args.query, identities(state)):
-            return {**entry, "refused": "company_data"}, why
+        """search_web (web_lookup.search_web), with the steps shown to the user."""
         report_step(f"Tìm trên các trang được phép: “{args.query}”")
-        step = time.perf_counter()
-        try:
-            hits = await deps.web_search.search(args.query, list(settings.web_search_domains),
-                                                settings.web_search_max_results, settings.web_search_timeout_s)
-        except WebSearchError as exc:
-            return {**entry, "error": str(exc)}, WEB_FAILED
-        entries, dropped = web_entries(hits, len(found) + 1, settings.web_search_domains,
-                                       settings.web_search_secondary_domains, settings.web_search_snippet_chars,
-                                       seen_urls=[e["url"] for e in found])
-        numbers = {n for e in entries for n in e["documents"]}
-        lookup = getattr(deps.retrieval, "known_documents", None)
-        try:
-            known = await lookup(numbers) if lookup and numbers else set()
-        except (RetrievalError, OSError):
-            known = None  # unknown: nothing is suggested rather than a document the corpus may hold
-        entries = with_corpus(entries, known)
-        found += entries
-        if deps.corpus_suggestions is not None and (rows := suggestions(entries)):
-            try:
-                await deps.corpus_suggestions.record(rows)
-            except Exception:  # best effort: a failed write never costs the answer
-                log.warning("corpus suggestion write failed", exc_info=True)
-        report_step(f"Tìm trên các trang được phép: {len(entries)} kết quả")
-        return {**entry, "kept": len(entries), "dropped_domain": dropped,
-                "seconds": round(time.perf_counter() - step, 1)}, format_web(entries)
+        entry, note = await search_web(deps, args, found, identities(state))
+        if "kept" in entry:
+            report_step(f"Tìm trên các trang được phép: {entry['kept']} kết quả")
+        return entry, note
 
     async def propose(state: TaxQAState, args: Any, sources: list[dict], action_turn: dict) -> tuple[dict, str]:
         """propose_*: checked against the ERP, stored as a proposal; nothing in the ERP changes here."""
@@ -437,6 +456,60 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             notes[-1] += UNREAD + "; ".join(unread)
         return added, room, entries, notes
 
+    async def tax_scope(state: TaxQAState, question: str, chunks: list[dict], room: int) -> tuple[dict, list, int]:
+        """Plan 2026-11-22 item 10: the taxes the transaction touches (one JSON call), each searched by its own code
+        when there are several; the passages join the context of the first turn."""
+        scope_version = settings.tax_qa_agent_tax_scope_prompt_version
+        codes = "\n".join(f"- {code}: {DESCRIPTIONS[code]}" for code in ALL_CODES if code != "OTHER")
+        system, user = render_prompt("agent_tax_scope", scope_version, codes=codes, company=company(state),
+                                     question=question)
+        try:
+            scope = await asyncio.wait_for(deps.gateway.structured_completion(
+                "answer", system, user, TaxScope, trace=trace, node_name="agent_tax_scope",
+                prompt_version=scope_version), timeout=bound(state))
+        except (LLMError, ValidationError, TimeoutError) as exc:
+            return {"round": 0, "auto": "tax_scope", "error": type(exc).__name__}, [], room
+        picked: dict[tuple[str, str], SearchLaw] = {}  # v2: one tax may hold several aspects, a repeat is dropped
+        for item in scope.taxes:
+            key = (item.tax_type, " ".join(item.query.lower().split()))
+            if item.tax_type != "OTHER" and key not in picked and len(picked) < SCOPE_TAXES:
+                picked[key] = SearchLaw(query=item.query, tax_type=item.tax_type)
+        entries, added = [], []
+        if len(picked) > 1:
+            batches = list(picked.values())
+            for start in range(0, len(batches), MAX_SEARCHES):
+                batch = batches[start:start + MAX_SEARCHES]
+                found, room, _ = await search(state, question, [*chunks, *added], batch, room)
+                added += found
+                entries += [{"tool": "search_law", "args": args.model_dump(),
+                             **({"added": [c["label"] for c in found]} if i == 0 else {})}
+                            for i, args in enumerate(batch)]
+        return {"round": 0, "auto": "tax_scope", "taxes": [a.tax_type for a in picked.values()],
+                "tools": entries}, added, room
+
+    async def action_check(state: TaxQAState, question: str, chunks: list[dict], current: Any, kinds: list[str],
+                           action_turn: dict) -> dict:
+        """plan 2026-11-22 1(b): one structured call after the answer decides whether it calls for a change; code then
+        proposes through the same checks as a tool call. A failure keeps the answer without a proposal."""
+        step = time.perf_counter()
+        answer = "\n".join(f"- {s.text}" for s in current.statements) or "(không có ý nào)"
+        check_version = settings.tax_qa_agent_action_check_prompt_version
+        system, user = render_prompt("agent_action_check", check_version, company=company(state), question=question,
+                                     answer=answer, context=format_context(numbered(chunks)))
+        try:
+            decision = await asyncio.wait_for(deps.gateway.structured_completion(
+                "answer", system, user, ActionCheck, trace=trace, node_name="agent_action_check",
+                prompt_version=check_version), timeout=bound(state))
+        except (LLMError, ValidationError, TimeoutError) as exc:
+            return {"error": type(exc).__name__}
+        made = []
+        for name, args in [("propose_product_tax", decision.product_tax),
+                           ("propose_tax_profile", decision.tax_profile)]:
+            if args is not None and name in kinds:
+                entry, _ = await propose(state, args, chunks, action_turn)
+                made.append(entry)
+        return {"proposals": made, "seconds": round(time.perf_counter() - step, 1)}
+
     async def agent_research_tools(state: TaxQAState) -> dict[str, Any]:
         """agent_research for prompt v5 (spec 2026-11-18-agent-tools): one conversation; each model turn calls tools
         or answers. Same rounds, time thresholds and fallbacks as v4: a turn without time for a round after it gets
@@ -448,6 +521,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             c.get("token_count") or len(c["content"]) // 3 for c in chunks if c.get("context_role") != "pinned")
         search_need = (settings.tax_qa_agent_search_seconds + settings.tax_qa_agent_call_seconds
                        + settings.tax_qa_agent_check_seconds)
+        scope_log, scoped = None, []
+        if settings.tax_qa_agent_tax_scope and has_time(state, deadline, settings.tax_qa_agent_call_seconds
+                                                        + search_need):
+            scope_log, added, room = await tax_scope(state, question, chunks, room)
+            chunks = [*chunks, *added]
+            scoped = [(t["args"]["tax_type"], t["args"]["query"]) for t in scope_log.get("tools") or []]
         pinned = has_rules(state.get("vat_rules"))
         rounds = min(MAX_ROUNDS, settings.tax_qa_vat_rules_search_rounds) if pinned else MAX_ROUNDS
         system, user = render_prompt("agent_answer", version, fields=FIELD_GUIDE, on_date=state["on_date"],
@@ -455,11 +534,41 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                                      context=format_context(numbered(chunks)))
         if "read_article" in tool_names and (unread := unread_references(chunks, chunks)):
             user += UNREAD + "; ".join(unread)  # what read_article can follow in the context already retrieved
+        if len(scoped) > 1:
+            user += SCOPE_NOTE.format(aspects="; ".join(f"{DESCRIPTIONS[code]}: {query}" for code, query in scoped))
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        turns, log, current, pending = [], [], None, False
+        turns, log, current, pending = [], [scope_log] if scope_log else [], None, False
         mine = turn_tools(state)
         web_turn: dict[str, Any] = {"found": [], "calls": 0, "open": False, "offered": list(mine)}
         action_turn: dict[str, Any] = {"proposed": [], "count": 0}
+        def web_left() -> bool:
+            return web_ready and web_turn["calls"] < settings.web_search_max_calls_per_turn
+
+        async def code_web(reason: str, context: list[dict], round_no: int) -> str:
+            """Code calls the web; the model only writes the query, offered search_web alone and made to call it (the
+            question itself found Q&A pages without document numbers, 0/6, WEB_SEARCH_20261122 web_gaps_other). Any
+            failure → the question. Returns the results for the model, "" when the search found nothing."""
+            web_turn["calls"] += 1
+            query, source = state["question"][:WEB_QUERY_CHARS], "question"
+            try:
+                written = await asyncio.wait_for(deps.gateway.tool_completion(
+                    "answer", context, offered(["search_web"]), AgentAnswer, tool_choice="required", trace=trace,
+                    node_name="agent_web_query", prompt_version=version), timeout=bound(state))
+                args = [parse_arguments(c.name, c.arguments, ["search_web"]) for c in written.calls[:1]]
+                if args and isinstance(args[0], SearchWeb) and args[0].query.strip():
+                    query, source = args[0].query, "model"
+            except (LLMError, ValidationError, TimeoutError, ToolArgumentError):
+                pass
+            before = len(web_turn["found"])
+            entry, note = await web(state, SearchWeb(query=query), web_turn["found"])
+            log.append({"round": round_no, "auto": reason, "query_from": source, "tools": [entry]})
+            return note if len(web_turn["found"]) > before else ""
+
+        if settings.tax_qa_agent_web_for_unclassified_tax and web_left() and state.get("tax_type") == "OTHER":
+            # plan 2026-11-22 item 5: a tax the corpus has no code for is the one sign that told a missing document
+            # from a missing detail (WEB_SEARCH_20261122 coverage_probe); code calls the web, the model never had to.
+            if note := await code_web("unclassified_tax", messages, 0):
+                messages[1]["content"] += WEB_FIRST + note
 
         def tool_list() -> list[str]:
             web_open = web_ready and web_turn["open"] and web_turn["calls"] < settings.web_search_max_calls_per_turn
@@ -537,7 +646,18 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 break
             messages.extend({"role": "tool", "tool_call_id": c.id, "content": note}
                             for c, note in zip(reply.calls, notes, strict=True))
-            web_turn["open"] = web_turn["open"] or opens_web(entries)
+            web_turn["open"] = web_turn["open"] or opens_web(entries, added,
+                                                             settings.tax_qa_agent_web_on_provincial_rule)
+            if settings.tax_qa_agent_web_on_provincial_rule and web_left() and (rule := provincial_rule(added)):
+                # PROVINCIAL_WEB_20261123: offered search_web after this passage, the model searched the corpus again
+                # (web_06, 0/2); the rule never fired where the corpus held the answer, so code calls the web.
+                # The matched sentence stays out of the prompt: in a fee annex it may be another fee's row (web_06
+                # matched "bình tuyển, công nhận"); the question names the subject, the log keeps the sentence.
+                context = [messages[0], {"role": "user", "content": messages[1]["content"] + WEB_PROVINCIAL_QUERY}]
+                note = await code_web("provincial_rule", context, round_no + 1)
+                log[-1]["rule"] = rule[:200]
+                if note:
+                    messages[-1]["content"] += WEB_PROVINCIAL + note
             log.append({"round": round_no + 1, "tools": entries,
                         "searches": [e["args"] for e in entries if e.get("tool") == "search_law" and "args" in e],
                         "added": [f"{c['label']} {c['document_number']} | {c['structure_path']}" for c in added],
@@ -564,7 +684,18 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         if current is None:  # no answer turn completed: no statement, the turn says it found no basis
             current = AgentAnswer(cases=[], statements=[], clarification=None, clarification_field=None,
                                   clarification_options=[], missing=[]).as_turn()
-        record("agent_research", {"turns": len(turns), "searches": log, "context": len(chunks),
+        if version in ACTION_TALK_VERSIONS:
+            current = without_action_talk(current)
+        kinds = [name for name in mine if name in ACTION_TOOLS]
+        checked = None
+        if (settings.tax_qa_agent_action_check and kinds and not action_turn["count"]
+                and has_time(state, deadline, settings.tax_qa_agent_call_seconds)):
+            checked = await action_check(state, question, chunks, current, kinds, action_turn)
+        # what this user's turn could call (actions need role, ERP, products) first, so a cut excerpt keeps it: plan
+        # 2026-11-22 1(a), 0/12 proposals could not tell "not offered" from "not called"
+        record("agent_research", {"turns": len(turns), "offered": mine, "proposed": action_turn["count"],
+                                  **({"action_check": checked} if checked is not None else {}),
+                                  "searches": log, "context": len(chunks),
                                   "turn_outputs": turns, "tools": tool_names,
                                   **({"web_results": len(web_turn["found"])} if web_turn["calls"] else {}),
                                   **({"answer_turn": answer_turn} if answer_turn else {})}, started)
@@ -743,7 +874,16 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return {"agent_review": {**review, "revise_failed": True}}
         if isinstance(revised, AgentAnswer):
             revised = revised.as_turn()
+        if version in ACTION_TALK_VERSIONS:
+            revised = without_action_talk(revised)
         kept, dropped = verify_statements(revised, chunks, question, known=known(state))
+        flagged = {f["text"] for f in review.get("flagged", [])}
+        survivors = [s for s in state.get("agent_kept", []) if s["text"] not in flagged]
+        if version in KEEP_UNFLAGGED_VERSIONS and not kept and survivors and not revised.clarification:
+            record("agent_revise", {"emptied": True, "kept_previous": len(survivors),
+                                    "turn_output": revised.model_dump()}, started)
+            return {"agent_kept": survivors, "agent_turns": [*state.get("agent_turns", []), revised.model_dump()],
+                    "agent_review": {**review, "revised": True, "revise_emptied": True}}
         uncovered = uncovered_products(state, [s["text"] for s in kept] + [revised.clarification or ""])
         record("agent_revise", {"kept": len(kept), "dropped": [d["reason"] for d in dropped],
                                "uncovered": uncovered, "turn_output": revised.model_dump()}, started)
@@ -799,6 +939,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             # new work picking an answered request)
             result["clarification_field"] = "details"
             result.pop("clarification_options", None)
+        elif (calculation and calculation["status"] == "missing_inputs" and result["status"] == "answered"
+              and not result.get("clarification_field")):
+            # The calculator still lacks the user's figures, so the answer asks for them even when the model wrote
+            # that ask into the answer rather than as a question: the request stays open (live 15/11: the reply
+            # "DT 2026 14 tỷ, chi phí 12 tỷ …" was refused as new work picking an answered request)
+            result["clarification_field"] = "details"
         summary = period_summary(period, calculation)
         if summary and result["status"] == "answered":
             # code's table first: tax | provisional amount | deadline (feedback 16/11), then the explanation
@@ -816,6 +962,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             result["citation_check"]["web"] = {"results": len(found), "missing_documents": lacking}
             if lacking:
                 result["caveats"] = [*result["caveats"], WEB_CAVEAT]
+        if final.missing and not found and result["status"] in ("answered", "insufficient_evidence"):
+            result["_web_missing"] = list(final.missing)  # the "Tìm thêm trên web" button (web_lookup.py)
         proposals = state.get("agent_actions") or []
         if proposals and result["status"] in ("answered", "insufficient_evidence"):  # spec ...-actions §3.3
             # Without a cited statement only the profile kind shows: what the user stated needs no legal basis (§3.1).
@@ -823,6 +971,10 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             if shown:
                 now = datetime.now(UTC)
                 result["actions"] = [action_card(row, now) for row in shown]
+                if result["status"] == "answered":
+                    result["answer"] += "\n\n" + ACTION_CARD_LINE.format(
+                        labels=", ".join(r["label"] for r in shown),
+                        titles="; ".join(title(r["kind"], r["target"]) for r in shown))
                 if result["status"] == "insufficient_evidence":
                     result["answer"] += "\n\n" + PROFILE_CARD_LINE.format(labels=", ".join(r["label"] for r in shown))
         record("agent_respond", {"status": result["status"]}, started)

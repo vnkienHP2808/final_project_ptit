@@ -256,12 +256,29 @@ def test_a_new_fact_with_an_unproven_period_is_skipped_and_a_correction_still_fa
 
     s = state(FACT, asked_then("needs_clarification"))
     decision = resolve_conversation(s, plan(mode="new_topic", related_turn_ids=[], facts=[
-        fact("current", "500 triệu đồng", "năm 2026", field="taxable_income"),
+        fact("current", "500 triệu đồng", "năm 2025", field="taxable_income"),
         fact("current", "Thu nhập tính thuế TNDN năm 2026", "năm 2026", field="taxable_income")]))
     assert [f["quote"] for f in decision["active_facts"]] == ["Thu nhập tính thuế TNDN năm 2026"]
-    assert decision["ignored_facts"] == [{"field": "taxable_income", "period": "năm 2026",
+    # 2025 is said nowhere in the sentence (2026, said before the figure, would be its year since 22/11)
+    assert decision["ignored_facts"] == [{"field": "taxable_income", "period": "năm 2025",
                                           "quote": "500 triệu đồng", "reason": "period not within quote"}]
-    with pytest.raises(ValueError, match=r"widen the quote.*field=taxable_income, period='năm 2026', "
+    with pytest.raises(ValueError, match=r"widen the quote.*field=taxable_income, period='năm 2025', "
                                          r"quote='500 triệu đồng'"):
         resolve_conversation(s, plan(mode="correction", related_turn_ids=["u1"], facts=[
-            fact("current", "500 triệu đồng", "năm 2026", field="taxable_income", replaces_fact_ids=["F1"])]))
+            fact("current", "500 triệu đồng", "năm 2025", field="taxable_income", replaces_fact_ids=["F1"])]))
+
+
+@pytest.mark.parametrize("mode", ["correction", "follow_up", "clarification"])
+def test_a_first_turn_marked_as_continuing_an_earlier_turn_is_a_new_topic(mode):
+    # Live 22/11 act_08: "Hồ sơ thuế đang ghi sai: … Sửa loại hình giúp." opened a session and the rewrite called it a
+    # correction; with no earlier request to name, every repair failed and the turn ended in error.
+    s = state(ASK, [])
+    result = bound_unit_schema(s).model_validate(payload(s, "current", mode, []))
+    assert result.conversation.mode == "new_topic"
+    assert result.conversation.related_turn_ids == []
+
+
+def test_a_later_turn_marked_as_continuing_must_still_name_its_source():
+    s = state(FACT, asked_then("answered"))
+    with pytest.raises(ValidationError, match="must identify its source turns"):
+        bound_unit_schema(s).model_validate(payload(s, "current", "correction", []))

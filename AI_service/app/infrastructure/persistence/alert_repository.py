@@ -98,10 +98,14 @@ class SqlAlchemyAlertStore:
                     first_detected_at=now, last_detected_at=now)
                 session.add(alert)
                 await session.flush()
+                # One citation row per clause (uq_tax_alert_citations): the model may quote the same clause twice,
+                # and a duplicate would roll back the whole scan. legal_basis keeps every quote as given.
+                cited = set()
                 for basis in f["legal_basis"]:
-                    if basis.get("chunk_id"):
-                        session.add(TaxAlertCitation(alert_id=alert.id, chunk_id=basis["chunk_id"],
-                                                     quote=basis["quote"]))
+                    chunk_id = basis.get("chunk_id")
+                    if chunk_id and chunk_id not in cited:
+                        cited.add(chunk_id)
+                        session.add(TaxAlertCitation(alert_id=alert.id, chunk_id=chunk_id, quote=basis["quote"]))
                 created += 1
             for key, alert in by_key.items():
                 if key not in raised:

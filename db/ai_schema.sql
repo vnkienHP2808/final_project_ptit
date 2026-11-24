@@ -1,4 +1,4 @@
--- Generated from AI_service Alembic revision 0015. Do not edit by hand.
+-- Generated from AI_service Alembic revision 0016. Do not edit by hand.
 -- For an EMPTY AI database only; existing installations must use alembic upgrade head.
 -- Requires PostgreSQL with pgvector. Never execute against the ERP database.
 BEGIN;
@@ -1009,6 +1009,18 @@ CREATE INDEX ix_agent_actions_user_status ON agent_actions (user_id, status);
 CREATE UNIQUE INDEX uq_agent_actions_open_target ON agent_actions (session_id, kind, target_key) WHERE status = 'proposed';
 
 UPDATE alembic_version SET version_num='0015' WHERE alembic_version.version_num = '0014';
+
+-- Running upgrade 0015 -> 0016
+
+DROP TABLE forecast_points;
+
+DROP TABLE restock_suggestions;
+
+DROP TABLE pricing_suggestions;
+
+DROP TABLE forecasts;
+
+UPDATE alembic_version SET version_num='0016' WHERE alembic_version.version_num = '0015';
 
 COMMIT;
 

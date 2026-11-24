@@ -45,11 +45,11 @@ def _phrases(text: str) -> frozenset[tuple[str, ...]]:
 # fragments ("giả", "định", "lẻ", "doanh" alone) are not words of the vocabulary.
 SHARED_WORDS = _phrases("tổng|tính|thuế|tndn|của|doanh nghiệp|công ty|siêu thị|cửa hàng|bán lẻ")
 FIELD_WORDS: dict[str, frozenset[tuple[str, ...]]] = {
-    "revenue": _phrases("doanh thu|chịu"),          # "doanh thu chịu thuế"; never "thu nhập"
+    "revenue": _phrases("doanh thu|dt|chịu"),       # "doanh thu chịu thuế", "DT"; never "thu nhập"
     # never "doanh thu", never "chịu" ("thu nhập chịu thuế"), never "thu nhập" alone (accounting profit?)
     "taxable_income": _phrases("thu nhập tính thuế|tntt"),
     # never "giá vốn" or "lương" alone: one part of the costs is not the deductible costs
-    "cost": _phrases("chi phí|chi phí được trừ|các khoản chi được trừ|khoản chi được trừ|chi phí hợp lý|"
+    "cost": _phrases("chi phí|cp|chi phí được trừ|các khoản chi được trừ|khoản chi được trừ|chi phí hợp lý|"
                      "chi phí hợp lệ|tổng chi phí|tổng chi phí được trừ"),
     "other_income": _phrases("thu nhập khác|các khoản thu nhập khác|khoản thu nhập khác"),
     "exempt_income": _phrases("thu nhập được miễn thuế|thu nhập miễn thuế|các khoản thu nhập được miễn thuế"),
@@ -327,6 +327,10 @@ def _read_amount(text: str, field: Field, periods: _Periods) -> QuoteAmount | No
         named |= phrase in FIELD_WORDS[field]
         shared |= phrase in SHARED_WORDS or phrase in DETAIL_WORDS.get(field, frozenset())
         i += size
+        if (phrase in FIELD_WORDS[field] and i < len(before) and before[i].kind == "number"
+                and _YEAR.fullmatch(before[i].text)):
+            years.add(int(before[i].text))  # "DT 2026 14 tỷ": a year right after the field's name is its year
+            i += 1
     if field in NAMED_FIELD_REQUIRED and shared and not named:
         return None  # "thu nhập của công ty", "tính thuế 500 triệu": not said to be the taxable income
     i = 0

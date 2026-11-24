@@ -52,8 +52,27 @@ def screen_query(query: str, identities: Iterable[str] = ()) -> str | None:
     return None
 
 
+# Web text quirks (live 22/11): a year glued to the issuer code ("66/2025/QH152025"), and form numbers ("Mẫu số
+# 04/NTNN", "mẫu 01/GTGT") that look like documents but would become bogus corpus suggestions
+GLUED_YEAR = re.compile(r"(?<=[A-ZĐ]\d{2})(?:19|20)\d{2}$")
+FORM_BEFORE = re.compile(r"MẪU(?:\s+SỐ)?\s*$")
+# A national corpus: a provincial resolution or decision (HĐND, UBND) is a web source, never a corpus suggestion (live
+# 23/11, PROVINCIAL_WEB_20261123: resolutions of four provinces were suggested for a fee each province sets)
+LOCAL_ISSUER = re.compile(r"-(?:HĐND|UBND)\b")
+
+
 def document_numbers(text: str) -> list[str]:
-    return list(dict.fromkeys(DOCUMENT_NUMBER.findall(text.upper())))[:MAX_NUMBERS_PER_HIT]
+    upper, found = text.upper(), []
+    for match in DOCUMENT_NUMBER.finditer(upper):
+        if FORM_BEFORE.search(upper[max(0, match.start() - 12):match.start()]):
+            continue
+        if match.start() and upper[match.start() - 1] == "/":  # "©4 /2026/NQ-HĐND": the tail of a broken number
+            continue
+        number = GLUED_YEAR.sub("", match.group(0))
+        if number.count("/") == 1 and "-" not in number:  # "04/SS", "01/GTGT": a form, not a document
+            continue
+        found.append(number)
+    return list(dict.fromkeys(found))[:MAX_NUMBERS_PER_HIT]
 
 
 def web_entries(hits: list[WebHit], start: int, domains: Iterable[str], secondary: Iterable[str],
@@ -111,7 +130,7 @@ def suggestions(entries: list[dict]) -> list[dict]:
     rows: dict[str, dict] = {}
     for e in sorted(entries, key=lambda e: e["kind"] != "official"):
         for d in e["documents"]:
-            if d["in_corpus"] is False and d["number"] not in rows:
+            if d["in_corpus"] is False and d["number"] not in rows and not LOCAL_ISSUER.search(d["number"]):
                 rows[d["number"]] = {"document_number": d["number"], "title": e["title"], "url": e["url"],
                                      "domain": e["domain"], "kind": e["kind"]}
     return list(rows.values())

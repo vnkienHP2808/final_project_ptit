@@ -197,6 +197,11 @@ class RetrievalService:
         lookup = getattr(self.repository, "passages_by_path", None)
         return await lookup(targets, on_date) if lookup else []
 
+    async def ended_passages(self, targets: set[tuple[str, str]], on_date):
+        """Pinned passages that stopped applying by the date (plan 2026-11-22 item 4); none without the method."""
+        lookup = getattr(self.repository, "ended_passages", None)
+        return await lookup(targets, on_date) if lookup else []
+
     async def article_parts(self, document_number: str, path: str, on_date):
         """An article and the passages under it (read_article, spec 2026-11-18); none without a repository method."""
         lookup = getattr(self.repository, "article_parts", None)

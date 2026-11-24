@@ -180,6 +180,8 @@ async def messages_with_citations(session: AsyncSession, session_id: str) -> lis
                if (m.conversation_state or {}).get("product_resolution") else {}),
             **({"web_sources": m.conversation_state["web_sources"]}
                if (m.conversation_state or {}).get("web_sources") else {}),
+            **({"web_search_available": True} if (m.conversation_state or {}).get("web_offer")
+               and "web_sources" not in m.conversation_state else {}),
             **({"actions": cards[m.id]} if m.id in cards else {}),
         }
         for m in messages
@@ -364,6 +366,14 @@ class SqlAlchemyChatRepository:
                 ChatMessage.needs_expert.is_(True),
             )
         )
+
+    async def conversation_state(self, message_id: str) -> dict:
+        message = await self.session.get(ChatMessage, message_id)
+        return dict(message.conversation_state or {}) if message else {}
+
+    async def update_conversation_state(self, message_id: str, values: dict) -> None:
+        message = await self.session.get(ChatMessage, message_id)
+        message.conversation_state = {**(message.conversation_state or {}), **values}  # a new dict: JSONB change seen
 
     async def set_feedback(self, message_id, is_correct, note) -> None:
         message = await self.session.get(ChatMessage, message_id)

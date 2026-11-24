@@ -256,3 +256,21 @@ def _raise(error: Exception):
         raise error
 
     return responder
+
+
+async def test_a_tax_outside_the_served_scope_is_refused_without_retrieval_or_web() -> None:
+    # 23/11: only the taxes of a selling business; non-agricultural land tax and the like are classified OTHER.
+    from app.modules.tax_qa.workflows.nodes import UNLISTED_TAX_ANSWER
+    gateway = base_gateway(intent=IntentResult(intent="tax_question", tax_type="OTHER", confidence=0.8))
+    retrieval = FakeRetrieval([retrieved("chunk-a", 0.9)])
+    result = await run_tax_qa(request("Thuế sử dụng đất phi nông nghiệp của kho thuê tính thế nào?"),
+                              deps(gateway, retrieval))
+    assert result["status"] == "out_of_scope" and result["answer"] == UNLISTED_TAX_ANSWER
+    assert "thuế giá trị gia tăng" in result["answer"] and retrieval.search_calls == []
+    assert all(call["task"] != "answer" for call in gateway.calls)
+
+    off = TaxQADeps(gateway=base_gateway(intent=IntentResult(intent="tax_question", tax_type="OTHER",
+                                                             confidence=0.8)),
+                    retrieval=FakeRetrieval([retrieved("chunk-a", 0.9)]),
+                    settings=SETTINGS.model_copy(update={"tax_qa_block_unlisted_tax": False}))
+    assert (await run_tax_qa(request("Thuế sử dụng đất phi nông nghiệp?"), off))["status"] != "out_of_scope"

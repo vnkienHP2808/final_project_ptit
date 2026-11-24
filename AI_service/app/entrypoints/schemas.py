@@ -116,6 +116,8 @@ class ChatResponse(BaseModel):
     # memory v2: what this turn saved/forgot and which memories it used (null without memory)
     memory: dict[str, Any] | None = None
     web_sources: list[WebSource] | None = None  # spec 2026-11-20-web-search: null when the turn did not search the web
+    # the "Tìm thêm trên web" button (23/11): the answer kept a "Nguồn trong kho chưa có" part and the web is on
+    web_search_available: bool = False
     actions: list[ActionCard] | None = None  # spec 2026-11-21-agent-confirmed-actions: cards by code
 
 
