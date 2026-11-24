@@ -26,12 +26,14 @@ from app.shared.errors import Conflict, InvalidInput, NotFound, ServiceUnavailab
 from app.shared.tracing import TraceContext
 
 log = logging.getLogger(__name__)
+CATALOG_PAGE = 100  # the ERP reader's largest page
+CATALOG_MAX_PAGES = 50  # guard: a one-company catalog above 5,000 products is cut, never read without end
 
 
 class ChatService:
     def __init__(self, uow_factory: UnitOfWorkFactory, workflow: QAWorkflow, history_max_turns: int,
                  product_reader: ProductReader | None = None, session_lock_seconds: float = 70.0,
-                 company_reader: CompanyReader | None = None, memory: Any = None) -> None:
+                 company_reader: CompanyReader | None = None, memory: Any = None, web_lookup: Any = None) -> None:
         self.uow_factory = uow_factory
         self.workflow = workflow
         self.history_max_turns = history_max_turns
@@ -39,6 +41,7 @@ class ChatService:
         self.session_lock_seconds = session_lock_seconds
         self.company_reader = company_reader
         self.memory = memory  # MemoryService (research 2026-11-17); None keeps the turn memory-free
+        self.web_lookup = web_lookup  # WebLookup: the "Tìm thêm trên web" button (23/11); None never offers it
         self._tasks: set[asyncio.Task] = set()
 
     def _background(self, coroutine) -> None:
@@ -62,7 +65,16 @@ class ChatService:
     async def product_catalog(self) -> dict:
         if self.product_reader is None:
             raise ServiceUnavailable("Chưa cấu hình kết nối dữ liệu sản phẩm ERP.")
-        return {"items": [product_snapshot(p) for p in await self.product_reader.products({"limit": 100})]}
+        # The picker filters this list in the browser, so it must hold the whole catalog, not the first page:
+        # read 100 at a time by id (the reader's page size) until a short page.
+        products, after_id = [], 0
+        for _ in range(CATALOG_MAX_PAGES):
+            page = await self.product_reader.products({"limit": CATALOG_PAGE, "after_id": after_id})
+            products.extend(page)
+            if len(page) < CATALOG_PAGE:
+                break
+            after_id = page[-1]["id"]
+        return {"items": [product_snapshot(p) for p in products]}
 
     async def ask(
         self, session_id: str, question: str, company_context: dict, user_id: int | None, on_date: date | None = None,
@@ -215,6 +227,12 @@ class ChatService:
         if result.get("web_sources"):  # shown again when the conversation is reopened
             result = {**result, "_conversation_state": {**result.get("_conversation_state", {}),
                                                         "web_sources": result["web_sources"]}}
+        if (result.get("_web_missing") and not result.get("web_sources") and self.web_lookup is not None
+                and self.web_lookup.ready):
+            # what the corpus lacked, kept for the search the user may ask for under this answer
+            result = {**result, "web_search_available": True,
+                      "_conversation_state": {**result.get("_conversation_state", {}),
+                                              "web_offer": {"missing": result["_web_missing"]}}}
         if selected_products:
             result = {**result, "_conversation_state": {**result.get("_conversation_state", {}),
                 "product_selection": {"products": selected_products,
@@ -358,6 +376,41 @@ class ChatService:
             self._background(self.memory.learn(user_id, asked, message.content, message_id, note=note.strip()))
         return {"message_id": message_id, "is_correct": is_correct, "status": status}
 
+    async def web_search(self, session_id: str, message_id: str, user_id: int | None) -> dict:
+        """"Tìm thêm trên web" under an answer (23/11): the owner only, an answer that kept a missing part, one search
+        whose results stay with the answer; asked again, the stored results come back without a new search."""
+        async with self.uow_factory() as uow:
+            chat = await uow.chat.get_session(session_id)
+            if chat is None:
+                raise NotFound("Chat session not found")
+            check_owner(chat, user_id)
+            message = await uow.chat.get_message(message_id)
+            if message is None or message.session_id != session_id or message.role != "assistant":
+                raise NotFound("Answer not found in this session")
+            state = await uow.chat.conversation_state(message_id)
+            if "web_sources" in state:
+                return {"message_id": message_id, "web_sources": state["web_sources"],
+                        "missing_documents": (state.get("web_lookup") or {}).get("missing_documents", [])}
+            offer = state.get("web_offer") or {}
+            if not offer.get("missing"):
+                raise Conflict("Câu trả lời này không có phần kho chưa có để tìm thêm.", code="nothing_to_search")
+            if self.web_lookup is None or not self.web_lookup.ready:
+                raise ServiceUnavailable("Tìm web chưa được bật.")
+            question = await self._question_of(uow, message) or ""
+        skus = [v["sku"] for p in (state.get("product_selection") or {}).get("products", [])
+                for v in (p.get("variants") or []) if isinstance(v, dict) and isinstance(v.get("sku"), str)]
+        trace = TraceContext()
+        found = await self.web_lookup.search(question, offer["missing"], skus, trace)  # no transaction held
+        async with self.uow_factory() as uow:
+            await uow.chat.update_conversation_state(message_id, {
+                "web_sources": found["web_sources"],
+                "web_lookup": {key: found[key] for key in ("query", "query_from", "missing_documents", "failed")
+                               if key in found}})
+            await uow.save_trace(trace)
+            await uow.commit()
+        return {"message_id": message_id, "web_sources": found["web_sources"],
+                "missing_documents": found["missing_documents"]}
+
     async def sessions(self, user_id: int | None, page: int, size: int) -> dict:
         async with self.uow_factory() as uow:
             items = await uow.chat.list_sessions(user_id, (page - 1) * size, size)
@@ -371,7 +424,8 @@ class ChatService:
 
 def addressed(result: dict, address: dict | None) -> dict:
     """The answer in the user's address (research 2026-11-17 §4.2): code-written and model-written texts alike."""
-    if not address:
+    if not address or (result.get("citation_check") or {}).get("streamed"):
+        # A streamed reply was written in the address and the reader already saw it: stored as shown.
         return result
     out = dict(result)
     for key in ("answer", "clarification"):

@@ -5,7 +5,7 @@ missing (added under another number) opens a new row."""
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -40,8 +40,11 @@ class SqlAlchemyCorpusSuggestions:
                 statement = insert(CorpusSuggestion).values(**row, status="open", seen_count=1, first_seen_at=now,
                                                             last_seen_at=now)
                 upgrade = (CorpusSuggestion.kind == "secondary") & (statement.excluded.kind == "official")
+                # The partial index predicate as literal SQL: a bound "status = $n" matches the index only while
+                # Postgres plans with the value; from a prepared statement's 6th run (generic plan) the upsert
+                # fails (live 22/11, 6 numbers in one answer).
                 await session.execute(statement.on_conflict_do_update(
-                    index_elements=["document_number"], index_where=CorpusSuggestion.status == "open",
+                    index_elements=["document_number"], index_where=text("status = 'open'"),
                     set_={"seen_count": CorpusSuggestion.seen_count + 1, "last_seen_at": now,
                           # an official page replaces a secondary one; never the other way round
                           **{key: case((upgrade, getattr(statement.excluded, key)),

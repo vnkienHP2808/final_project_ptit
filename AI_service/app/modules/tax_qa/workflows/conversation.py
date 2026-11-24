@@ -12,6 +12,7 @@ from app.modules.tax_qa.domain.conversation_memory import (
     conversation_view,
     validated_cancellation,
 )
+from app.modules.tax_qa.domain.memory import address_instruction
 from app.modules.tax_qa.domain.task_context import open_requests
 from app.modules.tax_qa.workflows.nodes.common import format_history, response
 from app.modules.tax_qa.workflows.schemas import ConversationResult
@@ -88,6 +89,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             versions.conversation_reply,
             history=format_history(state.get("history", []), deps.settings.history_max_turns),
             question=state["question"],
+            address=address_instruction((state.get("user_memory") or {}).get("address")),
         )
         try:
             text = await deps.gateway.stream_text(

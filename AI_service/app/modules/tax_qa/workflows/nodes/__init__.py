@@ -45,6 +45,7 @@ from app.modules.tax_qa.workflows.nodes.common import (
     SUPPORT_UNCHECKED_CAVEAT,
     SYSTEM_ACTION_HINTS,
     TAX_HINTS,
+    UNLISTED_TAX_ANSWER,
     UNVERIFIED_CAVEAT,
     format_company,
     format_context,
@@ -80,6 +81,7 @@ __all__ = [
     "OMITTED_EXCEPTION_CAVEAT",
     "ONLY_VERIFIED_CAVEAT",
     "OUT_OF_SCOPE_ANSWER",
+    "UNLISTED_TAX_ANSWER",
     "PROMPT_VERSION",
     "RETRIEVAL_FAILED_ANSWER",
     "REWRITE_PROMPT_VERSION",
@@ -112,6 +114,7 @@ def current_prompt_versions(settings: Settings | None = None) -> PromptVersions:
         conversation=CONVERSATION_PROMPT_VERSION,
     )
     active_settings = settings or get_settings()
+    versions = replace(versions, conversation_reply=active_settings.tax_qa_conversation_reply_prompt_version)
     if active_settings.tax_qa_case_resolution_enabled:
         if active_settings.tax_qa_latency_optimization_enabled:
             if active_settings.tax_qa_per_part_decision_enabled:  # v19 includes v18 clarification

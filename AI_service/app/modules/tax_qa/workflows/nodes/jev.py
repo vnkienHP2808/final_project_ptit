@@ -31,11 +31,13 @@ class JevRetrieval:
         except JevUnavailableError as exc:
             # 13/11 retail_044: one JEV timeout here failed the whole turn. The local ranking is the one every
             # JEV-off run uses; its passages carry the flag so the relevance gate keeps the cosine scale.
-            log.warning("JEV ranking failed, local ranking used instead: %s", exc)
+            # jev_fallback_local_rerank off: the fused order at once (the local ranking mostly times out, Báo cáo).
+            local = getattr(self.settings, "jev_fallback_local_rerank", True)
+            log.warning("JEV ranking failed, %s: %s",
+                        "local ranking used instead" if local else "fused search order kept", exc)
             if self.trace is not None:
                 self.trace.record("jev_rerank_fallback", started, output_excerpt=str(exc)[:200])
-            # jev_fallback_local_rerank off: the fused order at once (the local ranking mostly times out, Báo cáo).
-            extra = {} if getattr(self.settings, "jev_fallback_local_rerank", True) else {"local": False}
+            extra = {} if local else {"local": False}
             ranked = [replace(c, jev_fallback=True) for c in await self.real.rerank(query, candidates, top_k, **extra)]
         if capture := getattr(self.real, "capture_ranking", None):
             capture(ranked)
@@ -54,6 +56,11 @@ class JevRetrieval:
             return await lookup(*args, **kwargs)
         return []
 
+    async def ended_passages(self, *args, **kwargs):
+        if lookup := getattr(self.real, "ended_passages", None):
+            return await lookup(*args, **kwargs)
+        return []
+
     async def article_parts(self, *args, **kwargs):
         if lookup := getattr(self.real, "article_parts", None):
             return await lookup(*args, **kwargs)
@@ -62,6 +69,12 @@ class JevRetrieval:
     def consolidated_copies(self):
         lookup = getattr(self.real, "consolidated_copies", None)
         return lookup() if lookup else {}
+
+    async def known_documents(self, numbers):
+        # search_web marks which web documents the corpus holds; without it every one read "chưa có trong kho" (22/11)
+        if lookup := getattr(self.real, "known_documents", None):
+            return await lookup(numbers)
+        return set()
 
     async def documents_in_force(self, *args, **kwargs):
         if lookup := getattr(self.real, "documents_in_force", None):

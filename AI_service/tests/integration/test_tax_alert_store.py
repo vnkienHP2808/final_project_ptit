@@ -7,7 +7,15 @@ import pytest
 from sqlalchemy import func, select
 
 from app.infrastructure.persistence.alert_repository import SqlAlchemyAlertStore
-from app.infrastructure.persistence.models import AlertFeedback, TaxAlert, TaxAlertCitation, TaxRule
+from app.infrastructure.persistence.models import (
+    AlertFeedback,
+    LegalChunk,
+    LegalDocument,
+    LegalDocumentVersion,
+    TaxAlert,
+    TaxAlertCitation,
+    TaxRule,
+)
 from app.modules.tax_alert.application.ports import AlertNotOpen
 
 T0 = datetime(2026, 11, 1, 8, 0, tzinfo=UTC)
@@ -43,6 +51,31 @@ async def test_citations_are_kept_when_the_passage_is_known(session_factory):
         alert_id = await session.scalar(select(TaxAlert.id))
     detail = await store.get_alert(alert_id)
     assert detail["citations"] == [] and detail["legal_basis"][0]["quote"] == "q"
+
+
+async def test_a_clause_quoted_twice_is_stored_once_and_the_scan_still_saves(session_factory):
+    async with session_factory() as session:
+        document = LegalDocument(document_number="1/2026/TT-TEST", title="VB", document_type="thong_tu",
+                                 minio_key="test/1", status="active")
+        session.add(document)
+        await session.flush()
+        version = LegalDocumentVersion(document_id=document.id, version_no=1, minio_key="test/1/1",
+                                       review_status="published")
+        session.add(version)
+        await session.flush()
+        chunk = LegalChunk(document_id=document.id, document_version_id=version.id, structure_path="Điều 1",
+                           content="nội dung", token_count=3, level="khoan", status="active")
+        session.add(chunk)
+        await session.commit()
+    basis = [{"label": "Đ1", "chunk_id": chunk.id, "quote": "a"}, {"label": "Đ1", "chunk_id": chunk.id, "quote": "b"}]
+    store = SqlAlchemyAlertStore(session_factory)
+    saved = await store.save_scan(None, [1, 2], [finding(1, "f1", basis=basis), finding(2, "f2", basis=basis)])
+    assert saved["alerts_created"] == 2
+    async with session_factory() as session:
+        assert await session.scalar(select(func.count()).select_from(TaxAlertCitation)) == 2
+        alert_id = await session.scalar(select(TaxAlert.id).where(TaxAlert.product_id == 1))
+    detail = await store.get_alert(alert_id)
+    assert detail["citations"] == [{"chunk_id": chunk.id, "quote": "a"}] and len(detail["legal_basis"]) == 2
 
 
 async def test_feedback_closes_the_alert_once_and_is_read_back_by_product(session_factory):

@@ -203,3 +203,10 @@ async def test_only_an_expert_correction_becomes_a_case(reviewed, approved, case
                                                  reviewed, "Sai nghị định", 9)
     else:
         memory.add_case.assert_not_awaited()
+
+
+def test_a_streamed_reply_is_stored_exactly_as_it_was_shown():
+    """The reader already saw the streamed text; changing it afterwards made history differ from the screen."""
+    shown = {"answer": "Chào em, anh giúp gì được?", "status": "answered",
+             "citation_check": {"mode": "conversation", "streamed": True}}
+    assert addressed(shown, {"user": "mày", "self": "tao"}) == shown

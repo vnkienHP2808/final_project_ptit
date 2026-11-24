@@ -247,3 +247,26 @@ def test_an_unrelated_turns_facts_are_not_inherited():
     _, later = answered_turn_two()
     out = resolve_conversation(later, plan(related_turn_ids=["u1"]))  # u1 itself was answered with no saved fact
     assert out["active_facts"] == []
+
+
+def test_a_figure_without_its_own_year_takes_the_year_said_just_before_it_in_the_sentence():
+    # CIT_TWO_TURN_20261122: "DT 2026 14 tỷ, chi phí 12 tỷ, DT 2025 10 tỷ": the rewrite filed "chi phí 12 tỷ" as 2026,
+    # and code dropped it because the quote does not show the year. The sentence does, right before it.
+    s = {**state(), "question": "DT 2026 14 tỷ, chi phí 12 tỷ, DT 2025 10 tỷ, không liên kết"}
+    resolved = resolve_conversation(s, plan(facts=[
+        fact("u2", "DT 2026 14 tỷ", "2026"), fact("u2", "chi phí 12 tỷ", "2026", field="cost"),
+        fact("u2", "DT 2025 10 tỷ", "2025")]))
+    assert [(f["field"], f["period"]) for f in resolved["active_facts"]] == [
+        ("revenue", "2026"), ("cost", "2026"), ("revenue", "2025")]
+    assert resolved["ignored_facts"] == []
+
+
+@pytest.mark.parametrize(("question", "period"), [
+    ("chi phí 12 tỷ, DT 2026 14 tỷ", "2026"),             # the year comes after the figure
+    ("DT 2025 10 tỷ, chi phí 12 tỷ", "2026"),             # the year before it is another one
+    ("DT 2026 14 tỷ. chi phí 12 tỷ", "2026"),             # another sentence
+])
+def test_a_year_is_inherited_only_from_just_before_in_the_same_sentence(question, period):
+    s = {**state(), "question": question}
+    resolved = resolve_conversation(s, plan(facts=[fact("u2", "chi phí 12 tỷ", period, field="cost")]))
+    assert resolved["active_facts"] == [] and resolved["ignored_facts"][0]["reason"] == "period not within quote"

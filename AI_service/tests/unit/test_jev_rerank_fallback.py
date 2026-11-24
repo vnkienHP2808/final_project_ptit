@@ -24,7 +24,7 @@ class LocalRanking:
     def __init__(self) -> None:
         self.calls: list[int | None] = []
 
-    async def rerank(self, query, candidates, top_k=None):
+    async def rerank(self, query, candidates, top_k=None, **kwargs):
         self.calls.append(top_k)
         return candidates[:top_k]
 
@@ -74,3 +74,14 @@ def test_the_gate_reads_the_scale_that_ranked_the_passages():
     # JEV's 0..3 threshold would reject every locally ranked passage; the local ranking keeps the cosine gate
     assert relevance_gate(fallback, jev_on) == ("cosine", jev_on.relevance_threshold)
     assert relevance_gate(ranked_by_jev, jev_off) == ("cosine", jev_off.relevance_threshold)
+
+
+async def test_the_log_names_the_order_actually_used(caplog):
+    # 22/11: "local ranking used instead" was logged with JEV_FALLBACK_LOCAL_RERANK=false, when the fused order was kept
+    import logging
+    for local, said in ((True, "local ranking used instead"), (False, "fused search order kept")):
+        caplog.clear()
+        settings = Settings(_env_file=None, enable_jev=True, jev_fallback_local_rerank=local)
+        with caplog.at_level(logging.WARNING, logger="app.modules.tax_qa.workflows.nodes.jev"):
+            await JevRetrieval(LocalRanking(), TimedOutGuard(), settings, None).rerank("q", [chunk(1, 0.8)], top_k=1)
+        assert said in caplog.text and len(caplog.records) == 1

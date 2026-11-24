@@ -12,6 +12,8 @@ from datetime import date
 
 ISO_DAY = re.compile(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b")
 LOCAL_DAY = re.compile(r"\b(?:ngày\s+)?(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b", re.IGNORECASE)
+# A day right after "từ"/"kể từ" starts a span, as a quarter or a year is one: a supplied date inside it agrees.
+SPAN_START = re.compile(r"(?:kể\s+)?từ\s+(?:ngày\s+)?$", re.IGNORECASE)
 PERIOD = re.compile(
     r"\bquý\s+(IV|III|II|I|[1-4])\s+(?:năm\s+)?(20\d{2})\b"
     r"|\btháng\s+(\d{1,2})\s+(?:năm\s+|/)(20\d{2})\b"
@@ -33,23 +35,31 @@ def resolve_question_date(question: str, supplied: date | None, today: date) -> 
     """Return (date, needs_confirmation); only one explicit calendar day can be inferred."""
     chosen = supplied or today
     days: set[date] = set()
+    span_starts: set[date] = set()
     masked = question
     invalid = False
     for pattern, iso in ((ISO_DAY, True), (LOCAL_DAY, False)):
         for match in pattern.finditer(question):
             a, b, c = map(int, match.groups())
             try:
-                days.add(date(a, b, c) if iso else date(c, b, a))
+                day = date(a, b, c) if iso else date(c, b, a)
             except ValueError:
                 invalid = True
+            else:
+                days.add(day)
+                if SPAN_START.search(question[: match.start()]):
+                    span_starts.add(day)
             masked = masked.replace(match.group(), " " * len(match.group()), 1)
     if invalid or len(days) > 1:
         return chosen, True
     if days:
         explicit = next(iter(days))
-        if supplied is not None and explicit != supplied:
+        if supplied is not None and explicit in span_starts and supplied >= explicit:
+            pass  # "từ ngày 1/1/2027 …" opens a span the supplied date is in (AGENT_ACTIONS_20261122 act_03)
+        elif supplied is not None and explicit != supplied:
             return chosen, True
-        chosen = explicit
+        else:
+            chosen = explicit
     for match in PERIOD.finditer(masked):
         quarter, q_year, month, m_year, year = match.groups()
         if not requested_period(masked, match.start()):

@@ -7,7 +7,12 @@ from app.entrypoints.schemas import ChatResponse
 from app.modules.tax_qa.workflows.agent_answer import quoted_chunks
 from app.modules.tax_qa.workflows.graph import run_tax_qa
 from app.modules.tax_qa.workflows.nodes import make_nodes
-from app.modules.tax_qa.workflows.nodes.agent import ACTION_ERP_FAILED, ACTION_LIMIT, PROFILE_CARD_LINE
+from app.modules.tax_qa.workflows.nodes.agent import (
+    ACTION_CARD_LINE,
+    ACTION_ERP_FAILED,
+    ACTION_LIMIT,
+    PROFILE_CARD_LINE,
+)
 from tests.conftest import FakeLLMGateway
 from tests.unit.test_agent_answer import (
     ANSWER,
@@ -217,6 +222,16 @@ async def test_an_answered_turn_shows_the_cards_and_the_response_schema_takes_th
     assert unshown.actions is None
 
 
+async def test_an_answered_turn_with_a_card_ends_with_a_code_built_line_naming_it():
+    # AGENT_ACTIONS_20261122 act_04: the model wrote "cannot confirm a proposal was made" into missing while the card
+    # was there; prompt v7 leaves the proposal to code, which says it once.
+    respond = make_nodes(agent_deps(ToolGateway([]), **TOOLS), None)["agent_respond"]
+    out = (await respond(await respond_state(agent_actions=[ROW])))["response"]
+    assert out["answer"].endswith(ACTION_CARD_LINE.format(labels="A1", titles="Đổi loại thuế sản phẩm Trà xanh 500ml"))
+    plain = (await respond(await respond_state()))["response"]
+    assert ACTION_CARD_LINE.split("{")[0] not in plain["answer"]
+
+
 PROFILE_ROW = {**ROW, "kind": "update_company_tax_profile", "target": {"company_id": 1},
                "before": {"vat_method": "DIRECT"}, "after": {"vat_method": "DEDUCTION"}}
 
@@ -253,3 +268,67 @@ async def test_an_error_turn_never_shows_cards(monkeypatch):
     respond = make_nodes(agent_deps(ToolGateway([]), **TOOLS), None)["agent_respond"]
     out = (await respond(await insufficient_state(agent_actions=[PROFILE_ROW])))["response"]
     assert out["status"] == "error" and "actions" not in out and PROFILE_CARD_LINE.split("{")[0] not in out["answer"]
+
+
+# ---- plan 2026-11-22 1(b): the model answered "10% is wrong, 8%" but never proposed (AGENT_ACTIONS_20261122 0/12,
+# v6 prompt alone 1/6). With the check on, code asks once, after the answer, whether a change is needed.
+CHECK = {"tax_qa_agent_action_check": True}
+NEEDED = {"product_tax": {"product_id": 12, "treatment": "TAXABLE", "rate": 10, "evidence": ["C1"]},
+          "tax_profile": None}
+NOT_NEEDED = {"product_tax": None, "tax_profile": None}
+
+
+async def test_the_action_check_proposes_what_the_answer_concluded_but_the_model_did_not_call():
+    actions = FakeActions()
+    gateway = ToolGateway([ANSWER5], answer=[NEEDED])
+    out = await research(gateway, state(), actions=actions, **CHECK)
+    [draft] = actions.drafts
+    assert draft["after"]["tax_category_id"] == 4 and [a["label"] for a in out["agent_actions"]] == ["A1"]
+    [check] = [c for c in gateway.calls if c["schema"] == "ActionCheck"]
+    assert "Trà xanh 500ml" in check["user"] and "propose_product_tax" not in check["user"]
+
+
+async def test_the_action_check_may_find_nothing_to_change():
+    actions = FakeActions()
+    gateway = ToolGateway([ANSWER5], answer=[NOT_NEEDED])
+    out = await research(gateway, state(), actions=actions, **CHECK)
+    assert actions.drafts == [] and out["agent_actions"] == []
+
+
+async def test_the_action_check_never_runs_when_off_already_proposed_or_nothing_is_offered():
+    for gateway, st, settings in [
+        (ToolGateway([ANSWER5]), state(), {}),                                      # flag off
+        (ToolGateway([[PROPOSE], ANSWER5]), state(), CHECK),                        # the model proposed
+        (ToolGateway([ANSWER5]), state(roles=("WAREHOUSE_STAFF",)), CHECK),         # no action tool offered
+    ]:
+        await research(gateway, st, actions=FakeActions(), **settings)
+        assert not [c for c in gateway.calls if c["schema"] == "ActionCheck"]
+
+
+async def test_the_action_check_ignores_a_kind_the_user_may_not_confirm():
+    actions = FakeActions()
+    both = {**NEEDED, "tax_profile": {"business_type": "COMPANY", "vat_method": "DEDUCTION", "main_industry": None,
+                                      "evidence": []}}
+    gateway = ToolGateway([ANSWER5], answer=[both])
+    await research(gateway, state(), actions=actions, **CHECK)  # an accountant: product tax only
+    assert [d["kind"] for d in actions.drafts] == ["set_product_tax_category"]
+
+
+async def test_a_failed_action_check_keeps_the_answer():
+    from app.shared.errors import LLMUnavailableError
+    gateway = ToolGateway([ANSWER5], answer=[LLMUnavailableError("down")])
+
+    def boom(_user):
+        raise LLMUnavailableError("down")
+    gateway.responses["answer"] = boom
+    out = await research(gateway, state(), actions=FakeActions(), **CHECK)
+    assert out["agent_actions"] == [] and out["agent_turn"]["statements"]
+
+
+async def test_the_action_check_prompt_version_is_a_setting():
+    for version in ("v1", "v2"):
+        gateway = ToolGateway([ANSWER5], answer=[NOT_NEEDED])
+        await research(gateway, state(), actions=FakeActions(), **CHECK,
+                       tax_qa_agent_action_check_prompt_version=version)
+        [check] = [c for c in gateway.calls if c["schema"] == "ActionCheck"]
+        assert ("trường hợp thông thường" in check["system"]) == (version == "v2")

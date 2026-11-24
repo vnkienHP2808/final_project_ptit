@@ -49,6 +49,17 @@ async def test_retrieval_service_reads_passages_by_path_from_its_repository():
     assert await RetrievalService(object(), None).passages_by_path({("D", "Điều 1")}, "day") == []
 
 
+async def test_retrieval_service_and_the_jev_wrapper_forward_ended_passages():
+    class Repo:
+        async def ended_passages(self, targets, on_date):
+            return [("ended", on_date)]
+    assert await RetrievalService(Repo(), None).ended_passages({("D", "Điều 1")}, "day") == [("ended", "day")]
+    assert await RetrievalService(object(), None).ended_passages({("D", "Điều 1")}, "day") == []
+    wrapper = JevRetrieval(RetrievalService(Repo(), None), None, None, None)
+    assert await wrapper.ended_passages({("D", "Điều 1")}, "day") == [("ended", "day")]
+    assert await JevRetrieval(object(), None, None, None).ended_passages({("D", "Điều 1")}, "day") == []
+
+
 async def test_the_jev_wrapper_forwards_passages_by_path():
     wrapper = JevRetrieval(RetrievalService(PinRepo(), None), None, None, None)
     assert await wrapper.passages_by_path({("D", "Điều 1")}, "day") == ["passage"]
@@ -57,7 +68,8 @@ async def test_the_jev_wrapper_forwards_passages_by_path():
 
 # --- node pin_vat_rules (spec §4)
 SIZES = {"Điều 1 > Khoản 1–2": 708, "Phụ lục II (phần 1/3)": 550, "Phụ lục II (phần 2/3)": 504,
-         "Phụ lục II (phần 3/3)": 829, "Điều 9": 2361}
+         "Phụ lục II (phần 3/3)": 829, "Điều 9": 2361,
+         "Điều 5 > Khoản 1–5": 511}
 RULE_TEXT = "Nội dung quy định mẫu để ghim."
 
 
@@ -78,6 +90,13 @@ class Pins:
                         effective_from="2025-07-01" if document.startswith("174") else None,
                         effective_to="2027-01-01" if document.startswith("174") else None)
                 for document, path in targets if path not in self.missing]
+
+    async def ended_passages(self, targets, on_date):
+        # what the date filter dropped, with the date it stopped applying (plan 2026-11-22 item 4)
+        self.ended_asked = (targets, on_date)
+        return [replace(retrieved(f"{document}|{path}", .9, path=path), document_number=document,
+                        effective_from="2025-07-01", effective_to="2027-01-01")
+                for document, path in targets if path in self.missing and document.startswith("174")]
 
 
 def parent(document, path):
@@ -115,6 +134,7 @@ def test_the_pinned_rules_are_the_spec_passages_in_order():
         ("174/2025/NĐ-CP", "Phụ lục II (phần 2/3)", "excise"),
         ("174/2025/NĐ-CP", "Phụ lục II (phần 3/3)", "excise"),
         ("114/VBHN-VPQH", "Điều 9", "rates"),
+        ("114/VBHN-VPQH", "Điều 5 > Khoản 1–5", "exempt"),
     )
 
 
@@ -126,7 +146,8 @@ async def test_the_five_rules_are_pinned_in_order_after_the_old_context():
     assert [(c["label"], c["structure_path"]) for c in added] == [
         (f"C{i}", p) for i, (_, p, _) in enumerate(PINNED_RULES, 3)]
     assert all(c["context_role"] == "pinned" and "quotes" not in c for c in added)
-    assert out["vat_rules"] == {"labels": {"reduction": "C3", "excise": ["C4", "C5", "C6"], "rates": "C7"}}
+    assert out["vat_rules"] == {"labels": {"reduction": "C3", "excise": ["C4", "C5", "C6"], "rates": "C7",
+                                            "exempt": "C8"}}
 
 
 async def test_a_pinned_rule_shows_when_it_stops_applying():
@@ -144,8 +165,9 @@ async def test_a_rule_already_in_context_is_not_pinned_again():
     retrieval = RulesRetrieval()
     out = await pin(retrieval, rules_state(context=[have]))
     assert "114/VBHN-VPQH|Điều 9" not in [c["chunk_id"] for c in out["context_chunks"]]
-    assert out["vat_rules"]["labels"] == {"reduction": "C2", "excise": ["C3", "C4", "C5"], "rates": "C1"}
-    assert len(out["context_chunks"]) == 5
+    assert out["vat_rules"]["labels"] == {"reduction": "C2", "excise": ["C3", "C4", "C5"], "rates": "C1",
+                                          "exempt": "C6"}
+    assert len(out["context_chunks"]) == 6
 
 
 async def test_a_rule_whose_parent_article_is_in_context_points_to_that_article():
@@ -154,19 +176,38 @@ async def test_a_rule_whose_parent_article_is_in_context_points_to_that_article(
     annex = {**chunk("C3"), "chunk_id": "174/2025/NĐ-CP|Phụ lục II", "document_number": "174/2025/NĐ-CP",
              "structure_path": "Phụ lục II", "token_count": 1725}
     out = await pin(RulesRetrieval(), rules_state(context=[chunk(), article, annex]))
-    assert [c["structure_path"] for c in out["context_chunks"][3:]] == ["Điều 9"]  # no second copy of the articles
-    assert out["vat_rules"]["labels"] == {"reduction": "C2", "excise": ["C3"], "rates": "C4"}
+    # no second copy of the articles
+    assert [c["structure_path"] for c in out["context_chunks"][3:]] == ["Điều 9", "Điều 5 > Khoản 1–5"]
+    assert out["vat_rules"]["labels"] == {"reduction": "C2", "excise": ["C3"], "rates": "C4", "exempt": "C5"}
 
 
 async def test_pinning_stops_in_order_when_the_budget_runs_out():
     out = await pin(RulesRetrieval(), tax_qa_vat_rules_max_tokens=1500)
     assert [c["structure_path"] for c in out["context_chunks"][2:]] == ["Điều 1 > Khoản 1–2", "Phụ lục II (phần 1/3)"]
-    assert out["vat_rules"]["labels"] == {"reduction": "C3", "excise": ["C4"], "rates": None}
+    assert out["vat_rules"]["labels"] == {"reduction": "C3", "excise": ["C4"], "rates": None, "exempt": None}
 
 
 async def test_outside_the_reduction_period_only_the_rates_are_pinned():
-    out = await pin(RulesRetrieval(missing=[p for _, p, role in PINNED_RULES if role != "rates"]))
-    assert out["vat_rules"]["labels"] == {"reduction": None, "excise": [], "rates": "C3"}
+    out = await pin(RulesRetrieval(missing=[p for _, p, role in PINNED_RULES if role not in ("rates", "exempt")]))
+    assert out["vat_rules"]["labels"] == {"reduction": None, "excise": [], "rates": "C3", "exempt": "C4"}
+
+
+async def test_after_the_reduction_ended_the_block_says_since_when_from_the_corpus():
+    # AGENT_ACTIONS_20261122 act_04–06 (as_of 2027-01-15): only Điều 9 was pinned, so the model saw 10% but "no basis
+    # that the 8% ended" and proposed nothing. The end date is the reduction passage's own effective_to.
+    retrieval = RulesRetrieval(missing=[p for _, p, role in PINNED_RULES if role != "rates"])
+    out = await pin(retrieval, rules_state(on_date="2027-01-15"))
+    assert out["vat_rules"]["reduction_ended"] == {"document_number": "174/2025/NĐ-CP", "effective_to": "2027-01-01"}
+    assert retrieval.ended_asked == ({("174/2025/NĐ-CP", "Điều 1 > Khoản 1–2")}, "2027-01-15")
+    block = rules_block(out["vat_rules"])
+    assert "174/2025/NĐ-CP" in block and "2027-01-01" in block and "mức thuế suất [C3]" in block
+
+
+async def test_during_the_reduction_nothing_is_said_to_have_ended():
+    retrieval = RulesRetrieval()
+    out = await pin(retrieval)
+    assert "reduction_ended" not in out["vat_rules"] and not hasattr(retrieval, "ended_asked")
+    assert "hết hiệu lực" not in rules_block(out["vat_rules"])
 
 
 @pytest.mark.parametrize("retrieval", [RulesRetrieval(fail=True), SearchRetrieval(), RulesRetrieval(missing=SIZES)])
@@ -188,6 +229,11 @@ def test_rules_block_names_only_what_was_pinned():
     assert "[C1]" in partial and "8%" not in partial and "tiêu thụ đặc biệt" not in partial
     assert rules_block({"status": "unavailable"}) == "" and rules_block(None) == ""
     assert rules_block({"labels": {"reduction": None, "excise": [], "rates": None}}) == ""
+
+
+def test_rules_block_names_the_goods_not_subject_to_vat():
+    block = rules_block({"labels": {"reduction": None, "excise": [], "rates": "C1", "exempt": "C2"}})
+    assert "không chịu thuế GTGT [C2]" in block
 
 
 def test_company_carries_the_block_only_when_rules_were_pinned():
@@ -303,7 +349,7 @@ class PlainRoleRetrieval(RulesRetrieval):
 
 async def test_the_node_marks_what_it_pins_whatever_the_repository_says():
     out = await pin(PlainRoleRetrieval())
-    assert [c["context_role"] for c in out["context_chunks"][2:]] == ["pinned"] * 5
+    assert [c["context_role"] for c in out["context_chunks"][2:]] == ["pinned"] * 6
 
 
 class SlowRetrieval(RulesRetrieval):
@@ -364,5 +410,5 @@ async def test_the_block_reaches_the_check_and_revise_prompts_too():
 async def test_after_a_budget_cut_a_rule_already_in_context_keeps_its_label():
     have = {**chunk("C1"), "document_number": "114/VBHN-VPQH", "structure_path": "Điều 9"}
     out = await pin(RulesRetrieval(), rules_state(context=[have]), tax_qa_vat_rules_max_tokens=1500)
-    assert out["vat_rules"]["labels"] == {"reduction": "C2", "excise": ["C3"], "rates": "C1"}
+    assert out["vat_rules"]["labels"] == {"reduction": "C2", "excise": ["C3"], "rates": "C1", "exempt": None}
     assert [c["structure_path"] for c in out["context_chunks"][1:]] == ["Điều 1 > Khoản 1–2", "Phụ lục II (phần 1/3)"]

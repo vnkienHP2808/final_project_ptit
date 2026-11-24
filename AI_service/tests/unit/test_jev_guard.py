@@ -552,3 +552,14 @@ def test_direct_graph_construction_cannot_bypass_the_enabled_guard():
     dependencies.settings = dependencies.settings.model_copy(update={"enable_jev": True})
     with pytest.raises(JevUnavailableError):
         build_tax_qa_graph(dependencies)
+
+
+async def test_asking_the_assistant_to_change_the_tax_profile_is_not_software_navigation():
+    # AGENT_ACTIONS_20261122 act_08: "Hồ sơ thuế đang ghi sai… Sửa loại hình giúp." came back system_action (0.51), so
+    # the turn left the agent and its proposal tools. The label now says who does the change.
+    provider = FakeDecisions()
+    await run_tax_qa(request(), configured(provider=provider))
+    route = next(c for c in provider.calls if c[2] == "jev_route_and_guard")
+    intent = route[1]["intent"]
+    assert "tax profile" in intent["criteria"]["system_action"] and "tax_question" in intent["instructions"]
+    assert "update the company tax profile" in intent["instructions"]

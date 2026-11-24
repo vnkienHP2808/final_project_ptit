@@ -192,3 +192,19 @@ async def test_citation_labels_never_reach_the_saved_reply():
 def test_the_reply_prompt_asks_for_plain_text_and_keeps_the_guardrails():
     system, user = render_prompt("conversation_reply", "v1", history="", question="Hello")
     assert "không JSON" in system and "[C1]" in system and "Hello" in user
+
+
+async def test_a_streamed_reply_is_written_in_the_remembered_address():
+    """Live 22/11: the reply prompt never saw the remembered address, so code prefixed "Tao trả lời mày nhé." after
+    the text had been shown (stored != streamed). The model now writes in that address from the first token."""
+    dependency, gateway, _, _ = streaming_deps()
+    asked = {**request("Hello"), "user_memory": {"address": {"user": "mày", "self": "tao"}}}
+    await run_tax_qa(asked, dependency)
+    system = gateway.calls[0]["system"] + gateway.calls[0]["user"]
+    assert "mày" in system and "tao" in system
+
+
+def test_reply_prompt_v2_names_the_address_and_keeps_the_guardrails():
+    system, user = render_prompt("conversation_reply", "v2", history="", question="Hello",
+                                 address="Gọi người dùng là «mày», tự xưng là «tao».")
+    assert "không JSON" in system and "[C1]" in system and "Hello" in user and "«mày»" in system + user
