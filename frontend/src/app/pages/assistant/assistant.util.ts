@@ -79,6 +79,7 @@ const responseToTurn = (res: ChatResponse): AssistantTurn => ({
   productResolution: res.product_resolution,
   memory: res.memory ?? null,
   webSources: res.web_sources ?? [],
+  webSearchAvailable: Boolean(res.web_search_available),
   actions: res.actions ?? []
 })
 
@@ -101,6 +102,7 @@ const historyToItem = (m: ChatHistoryMessage): ThreadItem => {
     time: clock(m.created_at),
     productResolution: m.product_resolution ?? null,
     webSources: m.web_sources ?? [],
+    webSearchAvailable: Boolean(m.web_search_available),
     actions: m.actions ?? []
   }
 }

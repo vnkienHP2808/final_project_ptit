@@ -1,4 +1,4 @@
-import { Icon } from '@/shared/design-system'
+import { Button, Icon } from '@/shared/design-system'
 import type { WebSource } from '@/shared/types/ai.type'
 
 interface WebSourcesProps {
@@ -49,4 +49,23 @@ const WebSources = ({ sources = [] }: WebSourcesProps) => {
   )
 }
 
+interface WebSearchButtonProps {
+  pending: boolean
+  onSearch: () => void
+}
+
+/**
+ * "Tìm thêm trên web" dưới câu trả lời có phần "Nguồn trong kho chưa có": người dùng quyết định tìm, hệ thống chỉ tìm
+ * trên các trang được phép; kết quả là nguồn tham khảo chưa đối chiếu, không thay căn cứ trong kho.
+ */
+const WebSearchButton = ({ pending, onSearch }: WebSearchButtonProps) => (
+  <div className='mt-1 flex flex-wrap items-center gap-2'>
+    <Button size='sm' variant='secondary' icon='global' loading={pending} disabled={pending} onClick={onSearch}>
+      {pending ? 'Đang tìm trên các trang được phép…' : 'Tìm thêm trên web'}
+    </Button>
+    <span className='text-text-secondary text-xs'>Cho phần kho chưa có; kết quả chỉ để tham khảo.</span>
+  </div>
+)
+
+export { WebSearchButton }
 export default WebSources
