@@ -6,7 +6,8 @@ from pathlib import Path
 
 PERSISTENCE = Path(__file__).parents[2] / "app" / "infrastructure" / "persistence"
 CHAT_QUERY_FILES = ("chunk_repository.py", "form_repository.py")
-VALIDITY = {"validity_filters", "build_filters"}
+# ended_filters: the pinned VAT reduction after it ended (plan 2026-11-22 item 4), same status rules
+VALIDITY = {"validity_filters", "build_filters", "ended_filters"}
 
 
 def _mentions_legal_chunk(node: ast.AST) -> bool:
@@ -49,4 +50,10 @@ def test_every_chat_query_on_legal_chunk_applies_validity_filters():
 def test_validity_filters_still_read_only_active_chunks_of_active_documents():
     source = (PERSISTENCE / "chunk_repository.py").read_text(encoding="utf-8")
     body = source.split("def validity_filters", 1)[1].split("\ndef ", 1)[0]
+    assert 'LegalChunk.status == "active"' in body and 'LegalDocument.status == "active"' in body
+
+
+def test_ended_filters_keep_the_status_rules_of_validity_filters():
+    source = (PERSISTENCE / "chunk_repository.py").read_text(encoding="utf-8")
+    body = source.split("def ended_filters", 1)[1].split("\ndef ", 1)[0]
     assert 'LegalChunk.status == "active"' in body and 'LegalDocument.status == "active"' in body

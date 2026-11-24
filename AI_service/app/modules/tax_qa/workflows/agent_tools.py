@@ -58,6 +58,27 @@ class ProposeTaxProfile(BaseModel):
     main_industry: str | None = Field(description="Ngành nghề chính mới (tối đa 255 ký tự), null nếu giữ nguyên.")
     evidence: list[str] = Field(description="Nhãn [C#] trong NGUỒN làm căn cứ; rỗng khi người dùng tự nêu thông tin.")
 
+class ScopedTax(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tax_type: Literal[ALL_CODES] = Field(description="Mã loại thuế hoặc lĩnh vực giao dịch chạm tới.")
+    query: str = Field(description="Câu ngắn nêu điều khoản cần tìm cho loại thuế này (chủ thể, giao dịch, nghĩa vụ); "
+                                   "không chép cả câu hỏi.")
+
+
+class TaxScope(BaseModel):
+    """Plan 2026-11-22 item 10: the taxes a transaction touches, each searched by its own code before the answer."""
+    model_config = ConfigDict(extra="forbid")
+    taxes: list[ScopedTax] = Field(description="Các loại thuế giao dịch chạm tới, quan trọng nhất trước.")
+
+
+class ActionCheck(BaseModel):
+    """plan 2026-11-22 1(b): after the answer, code asks once whether it calls for a change (structured output, so
+    the decision is explicit and may be "none"; the model never had to remember a tool)."""
+    model_config = ConfigDict(extra="forbid")
+    product_tax: ProposeProductTax | None = Field(description="Đề xuất đổi loại thuế sản phẩm, null nếu không cần.")
+    tax_profile: ProposeTaxProfile | None = Field(description="Đề xuất cập nhật hồ sơ thuế, null nếu không cần.")
+
+
 PROPOSE_NOTE = ("Công cụ KHÔNG đổi dữ liệu: nó tạo một thẻ đề xuất, người dùng bấm Xác nhận thì hệ thống mới đổi. "
                 "Câu trả lời nói đã tạo đề xuất chờ xác nhận, không nói đã đổi.")
 

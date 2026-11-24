@@ -765,7 +765,8 @@ def test_agent_prompts_carry_no_wording_of_the_eval_rubric():
 
     from app.modules.tax_qa.domain.citations import normalize
     rubric = json.loads(Path("tests/eval/supermarket_qa.v1.json").read_text(encoding="utf-8"))["questions"]
-    for name, version in [(n, v) for n in ("agent_answer", "agent_revise") for v in ("v1", "v2", "v4", "v5")] + [
+    versions = ("v1", "v2", "v4", "v5", "v6", "v7")
+    for name, version in [(n, v) for n in ("agent_answer", "agent_revise") for v in versions] + [
             ("agent_check", "v1")]:
         system, user = load_prompt(name, version)
         prompt = normalize(system + "\n" + user)
@@ -969,6 +970,22 @@ def test_v5_prompt_drops_the_searches_field_and_shares_its_system_with_the_revis
     assert load_prompt("agent_revise", "v5")[0] == system
     assert "searches" not in system and "Số lượt tìm" not in user and "{{previous}}" not in user
     assert "CÔNG CỤ" in system and "search_law" not in system  # how to use a tool lives in its description
+
+
+def test_v6_is_v5_plus_when_to_propose_and_shares_its_system_with_the_revision():
+    # AGENT_ACTIONS_20261122: 0/12 product proposals; v5 named the action tools only in their descriptions.
+    system, user = load_prompt("agent_answer", "v6")
+    v5_system, v5_user = load_prompt("agent_answer", "v5")
+    assert load_prompt("agent_revise", "v6")[0] == system and user == v5_user
+    assert "propose_product_tax" in system and "propose_tax_profile" in system and "search_law" not in system
+    assert all(line in system for line in v5_system.splitlines())
+
+
+def test_v7_leaves_the_proposal_to_code():
+    system, user = load_prompt("agent_answer", "v7")
+    assert load_prompt("agent_revise", "v7")[0] == system and user == load_prompt("agent_answer", "v6")[1]
+    assert "propose_product_tax" in system and "không viết về đề xuất" in system
+    assert "Câu trả lời nói đã tạo đề xuất" not in system
 
 
 async def test_v5_answers_from_the_context_when_it_calls_no_tool():

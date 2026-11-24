@@ -77,6 +77,16 @@ def validity_filters(on_date: date) -> list[ColumnElement[bool]]:
     ]
 
 
+def ended_filters(on_date: date) -> list[ColumnElement[bool]]:
+    """Active passages of active documents that had stopped applying by the date (validity_filters' status rules,
+    the end date reversed): what may be said to have ended, never a staged draft."""
+    return [
+        LegalChunk.status == "active",
+        LegalDocument.status == "active",
+        or_(LegalChunk.effective_to <= on_date, LegalDocument.effective_to <= on_date),
+    ]
+
+
 def as_passage(chunk: LegalChunk, document: LegalDocument, **fields) -> RetrievedChunk:
     starts = [d for d in (chunk.effective_from, document.effective_from) if d is not None]
     ends = [d for d in (chunk.effective_to, document.effective_to) if d is not None]
@@ -184,6 +194,28 @@ class PgVectorChunkRepository:
                         tuple_(LegalDocument.document_number, LegalChunk.structure_path).in_(sorted(targets)),
                         LegalDocument.source_type == "legal",
                         *validity_filters(on_date),
+                    )
+                    .order_by(LegalDocument.document_number, LegalChunk.structure_path, LegalChunk.id)
+                )
+            ).all()
+        return [as_passage(c, d, context_role="pinned") for c, d in rows]
+
+    @storage_errors
+    async def ended_passages(self, targets: set[tuple[str, str]], on_date: date) -> list[RetrievedChunk]:
+        """The pinned passages that had stopped applying by the date (their chunk or document effective_to is on or
+        before it), with that date: lets the VAT block say since when the reduction no longer applies (plan
+        2026-11-22 item 4). Not context: nothing here is cited."""
+        if not targets:
+            return []
+        async with self.session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(LegalChunk, LegalDocument)
+                    .join(LegalDocument)
+                    .where(
+                        tuple_(LegalDocument.document_number, LegalChunk.structure_path).in_(sorted(targets)),
+                        LegalDocument.source_type == "legal",
+                        *ended_filters(on_date),
                     )
                     .order_by(LegalDocument.document_number, LegalChunk.structure_path, LegalChunk.id)
                 )

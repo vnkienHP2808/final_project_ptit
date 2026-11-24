@@ -4,7 +4,7 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model, model_validator
 
-from app.modules.tax_qa.domain.conversation_memory import conversation_view, resolve_conversation
+from app.modules.tax_qa.domain.conversation_memory import DEPENDENT, conversation_view, resolve_conversation
 from app.modules.tax_qa.domain.query import focused_request, is_clarification_reply
 from app.modules.tax_qa.domain.task_context import owed_request_turn_ids
 from app.modules.tax_qa.workflows.conversation_rewrite import ConversationPlan, FactProposal
@@ -78,6 +78,10 @@ def bound_unit_schema(state: dict, *, case_resolution: bool = False, normalize_s
     class BoundUnitRewrite(base):
         @model_validator(mode="after")
         def valid_units(self):
+            if self.conversation.mode in DEPENDENT and not conversation_view(state)["requests"]:
+                # Nothing earlier to continue: the session's first request is a new topic, whatever it is called
+                # (live 22/11: "Hồ sơ thuế đang ghi sai…" read as a correction failed every repair and errored).
+                self.conversation.mode, self.conversation.related_turn_ids = "new_topic", []
             chosen = [sources[u.source_id] for u in self.units]
             # One clause may carry one unit per entity ("Cả 3 sản phẩm … bao nhiêu?", 11/11); only the same clause
             # with the same query is the same requested work.

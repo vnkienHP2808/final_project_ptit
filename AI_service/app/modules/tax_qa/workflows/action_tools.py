@@ -1,6 +1,7 @@
 """What a propose_* call asked, checked against the ERP before anything is stored (spec
 2026-11-21-agent-confirmed-actions §3.2). Pure code: the node reads the ERP and passes the rows in."""
 
+import re
 from decimal import Decimal
 
 from app.modules.tax_qa.domain.actions import PRODUCT_KIND, PROFILE_FIELDS, PROFILE_KIND, category_label
@@ -8,6 +9,8 @@ from app.modules.tax_qa.workflows.agent_tools import ProposeProductTax, ProposeT
 from app.shared.tax_categories import TAXED_RATES, matching_tax_category
 
 MAX_INDUSTRY = 255  # company_info.main_industry, as UpdateTaxProfileRequest
+# the passage a label names, also when the model wrote the sentence too ("C1:Q49", "[C1][Q49]")
+PASSAGE_LABEL = re.compile(r"\[?\s*([CW]\d+)(?![0-9])")
 
 
 class ActionArgumentError(ValueError):
@@ -17,7 +20,8 @@ class ActionArgumentError(ValueError):
 def evidence_of(labels: list[str], sources: list[dict], required: bool) -> list[dict]:
     by_label = {s["label"]: s for s in sources}
     out = []
-    for label in dict.fromkeys(raw.strip().strip("[]").strip() for raw in labels):
+    for label in dict.fromkeys((m.group(1) if (m := PASSAGE_LABEL.match(raw.strip())) else raw.strip().strip("[]"))
+                               for raw in labels):
         if label.startswith("W"):
             raise ActionArgumentError("kết quả web [W#] không phải căn cứ")
         if label not in by_label:

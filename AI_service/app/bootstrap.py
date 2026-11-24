@@ -44,6 +44,7 @@ from app.modules.tax_qa.application.service import ChatService
 from app.modules.tax_qa.retrieval import RetrievalService
 from app.modules.tax_qa.workflows.graph import run_tax_qa
 from app.modules.tax_qa.workflows.nodes import TaxQADeps
+from app.modules.tax_qa.workflows.web_lookup import WebLookup
 from app.shared.ports import JobQueue
 from app.workers.corpus_events import CorpusChangedNotifier
 
@@ -114,6 +115,7 @@ def get_chat_service() -> ChatService:
         session_lock_seconds=deps.settings.chat_deadline_seconds + deps.settings.chat_session_lock_margin_seconds,
         company_reader=reader,
         memory=get_memory_service() if deps.settings.tax_qa_user_memory_enabled else None,
+        web_lookup=WebLookup(deps),
     )
 
 

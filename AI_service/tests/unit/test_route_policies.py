@@ -24,6 +24,7 @@ EXPECTED = {
     ("GET", "/ai/chat/{session_id}"): "chat",
     ("DELETE", "/ai/chat/{session_id}"): "chat",  # the owner deletes a conversation (16/11)
     ("POST", "/ai/chat/{session_id}/messages/{message_id}/feedback"): "chat",
+    ("POST", "/ai/chat/{session_id}/messages/{message_id}/web-search"): "chat",  # "Tìm thêm trên web" (23/11)
     ("POST", "/ai/chat/{session_id}/expert-review"): "chat_review",
     ("GET", "/ai/jobs"): "jobs",
     ("POST", "/ai/documents"): "legal_write",

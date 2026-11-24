@@ -334,8 +334,10 @@ def test_reader_returns_the_years_it_saw():
     assert read_amount("doanh thu là 2 tỷ", "revenue").years == frozenset()
 
 
-@pytest.mark.parametrize("quote", ["tổng doanh thu của 2020 cửa hàng là 2 tỷ", "doanh thu 1999 là 2 tỷ",
-                                   "doanh thu 2025 2 tỷ", "doanh thu 2 tỷ 2025", "doanh thu năm 2 tỷ",
+# "doanh thu 2025 2 tỷ" / "doanh thu 1999 là 2 tỷ" read since 22/11 (a year right after the field's name, see
+# test_shorthand_field_names_and_a_year_after_them_read); the calculator still checks that year against the period.
+@pytest.mark.parametrize("quote", ["tổng doanh thu của 2020 cửa hàng là 2 tỷ",
+                                   "doanh thu 2 tỷ 2025", "doanh thu năm 2 tỷ",
                                    "doanh thu năm năm 2 tỷ", "doanh thu kỳ kỳ 2 tỷ", "doanh thu 2 tỷ, kỳ"])
 def test_bare_year_or_lone_period_word_refused(quote):
     assert read_amount(quote, "revenue") is None
@@ -524,3 +526,26 @@ def test_period_inputs_need_the_words_that_name_them():
     assert value("thuế TNCN 3 triệu", "pit_other") is None
     assert value("BHXH, BHYT, BHTN doanh nghiệp đóng quý 3 là 86 triệu", "employer_insurance") == Decimal(86_000_000)
     assert value("doanh nghiệp đóng 86 triệu", "employer_insurance") is None
+
+
+@pytest.mark.parametrize(("quote", "field", "value", "years"), [
+    # CIT_TWO_TURN_20261122: accountants' shorthand; the year right after the field's name is its year
+    ("DT 2026 14 tỷ", "revenue", 14_000_000_000, {2026}),
+    ("doanh thu 2025 10 tỷ", "revenue", 10_000_000_000, {2025}),
+    ("DT năm 2026 là 14 tỷ", "revenue", 14_000_000_000, {2026}),
+    ("doanh thu 1999 là 2 tỷ", "revenue", 2_000_000_000, {1999}),
+    ("CP 12 tỷ", "cost", 12_000_000_000, set()),
+])
+def test_shorthand_field_names_and_a_year_after_them_read(quote, field, value, years):
+    amount = read_amount(quote, field)
+    assert core(amount) == core(exact(value)) and amount.years == frozenset(years)
+
+
+@pytest.mark.parametrize(("quote", "field"), [
+    ("2026 14 tỷ", "revenue"),        # a bare number before the amount still refuses
+    ("DT 2026 14 tỷ", "cost"),        # DT names the revenue, not the costs
+    ("CP 2026 14 tỷ", "revenue"),
+    ("doanh thu 1500 14 tỷ", "revenue"),  # not a year
+])
+def test_shorthand_still_refuses_what_it_does_not_name(quote, field):
+    assert read_amount(quote, field) is None

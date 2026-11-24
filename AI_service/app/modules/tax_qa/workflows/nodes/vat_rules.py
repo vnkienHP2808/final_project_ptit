@@ -44,7 +44,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             record({"unavailable": type(exc).__name__}, started)
             return UNAVAILABLE
         by_path = {(p.document_number, p.structure_path): p for p in found}
-        labels: dict[str, Any] = {"reduction": None, "excise": [], "rates": None}
+        labels: dict[str, Any] = {"reduction": None, "excise": [], "rates": None, "exempt": None}
         added, budget, cut = [], settings.tax_qa_vat_rules_max_tokens, []
         for document, path, role in PINNED_RULES:
             passage = by_path.get((document, path))
@@ -72,11 +72,32 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     labels["excise"].append(label)
             else:
                 labels[role] = label
-        if not (labels["reduction"] or labels["excise"] or labels["rates"]):
+        if not (labels["reduction"] or labels["excise"] or labels["rates"] or labels["exempt"]):
             # No passage is valid on this date (or none fits the budget): the turn runs as without the flag.
             record({"unavailable": "no_valid_passage", "budget_cut": cut}, started)
             return UNAVAILABLE
-        record({"labels": labels, "pinned": [c["label"] for c in added], "budget_cut": cut}, started)
-        return {"context_chunks": [*context, *added], "vat_rules": {"labels": labels}}
+        vat_rules: dict[str, Any] = {"labels": labels}
+        if labels["reduction"] is None and (ended := await reduction_ended(state.get("on_date"))):
+            vat_rules["reduction_ended"] = ended
+        record({"labels": labels, "pinned": [c["label"] for c in added], "budget_cut": cut,
+                **({"reduction_ended": vat_rules["reduction_ended"]} if "reduction_ended" in vat_rules else {})},
+               started)
+        return {"context_chunks": [*context, *added], "vat_rules": vat_rules}
+
+    async def reduction_ended(on_date: Any) -> dict | None:
+        """plan 2026-11-22 item 4: after the reduction, the block says since when it stopped applying, read from the
+        corpus (the passage's own effective_to). Best effort: a failed lookup only leaves the note out."""
+        lookup = getattr(deps.retrieval, "ended_passages", None)
+        if lookup is None:
+            return None
+        targets = {(document, path) for document, path, role in PINNED_RULES if role == "reduction"}
+        try:
+            ended = await asyncio.wait_for(lookup(targets, on_date), timeout=settings.tax_qa_vat_rules_lookup_seconds)
+        except (RetrievalError, OSError, TimeoutError):
+            return None
+        dates = sorted(p.effective_to for p in ended if p.effective_to)
+        if not dates:
+            return None
+        return {"document_number": ended[0].document_number, "effective_to": str(dates[-1])}
 
     return {"pin_vat_rules": pin_vat_rules}

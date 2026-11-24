@@ -103,6 +103,18 @@ def apply_address(text: str, address: dict | None) -> str:
     return out
 
 
+def address_instruction(address: dict | None) -> str:
+    """How a model-written reply addresses the user, told before it writes (live 22/11: a reply streamed in
+    "mình/bạn" was prefixed with the remembered "tao/mày" afterwards, so what was saved differed from what was shown).
+    """
+    if not address or address == DEFAULT_ADDRESS:
+        return ("chưa có cách xưng hô ghi nhớ; xưng hô theo cách người dùng gọi trong câu mới (người dùng gọi bạn là "
+                "em và tự xưng anh thì đáp em/anh); nếu chưa rõ thì dùng mình/bạn.")
+    user, own = address.get("user") or DEFAULT_ADDRESS["user"], address.get("self") or DEFAULT_ADDRESS["self"]
+    return (f"người dùng đã chọn cách xưng hô và hệ thống đã ghi nhớ: gọi người dùng là «{user}», tự xưng là «{own}». "
+            f"Dùng đúng cặp này ngay từ câu đầu và trong cả lời đáp, không đổi sang cặp khác.")
+
+
 def address_lead(answer: str, address: dict | None) -> str:
     """The answer with a short code-written opening in the user's address when it is not the default and the answer
     does not address them yet (live 17/11: the agent wrote impersonal statements, so a remembered "tao/mày" never
