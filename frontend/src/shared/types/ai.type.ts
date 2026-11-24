@@ -129,6 +129,8 @@ interface ChatResponse {
   memory?: ChatMemory | null
   /** Có khi trợ lý tìm trên các trang được phép vì kho thiếu */
   web_sources?: WebSource[] | null
+  /** Câu trả lời có phần "Nguồn trong kho chưa có" và tìm web đang bật: hiện nút "Tìm thêm trên web" */
+  web_search_available?: boolean
   /** Thẻ đề xuất thao tác ERP kèm câu trả lời */
   actions?: ActionCard[] | null
 }
@@ -179,7 +181,16 @@ interface ChatHistoryMessage {
   created_at: string
   product_resolution?: ProductResolution
   web_sources?: WebSource[]
+  web_search_available?: boolean
   actions?: ActionCard[] | null
+}
+
+/** POST /ai/chat/{session_id}/messages/{message_id}/web-search: kết quả tìm thêm trên web cho một câu trả lời */
+interface WebSearchResponse {
+  message_id: string
+  web_sources: WebSource[]
+  /** Số hiệu văn bản kết quả web nhắc tới mà kho chưa có */
+  missing_documents: string[]
 }
 
 interface ChatSessionDetail {
@@ -306,5 +317,6 @@ export type {
   ChatProductVariant,
   ChatProduct,
   ChatProductList,
-  WebSource
+  WebSource,
+  WebSearchResponse
 }
