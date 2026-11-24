@@ -32,3 +32,20 @@ TODAY = date(2026, 10, 21)
 )
 def test_date_resolution_never_silently_uses_a_conflicting_period(question, supplied, expected, confirm):
     assert resolve_question_date(question, supplied, TODAY) == (expected, confirm)
+
+
+@pytest.mark.parametrize("question", [
+    "Từ ngày 1/1/2027 hết giảm thuế GTGT. Đổi sản phẩm này sang thuế 10% giúp tôi.",  # AGENT_ACTIONS_20261122 act_03
+    "Kể từ 01/01/2027 thuế suất là bao nhiêu?",
+    "Áp dụng từ ngày 2027-01-01 thì kê khai thế nào?",
+])
+def test_a_day_that_starts_a_span_holding_the_supplied_date_needs_no_confirmation(question):
+    assert resolve_question_date(question, date(2027, 1, 15), date(2027, 1, 20)) == (date(2027, 1, 15), False)
+
+
+@pytest.mark.parametrize("question, supplied", [
+    ("Từ ngày 1/1/2027 hết giảm thuế, áp dụng thế nào?", date(2026, 11, 22)),  # the span starts after the date
+    ("Ngày 1/1/2027 thuế suất là bao nhiêu?", date(2027, 1, 15)),               # one day, not a span
+])
+def test_a_day_the_supplied_date_does_not_fall_in_is_still_confirmed(question, supplied):
+    assert resolve_question_date(question, supplied, date(2027, 1, 20)) == (supplied, True)

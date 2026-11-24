@@ -6,11 +6,13 @@ from unittest.mock import AsyncMock
 from app.entrypoints.schemas import ChatResponse
 from app.modules.tax_qa.application.ports import WebHit
 from app.modules.tax_qa.application.service import ChatService
+from app.modules.tax_qa.retrieval import RetrievalService
 from app.modules.tax_qa.workflows.agent_answer import AgentTurn, quoted_chunks, verify_statements
 from app.modules.tax_qa.workflows.nodes import make_nodes
 from app.modules.tax_qa.workflows.nodes.agent import WEB_CAVEAT, WEB_LIMIT
+from app.modules.tax_qa.workflows.nodes.jev import JevRetrieval
 from app.modules.tax_qa.workflows.web_tools import WEB_FAILED
-from app.shared.errors import RetrievalError, WebSearchError
+from app.shared.errors import LLMError, RetrievalError, WebSearchError
 from tests.unit.test_agent_answer import (
     ANSWER,
     ANSWER5,
@@ -219,3 +221,127 @@ async def test_the_web_sources_are_returned_and_kept_with_the_message():
     assert shown.web_sources[0].documents[0].in_corpus is False
     assert ChatResponse.model_validate({**result, "web_sources": None, "confidence": 0.8, "intent": "x",
                                         "trace_id": "t"}).web_sources is None
+
+
+# ---- plan 2026-11-22 item 5: a tax the corpus has no code for (OTHER) gets the web from code before the first turn.
+# WEB_SEARCH_20261122: web_02/03/05 (BVMT, import duty, non-farm land) were OTHER 6/6 turns and the model never called
+# the web; 0/92 turns the corpus answers were OTHER (coverage_probe.py; embedding closeness had AUROC 0.42).
+FIRST = {"tax_qa_agent_web_for_unclassified_tax": True}
+
+
+WRITTEN = [call("search_web", query="Luật thuế bảo vệ môi trường túi ni lông")]
+
+
+async def test_an_unclassified_tax_gets_the_web_from_code_before_the_first_turn():
+    web, store = FakeWeb(), FakeStore()
+    gateway = ToolGateway([WRITTEN, ANSWER5])
+    out = await research(gateway, web=web, store=store, state=agent_state(tax_type="OTHER"), **FIRST)
+    # the model writes the query (by document name), offered only search_web and made to call it
+    assert gateway.turns[0]["tools"] == ["search_web"] and gateway.turns[0]["tool_choice"] == "required"
+    assert [c["query"] for c in web.calls] == ["Luật thuế bảo vệ môi trường túi ni lông"]
+    first = gateway.turns[1]["messages"][1]["content"]
+    assert "Kết quả web" in first and "[W1]" in first and "không phải nguồn" in first
+    assert "search_web" not in gateway.turns[1]["tools"]  # the one call of the turn is spent
+    logged = out["agent_searches"][0]
+    assert logged["round"] == 0 and logged["auto"] == "unclassified_tax" and logged["query_from"] == "model"
+    assert logged["tools"][0]["tool"] == "search_web"
+    assert [r["document_number"] for r in store.rows] == ["20/2026/TT-BTC"]
+    assert [e["label"] for e in out["agent_web"]] == ["W1"]
+
+
+async def test_without_a_written_query_the_question_is_searched():
+    for first_step in (ANSWER5, LLMError("down"), [call("search_law", query="x", tax_type=None)]):
+        web = FakeWeb()
+        out = await research(ToolGateway([first_step, ANSWER5]), web=web, store=FakeStore(),
+                             state=agent_state(tax_type="OTHER"), **FIRST)
+        assert [c["query"] for c in web.calls] == ["Hàng hết hạn tiêu hủy cần hồ sơ gì?"]
+        assert out["agent_searches"][0]["query_from"] == "question"
+
+
+async def test_the_web_is_not_called_by_code_when_off_classified_or_unavailable():
+    for state, settings in [(agent_state(tax_type="OTHER"), {}),                       # flag off
+                            (agent_state(tax_type="VAT"), FIRST),                      # a tax the corpus covers
+                            (agent_state(tax_type="OTHER"), {**FIRST, "tavily_api_key": ""})]:  # no provider
+        web = FakeWeb()
+        await research(ToolGateway([ANSWER5]), web=web, store=FakeStore(), state=state, **settings)
+        assert web.calls == []
+
+
+async def test_a_query_with_company_data_is_not_sent_by_code_either():
+    web = FakeWeb()
+    written = [call("search_web", query="thuế đất công ty MST 0101234567")]
+    out = await research(ToolGateway([written, ANSWER5]), web=web, store=FakeStore(),
+                         state=agent_state(tax_type="OTHER"), **FIRST)
+    assert web.calls == [] and out["agent_searches"][0]["tools"][0]["refused"] == "company_data"
+
+
+async def test_the_jev_wrapper_forwards_known_documents():
+    """22/11: with JEV on, the wrapper had no known_documents, so every web document read "chưa có trong kho" and
+    109/2025/UBTVQH15, held by the corpus, became a corpus suggestion."""
+
+    class Repo:
+        async def known_documents(self, numbers):
+            return {n for n in numbers if n == "109/2025/UBTVQH15"}
+
+    wrapper = JevRetrieval(RetrievalService(Repo(), None), None, None, None)
+    assert await wrapper.known_documents({"109/2025/UBTVQH15", "579/2018/UBTVQH14"}) == {"109/2025/UBTVQH15"}
+    assert await JevRetrieval(object(), None, None, None).known_documents({"1/2099/TT-X"}) == set()
+
+
+PROVINCIAL = "Điều 9. Lệ phí\nMức thu lệ phí đăng ký do Hội đồng nhân dân cấp tỉnh quy định."
+
+
+class ProvincialSearch(SearchRetrieval):
+    """A search that adds a passage leaving its figure to the provincial council (web_06, 0 USD checks 23/11)."""
+
+    async def hybrid_search(self, query, keywords, **kwargs):
+        self.queries.append(query)
+        return [retrieved("k1", .9, content=CONTENT), retrieved("k9", .9, path="Điều 9", content=PROVINCIAL)]
+
+    async def known_documents(self, numbers):
+        return {n for n in numbers if n == "99/2099/TT-TEST"}
+
+
+FEE_SEARCH = [call("search_law", query="lệ phí đăng ký hộ kinh doanh", tax_type=None)]
+FEE_QUERY = [call("search_web", query="nghị quyết HĐND tỉnh lệ phí đăng ký hộ kinh doanh")]
+
+
+async def test_a_passage_leaving_the_rule_to_the_province_gets_the_web_from_code():
+    """PROVINCIAL_WEB_20261123: offered search_web after such a passage, the model searched the corpus again (0/2);
+    so code calls the web, the model only writes the query."""
+    web, store = FakeWeb(), FakeStore()
+    gateway = ToolGateway([FEE_SEARCH, FEE_QUERY, ANSWER5])
+    out = await research(gateway, ProvincialSearch(), web=web, store=store, tax_qa_agent_web_on_provincial_rule=True)
+    writer = gateway.turns[1]
+    assert writer["tools"] == ["search_web"] and writer["tool_choice"] == "required"
+    assert "giao việc quy định cho Hội đồng nhân dân cấp tỉnh" in writer["messages"][-1]["content"]
+    assert [c["query"] for c in web.calls] == ["nghị quyết HĐND tỉnh lệ phí đăng ký hộ kinh doanh"]
+    told = tool_messages(gateway.turns[2])[-1]["content"]
+    assert "Hội đồng nhân dân" in told and "[W1]" in told and "không phải nguồn" in told
+    assert "search_web" not in gateway.turns[2]["tools"]  # the one call of the turn is spent
+    logged = [e for e in out["agent_searches"] if e.get("auto")]
+    assert [(e["round"], e["auto"], e["query_from"]) for e in logged] == [(1, "provincial_rule", "model")]
+    assert "Hội đồng nhân dân cấp tỉnh quy định" in logged[0]["rule"]  # the matched sentence, for the trace
+    assert [r["document_number"] for r in store.rows] == ["20/2026/TT-BTC"]
+
+
+async def test_the_provincial_rule_calls_no_web_when_off_unavailable_or_already_searched():
+    cases = [({"tax_qa_agent_web_on_provincial_rule": False}, agent_state()),
+             ({"tax_qa_agent_web_on_provincial_rule": True, "tavily_api_key": ""}, agent_state()),
+             ({"tax_qa_agent_web_on_provincial_rule": True, **FIRST}, agent_state(tax_type="OTHER"))]
+    for settings, state in cases:
+        web = FakeWeb()
+        other = state.get("tax_type") == "OTHER"
+        script = [WRITTEN, FEE_SEARCH, ANSWER5] if other else [FEE_SEARCH, ANSWER5]
+        out = await research(ToolGateway(script), ProvincialSearch(), web=web, store=FakeStore(), state=state,
+                             **settings)
+        assert len(web.calls) == (1 if other else 0)  # one web call per turn, spent by the unclassified-tax rule
+        assert not [e for e in out["agent_searches"] if e.get("auto") == "provincial_rule"]
+
+
+async def test_without_a_written_query_the_provincial_web_searches_the_question():
+    web = FakeWeb()
+    out = await research(ToolGateway([FEE_SEARCH, LLMError("down"), ANSWER5]), ProvincialSearch(), web=web,
+                         store=FakeStore(), tax_qa_agent_web_on_provincial_rule=True)
+    assert [c["query"] for c in web.calls] == ["Hàng hết hạn tiêu hủy cần hồ sơ gì?"]
+    assert [e["query_from"] for e in out["agent_searches"] if e.get("auto")] == ["question"]

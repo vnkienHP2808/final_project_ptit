@@ -1,5 +1,5 @@
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import BigInteger, Boolean, DateTime, Float, Numeric, String, Text
+from sqlalchemy import BigInteger, Boolean, String, Text
 from sqlalchemy.dialects.postgresql import TSVECTOR
 
 from app.models import Base
@@ -16,9 +16,6 @@ EXPECTED_TABLES = {
     "chat_citations",
     "ai_jobs",
     "ai_traces",
-    "forecasts",
-    "restock_suggestions",
-    "pricing_suggestions",
 }
 
 
@@ -59,7 +56,6 @@ def test_user_references_are_bigint_like_spring_users_id() -> None:
         ("alert_feedback", "user_id"),
         ("tax_rules", "created_by"),
         ("legal_documents", "uploaded_by"),
-        ("pricing_suggestions", "applied_by"),
     ]:
         assert isinstance(tables[table].c[column].type, BigInteger), f"{table}.{column}"
 
@@ -75,22 +71,10 @@ def test_tax_rules_reference_categories_by_id() -> None:
     assert isinstance(Base.metadata.tables["tax_rules"].c.category_id.type, BigInteger)
 
 
-def test_forecasting_tables_work_per_variant() -> None:
-    """ERD tracks stock, invoices and purchases per product_variants.id."""
-    tables = Base.metadata.tables
-    for table in ("forecasts", "restock_suggestions", "pricing_suggestions"):
-        assert isinstance(tables[table].c.variant_id.type, BigInteger), table
-    restock = tables["restock_suggestions"].c
-    assert isinstance(restock.supplier_id.type, BigInteger)
-    assert isinstance(restock.purchase_order_id.type, BigInteger)
-    assert isinstance(tables["pricing_suggestions"].c.applied_at.type, DateTime)
-
-
-def test_money_columns_are_exact_decimals() -> None:
-    pricing = Base.metadata.tables["pricing_suggestions"].c
-    for column in (pricing.suggested_price, pricing.current_price):
-        assert isinstance(column.type, Numeric) and not isinstance(column.type, Float)
-        assert (column.type.precision, column.type.scale) == (15, 2)
+def test_forecasting_tables_are_gone() -> None:
+    """Luồng 3 was removed on 19/11 and migration 0016 drops its tables."""
+    gone = {"forecasts", "forecast_points", "restock_suggestions", "pricing_suggestions"}
+    assert not gone & set(Base.metadata.tables)
 
 
 def test_legal_admin_columns_and_audit_table_are_declared() -> None:

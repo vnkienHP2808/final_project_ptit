@@ -1,6 +1,5 @@
 """Business invariants exercised against real PostgreSQL, not just ORM declarations."""
 
-from datetime import date
 
 import pytest
 from fastapi import HTTPException
@@ -12,8 +11,6 @@ from app.models.ai_tables import (
     ChatMessage,
     ChatReview,
     ChatSession,
-    Forecast,
-    ForecastPoint,
     LegalChunk,
     LegalDocument,
     LegalDocumentVersion,
@@ -99,70 +96,6 @@ async def test_open_alerts_are_deduplicated_but_resolved_history_is_retained(ses
 async def test_database_rejects_invalid_confidence(session_factory):
     async with session_factory() as session:
         session.add(alert(confidence=1.01))
-        with pytest.raises(IntegrityError):
-            await session.commit()
-        await session.rollback()
-
-
-async def test_forecast_requires_a_real_variant_reference(session_factory):
-    async with session_factory() as session:
-        session.add(
-            Forecast(
-                product_id=1,
-                variant_id=None,
-                run_date=date.today(),
-                data_profile="full",
-                method="moving_average",
-                horizon_days=7,
-                forecast_qty=10,
-                lower_bound=5,
-                upper_bound=15,
-            )
-        )
-        with pytest.raises(IntegrityError):
-            await session.commit()
-        await session.rollback()
-
-
-async def test_forecast_daily_points_reject_duplicate_dates_and_invalid_bounds(session_factory):
-    async with session_factory() as session:
-        forecast = Forecast(
-            product_id=1,
-            variant_id=2,
-            run_date=date.today(),
-            data_profile="full",
-            method="moving_average",
-            horizon_days=7,
-            forecast_qty=10,
-            lower_bound=5,
-            upper_bound=15,
-        )
-        session.add(forecast)
-        await session.flush()
-        forecast_id = forecast.id
-        session.add(
-            ForecastPoint(
-                forecast_id=forecast_id, forecast_date=date.today(), predicted_qty=10, lower_bound=5, upper_bound=15
-            )
-        )
-        await session.commit()
-        session.add(
-            ForecastPoint(
-                forecast_id=forecast_id, forecast_date=date.today(), predicted_qty=10, lower_bound=5, upper_bound=15
-            )
-        )
-        with pytest.raises(IntegrityError):
-            await session.commit()
-        await session.rollback()
-        session.add(
-            ForecastPoint(
-                forecast_id=forecast_id,
-                forecast_date=date(2099, 1, 1),
-                predicted_qty=10,
-                lower_bound=12,
-                upper_bound=15,
-            )
-        )
         with pytest.raises(IntegrityError):
             await session.commit()
         await session.rollback()

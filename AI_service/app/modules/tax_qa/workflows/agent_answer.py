@@ -5,7 +5,7 @@ import re
 import time
 from typing import Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.tax_qa.domain.citations import joinable_in_source, source_quote_blocks_v2
 from app.modules.tax_qa.domain.clarification import QUESTIONS, MissingField
@@ -22,9 +22,15 @@ MAX_OPTIONS = 4
 FIELD_GUIDE = "\n".join(f"- {name}: {question}" for name, question in QUESTIONS.items())
 
 
+# A source label as the context prints it: C<n> for a passage, W<n> for a web result (dropped by code, §4.3). 23/11
+# retail_013 wrote "C" alone in every reference, so code dropped every statement; the pattern goes to the provider in
+# the strict schema, and a reply that still breaks it gets the gateway's one repair call instead of an empty answer.
+LABEL_PATTERN = r"^[CWcw][0-9]+$"  # "w1" too: the web check reads labels case-blind
+
+
 class Ref(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    label: str
+    label: str = Field(pattern=LABEL_PATTERN)
     quote_index: int
 
 
@@ -78,6 +84,31 @@ class AgentAnswer(BaseModel):
 
     def as_turn(self) -> AgentTurn:
         return AgentTurn.model_validate({**self.model_dump(), "searches": []})
+
+
+# What the answer must not say about a proposal or the ERP (prompt v7 leaves the card to code, ACTION_CARD_LINE), a
+# closed list: 22/11 act_03 still opened with "Em không thể đề xuất…" and the action check then proposed nothing.
+ACTION_TALK = re.compile(
+    r"(?:không|chưa)\s+(?:thể\s+)?(?:tạo\s+|đưa ra\s+|thực hiện\s+)?đề xuất"
+    r"|(?:tạo|thao tác tạo)\s+đề xuất"
+    r"|đề xuất\s+(?:cập nhật|đổi|thay đổi|chuyển)"
+    r"|(?:không|chưa)\s+thể\s+(?:tự\s+)?(?:cập nhật|thay đổi|sửa|đổi)\s+(?:dữ liệu|thuế suất|loại thuế|sản phẩm|hồ sơ)"
+    r"|(?:cập nhật|thay đổi|sửa|đổi)[^.;:]{0,60}trong\s+(?:ERP|dữ liệu ERP|hệ thống)"
+    r"|(?:xác nhận|khẳng định)\s+(?:là\s+)?đã\s+(?:tạo|cập nhật|đổi)",
+    re.IGNORECASE)
+CLAUSE = re.compile(r"(?<=[.;:])\s+")
+
+
+def without_action_talk(turn: AgentTurn) -> AgentTurn:
+    """The clauses about proposing or changing data, out of the statements (a statement left empty goes) and the
+    missing lines that only say that. Law content stays; the card line is code's."""
+    statements = []
+    for statement in turn.statements:
+        kept = " ".join(c for c in CLAUSE.split(statement.text) if not ACTION_TALK.search(c)).strip()
+        if kept:
+            statements.append(statement.model_copy(update={"text": kept}))
+    missing = [m for m in turn.missing if not ACTION_TALK.search(m)]
+    return turn.model_copy(update={"statements": statements, "missing": missing})
 
 
 class Verdict(BaseModel):

@@ -83,3 +83,15 @@ async def test_the_web_sources_of_an_answer_come_back_with_the_history(session_f
         messages = await messages_with_citations(db, chat.id)
     assistant = [m for m in messages if m["role"] == "assistant"]
     assert assistant[0]["web_sources"] == sources and "web_sources" not in assistant[1]
+
+
+async def test_many_numbers_in_one_answer_are_all_recorded(session_factory):
+    # Live 22/11 web_02_b: 6 numbers in one call. From the 6th run of the prepared INSERT, Postgres switches to a
+    # generic plan; a bound "status = $n" in ON CONFLICT ... WHERE then no longer matches the partial unique index.
+    repo = SqlAlchemyCorpusSuggestions(session_factory)
+    numbers = [f"{n}/2026/TT-BTC" for n in range(1, 9)]
+    await repo.record([row(number) for number in numbers])
+    await repo.record([row(number) for number in numbers])
+    recorded = await rows(session_factory)
+    assert sorted(r.document_number for r in recorded) == sorted(numbers)
+    assert {r.seen_count for r in recorded} == {2}

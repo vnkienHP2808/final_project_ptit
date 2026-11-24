@@ -12,6 +12,7 @@ from app.modules.tax_qa.application.ports import WebHit
 from app.modules.tax_qa.workflows.web_tools import (
     NO_WEB_RESULT,
     allowed_host,
+    document_numbers,
     format_web,
     screen_query,
     suggestions,
@@ -137,3 +138,36 @@ async def test_tavily_failures_raise_web_search_error(reply):
     route.mock(side_effect=reply) if isinstance(reply, Exception) else route.mock(return_value=reply)
     with pytest.raises(WebSearchError):
         await TavilySearch("key-1").search("q", ["vbpl.vn"], 5, 6.0)
+
+
+def test_a_year_glued_to_the_issuer_code_is_cut_off():
+    # live 22/11 (WEB_SEARCH_20261122 gaps_probe): a gdt.gov.vn snippet read "...số 66/2025/QH152025..."
+    assert document_numbers("Luật Thuế tiêu thụ đặc biệt số 66/2025/QH152025 có hiệu lực") == ["66/2025/QH15"]
+
+
+def test_a_form_number_is_not_a_document():
+    # live 22/11: "Mẫu số 04/NTNN: Tờ khai quyết toán thuế nhà thầu" became a corpus suggestion
+    assert document_numbers("Mẫu số 04/NTNN: Tờ khai quyết toán thuế nhà thầu nước ngoài") == []
+    assert document_numbers("kê khai theo mẫu 01/GTGT và mẫu số 05/QTT-TNCN") == []
+    assert document_numbers("thông báo theo Mẫu 04/SS") == []
+
+
+def test_letters_and_decisions_without_a_year_still_count():
+    text = "Công văn 3454/CTHN-TTHT, Quyết định 3389/QĐ-BTC, văn bản hợp nhất 114/VBHN-VPQH, Nghị quyết 204/2025/QH15"
+    assert document_numbers(text) == ["3454/CTHN-TTHT", "3389/QĐ-BTC", "114/VBHN-VPQH", "204/2025/QH15"]
+
+
+def test_a_number_cut_from_a_longer_one_is_not_a_document():
+    # live 23/11 (PROVINCIAL_WEB_20261123): a page title "Số: ©4 /2026/NQ-HĐND" became the suggestion "2026/NQ-HĐND"
+    assert document_numbers("HỘI ĐỒNG NHÂN DÂN TỈNH VĨNH LONG - Số: ©4 /2026/NQ-HĐND") == []
+    assert document_numbers("Nghị quyết số 04/2026/NQ-HĐND") == ["04/2026/NQ-HĐND"]
+
+
+def test_a_local_document_is_a_source_but_never_a_corpus_suggestion():
+    # live 23/11: provincial resolutions found for a fee the province sets were suggested for the national corpus
+    hits = [WebHit("Nghị quyết 12/2026/NQ-HĐND Hải Phòng lệ phí đăng ký kinh doanh", "https://vbpl.vn/e", ""),
+            WebHit("Quyết định 05/2026/QĐ-UBND và Thông tư 85/2019/TT-BTC", "https://vbpl.vn/f", "")]
+    entries = with_corpus(web_entries(hits, 1, DOMAINS, SECONDARY, 50)[0], set())
+    assert [d["number"] for e in entries for d in e["documents"]] == ["12/2026/NQ-HĐND", "05/2026/QĐ-UBND",
+                                                                     "85/2019/TT-BTC"]
+    assert [r["document_number"] for r in suggestions(entries)] == ["85/2019/TT-BTC"]

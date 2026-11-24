@@ -146,7 +146,7 @@ class Settings(BaseSettings):
     # v2 in ReAct/IRCoT form: a turn that still searches writes only cases and searches, the last turn the answer.
     # v5 (spec 2026-11-18-agent-tools) is v4 with native tool calling: the model calls the tools listed in
     # tax_qa_agent_tools through the API instead of writing searches, and answers in strict JSON when done.
-    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5"] = "v1"
+    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5", "v6", "v7", "v8"] = "v1"
     # v5 only: the tools offered, in order (agent_tools.TOOLS). One list, so a measurement changes only the tools.
     # "search_web" (spec 2026-11-20-web-search) is offered only after the corpus fell short, and only with a key and
     # a domain list below.
@@ -161,6 +161,20 @@ class Settings(BaseSettings):
     web_search_max_results: int = Field(default=5, ge=1, le=10)
     web_search_timeout_s: float = Field(default=6.0, gt=0)
     web_search_max_calls_per_turn: int = Field(default=1, ge=0, le=3)
+    # plan 2026-11-22 item 5: a question whose tax the corpus has no code for (tax_type OTHER) gets search_web called
+    # by code before the first model turn (the model ignored the offered tool 4/5 times, WEB_SEARCH_20261122)
+    # 23/11 (anh chốt phạm vi): the assistant serves the taxes of a selling business, i.e. the codes the corpus holds
+    # (tax_codes.TAXES and topics). A question classified OTHER (land, environmental protection, import duty, …) is
+    # refused like out_of_scope, without retrieval or web search.
+    tax_qa_block_unlisted_tax: bool = True
+    tax_qa_agent_web_for_unclassified_tax: bool = False
+    # 0 USD checks 23/11 §4: a passage read in the round that leaves the rule to the provincial council ("Hội đồng nhân
+    # dân tỉnh … quy định") points at a document the corpus does not hold; search_web opens then too
+    tax_qa_agent_web_on_provincial_rule: bool = False
+    # The "Tìm thêm trên web" button under an answer with a "Nguồn trong kho chưa có" line (23/11): the user, not a
+    # rule, opens the web (web_lookup.py); needs the key and the domain list above, not search_web among the tools
+    tax_qa_web_search_on_request: bool = False
+    tax_qa_web_lookup_prompt_version: Literal["v1"] = "v1"
     web_search_snippet_chars: int = Field(default=400, ge=50, le=2000)
     # Confirmed actions (spec 2026-11-21-agent-confirmed-actions §6): who may confirm each kind (the tool is offered
     # only to them; Java checks its own ai.actions.roles again), how long a proposal stays open, how long an applied
@@ -176,6 +190,18 @@ class Settings(BaseSettings):
     # drafted before it searched; a draft with nothing missing is the answer. 016 (AGENT_TOOLS_20261118): the branch in
     # the first context was dropped once later tool results came in.
     tax_qa_agent_draft_first: bool = False
+    # plan 2026-11-22 1(b): when the turn offers a propose_* tool and the answer made no proposal, one structured call
+    # asks whether the answer calls for a change (AGENT_ACTIONS_20261122: the model concluded "10% is wrong" 12 times
+    # and never called the tool; prompt v6 alone 1/6).
+    tax_qa_agent_action_check: bool = False
+    # v2: a change the user asked for is proposed for the usual case the answer names (the card is the check)
+    tax_qa_agent_action_check_prompt_version: Literal["v1", "v2"] = "v2"
+    # plan 2026-11-22 item 10: before the first turn, code asks once which taxes the transaction touches (VAT, CIT,
+    # PIT, invoices…), searches each by its own code and tells the model to conclude on each (FULL50 008/036/042
+    # concluded on one tax only although the corpus holds the others)
+    tax_qa_agent_tax_scope: bool = False
+    # v2 (default): aspects within a tax too (settlement, payment in kind…), FULL50 scope v1 1/10
+    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2"] = "v2"
     # Luồng 2 (spec 2026-11-19-tax-alert-scan): the tax_scan job. Off: the job fails with HANDLER_NOT_IMPLEMENTED.
     tax_alert_scan_enabled: bool = False
     tax_alert_batch_size: int = Field(default=10, ge=1, le=25)  # products per model call
@@ -236,6 +262,9 @@ class Settings(BaseSettings):
     # plan 2026-11-20-conversation-streaming: a message the screen found to be clear dialogue is answered in plain
     # text that streams to the reader piece by piece (`delta` events), as chat products do, instead of a JSON route.
     tax_qa_conversation_stream_enabled: bool = False
+    # v2 tells the streamed reply the remembered address before it writes (live 22/11: v1 replies were re-addressed
+    # after streaming, so the saved text differed from the shown one). v1 kept for measurement provenance.
+    tax_qa_conversation_reply_prompt_version: Literal["v1", "v2"] = "v2"
     enable_jev: bool = False
     jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"
     jev_model: Literal["jev-1.14"] = "jev-1.14"

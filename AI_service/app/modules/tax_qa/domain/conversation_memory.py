@@ -1,6 +1,7 @@
 """Bounded, source-attributed conversation state; assistant prose is never a fact source."""
 
 import hashlib
+import re
 
 from app.modules.tax_qa.domain.task_context import (
     CLOSING_STATUSES,
@@ -125,6 +126,22 @@ def cancellation_answer(state: dict, cancelled: list[str]) -> str:
     return f"Em đã dừng yêu cầu: {names}. Khi cần, anh/chị cứ hỏi lại hoặc hỏi việc khác."
 
 
+_SENTENCE_END = re.compile(r"[.!?;\n]")
+_YEAR_WORD = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+
+
+def year_said_before(text: str, quote: str, period: str) -> bool:
+    """The period is the year said last before the quote in its sentence ("DT 2026 14 tỷ, chi phí 12 tỷ": the costs
+    are 2026's; CIT_TWO_TURN_20261122 lost them because the quote alone shows no year). Only a year, never a
+    relative period, and never a year said after the figure or in another sentence."""
+    at = text.find(quote)
+    if at < 0:
+        return False
+    head = _SENTENCE_END.split(text[:at])[-1]
+    years = _YEAR_WORD.findall(head)
+    return bool(years) and _YEAR_WORD.findall(period) == [years[-1]]
+
+
 def resolve_conversation(state: dict, plan: dict) -> dict:
     """Validate provenance and corrections before any facts or source IDs are reused."""
     view = conversation_view(state)
@@ -169,7 +186,8 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
         if source_id not in task_turns:
             raise ValueError("Facts must belong to the current or explicitly related task" + which)
         replaced = proposal["replaces_fact_ids"]
-        if proposal["period"] and proposal["period"] not in quote:
+        if proposal["period"] and proposal["period"] not in quote and not year_said_before(
+                sources[source_id], quote, proposal["period"]):
             if not replaced:
                 # A new fact whose period its quote does not show is not saved, and the turn goes on: the user's
                 # words stay available verbatim (FACT_SOURCES), so nothing is lost but an unproven label. Live

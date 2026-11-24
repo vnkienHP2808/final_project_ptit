@@ -283,6 +283,18 @@ async def expert_review(
     )
 
 
+@router.post("/{session_id}/messages/{message_id}/web-search", dependencies=CHAT)
+async def search_web_for_answer(
+    session_id: str,
+    message_id: UUID,
+    principal: Principal = Depends(require_internal_jwt),
+    service: ChatService = Depends(get_chat_service),
+) -> dict:
+    """"Tìm thêm trên web" under an answer with a "Nguồn trong kho chưa có" part: 404, 403 not_session_owner,
+    409 nothing_to_search, 503 when the web is off; asked again, the stored results without a new search."""
+    return await service.web_search(session_id, str(message_id), principal.user_ref)
+
+
 @router.post("/{session_id}/messages/{message_id}/feedback", dependencies=CHAT)
 async def record_feedback(
     session_id: str,

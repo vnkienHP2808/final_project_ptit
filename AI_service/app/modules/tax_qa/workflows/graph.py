@@ -101,17 +101,22 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
             return "pin_vat_rules"
         return "cit_calculate" if calculates(state) else "ask_clarification"
 
+    def refused(state: TaxQAState) -> bool:
+        # out of the assistant's domain, or a tax outside the served scope (settings.tax_qa_block_unlisted_tax)
+        return state["intent"] == "out_of_scope" or bool(
+            deps.settings.tax_qa_block_unlisted_tax and state.get("tax_type") == "OTHER")
+
     def route_intent(state: TaxQAState) -> str:
         if state.get("response"):
             return END
         if state["intent"] == "conversation":
             return "generate_conversation"
-        return "out_of_scope" if state["intent"] == "out_of_scope" else "resolve_date"
+        return "out_of_scope" if refused(state) else "resolve_date"
 
     def route_conversation(state: TaxQAState) -> str:
         if state.get("response"):
             return END
-        return "out_of_scope" if state["intent"] == "out_of_scope" else "resolve_date"
+        return "out_of_scope" if refused(state) else "resolve_date"
 
     def route_relevance(state: TaxQAState) -> str:
         if state.get("response"):  # retrieval failed and already produced the safe answer
@@ -253,6 +258,10 @@ async def run_tax_qa(
     state["user_roles"] = list(request.get("user_roles") or [])
     state["user_id"] = request.get("user_id")  # who may confirm the turn's proposals (agent actions spec)
     state["product_candidates"] = request.get("product_candidates", [])
+    if request.get("user_memory"):
+        # Found 22/11: the service sent the account memory but it never entered the state, so the agent's memory
+        # block (address, notes, habits, cases) was always empty and the address was only patched in afterwards.
+        state["user_memory"] = dict(request["user_memory"])
     memory_enabled = (deps.settings.tax_qa_conversation_memory_enabled or deps.settings.tax_qa_request_units_enabled
                       or deps.settings.tax_qa_case_resolution_enabled)
 

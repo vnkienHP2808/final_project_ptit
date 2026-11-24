@@ -38,6 +38,7 @@ from app.modules.tax_qa.workflows.nodes.common import (
     NO_BASIS_ANSWER,
     NO_GUIDE_ANSWER,
     OUT_OF_SCOPE_ANSWER,
+    UNLISTED_TAX_ANSWER,
     format_context,
     format_history,
     format_request_company,
@@ -135,7 +136,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         }
 
     async def out_of_scope(state: TaxQAState) -> dict[str, Any]:
-        return {"response": response(state, answer=OUT_OF_SCOPE_ANSWER, confidence=1.0, status="out_of_scope")}
+        answer = UNLISTED_TAX_ANSWER if state.get("tax_type") == "OTHER" else OUT_OF_SCOPE_ANSWER
+        return {"response": response(state, answer=answer, confidence=1.0, status="out_of_scope")}
 
     async def resolve_date(state: TaxQAState) -> dict[str, Any]:
         if state.get("source_type") == "user_guide":

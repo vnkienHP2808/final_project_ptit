@@ -91,6 +91,15 @@ def test_evidence_labels_are_cleaned_and_deduplicated():
     assert [e["label"] for e in evidence_of(["[C2]", "C2", " C1 "], SOURCES, required=True)] == ["C2", "C1"]
 
 
+def test_a_quote_level_label_counts_as_its_passage():
+    # AGENT_ACTIONS_20261122 run_v7 act_06: the model cited the sentence as the answer does ("C1:Q49", "[C1][Q49]")
+    # and both proposals were refused.
+    for raw in ("C1:Q49", "[C1][Q49]", "[C1] [Q2]", "C1 Q3"):
+        assert [e["label"] for e in evidence_of([raw], SOURCES, required=True)] == ["C1"], raw
+    with pytest.raises(ActionArgumentError):
+        evidence_of(["Q49"], SOURCES, required=True)
+
+
 def test_the_note_tells_the_model_nothing_changed_yet():
     note = proposed_note("A1", "Đổi loại thuế sản phẩm Trà xanh 500ml",
                          [{"label": "Loại thuế GTGT", "before": "GTGT 8% (VAT8)", "after": "GTGT 10% (VAT10)"}])

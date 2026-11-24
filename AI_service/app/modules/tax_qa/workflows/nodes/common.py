@@ -39,6 +39,13 @@ ACCOUNTING_HINTS = ("hạch toán", "tài khoản", "bút toán", "sổ sách", 
 OUT_OF_SCOPE_ANSWER = (
     "Xin lỗi, tôi chỉ hỗ trợ các câu hỏi về thuế, kế toán và cách sử dụng phần mềm quản lý doanh nghiệp."
 )
+# A tax outside the served scope (tax_type OTHER, setting tax_qa_block_unlisted_tax); the taxes named come from
+# tax_codes, so the answer follows the corpus codes.
+UNLISTED_TAX_ANSWER = (
+    "Em chỉ hỗ trợ câu hỏi về thuế trong hoạt động bán hàng của doanh nghiệp: "
+    + ", ".join(tax_codes.DESCRIPTIONS[code] for code in tax_codes.TAXES)
+    + "; cùng hóa đơn, kê khai, nộp thuế, xử phạt và kế toán liên quan. Loại thuế trong câu hỏi chưa thuộc phạm vi này."
+)
 NO_BASIS_ANSWER = "Chưa tìm thấy căn cứ pháp lý đủ liên quan trong kho văn bản để trả lời câu hỏi này."
 NO_GUIDE_ANSWER = "Chưa tìm thấy hướng dẫn thao tác phù hợp trong tài liệu hướng dẫn sử dụng."
 DEFAULT_CLARIFICATION = "Bạn có thể nêu rõ loại thuế, mặt hàng hoặc văn bản pháp luật cần tra cứu không?"
