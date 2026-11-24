@@ -37,7 +37,7 @@ import AnswerText from '../answer-text'
 import CitationPanel from '../citation-panel'
 import ProductPicker from '../product-picker'
 import ActionCards from '../action-cards'
-import WebSources from '../web-sources'
+import WebSources, { WebSearchButton } from '../web-sources'
 
 interface RevealingAnswerProps {
   text: string
@@ -270,6 +270,12 @@ const AssistantConversation = ({
       )
   }
 
+  const searchWeb = async (messageId: string) => {
+    const result = await chat.searchWeb(messageId)
+    if ('error' in result) toast.danger(result.error)
+    else if (!result.found) toast.info('Không tìm thấy kết quả trên các trang được phép.')
+  }
+
   /** Gửi nội dung ô chat; tin từ mẫu bổ sung số liệu bỏ các dòng chưa điền, không còn dòng nào thì không gửi */
   const submit = (text: string) => {
     const question = stripEmptyFill(text)
@@ -368,6 +374,12 @@ const AssistantConversation = ({
                   />
                   <ActionCards cards={turn.actions} />
                   <WebSources sources={turn.webSources} />
+                  {turn.webSearchAvailable && !turn.webSources?.length && (
+                    <WebSearchButton
+                      pending={chat.webSearchPending === turn.messageId}
+                      onSearch={() => void searchWeb(turn.messageId)}
+                    />
+                  )}
                 </>
               )
             }

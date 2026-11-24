@@ -21,6 +21,7 @@ vi.mock('@/shared/services/ai.service', () => {
       listSessions: vi.fn(),
       getSession: vi.fn(),
       sendFeedback: vi.fn(),
+      searchWeb: vi.fn(),
       deleteSession: vi.fn(),
       getCompany: vi.fn(() => Promise.reject(new Error('no profile'))),
       getMemory: vi.fn(() => Promise.reject(new Error('no memory'))),
@@ -487,6 +488,39 @@ it('feedback sends is_correct for the right message_id and marks the choice', as
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Cần xem lại' })).toHaveAttribute('aria-pressed', 'true')
   )
+})
+
+it('"Tìm thêm trên web" shows only under an answer with a missing part and puts the results under it', async () => {
+  ai.sendChat.mockImplementation((body) =>
+    Promise.resolve(ok({ ...answered(body.session_id), web_search_available: true }))
+  )
+  ai.searchWeb.mockResolvedValue(
+    ok({
+      message_id: 'e1c0b9ca-b083-4016-94f0-0238ef7fe73d',
+      missing_documents: ['81/2018/NĐ-CP'],
+      web_sources: [
+        {
+          label: 'W1',
+          title: 'Nghị định 81/2018/NĐ-CP về xúc tiến thương mại',
+          url: 'https://vbpl.vn/a',
+          domain: 'vbpl.vn',
+          kind: 'official' as const,
+          documents: [{ number: '81/2018/NĐ-CP', in_corpus: false }]
+        }
+      ]
+    })
+  )
+  renderPage()
+  await waitFor(() => expect(sessionInUrl()).not.toBeNull())
+  const sid = sessionInUrl()!
+  await ask('Câu hỏi')
+  await screen.findByText('Đã trả lời')
+  expect(ai.searchWeb).not.toHaveBeenCalled() // the user decides
+  await userEvent.click(screen.getByRole('button', { name: /Tìm thêm trên web/ }))
+  await waitFor(() => expect(ai.searchWeb).toHaveBeenCalledWith(sid, 'e1c0b9ca-b083-4016-94f0-0238ef7fe73d'))
+  expect(await screen.findByText('Nguồn web tham khảo (chưa đối chiếu)')).toBeInTheDocument()
+  expect(screen.getByText('81/2018/NĐ-CP: Chưa có trong kho')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Tìm thêm trên web/ })).toBeNull()
 })
 
 it('while waiting, a second question cannot be sent', async () => {
