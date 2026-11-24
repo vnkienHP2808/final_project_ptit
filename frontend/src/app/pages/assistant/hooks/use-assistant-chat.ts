@@ -98,6 +98,7 @@ export function useAssistantChat({
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [feedbackPending, setFeedbackPending] = useState<string | null>(null)
+  const [webSearchPending, setWebSearchPending] = useState<string | null>(null)
 
   // Ref để chặn gửi hai lần trong cùng một lượt render và bỏ kết quả của phiên cũ khi người dùng đã chuyển phiên
   const busyRef = useRef(false)
@@ -270,6 +271,32 @@ export function useAssistantChat({
     }
   }
 
+  /**
+   * "Tìm thêm trên web" dưới một câu trả lời: gắn kết quả vào câu đó và ẩn nút. Trả về số kết quả, hoặc thông báo lỗi
+   * (tiếng Việt).
+   */
+  const searchWeb = async (messageId: string): Promise<{ found: number } | { error: string }> => {
+    const sid = sessionId
+    setWebSearchPending(messageId)
+    try {
+      const { data } = await aiService.searchWeb(sid, messageId)
+      if (sessionRef.current === sid) {
+        setItems((list) =>
+          list.map((it) =>
+            it.kind === 'assistant' && it.messageId === messageId
+              ? { ...it, webSources: data.web_sources, webSearchAvailable: false }
+              : it
+          )
+        )
+      }
+      return { found: data.web_sources.length }
+    } catch (error) {
+      return { error: describeAiError(error).message }
+    } finally {
+      setWebSearchPending(null)
+    }
+  }
+
   return {
     items,
     busy,
@@ -279,8 +306,10 @@ export function useAssistantChat({
     loading,
     loadError,
     feedbackPending,
+    webSearchPending,
     send,
     sendFeedback,
+    searchWeb,
     reload: () => load(sessionId)
   }
 }

@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
 import type { WebSource } from '@/shared/types/ai.type'
-import WebSources from '.'
+import WebSources, { WebSearchButton } from '.'
 
 const SOURCES: WebSource[] = [
   {
@@ -43,4 +45,14 @@ it('lists the web sources apart, as links that open safely, with no snippet (spe
 it('renders nothing without web sources', () => {
   const { container } = render(<WebSources sources={[]} />)
   expect(container).toBeEmptyDOMElement()
+})
+
+it('the web search button asks only when clicked and waits while searching', async () => {
+  const onSearch = vi.fn()
+  const { rerender } = render(<WebSearchButton pending={false} onSearch={onSearch} />)
+  expect(onSearch).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: /Tìm thêm trên web/ }))
+  expect(onSearch).toHaveBeenCalledTimes(1)
+  rerender(<WebSearchButton pending onSearch={onSearch} />)
+  expect(screen.getByRole('button', { name: /Đang tìm trên các trang được phép/ })).toBeDisabled()
 })

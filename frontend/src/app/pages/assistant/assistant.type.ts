@@ -38,6 +38,8 @@ interface AssistantTurn {
   memory?: ChatMemory | null
   /** Nguồn web tham khảo (chưa đối chiếu) khi kho thiếu văn bản */
   webSources?: WebSource[]
+  /** Hiện nút "Tìm thêm trên web": câu trả lời có phần kho chưa có và chưa tìm web */
+  webSearchAvailable?: boolean
   /** Thẻ đề xuất thao tác ERP (chỉ chạy khi người dùng xác nhận) */
   actions?: ActionCard[]
   /** Các bước AI đã làm cho câu này (chỉ có khi vừa hỏi qua stream; lịch sử phiên không lưu) */

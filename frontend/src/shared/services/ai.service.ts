@@ -5,6 +5,7 @@ import type {
   ActionCard,
   ChatFeedbackRequest,
   ChatFeedbackResponse,
+  WebSearchResponse,
   ChatProduct,
   ChatProductList,
   ChatProgressEvent,
@@ -149,6 +150,13 @@ const aiService = {
     http.post<ChatFeedbackResponse>(
       `/ai/chat/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}/feedback`,
       body
+    ),
+
+  // POST /ai/chat/{session_id}/messages/{message_id}/web-search – "Tìm thêm trên web" dưới câu trả lời kho thiếu;
+  // gọi lại trả kết quả đã lưu, không tìm lần nữa
+  searchWeb: (sessionId: string, messageId: string) =>
+    http.post<WebSearchResponse>(
+      `/ai/chat/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}/web-search`
     ),
 
   // GET /ai/chat/products – tối đa 100 sản phẩm, endpoint không có tham số tìm kiếm nên lọc ở FE theo tên/SKU

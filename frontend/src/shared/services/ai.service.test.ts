@@ -169,6 +169,12 @@ it('sendFeedback posts is_correct to the message feedback path', async () => {
   expect(post).toHaveBeenCalledWith('/ai/chat/s-1/messages/m-1/feedback', { is_correct: false })
 })
 
+it('searchWeb posts to the answer web-search path without a body', async () => {
+  post.mockResolvedValue({ data: { message_id: 'm 1', web_sources: [], missing_documents: [] } } as never)
+  await aiService.searchWeb('s-1', 'm 1')
+  expect(post).toHaveBeenCalledWith('/ai/chat/s-1/messages/m%201/web-search')
+})
+
 const product = (id: number, name: string, sku: string): ChatProduct => ({
   id,
   name,
