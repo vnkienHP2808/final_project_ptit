@@ -72,6 +72,9 @@ x-ai-image: &ai-image
   build:
     context: .
     dockerfile: AI_service/Dockerfile.platform
+  # thêm host sang openrouter khu vực khác khi bị lỗi
+  extra_hosts:
+    - "openrouter.ai:172.65.90.20"
 
 services:
   postgres:
