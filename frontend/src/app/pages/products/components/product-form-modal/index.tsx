@@ -59,6 +59,8 @@ interface VariantRow {
   salePrice: number | null
   minimumStock: number | null
   attributesText: string
+  // Biến thể đã có trong kho: giá vốn là bình quân gia quyền, chỉ đổi khi nhập hàng hoặc nhận hàng trả lại
+  costLocked?: boolean
 }
 
 let rowKeySeed = 0
@@ -78,6 +80,9 @@ const normalizeMoney = (value: number | null) => (value === null ? null : Math.r
 
 // Các ô số trong bảng biến thể: ô cho null cả khi trống lẫn khi gõ sai, nên câu lỗi của chữ gõ sai được giữ riêng
 const NUMBER_COLUMNS = { costPrice: 'Giá vốn', salePrice: 'Giá bán', minimumStock: 'Tồn tối thiểu' } as const
+
+const COST_LOCKED_HINT =
+  'Biến thể còn tồn kho: giá vốn tự tính lại theo bình quân gia quyền khi nhập hàng, không sửa tay được'
 type NumberColumn = keyof typeof NUMBER_COLUMNS
 
 const ProductFormModal = ({
@@ -179,7 +184,8 @@ const ProductFormModal = ({
           costPrice: Number(variant.costPrice),
           salePrice: Number(variant.salePrice),
           minimumStock: Number(variant.minimumStock ?? 0),
-          attributesText: variant.attributes ? JSON.stringify(variant.attributes) : ''
+          attributesText: variant.attributes ? JSON.stringify(variant.attributes) : '',
+          costLocked: Number(variant.stockQuantity ?? 0) > 0
         }))
       )
       setExistingImages(product.images)
@@ -276,7 +282,8 @@ const ProductFormModal = ({
         costPrice: Number(variant.costPrice),
         salePrice: Number(variant.salePrice),
         minimumStock: Number(variant.minimumStock ?? 0),
-        attributesText: variant.attributes ? JSON.stringify(variant.attributes) : ''
+        attributesText: variant.attributes ? JSON.stringify(variant.attributes) : '',
+        costLocked: Number(variant.stockQuantity ?? 0) > 0
       }
     ])
   }
@@ -355,7 +362,8 @@ const ProductFormModal = ({
         barcode: row.id && !barcode && !row.originalBarcode ? undefined : barcode,
         variantName: row.variantName.trim(),
         attributes: parseAttributes(row.attributesText),
-        costPrice: row.costPrice as number,
+        // Không gửi giá vốn đang khóa: backend giữ nguyên giá bình quân
+        costPrice: row.costLocked ? undefined : (row.costPrice as number),
         salePrice: row.salePrice as number,
         minimumStock: row.minimumStock ?? 0
       }
@@ -386,7 +394,8 @@ const ProductFormModal = ({
             barcode: variant.barcode ?? '',
             variantName: variant.variantName,
             attributes: variant.attributes,
-            costPrice: variant.costPrice,
+            // sản phẩm mới chưa có tồn kho nên không dòng nào bị khóa giá vốn
+            costPrice: variant.costPrice as number,
             salePrice: variant.salePrice,
             minimumStock: variant.minimumStock
           }))
@@ -463,6 +472,8 @@ const ProductFormModal = ({
           size='sm'
           aria-label={cellLabel('Giá vốn', row)}
           value={row.costPrice}
+          disabled={row.costLocked}
+          title={row.costLocked ? COST_LOCKED_HINT : undefined}
           onChange={(value) => updateVariant(row.key, { costPrice: normalizeMoney(value) })}
           onInvalidChange={(message) => setNumberInputError(row.key, 'costPrice', message)}
         />
@@ -693,6 +704,11 @@ const ProductFormModal = ({
                   {formatStock(product?.productSumary.totalQuantity ?? 0)}
                 </strong>
               </span>
+              {variants.some((row) => row.costLocked) && (
+                <span>
+                  Giá vốn của biến thể còn tồn kho tự tính theo bình quân gia quyền khi nhập hàng, không sửa tay.
+                </span>
+              )}
             </div>
 
             <DataTable<VariantRow> rowKey='key' columns={columns} rows={variants} stickyHeader={false} />
