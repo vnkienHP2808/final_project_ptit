@@ -58,7 +58,7 @@ class ProductServiceCostPriceTest {
         variant.setVariantName("Chai 500ml");
         variant.setCostPrice(new BigDecimal("4000.00"));
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
-        when(productVariantRepository.findByProduct_IdAndIsDeletedFalse(1L)).thenReturn(List.of(variant));
+        when(productVariantRepository.findActiveByProductIdForUpdate(1L)).thenReturn(List.of(variant));
     }
 
     private static UpdateProductRequest withCost(String cost) {
