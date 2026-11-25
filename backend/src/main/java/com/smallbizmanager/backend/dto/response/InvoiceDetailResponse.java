@@ -24,10 +24,16 @@ public record InvoiceDetailResponse(
     String createdByName,
     // điểm tích lũy hóa đơn này mang lại cho khách (0: khách lẻ, chưa hoàn tất, trả hàng)
     int earnedPoints,
+    Long originalInvoiceId,
+    String originalInvoiceCode,
+    String returnReason,
     List<InvoiceItemDetailResponse> items,
     List<StockWarningResponse> stockWarnings
 ) {
     public record InvoiceItemDetailResponse(
+        Long id,
+        Long originalInvoiceItemId,
+
         Long variantId,
         String sku,
         String variantName,

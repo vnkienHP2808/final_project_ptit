@@ -85,6 +85,14 @@ public class Invoice {
     @NotNull
     InvoiceStatus status = InvoiceStatus.DRAFT;
 
+    // khi type = RETURN
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "original_invoice_id")
+    Invoice originalInvoice;
+
+    @Column(name = "return_reason", length = 500)
+    String returnReason;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     Instant createdAt;
