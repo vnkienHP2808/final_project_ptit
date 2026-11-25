@@ -376,6 +376,30 @@ public class ProductService {
             }
         }
 
+        // giá vốn chỉ đổi khi nhập hàng hoặc nhận hàng trả
+        List<Long> costChangeIds = updates.stream()
+                .filter(item -> item.costPrice() != null && item.costPrice().compareTo(currentById.get(item.id()).getCostPrice()) != 0)
+                .map(UpdateProductRequest.VariantUpdate::id)
+                .toList();
+
+        if (!costChangeIds.isEmpty()) {
+            Map<Long, BigDecimal> stocks = productVariantRepository
+                    .findStockByVariantIds(costChangeIds).stream()
+                    .collect(Collectors.toMap(
+                            row -> ((Number) row[0]).longValue(),
+                            row -> row[1] != null ? (BigDecimal) row[1] : BigDecimal.ZERO));
+            List<String> lockedSkus = costChangeIds.stream()
+                    .filter(id -> stocks.getOrDefault(id, BigDecimal.ZERO).compareTo(BigDecimal.ZERO) > 0)
+                    .map(id -> currentById.get(id).getSku())
+                    .toList();
+            if (!lockedSkus.isEmpty()) {
+                throw new AppException("COST_PRICE_LOCKED",
+                    "Không sửa được giá vốn của biến thể còn tồn kho: " + String.join(", ", lockedSkus)
+                        + " — giá vốn tự tính lại khi nhập hàng hoặc nhận hàng trả lại",
+                    HttpStatus.CONFLICT);
+            }
+        }
+
         // xóa mềm các dòng chỉ định, sửa dòng hiện có, thêm dòng mới
         for (Long deleteId : deleteIds) {
             currentById.get(deleteId).setIsDeleted(true);
