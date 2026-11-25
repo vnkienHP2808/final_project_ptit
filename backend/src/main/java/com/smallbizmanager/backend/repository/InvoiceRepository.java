@@ -16,6 +16,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
+import com.smallbizmanager.backend.enums.InvoiceType;
 import com.smallbizmanager.backend.enums.PaymentMethod;
 
 import jakarta.persistence.LockModeType;
@@ -23,6 +24,7 @@ import jakarta.persistence.LockModeType;
 public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpecificationExecutor<Invoice> {
 
     Page<Invoice> findByCustomer_Id(Long customerId, Pageable pageable);
+    List<Invoice> findByOriginalInvoice_IdAndTypeOrderByCreatedAtDesc(Long originalInvoiceId, InvoiceType type);
 
     // mức thuế có đang dùng trong hóa đơn nào
     @Query(value = "SELECT COUNT(*) > 0 FROM invoice_items WHERE tax_category_id = :id", nativeQuery = true)
@@ -83,8 +85,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
 
     // Giá vốn thuần trong kỳ: số lượng bán * giá vốn (RETURN trừ).
     @Query(value = """
-            SELECT COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN ii.quantity * pv.cost_price
-                                     WHEN i.type = 'RETURN' THEN -ii.quantity * pv.cost_price
+            SELECT COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN ii.quantity * COALESCE(ii.unit_cost, pv.cost_price)
+                                     WHEN i.type = 'RETURN' THEN -ii.quantity * COALESCE(ii.unit_cost, pv.cost_price)
                                      ELSE 0 END), 0)
             FROM invoice_items ii
             JOIN invoices i ON i.id = ii.invoice_id
@@ -113,8 +115,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
                        CASE WHEN i.type = 'SALE' THEN i.total_amount
                             WHEN i.type = 'RETURN' THEN -i.total_amount
                             ELSE 0 END AS revenue,
-                       COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN ii.quantity * pv.cost_price
-                                         WHEN i.type = 'RETURN' THEN -ii.quantity * pv.cost_price
+                       COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN ii.quantity * COALESCE(ii.unit_cost, pv.cost_price)
+                                         WHEN i.type = 'RETURN' THEN -ii.quantity * COALESCE(ii.unit_cost, pv.cost_price)
                                          ELSE 0 END), 0) AS cogs
                 FROM invoices i
                 LEFT JOIN invoice_items ii ON ii.invoice_id = i.id

@@ -55,6 +55,15 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
     @Query("UPDATE Customer c SET c.point = c.point + :earned WHERE c.id = :id")
     int addPoints(@Param("id") Long id, @Param("earned") Integer earned);
 
+    // Trừ điểm khi trả hàng; không để điểm âm.
+    @Modifying
+    @Query("""
+            UPDATE Customer c
+            SET c.point = CASE WHEN c.point < :points THEN 0 ELSE c.point - :points END
+            WHERE c.id = :id
+            """)
+    int subtractPoints(@Param("id") Long id, @Param("points") Integer points);
+
     @Query(value = """
         SELECT c FROM Customer c
         WHERE (:keyword IS NULL OR c.phone LIKE :keyword) 

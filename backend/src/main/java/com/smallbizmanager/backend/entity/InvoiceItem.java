@@ -36,6 +36,11 @@ public class InvoiceItem {
     @JoinColumn(name = "invoice_id", nullable = false)
     Invoice invoice;
 
+    // Dòng hóa đơn gốc khi đây là dòng của hóa đơn trả hàng; null với dòng bán bình thường
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "original_invoice_item_id")
+    InvoiceItem originalInvoiceItem;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "variant_id", nullable = false)
     ProductVariant variant;
@@ -49,6 +54,11 @@ public class InvoiceItem {
     @NotNull
     @DecimalMin(value = "0", message = "Giá bán không được âm")
     BigDecimal unitPrice;
+
+    // lưu  giá vốn tại thời điểm bán, phục vụ cho UC trả hàng
+    @Column(name = "unit_cost", precision = 15, scale = 2)
+    @DecimalMin(value = "0", message = "Giá vốn không được âm")
+    BigDecimal unitCost;
 
     @Column(name = "discount_rate", precision = 5, scale = 2, nullable = false)
     @NotNull
