@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import dayjs from 'dayjs'
 import { Button, Combobox, DateRangePicker, Field, FilterBar, Select, type DateRange } from '@/shared/design-system'
 import type { Customer } from '@/shared/types/customer.type'
-import type { InvoiceListFilters, InvoicePaymentMethod } from '@/shared/types/invoice.type'
+import type { InvoiceListFilters, InvoicePaymentMethod, InvoiceType } from '@/shared/types/invoice.type'
 
 interface InvoiceToolbarProps {
   filters: InvoiceListFilters
@@ -17,6 +17,11 @@ interface InvoiceToolbarProps {
 const PAYMENT_OPTIONS: { value: InvoicePaymentMethod; label: string }[] = [
   { value: 'CASH', label: 'Tiền mặt' },
   { value: 'TRANSFER', label: 'Chuyển khoản' }
+]
+
+const TYPE_OPTIONS: { value: InvoiceType; label: string }[] = [
+  { value: 'SALE', label: 'Bán hàng' },
+  { value: 'RETURN', label: 'Trả hàng' }
 ]
 
 const EMPTY_RANGE: DateRange = [null, null]
@@ -79,7 +84,7 @@ const InvoiceToolbar = ({
       : (customers.find((customer) => customer.id === filters.customerId) ?? null)
     : null
 
-  const hasFilter = Boolean(filters.from || filters.customerId || filters.paymentMethod)
+  const hasFilter = Boolean(filters.from || filters.customerId || filters.paymentMethod || filters.type)
 
   const handleReset = () => {
     setRange(EMPTY_RANGE)
@@ -121,6 +126,20 @@ const InvoiceToolbar = ({
         />
       </Field>
 
+      <Field label='Loại hóa đơn' htmlFor='invoice-filter-type' className='w-full sm:w-44'>
+        <Select
+          id='invoice-filter-type'
+          value={filters.type ?? ''}
+          onChange={(event) => {
+            const type = (event.target.value || undefined) as InvoiceType | undefined
+            // Phiếu trả hàng không có hình thức thanh toán nên bỏ luôn điều kiện này
+            onChange({ type, ...(type === 'RETURN' ? { paymentMethod: undefined } : {}) })
+          }}
+          placeholder='Tất cả loại'
+          options={TYPE_OPTIONS}
+        />
+      </Field>
+
       <Field label='Thanh toán' htmlFor='invoice-filter-payment' className='w-full sm:w-48'>
         <Select
           id='invoice-filter-payment'
@@ -128,7 +147,8 @@ const InvoiceToolbar = ({
           onChange={(event) =>
             onChange({ paymentMethod: (event.target.value || undefined) as InvoicePaymentMethod | undefined })
           }
-          placeholder='Tất cả hình thức'
+          placeholder={filters.type === 'RETURN' ? 'Không áp dụng' : 'Tất cả hình thức'}
+          disabled={filters.type === 'RETURN'}
           options={PAYMENT_OPTIONS}
         />
       </Field>

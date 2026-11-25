@@ -157,6 +157,17 @@ const CustomerInvoiceDetailModal = ({ open, invoiceId, onCancel }: CustomerInvoi
                   label: 'Loại',
                   value: <Tag tone={INVOICE_TYPE_META[detail.type].tone}>{INVOICE_TYPE_META[detail.type].label}</Tag>
                 },
+                ...(detail.originalInvoiceCode
+                  ? [
+                      {
+                        label: 'Hóa đơn gốc',
+                        value: (
+                          <span className='sb-mono text-text-strong font-semibold'>{detail.originalInvoiceCode}</span>
+                        )
+                      }
+                    ]
+                  : []),
+                ...(detail.type === 'RETURN' ? [{ label: 'Lý do trả hàng', value: detail.returnReason || '—' }] : []),
                 { label: 'Khách hàng', value: detail.customerName || 'Khách lẻ' },
                 {
                   label: 'Điện thoại',
@@ -194,7 +205,7 @@ const CustomerInvoiceDetailModal = ({ open, invoiceId, onCancel }: CustomerInvoi
             <div className='rounded-card border-border-subtle overflow-hidden border'>
               <DataTable<InvoiceItemDetail>
                 compact
-                rowKey='variantId'
+                rowKey='id'
                 columns={columns}
                 rows={detail.items}
                 empty={<StateView compact kind='empty' title='Hóa đơn chưa có dòng hàng nào' />}
@@ -207,7 +218,9 @@ const CustomerInvoiceDetailModal = ({ open, invoiceId, onCancel }: CustomerInvoi
                         {detail.items.length} dòng hàng · {formatNumber(totalQuantity)} sản phẩm
                       </span>
                       <span className='text-text-muted text-xs font-normal'>
-                        Số tiền đã bao gồm chiết khấu và thuế GTGT tại thời điểm bán.
+                        {detail.type === 'RETURN'
+                          ? 'Số tiền hoàn theo giá, chiết khấu và thuế của hóa đơn gốc.'
+                          : 'Số tiền đã bao gồm chiết khấu và thuế GTGT tại thời điểm bán.'}
                       </span>
                     </div>
                     <div className='w-full max-w-xs shrink-0 font-normal'>
@@ -217,7 +230,10 @@ const CustomerInvoiceDetailModal = ({ open, invoiceId, onCancel }: CustomerInvoi
                           { label: 'Chiết khấu', value: -Number(detail.discountAmount), tone: 'negative' },
                           { label: 'Thuế GTGT', value: Number(detail.taxAmount) }
                         ]}
-                        total={{ label: 'Tổng cộng', value: Number(detail.totalAmount) }}
+                        total={{
+                          label: detail.type === 'RETURN' ? 'Tổng hoàn khách' : 'Tổng cộng',
+                          value: Number(detail.totalAmount)
+                        }}
                       />
                     </div>
                   </div>

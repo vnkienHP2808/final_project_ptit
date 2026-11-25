@@ -10,7 +10,7 @@ interface InvoiceHeaderProps {
 const InvoiceHeader = ({ isLoading, onReload, onOpenPos }: InvoiceHeaderProps) => (
   <PageHeader
     title='Bán hàng & hóa đơn'
-    description='Mô phỏng màn hình POS, xem lại lịch sử và in hóa đơn'
+    description='Mô phỏng màn hình POS, xem lại lịch sử, trả hàng và in hóa đơn'
     actions={
       <>
         <IconButton icon='reload' label='Tải lại dữ liệu' variant='secondary' loading={isLoading} onClick={onReload} />
