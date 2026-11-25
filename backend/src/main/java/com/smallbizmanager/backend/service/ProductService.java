@@ -255,7 +255,7 @@ public class ProductService {
         }
         productRepository.save(product);
 
-        List<ProductVariant> currentVariants = productVariantRepository.findByProduct_IdAndIsDeletedFalse(productId);
+        List<ProductVariant> currentVariants = productVariantRepository.findActiveByProductIdForUpdate(productId);
         Map<Long, ProductVariant> currentById = currentVariants.stream()
                 .collect(Collectors.toMap(
                         ProductVariant::getId, 
@@ -486,7 +486,7 @@ public class ProductService {
             return;
         }
 
-        List<ProductVariant> variants = productVariantRepository.findByProduct_IdAndIsDeletedFalse(productId);
+        List<ProductVariant> variants = productVariantRepository.findActiveByProductIdForUpdate(productId);
         List<Long> variantIds = variants.stream().map(ProductVariant::getId).toList();
         if (!variantIds.isEmpty()) {
             Map<Long, BigDecimal> stocks = productVariantRepository.findStockByVariantIds(variantIds).stream()
