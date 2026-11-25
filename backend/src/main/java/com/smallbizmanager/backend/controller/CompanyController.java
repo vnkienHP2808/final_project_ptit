@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.smallbizmanager.backend.dto.request.UpdateBankAccountRequest;
 import com.smallbizmanager.backend.dto.request.UpdateCompanyRequest;
+import com.smallbizmanager.backend.dto.request.UpdateTaxProfileRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
 import com.smallbizmanager.backend.dto.response.CompanyResponse;
 import com.smallbizmanager.backend.service.CompanyService;
@@ -48,6 +49,18 @@ public class CompanyController {
                         .code(200)
                         .message("Cập nhật thông tin doanh nghiệp thành công")
                         .data(companyService.updateCompanyInfo(id, request))
+                        .build();
+    }
+
+    @PutMapping("/{id}/tax-profile")
+    public ApiResponse<CompanyResponse> updateTaxProfile(
+        @PathVariable(name = "id") Long id,
+        @Valid @RequestBody UpdateTaxProfileRequest request
+    ){
+        return ApiResponse.<CompanyResponse>builder()
+                        .code(200)
+                        .message("Cập nhật thông tin thuế thành công")
+                        .data(companyService.updateTaxProfile(id, request))
                         .build();
     }
 

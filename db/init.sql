@@ -262,18 +262,26 @@ CREATE TABLE IF NOT EXISTS invoices (
     payment_method  VARCHAR(20) CONSTRAINT ck_invoices_pay_method CHECK (payment_method IS NULL OR payment_method IN ('CASH', 'TRANSFER')),
     status          VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
         CONSTRAINT ck_invoices_status CHECK (status IN ('DRAFT', 'COMPLETED', 'CANCELLED')),
+    -- Hóa đơn gốc khi type = 'RETURN' (trả hàng bán)
+    original_invoice_id BIGINT REFERENCES invoices (id),
+    return_reason   VARCHAR(500),
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
     created_by      BIGINT NOT NULL REFERENCES users (id)
 );
 CREATE INDEX IF NOT EXISTS ix_invoices_created_at ON invoices (created_at);
+CREATE INDEX IF NOT EXISTS ix_invoices_original_invoice ON invoices (original_invoice_id);
 
 -- 15. invoice_items — chi tiết dòng hóa đơn
 CREATE TABLE IF NOT EXISTS invoice_items (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     invoice_id      BIGINT NOT NULL REFERENCES invoices (id) ON DELETE CASCADE,
+    -- Dòng hóa đơn gốc khi đây là dòng của hóa đơn trả hàng
+    original_invoice_item_id BIGINT REFERENCES invoice_items (id),
     variant_id      BIGINT NOT NULL REFERENCES product_variants (id),
     quantity        DECIMAL(15, 3) NOT NULL CONSTRAINT ck_ii_quantity CHECK (quantity > 0),
     unit_price      DECIMAL(15, 2) NOT NULL CONSTRAINT ck_ii_price CHECK (unit_price >= 0),
+    -- Giá vốn tại thời điểm bán/trả (snapshot), dùng cho COGS và bình quân gia quyền
+    unit_cost       DECIMAL(15, 2) CONSTRAINT ck_ii_unit_cost CHECK (unit_cost >= 0),
     discount_rate   DECIMAL(5, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_disc_rate CHECK (discount_rate >= 0 AND discount_rate <= 50),
     discount_amount DECIMAL(15, 2) NOT NULL DEFAULT 0 CONSTRAINT ck_ii_disc_amt CHECK (discount_amount >= 0),
     tax_category_id BIGINT NOT NULL REFERENCES tax_categories (id),
@@ -281,6 +289,7 @@ CREATE TABLE IF NOT EXISTS invoice_items (
     tax_amount      DECIMAL(15, 2) NOT NULL DEFAULT 0,
     line_total      DECIMAL(15, 2) NOT NULL
 );
+CREATE INDEX IF NOT EXISTS ix_invoice_items_original_item ON invoice_items (original_invoice_item_id);
 
 -- 11. stock_movements — sổ biến động kho (chỉ thêm, không sửa/xóa)
 CREATE TABLE IF NOT EXISTS stock_movements (

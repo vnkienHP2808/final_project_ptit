@@ -25,7 +25,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     @Query("SELECT e FROM Employee e WHERE e.id = :id")
     Optional<Employee> findByIdForUpdate(@Param("id") Long id);
 
-    boolean existsByIdNumber(String idNumber);
 
     Optional<Employee> findByUserId(Long userId);
 

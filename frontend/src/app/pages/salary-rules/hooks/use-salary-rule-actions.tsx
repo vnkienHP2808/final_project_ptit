@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { ExclamationCircleOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import salaryRuleService from '@/shared/services/salary-rule.service'
 import type { CreateSalaryRuleRequest, SalaryRule } from '@/shared/types/salary-rule.type'
@@ -13,7 +12,7 @@ interface UseSalaryRuleActionsOptions {
 
 const useSalaryRuleActions = ({ onReload, onResetFilters }: UseSalaryRuleActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isFormOpen, setFormOpen] = useState(false)
   const [editingRule, setEditingRule] = useState<SalaryRule | null>(null)
@@ -53,25 +52,23 @@ const useSalaryRuleActions = ({ onReload, onResetFilters }: UseSalaryRuleActions
     }
   }
 
-  const handleDelete = (rule: SalaryRule) => {
-    modal.confirm({
+  const handleDelete = async (rule: SalaryRule) => {
+    const isConfirmed = await confirm({
       title: `Xóa quy tắc "${rule.label}"?`,
-      icon: <ExclamationCircleOutlined />,
-      content:
+      description:
         'Quy tắc chưa hiệu lực hoặc đã hết hiệu lực sẽ bị xóa vĩnh viễn. Quy tắc đang hiệu lực sẽ được đóng đến hết hôm qua để không làm sai lệch bảng lương đã tính.',
-      okText: 'Xóa',
+      confirmText: 'Xóa',
       cancelText: 'Hủy',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          const response = await salaryRuleService.remove(rule.id)
-          showSuccess(response.data.message)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        }
-      }
+      tone: 'danger'
     })
+    if (!isConfirmed) return
+    try {
+      const response = await salaryRuleService.remove(rule.id)
+      showSuccess(response.data.message)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
   return {

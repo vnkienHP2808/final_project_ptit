@@ -1,22 +1,31 @@
-import { useEffect } from 'react'
-import { Alert, Button, Flex, Modal } from 'antd'
-import { InfoCircleOutlined, SettingOutlined } from '@ant-design/icons'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
+import { Alert, Button, Dialog } from '@/shared/design-system'
 import type { CreateSalaryRuleRequest } from '@/shared/types/salary-rule.type'
 import { SALARY_RULE_KEY_META, SALARY_RULE_TYPE_META } from '../../salary-rule.constant'
 import { toFormValues } from './salary-rule-form.util'
-import type { SalaryRuleFormModalProps, SalaryRuleFormValues } from './salary-rule-form.type'
+import type {
+  SalaryRuleFormModalProps,
+  SalaryRuleFormValues,
+  SalaryRuleInputErrors,
+  SalaryRuleInputField
+} from './salary-rule-form.type'
 import SalaryRuleSelection from './components/salary-rule-selection'
 import SalaryRuleValueField from './components/salary-rule-value-field'
 import SalaryRuleValidityFields from './components/salary-rule-validity-fields'
+
+const FORM_ID = 'salary-rule-form'
 
 const SalaryRuleFormModal = ({ open, rule, onCancel, onSubmit }: SalaryRuleFormModalProps) => {
   const isEditing = Boolean(rule)
   const {
     control,
+    register,
     handleSubmit,
     reset,
     setValue,
+    setError,
+    clearErrors,
     watch,
     formState: { errors, isSubmitting }
   } = useForm<SalaryRuleFormValues>({ defaultValues: toFormValues(rule) })
@@ -27,12 +36,28 @@ const SalaryRuleFormModal = ({ open, rule, onCancel, onSubmit }: SalaryRuleFormM
   const unit = rule?.unit ?? selectedMeta?.unit ?? 'VND'
   const typeMeta = selectedMeta ? SALARY_RULE_TYPE_META[selectedMeta.type] : null
 
+  // Câu lỗi của chữ gõ sai trong ô số / ô ngày. Dùng ref vì Enter có thể gửi form ngay sau khi ô báo lỗi,
+  // trước khi kịp render lại; luật validate của từng ô đọc ref này trước tiên
+  const inputErrors = useRef<SalaryRuleInputErrors>({})
+  const handleInvalidChange = (field: SalaryRuleInputField, message: string | null) => {
+    const previous = inputErrors.current[field]
+    if (message) {
+      inputErrors.current[field] = message
+      setError(field, { type: 'input', message })
+    } else {
+      delete inputErrors.current[field]
+      if (previous) clearErrors(field)
+    }
+  }
+
   useEffect(() => {
-    if (open) reset(toFormValues(rule))
+    if (!open) return
+    inputErrors.current = {}
+    reset(toFormValues(rule))
   }, [open, rule, reset])
 
   const handleSave = handleSubmit(async (values) => {
-    if (!values.ruleKey || values.ruleValue === null) return
+    if (!values.ruleKey || values.ruleValue === null || !values.effectiveFrom) return
 
     const payload: CreateSalaryRuleRequest = {
       ruleKey: values.ruleKey,
@@ -46,34 +71,24 @@ const SalaryRuleFormModal = ({ open, rule, onCancel, onSubmit }: SalaryRuleFormM
   })
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={640}
-      maskClosable={!isSubmitting}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-blue-50 text-blue-600'>
-            <SettingOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>{isEditing ? 'Cập nhật quy tắc' : 'Thêm quy tắc mới'}</div>
-            <div className='text-xs font-normal text-slate-500'>Tham số dùng để tính bảng lương theo kỳ</div>
-          </div>
-        </Flex>
-      }
+      icon='setting'
+      title={isEditing ? 'Cập nhật quy tắc' : 'Thêm quy tắc mới'}
+      description='Tham số dùng để tính bảng lương theo kỳ'
+      onClose={isSubmitting ? undefined : onCancel}
       footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button type='primary' loading={isSubmitting} onClick={handleSave}>
+          <Button variant='primary' type='submit' form={FORM_ID} loading={isSubmitting}>
             {isEditing ? 'Lưu thay đổi' : 'Tạo quy tắc'}
           </Button>
-        </Flex>
+        </>
       }
     >
-      <form onSubmit={handleSave} noValidate className='mt-4 flex flex-col gap-4'>
+      <form id={FORM_ID} onSubmit={handleSave} noValidate className='flex flex-col gap-4'>
         <SalaryRuleSelection
           control={control}
           errors={errors}
@@ -85,19 +100,30 @@ const SalaryRuleFormModal = ({ open, rule, onCancel, onSubmit }: SalaryRuleFormM
           onRuleKeyChange={() => setValue('ruleValue', null, { shouldValidate: true })}
         />
 
-        <SalaryRuleValueField control={control} errors={errors} unit={unit} />
-
-        <SalaryRuleValidityFields control={control} errors={errors} effectiveFrom={effectiveFrom} />
-
-        <Alert
-          type='info'
-          showIcon
-          icon={<InfoCircleOutlined />}
-          message='Quy tắc cùng mã không được chồng khoảng hiệu lực'
-          description='Nếu cần đổi giá trị theo thời gian, hãy đóng quy tắc cũ và tạo quy tắc mới với ngày bắt đầu phù hợp để giữ lại lịch sử tính lương.'
+        <SalaryRuleValueField
+          control={control}
+          errors={errors}
+          unit={unit}
+          ruleKey={selectedKey}
+          inputErrors={inputErrors}
+          onInvalidChange={handleInvalidChange}
         />
+
+        <SalaryRuleValidityFields
+          control={control}
+          register={register}
+          errors={errors}
+          effectiveFrom={effectiveFrom}
+          inputErrors={inputErrors}
+          onInvalidChange={handleInvalidChange}
+        />
+
+        <Alert tone='info' title='Quy tắc cùng mã không được chồng khoảng hiệu lực'>
+          Nếu cần đổi giá trị theo thời gian, hãy đóng quy tắc cũ và tạo quy tắc mới với ngày bắt đầu phù hợp để giữ lại
+          lịch sử tính lương.
+        </Alert>
       </form>
-    </Modal>
+    </Dialog>
   )
 }
 

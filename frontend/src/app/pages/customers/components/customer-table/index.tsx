@@ -1,6 +1,4 @@
-import { Button, Card, Empty, Flex, Table, Tag, Tooltip, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, EditOutlined, HistoryOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons'
+import { Button, DataTable, IconButton, Pagination, StateView, Tag, type DataColumn } from '@/shared/design-system'
 import type { Customer } from '@/shared/types/customer.type'
 import { formatNumber } from '@/shared/utils/number.util'
 import { CUSTOMER_GROUP_META } from '../../customer.util'
@@ -9,9 +7,11 @@ interface CustomerTableProps {
   data: Customer[]
   isLoading: boolean
   canWrite: boolean
+  /** Trang hiện tại, đếm từ 0 như API */
   page: number
   pageSize: number
   total: number
+  /** Trang đếm từ 1 (giống Ant Design trước đây) để giữ nguyên handler của use-customer-list */
   onPageChange: (page: number, size: number) => void
   onCreate: () => void
   onEdit: (customer: Customer) => void
@@ -19,6 +19,7 @@ interface CustomerTableProps {
   onDelete: (customer: Customer) => void
 }
 
+// Phần bảng và phân trang; khung Card flush cùng thanh lọc nằm ở trang cha
 const CustomerTable = ({
   data,
   isLoading,
@@ -32,147 +33,107 @@ const CustomerTable = ({
   onHistory,
   onDelete
 }: CustomerTableProps) => {
-  const columns: ColumnsType<Customer> = [
+  const columns: DataColumn<Customer>[] = [
     {
-      title: 'Mã khách',
-      dataIndex: 'code',
       key: 'code',
+      title: 'Mã khách',
       width: 120,
-      render: (code: string) => (
-        <Tag color='blue' className='!mr-0 font-medium'>
-          {code}
-        </Tag>
-      )
+      render: (customer) => <span className='sb-mono text-text-strong font-medium'>{customer.code}</span>
     },
     {
-      title: 'Khách hàng',
       key: 'customer',
-      render: (_, customer) => (
+      title: 'Khách hàng',
+      render: (customer) => (
         <div className='min-w-0'>
-          <Typography.Text strong className='text-slate-800'>
-            {customer.name}
-          </Typography.Text>
-          <div className='mt-0.5 line-clamp-1 max-w-[320px] text-xs text-slate-500'>
+          <div className='sb-table__primary'>{customer.name}</div>
+          <div className='sb-table__secondary line-clamp-1 max-w-[320px]'>
             {customer.email || customer.address || 'Chưa có email/địa chỉ'}
           </div>
         </div>
       )
     },
     {
-      title: 'Điện thoại',
-      dataIndex: 'phone',
       key: 'phone',
+      title: 'Điện thoại',
       width: 140,
-      render: (phone: string | null) => phone || <span className='text-slate-400'>—</span>
+      render: (customer) =>
+        customer.phone ? <span className='sb-num'>{customer.phone}</span> : <span className='text-text-muted'>—</span>
     },
     {
-      title: 'Nhóm',
-      dataIndex: 'customerGroup',
       key: 'customerGroup',
+      title: 'Nhóm',
       width: 130,
-      render: (group: Customer['customerGroup']) => {
-        const meta = CUSTOMER_GROUP_META[group]
-        return <Tag color={meta.color}>{meta.label}</Tag>
+      render: (customer) => {
+        const meta = CUSTOMER_GROUP_META[customer.customerGroup]
+        return <Tag tone={meta.tone}>{meta.label}</Tag>
       }
     },
     {
-      title: 'Điểm tích lũy',
-      dataIndex: 'point',
       key: 'point',
+      title: 'Điểm tích lũy',
       width: 130,
+      align: 'num',
+      render: (customer) => <span className='font-medium'>{formatNumber(customer.point)}</span>
+    },
+    {
+      key: 'actions',
+      title: 'Thao tác',
+      width: canWrite ? 130 : 80,
       align: 'right',
-      render: (point: number) => <span className='font-medium text-emerald-600'>{formatNumber(point)}</span>
+      render: (customer) => (
+        <div className='flex justify-end gap-0.5'>
+          <IconButton icon='history' label='Lịch sử hóa đơn' size='sm' onClick={() => onHistory(customer)} />
+          {canWrite && (
+            <>
+              <IconButton icon='edit' label='Sửa khách hàng' size='sm' onClick={() => onEdit(customer)} />
+              <IconButton
+                icon='delete'
+                label='Xóa khách hàng'
+                size='sm'
+                variant='danger-ghost'
+                onClick={() => onDelete(customer)}
+              />
+            </>
+          )}
+        </div>
+      )
     }
   ]
 
-  columns.push({
-    title: 'Thao tác',
-    key: 'actions',
-    width: canWrite ? 150 : 70,
-    align: 'right',
-    render: (_, customer) => (
-      <Flex justify='flex-end' gap={2}>
-        <Tooltip title='Lịch sử hóa đơn'>
-          <Button
-            type='text'
-            icon={<HistoryOutlined />}
-            onClick={() => onHistory(customer)}
-            aria-label='Lịch sử hóa đơn'
-          />
-        </Tooltip>
-        {canWrite && (
-          <>
-            <Tooltip title='Sửa khách hàng'>
-              <Button
-                type='text'
-                icon={<EditOutlined />}
-                onClick={() => onEdit(customer)}
-                aria-label='Sửa khách hàng'
-              />
-            </Tooltip>
-            <Tooltip title='Xóa khách hàng'>
-              <Button
-                type='text'
-                danger
-                icon={<DeleteOutlined />}
-                onClick={() => onDelete(customer)}
-                aria-label='Xóa khách hàng'
-              />
-            </Tooltip>
-          </>
-        )}
-      </Flex>
-    )
-  })
-
   return (
-    <Card
-      className='!rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={8}>
-          <TeamOutlined className='text-sky-600' />
-          <span>Danh sách khách hàng</span>
-          <Tag className='!mr-0' color='blue'>
-            {total}
-          </Tag>
-        </Flex>
-      }
-    >
-      <Table<Customer>
+    <>
+      <DataTable<Customer>
+        layout='fit'
         rowKey='id'
         columns={columns}
-        dataSource={data}
+        rows={data}
         loading={isLoading}
-        scroll={{ x: 780 }}
-        locale={{
-          emptyText: (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <Flex vertical gap={8} align='center'>
-                  <span className='text-slate-500'>Chưa có khách hàng nào phù hợp</span>
-                  {canWrite && (
-                    <Button type='primary' ghost icon={<PlusOutlined />} onClick={onCreate}>
-                      Thêm khách hàng đầu tiên
-                    </Button>
-                  )}
-                </Flex>
-              }
-            />
-          )
-        }}
-        pagination={{
-          current: page + 1,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 20, 50],
-          showTotal: (count, range) => `${range[0]}–${range[1]} trong ${count} khách hàng`,
-          onChange: onPageChange,
-          className: '!mb-0 !mt-4'
-        }}
+        empty={
+          <StateView
+            compact
+            kind='empty'
+            title='Chưa có khách hàng nào phù hợp'
+            actions={
+              canWrite && (
+                <Button size='sm' icon='plus' onClick={onCreate}>
+                  Thêm khách hàng đầu tiên
+                </Button>
+              )
+            }
+          />
+        }
       />
-    </Card>
+      <div className='border-border-subtle border-t px-[18px] py-3'>
+        <Pagination
+          page={page + 1}
+          pageSize={pageSize}
+          total={total}
+          unit='khách hàng'
+          onChange={(nextPage) => onPageChange(nextPage, pageSize)}
+          onPageSizeChange={(nextSize) => onPageChange(1, nextSize)}
+        />
+      </div>
+    </>
   )
 }
 

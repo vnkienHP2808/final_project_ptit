@@ -1,7 +1,9 @@
 .env
 backend/.env
 frontend/.env
+AI_service/.env
 ai/.env
+PLATFORM_API_CONTRACT.md
 
 /target/
 /backend/target/
@@ -17,6 +19,15 @@ frontend/docs/
 *.iml
 .vscode/
 
+# Log chạy ứng dụng và công cụ: chỉ lưu cục bộ, không đưa lên GitHub
+*.log
+*.log.*
+*.pid
+
+# Kế hoạch làm việc cục bộ của trợ lý.
+/docs/plans/
+/docs/specs/
+
 Đồ án.md
 GiaiThich_CoSoDuLieu_Full_v3.md
 # UC17: file may cham cong tu nhan (chi giu cau truc thu muc)
@@ -29,3 +40,70 @@ attendance-inbox/processed/*
 !attendance-inbox/processed/.gitkeep
 attendance-inbox/error/*
 !attendance-inbox/error/.gitkeep
+
+# ---------------------------------------------------------------- AI Service (AI_service/)
+# Bí mật: khóa OpenRouter, khóa JWT dùng chung, mật khẩu DB (chỉ đẩy AI_service/.env.example)
+AI_service/.env.test
+# Môi trường ảo Python do `uv sync` tạo ra
+AI_service/.venv/
+# Cache của Python, pytest, ruff, mypy và báo cáo coverage
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+# Ghi chú và kế hoạch làm việc cục bộ của trợ lý AI
+.superpowers/
+.claude/
+.markdown-collab/
+# Database backups and transient integration-test artifacts
+AI_service/backups/
+db/backups/
+db/product-images/cache/
+db/product-images/candidates.json
+db/product-images/live-candidates.json
+AI_service/.test-tmp*/
+
+# Documentation, review exports and run output stay on the local machine.
+docs/
+doc/
+*.md
+*.markdown
+*.mdx
+*.rst
+*.doc
+*.docx
+*.pdf
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.log
+*.log.*
+*.pid
+*.stdout
+*.stderr
+*.trace
+*.har
+/reports/
+/artifacts/
+/screenshots/
+/test-results/
+/playwright-report/
+/AI_service/tests/eval/results/
+/AI_service/tests/eval/artifacts/
+/AI_service/tests/eval/figures/
+/AI_service/tests/eval/reviews/
+
+# Runtime prompts, corpus/test input and the tested API schema are source assets.
+!/AI_service/app/prompts/*.md
+!/AI_service/app/data/**
+!/AI_service/tests/fixtures/**
+!/AI_service/docs/
+/AI_service/docs/*
+!/AI_service/docs/integration/
+/AI_service/docs/integration/*
+!/AI_service/docs/integration/openapi.json

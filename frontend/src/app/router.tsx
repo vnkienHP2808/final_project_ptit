@@ -14,12 +14,14 @@ import {
   SALARY_RULE_ROLES,
   STOCKTAKE_ROLES,
   SUPPLIER_READ_ROLES,
+  TAX_ALERT_ROLES,
   TAX_CATEGORY_ROLES
 } from '@/shared/constants/menu.constant'
 import MainLayout from './layout/main'
 
 // /login và /403 trang công khai; các trang còn lại qua ProtectedRoute rồi vào MainLayout (header đăng xuất + footer)
 const router: RouteObject[] = [
+  { path: '/gioi-thieu', lazy: () => import('./pages/hero').then((m) => ({ Component: m.default })) },
   { path: '/login', lazy: () => import('./pages/login').then((m) => ({ Component: m.default })) },
   {
     path: '/',
@@ -30,6 +32,14 @@ const router: RouteObject[] = [
     ),
     children: [
       { index: true, lazy: () => import('./pages/dashboard').then((m) => ({ Component: m.default })) },
+      // Trợ lý thuế: mọi vai trò đã đăng nhập (nhóm quyền chat của AI là *)
+      { path: 'assistant', lazy: () => import('./pages/assistant').then((m) => ({ Component: m.default })) },
+      // Kho luật: mọi vai trò xem; nút ghi chỉ hiện với người duyệt (quyền thật do proxy Java chặn)
+      { path: 'legal', lazy: () => import('./pages/legal').then((m) => ({ Component: m.default })) },
+      {
+        path: 'legal/read/:documentId?',
+        lazy: () => import('./pages/legal-reader').then((m) => ({ Component: m.default }))
+      },
       {
         // Route chặn theo vai trò, trang con vẫn lazy-load bình thường
         element: <ProtectedRoute roles={COMPANY_ROLES} />,
@@ -59,6 +69,10 @@ const router: RouteObject[] = [
           {
             path: 'products',
             lazy: () => import('./pages/products').then((m) => ({ Component: m.default }))
+          },
+          {
+            path: 'products/:id',
+            lazy: () => import('./pages/products/detail').then((m) => ({ Component: m.default }))
           }
         ]
       },
@@ -104,6 +118,16 @@ const router: RouteObject[] = [
           {
             path: 'tax-categories',
             lazy: () => import('./pages/tax-categories').then((m) => ({ Component: m.default }))
+          }
+        ]
+      },
+      {
+        // Cảnh báo thuế suất (Luồng 2): kế toán và chủ doanh nghiệp xử lý cảnh báo, chạy quét
+        element: <ProtectedRoute roles={TAX_ALERT_ROLES} />,
+        children: [
+          {
+            path: 'tax-alerts',
+            lazy: () => import('./pages/tax-alerts').then((m) => ({ Component: m.default }))
           }
         ]
       },

@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Flex, Modal, Select, Spin, Tag, Typography } from 'antd'
-import { SearchOutlined, TagsOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  Button,
+  DataTable,
+  Dialog,
+  Field,
+  SearchInput,
+  StateView,
+  Tag,
+  type DataColumn
+} from '@/shared/design-system'
 import productService from '@/shared/services/product.service'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import type { ProductSummary } from '@/shared/types/product.type'
@@ -14,18 +23,42 @@ interface AssignProductsModalProps {
   onSubmit: (productIds: number[]) => Promise<boolean>
 }
 
+type RowKey = string | number
+
+const COLUMNS: DataColumn<ProductSummary>[] = [
+  {
+    key: 'name',
+    title: 'Sản phẩm',
+    render: (product) => (
+      <span className='min-w-0 truncate'>
+        <span className='text-text-strong'>{product.name}</span>{' '}
+        <span className='text-text-muted text-xs'>({product.unit})</span>
+      </span>
+    )
+  },
+  {
+    key: 'taxName',
+    title: 'Thuế hiện tại',
+    width: 150,
+    align: 'right',
+    render: (product) => (product.taxName ? <Tag>{product.taxName}</Tag> : <Tag tone='warning'>Chưa gán thuế</Tag>)
+  }
+]
+
 const AssignProductsModal = ({ open, category, onCancel, onSubmit }: AssignProductsModalProps) => {
   const [products, setProducts] = useState<ProductSummary[]>([])
   const [search, setSearch] = useState('')
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  // Giữ cả thông tin sản phẩm đã chọn để hiện thẻ chọn khi kết quả tìm kiếm không còn chứa sản phẩm đó
+  const [selected, setSelected] = useState<ProductSummary[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const selectedIds = selected.map((product) => product.productId)
 
   // Mở modal thì bắt đầu lại từ đầu, tránh dính lựa chọn của lần trước
   useEffect(() => {
     if (!open) return
-    setSelectedIds([])
+    setSelected([])
     setSearch('')
     setLoadError(null)
   }, [open, category?.id])
@@ -57,6 +90,20 @@ const AssignProductsModal = ({ open, category, onCancel, onSubmit }: AssignProdu
     }
   }, [open, search])
 
+  // Bảng chỉ biết các dòng đang hiện: giữ nguyên lựa chọn ngoài kết quả tìm kiếm, theo đúng thứ tự đã chọn
+  const handleSelectChange = (keys: RowKey[]) => {
+    const visibleIds = new Set(products.map((product) => product.productId))
+    setSelected((current) => {
+      const kept = current.filter((product) => !visibleIds.has(product.productId) || keys.includes(product.productId))
+      const keptIds = new Set(kept.map((product) => product.productId))
+      const added = products.filter((product) => keys.includes(product.productId) && !keptIds.has(product.productId))
+      return [...kept, ...added]
+    })
+  }
+
+  const removeSelected = (productId: number) =>
+    setSelected((current) => current.filter((product) => product.productId !== productId))
+
   const handleSubmit = async () => {
     if (selectedIds.length === 0) return
     setIsSubmitting(true)
@@ -69,107 +116,97 @@ const AssignProductsModal = ({ open, category, onCancel, onSubmit }: AssignProdu
   }
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onCancel={onCancel}
-      width={620}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-blue-50 text-blue-600'>
-            <TagsOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>Gán thuế cho sản phẩm</div>
-            <div className='text-xs font-normal text-slate-500'>Chọn các sản phẩm sẽ dùng mức thuế này</div>
-          </div>
-        </Flex>
-      }
-      maskClosable={!isSubmitting}
+      size='md'
+      icon='tags'
+      title='Gán thuế cho sản phẩm'
+      description='Chọn các sản phẩm sẽ dùng mức thuế này'
+      onClose={isSubmitting ? undefined : onCancel}
       footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
           <Button
-            type='primary'
+            variant='primary'
             loading={isSubmitting}
             disabled={selectedIds.length === 0 || Boolean(loadError)}
             onClick={handleSubmit}
           >
             Gán cho {selectedIds.length > 0 ? `${selectedIds.length} sản phẩm` : 'sản phẩm'}
           </Button>
-        </Flex>
+        </>
       }
     >
-      <div className='mt-4 flex flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         {category && (
           <Alert
-            type='success'
-            showIcon
-            message={
+            tone='success'
+            title={
               <span>
                 Mức thuế áp dụng: <strong>{category.name}</strong> ({formatTaxRate(category.rate)}%)
               </span>
             }
-            description='Sản phẩm sau khi gán sẽ dùng thuế suất này khi bán hàng. Sản phẩm đã gán mức thuế khác sẽ được thay thế.'
-          />
+          >
+            Sản phẩm sau khi gán sẽ dùng thuế suất này khi bán hàng. Sản phẩm đã gán mức thuế khác sẽ được thay thế.
+          </Alert>
         )}
 
-        <div>
-          <div className='mb-1.5 text-sm font-medium text-slate-700'>Sản phẩm cần áp dụng</div>
-          <Select
-            mode='multiple'
-            value={selectedIds}
-            onChange={(values: number[]) => setSelectedIds(values)}
-            showSearch
-            filterOption={false}
-            onSearch={setSearch}
+        <Field label='Sản phẩm cần áp dụng' htmlFor='assign-products-search'>
+          <SearchInput
+            id='assign-products-search'
+            value={search}
+            onChange={setSearch}
             placeholder='Tìm theo tên sản phẩm...'
-            className='w-full'
-            size='large'
-            allowClear
-            notFoundContent={
-              isLoading ? (
-                <Flex justify='center' className='py-3'>
-                  <Spin size='small' />
-                </Flex>
-              ) : (
-                <span className='text-slate-400'>Không tìm thấy sản phẩm phù hợp</span>
-              )
-            }
-            options={products.map((product) => ({
-              value: product.productId,
-              label: (
-                <Flex align='center' justify='space-between' gap={12}>
-                  <span className='min-w-0 truncate'>
-                    {product.name} <span className='text-xs text-slate-400'>({product.unit})</span>
-                  </span>
-                  {product.taxName ? (
-                    <Tag className='!mr-0 shrink-0 text-[11px]'>{product.taxName}</Tag>
-                  ) : (
-                    <Tag className='!mr-0 shrink-0 text-[11px]' color='orange'>
-                      Chưa gán thuế
-                    </Tag>
-                  )}
-                </Flex>
-              )
-            }))}
-            suffixIcon={isLoading ? <Spin size='small' /> : <SearchOutlined />}
+            autoComplete='off'
+            data-autofocus
           />
-        </div>
+        </Field>
 
-        {loadError && (
-          <Alert type='error' showIcon message='Không tải được danh sách sản phẩm' description={loadError} />
+        {selected.length > 0 && (
+          <div className='flex flex-wrap items-center gap-1.5'>
+            {selected.map((product) => (
+              <Tag key={product.productId} onRemove={() => removeSelected(product.productId)}>
+                {product.name}
+              </Tag>
+            ))}
+            <Button size='sm' variant='link' onClick={() => setSelected([])}>
+              Bỏ chọn tất cả
+            </Button>
+          </div>
         )}
 
-        <div className='rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2.5'>
-          <Typography.Text className='text-xs text-slate-500'>
-            Đã chọn <strong className='text-slate-700'>{selectedIds.length}</strong> sản phẩm
+        {loadError ? (
+          <Alert tone='danger' title='Không tải được danh sách sản phẩm'>
+            {loadError}
+          </Alert>
+        ) : (
+          <div className='border-border-subtle rounded-control overflow-hidden border'>
+            <DataTable<ProductSummary>
+              rowKey='productId'
+              columns={COLUMNS}
+              rows={products}
+              loading={isLoading}
+              loadingRows={4}
+              compact
+              selectable
+              selected={selectedIds}
+              onSelectChange={handleSelectChange}
+              maxHeight={320}
+              empty={<StateView compact kind='no-results' title='Không tìm thấy sản phẩm phù hợp' />}
+            />
+          </div>
+        )}
+
+        <div className='border-border-default bg-surface-subtle rounded-control border border-dashed px-3 py-2.5'>
+          <span className='text-text-muted text-xs'>
+            Đã chọn <strong className='text-text-body'>{selectedIds.length}</strong> sản phẩm
             {selectedIds.length === 0 && ' – chọn ít nhất một sản phẩm để tiếp tục'}
-          </Typography.Text>
+          </span>
         </div>
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 

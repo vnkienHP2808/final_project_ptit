@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { CheckCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import purchaseOrderService from '@/shared/services/purchase-order.service'
 import type {
@@ -18,7 +17,7 @@ interface UsePurchaseOrderActionsOptions {
 
 const usePurchaseOrderActions = ({ onReload, onGoToFirstPage }: UsePurchaseOrderActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isCreateOpen, setCreateOpen] = useState(false)
   const [editingOrder, setEditingOrder] = useState<PurchaseOrderDetail | null>(null)
@@ -65,49 +64,48 @@ const usePurchaseOrderActions = ({ onReload, onGoToFirstPage }: UsePurchaseOrder
     }
   }
 
-  const handleComplete = (order: PurchaseOrderListItem) => {
-    modal.confirm({
+  const handleComplete = async (order: PurchaseOrderListItem) => {
+    const ok = await confirm({
       title: `Chốt phiếu nhập ${order.code}?`,
-      icon: <CheckCircleOutlined className='text-emerald-500' />,
-      content: 'Phiếu sẽ chuyển sang Hoàn tất, tăng tồn kho, cập nhật giá vốn trung bình và ghi công nợ nhà cung cấp.',
-      okText: 'Chốt phiếu',
-      cancelText: 'Hủy',
-      onOk: async () => {
-        setLoadingActionId(order.id)
-        try {
-          const response = await purchaseOrderService.complete(order.id)
-          showSuccess(`${response.data.message} · ${response.data.data.code}`)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        } finally {
-          setLoadingActionId(null)
-        }
-      }
+      description:
+        'Phiếu sẽ chuyển sang Hoàn tất, tăng tồn kho, cập nhật giá vốn trung bình và ghi công nợ nhà cung cấp.',
+      confirmText: 'Chốt phiếu',
+      cancelText: 'Hủy'
     })
+    if (!ok) return
+
+    setLoadingActionId(order.id)
+    try {
+      const response = await purchaseOrderService.complete(order.id)
+      showSuccess(`${response.data.message} · ${response.data.data.code}`)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    } finally {
+      setLoadingActionId(null)
+    }
   }
 
-  const handleCancel = (order: PurchaseOrderListItem) => {
-    modal.confirm({
+  const handleCancel = async (order: PurchaseOrderListItem) => {
+    const ok = await confirm({
       title: `Hủy phiếu nhập ${order.code}?`,
-      icon: <ExclamationCircleOutlined className='text-rose-500' />,
-      content: 'Phiếu nháp sẽ chuyển sang Đã hủy. Hành động này không thể hoàn tác.',
-      okText: 'Hủy phiếu',
+      description: 'Phiếu nháp sẽ chuyển sang Đã hủy. Hành động này không thể hoàn tác.',
+      confirmText: 'Hủy phiếu',
       cancelText: 'Giữ lại',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        setLoadingActionId(order.id)
-        try {
-          const response = await purchaseOrderService.cancel(order.id)
-          showSuccess(`${response.data.message} · ${response.data.data.code}`)
-          onReload()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        } finally {
-          setLoadingActionId(null)
-        }
-      }
+      tone: 'danger'
     })
+    if (!ok) return
+
+    setLoadingActionId(order.id)
+    try {
+      const response = await purchaseOrderService.cancel(order.id)
+      showSuccess(`${response.data.message} · ${response.data.data.code}`)
+      onReload()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    } finally {
+      setLoadingActionId(null)
+    }
   }
 
   return {

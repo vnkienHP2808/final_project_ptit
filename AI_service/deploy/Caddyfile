@@ -1,0 +1,23 @@
+chat.tuannaw.id.vn {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy same-origin
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    }
+    handle /dev-api/* {
+        reverse_proxy 127.0.0.1:8011
+    }
+    handle /healthz {
+        reverse_proxy 127.0.0.1:8011
+    }
+    handle {
+        root * /opt/chatbot-test/test_ui/dist
+        file_server
+    }
+}
+
+54-206-62-8.sslip.io {
+    redir https://chat.tuannaw.id.vn{uri} permanent
+}

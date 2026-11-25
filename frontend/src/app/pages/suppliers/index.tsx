@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Tabs } from 'antd'
+import { Alert, Button, Card, Tabs } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import { SUPPLIER_DEBT_ROLES, SUPPLIER_READ_ROLES, SUPPLIER_WRITE_ROLES } from '@/shared/constants/menu.constant'
 import SupplierHeader from './components/supplier-header'
@@ -16,9 +16,12 @@ import useSupplierList from './hooks/use-supplier-list'
 import useSupplierDebtList from './hooks/use-supplier-debt-list'
 import useSupplierActions from './hooks/use-supplier-actions'
 
+const SUPPLIERS_TAB = 'suppliers'
+const DEBTS_TAB = 'debts'
+
 const SuppliersPage = () => {
   const { user } = useAuthenHook()
-  const [activeTab, setActiveTab] = useState('suppliers')
+  const [activeTab, setActiveTab] = useState(SUPPLIERS_TAB)
 
   const supplierList = useSupplierList()
   const debtList = useSupplierDebtList()
@@ -56,13 +59,17 @@ const SuppliersPage = () => {
   const canManageDebt = user?.roles.some((role) => SUPPLIER_DEBT_ROLES.includes(role)) ?? false
   const canRead = user?.roles.some((role) => SUPPLIER_READ_ROLES.includes(role)) ?? false
 
+  // Tab công nợ chỉ có với kế toán và chủ cửa hàng
+  const currentTab = activeTab === DEBTS_TAB && canManageDebt ? DEBTS_TAB : SUPPLIERS_TAB
+
   const reloadAll = () => {
     supplierList.reload()
     debtList.reload()
   }
 
+  // Thanh lọc, bảng và phân trang chung một thẻ flush theo quy ước của design system
   const supplierTab = (
-    <div className='flex flex-col gap-4'>
+    <Card flush title='Danh sách nhà cung cấp' icon='shop'>
       <SupplierToolbar
         search={supplierList.search}
         status={supplierList.status}
@@ -72,17 +79,19 @@ const SuppliersPage = () => {
       />
 
       {supplierList.loadError ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được danh sách nhà cung cấp'
-          description={supplierList.loadError}
-          action={
-            <Button size='small' onClick={supplierList.reload}>
-              Thử lại
-            </Button>
-          }
-        />
+        <div className='p-[18px]'>
+          <Alert
+            tone='danger'
+            title='Không tải được danh sách nhà cung cấp'
+            actions={
+              <Button size='sm' icon='reload' onClick={supplierList.reload}>
+                Thử lại
+              </Button>
+            }
+          >
+            {supplierList.loadError}
+          </Alert>
+        </div>
       ) : (
         <SupplierTable
           data={supplierList.suppliers}
@@ -99,11 +108,11 @@ const SuppliersPage = () => {
           onUnlock={handleUnlock}
         />
       )}
-    </div>
+    </Card>
   )
 
   const debtTab = (
-    <div className='flex flex-col gap-4'>
+    <Card flush title='Công nợ phải trả' icon='wallet'>
       <SupplierDebtToolbar
         search={debtList.search}
         total={debtList.total}
@@ -111,17 +120,19 @@ const SuppliersPage = () => {
       />
 
       {debtList.loadError ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được danh sách công nợ'
-          description={debtList.loadError}
-          action={
-            <Button size='small' onClick={debtList.reload}>
-              Thử lại
-            </Button>
-          }
-        />
+        <div className='p-[18px]'>
+          <Alert
+            tone='danger'
+            title='Không tải được danh sách công nợ'
+            actions={
+              <Button size='sm' icon='reload' onClick={debtList.reload}>
+                Thử lại
+              </Button>
+            }
+          >
+            {debtList.loadError}
+          </Alert>
+        </div>
       ) : (
         <SupplierDebtTable
           data={debtList.debts}
@@ -133,11 +144,11 @@ const SuppliersPage = () => {
           onDetail={openDebtModal}
         />
       )}
-    </div>
+    </Card>
   )
 
   return (
-    <div className='mx-auto flex max-w-6xl flex-col gap-5'>
+    <div className='flex w-full min-w-0 flex-col gap-5'>
       <SupplierHeader
         isLoading={supplierList.isLoading || debtList.isLoading}
         canWrite={canWrite && canRead}
@@ -146,18 +157,21 @@ const SuppliersPage = () => {
       />
 
       <Tabs
-        activeKey={activeTab}
+        value={currentTab}
         onChange={setActiveTab}
-        items={[
-          { key: 'suppliers', label: 'Nhà cung cấp', children: supplierTab },
-          ...(canManageDebt ? [{ key: 'debts', label: 'Công nợ phải trả', children: debtTab }] : [])
+        tabs={[
+          { value: SUPPLIERS_TAB, label: 'Nhà cung cấp' },
+          ...(canManageDebt ? [{ value: DEBTS_TAB, label: 'Công nợ phải trả' }] : [])
         ]}
       />
+
+      {currentTab === DEBTS_TAB ? debtTab : supplierTab}
 
       <SupplierFormModal open={isFormOpen} supplier={editingSupplier} onCancel={closeFormModal} onSubmit={handleSave} />
 
       <SupplierHistoryModal open={Boolean(historySupplier)} supplier={historySupplier} onCancel={closeHistoryModal} />
 
+      {/* Hộp trả tiền mở chồng lên hộp chi tiết công nợ: Esc chỉ đóng lớp trên cùng */}
       <SupplierDebtDetailModal
         open={Boolean(debtSupplier)}
         supplier={debtSupplier}

@@ -1,8 +1,9 @@
+import type { Tone } from '@/shared/design-system'
 import type { SalaryRuleKey, SalaryRuleType, SalaryRuleUnit } from '@/shared/types/salary-rule.type'
 
 interface SalaryRuleTypeMeta {
   label: string
-  color: string
+  tone: Tone
   description: string
 }
 
@@ -17,27 +18,27 @@ const SALARY_RULE_TYPES: SalaryRuleType[] = ['MINIMUM_WAGE', 'INSURANCE', 'TAX',
 const SALARY_RULE_TYPE_META: Record<SalaryRuleType, SalaryRuleTypeMeta> = {
   MINIMUM_WAGE: {
     label: 'Lương tối thiểu vùng',
-    color: 'blue',
+    tone: 'info',
     description: 'Mức sàn lương theo từng vùng kinh tế'
   },
   INSURANCE: {
     label: 'Bảo hiểm',
-    color: 'cyan',
+    tone: 'neutral',
     description: 'Tỷ lệ đóng, sàn và trần đóng bảo hiểm'
   },
   TAX: {
     label: 'Thuế TNCN',
-    color: 'purple',
+    tone: 'warning',
     description: 'Giảm trừ gia cảnh và các tỷ lệ khấu trừ thuế'
   },
   OVERTIME: {
     label: 'Làm thêm giờ',
-    color: 'orange',
+    tone: 'attention',
     description: 'Hệ số nhân cho giờ làm thêm'
   },
   WORK: {
     label: 'Thời gian làm việc',
-    color: 'green',
+    tone: 'success',
     description: 'Số giờ công chuẩn trong ngày'
   }
 }
@@ -81,12 +82,17 @@ const SALARY_RULE_KEY_META: Record<SalaryRuleKey, SalaryRuleKeyMeta> = {
   WORK_HOURS_PER_DAY: { type: 'WORK', unit: 'HOURS', label: 'Số giờ của một ngày công' }
 }
 
-const SALARY_RULE_KEY_OPTIONS = SALARY_RULE_TYPES.map((type) => ({
-  label: SALARY_RULE_TYPE_META[type].label,
-  options: (Object.keys(SALARY_RULE_KEY_META) as SalaryRuleKey[])
+interface SalaryRuleKeyOption {
+  value: SalaryRuleKey
+  label: string
+}
+
+// Danh sách phẳng, xếp theo thứ tự nhóm để ô chọn mã gom các mã cùng nhóm cạnh nhau
+const SALARY_RULE_KEY_OPTIONS: SalaryRuleKeyOption[] = SALARY_RULE_TYPES.flatMap((type) =>
+  (Object.keys(SALARY_RULE_KEY_META) as SalaryRuleKey[])
     .filter((key) => SALARY_RULE_KEY_META[key].type === type)
     .map((key) => ({ value: key, label: SALARY_RULE_KEY_META[key].label }))
-}))
+)
 
 export {
   SALARY_RULE_TYPES,
@@ -95,4 +101,4 @@ export {
   SALARY_RULE_KEY_OPTIONS,
   SALARY_RULE_UNIT_LABELS
 }
-export type { SalaryRuleTypeMeta, SalaryRuleKeyMeta }
+export type { SalaryRuleTypeMeta, SalaryRuleKeyMeta, SalaryRuleKeyOption }

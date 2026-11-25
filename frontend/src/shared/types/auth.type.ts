@@ -1,5 +1,13 @@
 // Mã vai trò theo bảng roles trong db/init.sql
-type RoleCode = 'ADMIN' | 'OWNER' | 'HR_STAFF' | 'WAREHOUSE_STAFF' | 'SALES_STAFF' | 'ACCOUNTANT'
+type RoleCode =
+  | 'ADMIN'
+  | 'OWNER'
+  | 'HR_STAFF'
+  | 'WAREHOUSE_STAFF'
+  | 'SALES_STAFF'
+  | 'ACCOUNTANT'
+  // Người duyệt kho luật và câu trả lời thuế (db/migrations/002_ai_inputs.sql)
+  | 'TAX_REVIEWER'
 
 interface LoginRequest {
   username: string

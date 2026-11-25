@@ -1,8 +1,6 @@
-import { useEffect } from 'react'
-import { Button, Flex, Input, InputNumber, Modal, Select } from 'antd'
-import { ShopOutlined } from '@ant-design/icons'
+import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import FormField from '@/shared/components/form-field'
+import { Button, Dialog, Field, Input, Money, MoneyInput, Select, Textarea } from '@/shared/design-system'
 import type { CreateSupplierRequest, PaymentTerm, Supplier, UpdateSupplierRequest } from '@/shared/types/supplier.type'
 import { PAYMENT_TERM_META } from '../../supplier.util'
 
@@ -21,7 +19,8 @@ interface SupplierFormValues {
   address: string
   contactPerson: string
   paymentTerm: PaymentTerm
-  openingBalance: number
+  // null khi ô trống: luật required cũ báo lỗi thay vì ngầm lưu 0
+  openingBalance: number | null
 }
 
 const EMPTY_FORM: SupplierFormValues = {
@@ -34,6 +33,11 @@ const EMPTY_FORM: SupplierFormValues = {
   paymentTerm: 'COD',
   openingBalance: 0
 }
+
+const PAYMENT_TERM_OPTIONS = (Object.keys(PAYMENT_TERM_META) as PaymentTerm[]).map((value) => ({
+  value,
+  label: `${PAYMENT_TERM_META[value].label} – ${PAYMENT_TERM_META[value].description}`
+}))
 
 const toFormValues = (supplier: Supplier | null): SupplierFormValues =>
   supplier
@@ -51,18 +55,31 @@ const toFormValues = (supplier: Supplier | null): SupplierFormValues =>
 
 const SupplierFormModal = ({ open, supplier, onCancel, onSubmit }: SupplierFormModalProps) => {
   const isEditing = Boolean(supplier)
+  // Ô dư nợ đầu kỳ gõ sai: MoneyInput trả null như ô trống, nên giữ câu lỗi riêng để chặn lưu thay vì lưu thành 0
+  const [openingError, setOpeningError] = useState<string | null>(null)
+  const openingErrorRef = useRef<string | null>(null)
   const {
     control,
+    register,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting }
   } = useForm<SupplierFormValues>({ defaultValues: EMPTY_FORM })
 
+  const handleOpeningInvalid = (message: string | null) => {
+    openingErrorRef.current = message
+    setOpeningError(message)
+  }
+
   useEffect(() => {
-    if (open) reset(toFormValues(supplier))
+    if (!open) return
+    reset(toFormValues(supplier))
+    handleOpeningInvalid(null)
   }, [open, supplier, reset])
 
   const handleSave = handleSubmit(async (values) => {
+    if (openingErrorRef.current) return
+
     const common = {
       name: values.name.trim(),
       taxCode: values.taxCode.trim(),
@@ -75,182 +92,165 @@ const SupplierFormModal = ({ open, supplier, onCancel, onSubmit }: SupplierFormM
 
     const payload: CreateSupplierRequest | UpdateSupplierRequest = isEditing
       ? common
-      : { ...common, openingBalance: Number(values.openingBalance) }
+      : { ...common, openingBalance: Number(values.openingBalance ?? 0) }
 
     const isSaved = await onSubmit(payload, supplier?.id)
     if (isSaved) onCancel()
   })
 
+  const hasOpeningError = !isEditing && Boolean(openingError)
+
   return (
-    <Modal
+    <Dialog
       open={open}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-emerald-50 text-emerald-600'>
-            <ShopOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>
-              {isEditing ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp mới'}
-            </div>
-            <div className='text-xs font-normal text-slate-500'>
-              Mã nhà cung cấp được hệ thống tự sinh theo dạng NCC-#####
-            </div>
-          </div>
-        </Flex>
-      }
-      onCancel={onCancel}
-      width={680}
-      maskClosable={!isSubmitting}
+      size='md'
+      icon='shop'
+      title={isEditing ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp mới'}
+      // Đang lưu thì không cho đóng bằng Esc, nền hay nút X (thay maskClosable của Modal cũ)
+      onClose={isSubmitting ? undefined : onCancel}
       footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
+        <>
+          <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
             Hủy
           </Button>
-          <Button type='primary' loading={isSubmitting} onClick={handleSave}>
+          <Button
+            variant='primary'
+            type='submit'
+            form='supplier-form'
+            loading={isSubmitting}
+            disabled={hasOpeningError}
+          >
             {isEditing ? 'Lưu thay đổi' : 'Tạo nhà cung cấp'}
           </Button>
-        </Flex>
+        </>
       }
     >
-      <form onSubmit={handleSave} noValidate className='mt-4 flex flex-col gap-4'>
+      <form id='supplier-form' onSubmit={handleSave} noValidate className='flex flex-col gap-4'>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-          <FormField label='Tên nhà cung cấp' required error={errors.name?.message}>
-            <Controller
-              control={control}
-              name='name'
-              rules={{
+          <Field label='Tên nhà cung cấp' htmlFor='supplier-name' required error={errors.name?.message}>
+            <Input
+              id='supplier-name'
+              placeholder='Ví dụ: Công ty TNHH Thực phẩm An Phát'
+              maxLength={255}
+              autoComplete='off'
+              data-autofocus
+              error={!!errors.name}
+              {...register('name', {
                 required: 'Vui lòng nhập tên nhà cung cấp',
                 maxLength: { value: 255, message: 'Tên tối đa 255 ký tự' },
                 validate: (value) => value.trim().length > 0 || 'Vui lòng nhập tên nhà cung cấp'
-              }}
-              render={({ field }) => (
-                <Input
-                  {...field}
-                  placeholder='Ví dụ: Công ty TNHH Thực phẩm An Phát'
-                  maxLength={255}
-                  status={errors.name ? 'error' : undefined}
-                />
-              )}
+              })}
             />
-          </FormField>
+          </Field>
 
-          <FormField label='Mã số thuế' required error={errors.taxCode?.message} hint='10 hoặc 13 chữ số.'>
-            <Controller
-              control={control}
-              name='taxCode'
-              rules={{
+          <Field
+            label='Mã số thuế'
+            htmlFor='supplier-tax-code'
+            required
+            error={errors.taxCode?.message}
+            hint='10 hoặc 13 chữ số.'
+          >
+            <Input
+              id='supplier-tax-code'
+              placeholder='0123456789'
+              maxLength={13}
+              inputMode='numeric'
+              autoComplete='off'
+              className='sb-mono'
+              error={!!errors.taxCode}
+              {...register('taxCode', {
                 required: 'Vui lòng nhập mã số thuế',
                 pattern: { value: /^\d{10}(\d{3})?$/, message: 'Mã số thuế phải là 10 hoặc 13 chữ số' }
-              }}
-              render={({ field }) => (
-                <Input
-                  {...field}
-                  placeholder='0123456789'
-                  maxLength={13}
-                  status={errors.taxCode ? 'error' : undefined}
-                />
-              )}
+              })}
             />
-          </FormField>
+          </Field>
 
-          <FormField label='Số điện thoại' required error={errors.phone?.message} hint='10 số, bắt đầu bằng 0.'>
-            <Controller
-              control={control}
-              name='phone'
-              rules={{
+          <Field
+            label='Số điện thoại'
+            htmlFor='supplier-phone'
+            required
+            error={errors.phone?.message}
+            hint='10 số, bắt đầu bằng 0.'
+          >
+            <Input
+              id='supplier-phone'
+              placeholder='0900000000'
+              maxLength={10}
+              inputMode='tel'
+              autoComplete='off'
+              error={!!errors.phone}
+              {...register('phone', {
                 required: 'Vui lòng nhập số điện thoại',
                 pattern: { value: /^0\d{9}$/, message: 'Số điện thoại phải gồm 10 số và bắt đầu bằng 0' }
-              }}
-              render={({ field }) => (
-                <Input {...field} placeholder='0900000000' maxLength={10} status={errors.phone ? 'error' : undefined} />
-              )}
+              })}
             />
-          </FormField>
+          </Field>
 
-          <FormField label='Email' required error={errors.email?.message}>
-            <Controller
-              control={control}
-              name='email'
-              rules={{
+          <Field label='Email' htmlFor='supplier-email' required error={errors.email?.message}>
+            <Input
+              id='supplier-email'
+              type='email'
+              placeholder='nhacungcap@example.com'
+              maxLength={100}
+              autoComplete='off'
+              error={!!errors.email}
+              {...register('email', {
                 required: 'Vui lòng nhập email',
                 maxLength: { value: 100, message: 'Email tối đa 100 ký tự' },
                 validate: (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) || 'Email không đúng định dạng'
-              }}
-              render={({ field }) => (
-                <Input
-                  {...field}
-                  placeholder='nhacungcap@example.com'
-                  maxLength={100}
-                  status={errors.email ? 'error' : undefined}
-                />
-              )}
+              })}
             />
-          </FormField>
+          </Field>
 
-          <FormField label='Người liên hệ' required error={errors.contactPerson?.message}>
-            <Controller
-              control={control}
-              name='contactPerson'
-              rules={{
+          <Field label='Người liên hệ' htmlFor='supplier-contact' required error={errors.contactPerson?.message}>
+            <Input
+              id='supplier-contact'
+              placeholder='Ví dụ: Trần Thị Bình'
+              maxLength={255}
+              autoComplete='off'
+              error={!!errors.contactPerson}
+              {...register('contactPerson', {
                 required: 'Vui lòng nhập người liên hệ',
                 maxLength: { value: 255, message: 'Người liên hệ tối đa 255 ký tự' }
-              }}
-              render={({ field }) => (
-                <Input
-                  {...field}
-                  placeholder='Ví dụ: Trần Thị Bình'
-                  maxLength={255}
-                  status={errors.contactPerson ? 'error' : undefined}
-                />
-              )}
+              })}
             />
-          </FormField>
+          </Field>
 
-          <FormField label='Điều khoản thanh toán' required error={errors.paymentTerm?.message}>
-            <Controller
-              control={control}
-              name='paymentTerm'
-              rules={{ required: 'Vui lòng chọn điều khoản thanh toán' }}
-              render={({ field }) => (
-                <Select<PaymentTerm>
-                  value={field.value}
-                  onChange={field.onChange}
-                  options={(Object.keys(PAYMENT_TERM_META) as PaymentTerm[]).map((value) => ({
-                    value,
-                    label: `${PAYMENT_TERM_META[value].label} – ${PAYMENT_TERM_META[value].description}`
-                  }))}
-                />
-              )}
+          <Field
+            label='Điều khoản thanh toán'
+            htmlFor='supplier-payment-term'
+            required
+            error={errors.paymentTerm?.message}
+          >
+            <Select
+              id='supplier-payment-term'
+              error={!!errors.paymentTerm}
+              options={PAYMENT_TERM_OPTIONS}
+              {...register('paymentTerm', { required: 'Vui lòng chọn điều khoản thanh toán' })}
             />
-          </FormField>
+          </Field>
         </div>
 
-        <FormField label='Địa chỉ' required error={errors.address?.message}>
-          <Controller
-            control={control}
-            name='address'
-            rules={{
+        <Field label='Địa chỉ' htmlFor='supplier-address' required error={errors.address?.message}>
+          <Textarea
+            id='supplier-address'
+            rows={2}
+            maxLength={500}
+            placeholder='Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố'
+            error={!!errors.address}
+            {...register('address', {
               required: 'Vui lòng nhập địa chỉ',
               maxLength: { value: 500, message: 'Địa chỉ tối đa 500 ký tự' }
-            }}
-            render={({ field }) => (
-              <Input.TextArea
-                {...field}
-                rows={2}
-                maxLength={500}
-                placeholder='Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố'
-                status={errors.address ? 'error' : undefined}
-              />
-            )}
+            })}
           />
-        </FormField>
+        </Field>
 
         {!isEditing && (
-          <FormField
+          <Field
             label='Dư nợ đầu kỳ'
+            htmlFor='supplier-opening-balance'
             required
-            error={errors.openingBalance?.message}
+            error={openingError ?? errors.openingBalance?.message}
             hint='Số tiền đang nợ nhà cung cấp trước khi dùng hệ thống. Nhập 0 nếu không có.'
           >
             <Controller
@@ -261,29 +261,31 @@ const SupplierFormModal = ({ open, supplier, onCancel, onSubmit }: SupplierFormM
                 min: { value: 0, message: 'Dư nợ đầu kỳ không được nhỏ hơn 0' }
               }}
               render={({ field }) => (
-                <InputNumber
+                <MoneyInput
+                  id='supplier-opening-balance'
+                  ref={field.ref}
+                  name={field.name}
                   value={field.value}
-                  onChange={(value) => field.onChange(value ?? 0)}
-                  min={0}
-                  precision={0}
-                  addonAfter='đ'
-                  className='!w-full'
-                  status={errors.openingBalance ? 'error' : undefined}
+                  // Ô trống báo "Vui lòng nhập dư nợ đầu kỳ"; chữ gõ sai bị chặn qua onInvalidChange
+                  onChange={field.onChange}
+                  onInvalidChange={handleOpeningInvalid}
+                  onBlur={field.onBlur}
+                  error={!!errors.openingBalance || Boolean(openingError)}
                 />
               )}
             />
-          </FormField>
+          </Field>
         )}
 
         {isEditing && (
-          <div className='rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-500'>
+          <div className='rounded-card border-border-default bg-surface-subtle text-text-secondary border border-dashed px-3 py-2.5 text-xs'>
             Dư nợ đầu kỳ hiện tại:{' '}
-            <strong className='text-slate-700'>{supplier?.openingBalance.toLocaleString('vi-VN')} đ</strong>. Dư nợ đầu
-            kỳ chỉ được giảm qua chức năng trả nợ đầu kỳ.
+            <Money value={Number(supplier?.openingBalance ?? 0)} strong className='text-text-strong' />. Dư nợ đầu kỳ
+            chỉ được giảm qua chức năng trả nợ đầu kỳ.
           </div>
         )}
       </form>
-    </Modal>
+    </Dialog>
   )
 }
 

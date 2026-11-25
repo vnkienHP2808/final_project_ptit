@@ -1,7 +1,6 @@
-import { Avatar, Flex, Tag, Typography } from 'antd'
+import { Avatar, Badge, DateText } from '@/shared/design-system'
 import type { AdminUser } from '@/shared/types/admin-user.type'
 import { USER_STATUS_META } from '../../../../admin-user.constant'
-import { formatUserDate, getAvatarColor, getInitials } from '../../../../admin-user.util'
 
 interface AccountSummaryProps {
   user: AdminUser | null
@@ -10,39 +9,36 @@ interface AccountSummaryProps {
 
 const AccountSummary = ({ user, fullname }: AccountSummaryProps) => {
   if (user) {
+    const meta = USER_STATUS_META[user.status]
     return (
-      <Flex align='center' gap={12} wrap className='rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3'>
-        <Avatar size={44} style={{ backgroundColor: getAvatarColor(user.id) }} className='shrink-0 font-semibold'>
-          {getInitials(user.fullName)}
-        </Avatar>
+      <div className='rounded-card border-border-subtle bg-surface-subtle flex flex-wrap items-center gap-3 border px-4 py-3'>
+        <Avatar name={user.fullName} size={44} />
         <div className='min-w-0 flex-1'>
-          <Flex align='center' gap={8} wrap>
-            <Typography.Text strong className='text-slate-800'>
-              {user.fullName}
-            </Typography.Text>
-            <Tag color={USER_STATUS_META[user.status].color} className='!mr-0'>
-              {USER_STATUS_META[user.status].label}
-            </Tag>
-          </Flex>
-          <div className='text-xs text-slate-500'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <span className='text-text-strong font-semibold'>{user.fullName}</span>
+            <Badge tone={meta.tone} icon={meta.icon} size='sm'>
+              {meta.label}
+            </Badge>
+          </div>
+          <div className='text-text-secondary text-xs'>
             @{user.username} • {user.email}
           </div>
-          <div className='mt-0.5 text-[11px] text-slate-400'>Tạo ngày {formatUserDate(user.createdAt)}</div>
+          <div className='text-text-muted mt-0.5 text-[11px]'>
+            Tạo ngày <DateText value={user.createdAt} />
+          </div>
         </div>
-      </Flex>
+      </div>
     )
   }
 
   return (
-    <Flex align='center' gap={12} className='rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3'>
-      <Avatar size={44} className='shrink-0 !bg-blue-600 font-semibold'>
-        {getInitials(fullname)}
-      </Avatar>
+    <div className='rounded-card border-status-info-border bg-status-info-bg flex items-center gap-3 border px-4 py-3'>
+      <Avatar name={fullname.trim() || '?'} size={44} />
       <div className='min-w-0'>
-        <div className='truncate text-sm font-semibold text-slate-800'>{fullname.trim() || 'Tài khoản mới'}</div>
-        <div className='text-xs text-slate-500'>Tài khoản sẽ nhận thông tin đăng nhập qua email sau khi tạo.</div>
+        <div className='text-text-strong truncate text-sm font-semibold'>{fullname.trim() || 'Tài khoản mới'}</div>
+        <div className='text-text-secondary text-xs'>Tài khoản sẽ nhận thông tin đăng nhập qua email sau khi tạo.</div>
       </div>
-    </Flex>
+    </div>
   )
 }
 

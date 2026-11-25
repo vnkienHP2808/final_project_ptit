@@ -1,0 +1,74 @@
+"""The unified platform keeps AI internal and credentials in the environment."""
+
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+COMPOSE = ROOT / "docker-compose.yml"
+SECRET_WORDS = ("SECRET", "PASSWORD", "API_KEY", "ACCESS_KEY", "SECRET_KEY")
+
+
+def services() -> dict:
+    return yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))["services"]
+
+
+def test_platform_services_and_internal_only_ai_ports():
+    svc = services()
+    assert {
+        "postgres", "redis", "minio", "erp-images", "backend", "frontend",
+        "ai-postgres", "ai-init", "ai-service", "ai-worker",
+    } == set(svc)
+    for name in ("ai-postgres", "ai-service", "ai-worker"):
+        assert "ports" not in svc[name], name
+    assert svc["ai-postgres"]["image"] == "pgvector/pgvector:pg16"
+    assert svc["ai-worker"]["command"] == ["python", "-m", "app.workers.consumer"]
+    assert svc["backend"]["environment"]["AI_BASE_URL"] == "${AI_BASE_URL:-http://ai-service:8000}"
+
+
+def test_ai_environment_points_at_platform_services_and_references_secrets():
+    env = services()["ai-service"]["environment"]
+    assert env["SPRING_BOOT_CALLBACK_URL"] == "http://backend:8080/internal/ai/callback"
+    assert env["REDIS_URL"] == "redis://redis:6379/0" and env["MINIO_ENDPOINT"] == "minio:9000"
+    assert "@postgres:5432/" in env["ERP_READ_DATABASE_URL"] and "@ai-postgres:5432/ai" in env["DATABASE_URL"]
+    assert env["ALLOW_SERVICE_PRINCIPALS"] == "false"
+    for key, value in env.items():
+        if any(word in key for word in SECRET_WORDS) or "_URL" in key and "@" in str(value):
+            assert "${" in str(value), f"{key} must come from the environment"
+
+
+MEASURED_FLAGS = ("EXPLANATION", "STATEMENT_GROUNDING", "CONVERSATION_MEMORY", "REQUEST_UNITS", "CASE_RESOLUTION",
+                  "LATENCY_OPTIMIZATION", "PER_PART_DECISION", "CONTEXTUAL_CLARIFICATION", "AGENT_ANSWER", "VAT_RULES",
+                  "CIT_CALCULATOR", "CONVERSATION_FAST_PATH")
+
+
+def test_ai_runs_with_the_measured_tax_qa_flags_on_by_default():
+    # 12/11 feedback came from a machine running with every flag off; the platform runs the configuration measured
+    for name in ("ai-service", "ai-worker"):
+        env = services()[name]["environment"]
+        for flag in MEASURED_FLAGS:
+            assert env[f"TAX_QA_{flag}_ENABLED"] == f"${{AI_TAX_QA_{flag}_ENABLED:-true}}", (name, flag)
+
+
+def test_erp_tax_inputs_load_after_the_seed_and_ship_with_ai_init():
+    """Spec 2026-11-16 §3: the payroll totals view comes after the full seed on a new volume, and ai-init (which
+    creates ai_reader later) runs it again so the grants apply."""
+    from scripts.bootstrap_platform_ai import ERP_MIGRATIONS, INPUT_TABLES
+
+    mounts = [v.split(":")[1] for v in services()["postgres"]["volumes"] if "docker-entrypoint-initdb.d" in v]
+    assert mounts.index("/docker-entrypoint-initdb.d/07-ai-tax-inputs.sql") == len(mounts) - 1
+    dockerfile = (ROOT / "AI_service/Dockerfile.platform").read_text(encoding="utf-8")
+    ignore = (ROOT / "AI_service/Dockerfile.platform.dockerignore").read_text(encoding="utf-8")
+    for migration in ERP_MIGRATIONS:
+        name = migration.split("/")[1]
+        assert f"COPY db/migrations/{name} ./{migration}" in dockerfile
+        assert f"!db/migrations/{name}" in ignore
+    assert {"ai_payroll_monthly", "supplier_payments"} <= set(INPUT_TABLES) and "payrolls" not in INPUT_TABLES
+
+
+def test_ai_runs_agent_prompt_v8_with_its_tools_by_default():
+    # v8 (23/11): v7 + the provincial-rule gate; its tools include web search and the confirmed-action proposals
+    for name in ("ai-service", "ai-worker"):
+        env = services()[name]["environment"]
+        assert env["TAX_QA_AGENT_PROMPT_VERSION"] == "${AI_TAX_QA_AGENT_PROMPT_VERSION:-v8}"
+        assert all(tool in env["TAX_QA_AGENT_TOOLS"] for tool in ("search_web", "propose_product_tax"))

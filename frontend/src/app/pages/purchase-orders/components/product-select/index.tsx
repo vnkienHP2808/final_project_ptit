@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Select, Spin } from 'antd'
+import { useEffect, useState } from 'react'
+import { Combobox } from '@/shared/design-system'
 import productService from '@/shared/services/product.service'
 import type { ProductSummary } from '@/shared/types/product.type'
 
@@ -10,16 +10,20 @@ interface ProductSelectProps {
   disabled?: boolean
   className?: string
   status?: 'error' | 'warning'
+  'aria-label'?: string
 }
 
-// Ô chọn sản phẩm cho từng dòng phiếu nhập, tìm kiếm phía server theo tên/mã
+const productLabel = (product: ProductSummary) => `${product.name} · ${product.unit}`
+
+// Ô chọn sản phẩm cho từng dòng phiếu nhập, tìm kiếm phía server theo tên/mã (Combobox đã chờ người dùng ngừng gõ)
 const ProductSelect = ({
   value,
   onChange,
   placeholder = 'Chọn sản phẩm',
   disabled,
   className,
-  status
+  status,
+  'aria-label': ariaLabel = 'Sản phẩm'
 }: ProductSelectProps) => {
   const [products, setProducts] = useState<ProductSummary[]>([])
   const [search, setSearch] = useState('')
@@ -30,23 +34,20 @@ const ProductSelect = ({
     let isCancelled = false
     setIsLoading(true)
 
-    const timer = window.setTimeout(
-      async () => {
-        try {
-          const response = await productService.getList(0, 100, search.trim() || undefined)
-          if (!isCancelled) setProducts(response.data.data.content)
-        } catch {
-          if (!isCancelled) setProducts([])
-        } finally {
-          if (!isCancelled) setIsLoading(false)
-        }
-      },
-      search ? 350 : 0
-    )
+    const fetchProducts = async () => {
+      try {
+        const response = await productService.getList(0, 100, search.trim() || undefined)
+        if (!isCancelled) setProducts(response.data.data.content)
+      } catch {
+        if (!isCancelled) setProducts([])
+      } finally {
+        if (!isCancelled) setIsLoading(false)
+      }
+    }
 
+    void fetchProducts()
     return () => {
       isCancelled = true
-      window.clearTimeout(timer)
     }
   }, [search])
 
@@ -59,36 +60,26 @@ const ProductSelect = ({
     setSelected(products.find((product) => product.productId === value) ?? null)
   }, [value, selected, products])
 
-  const options = useMemo(() => {
-    const list = products.map((product) => ({
-      value: product.productId,
-      label: `${product.name} · ${product.unit}`
-    }))
-    if (selected && !list.some((option) => option.value === selected.productId)) {
-      list.unshift({ value: selected.productId, label: `${selected.name} · ${selected.unit}` })
-    }
-    return list
-  }, [products, selected])
-
   return (
-    <Select<number | undefined>
-      value={value}
-      onChange={(nextValue) => {
-        const product = products.find((item) => item.productId === nextValue)
-        setSelected(product ?? null)
-        onChange?.(nextValue, product)
-      }}
-      showSearch
-      filterOption={false}
-      onSearch={setSearch}
-      options={options}
-      loading={isLoading}
-      placeholder={placeholder}
-      disabled={disabled}
-      className={className}
-      status={status}
-      notFoundContent={isLoading ? <Spin size='small' /> : 'Không tìm thấy sản phẩm'}
-    />
+    <div className={className}>
+      <Combobox<ProductSummary>
+        aria-label={ariaLabel}
+        value={value && selected?.productId === value ? selected : null}
+        onChange={(product) => {
+          setSelected(product)
+          onChange?.(product?.productId, product ?? undefined)
+        }}
+        options={products}
+        getLabel={productLabel}
+        getKey={(product) => product.productId}
+        onSearch={setSearch}
+        loading={isLoading}
+        placeholder={placeholder}
+        emptyText='Không tìm thấy sản phẩm'
+        disabled={disabled}
+        error={status === 'error'}
+      />
+    </div>
   )
 }
 

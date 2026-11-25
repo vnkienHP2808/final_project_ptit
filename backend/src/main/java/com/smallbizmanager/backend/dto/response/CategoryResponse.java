@@ -11,8 +11,4 @@ public record CategoryResponse(
     Instant createdAt,
     Instant updatedAt
 ) {
-
-    public CategoryResponse(Long id, String name, BigDecimal maxDiscountRate) {
-        this(id, name, maxDiscountRate, 0L, null, null);
-    }
 }

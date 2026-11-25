@@ -3,29 +3,19 @@ import {
   Alert,
   Button,
   Card,
-  Flex,
-  Image,
+  Combobox,
+  DataTable,
+  Dialog,
+  Field,
+  IconButton,
+  ImageUploadGrid,
   Input,
-  InputNumber,
-  Modal,
+  MoneyInput,
+  NumberInput,
   Select,
-  Table,
-  Tag,
-  Typography,
-  Upload,
-  type UploadFile,
-  type UploadProps
-} from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import {
-  DeleteOutlined,
-  InboxOutlined,
-  PlusOutlined,
-  ShoppingOutlined,
-  StarFilled,
-  UndoOutlined
-} from '@ant-design/icons'
-import FormField from '@/shared/components/form-field'
+  Textarea,
+  type DataColumn
+} from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import categoryService from '@/shared/services/category.service'
 import taxCategoryService from '@/shared/services/tax-category.service'
@@ -39,6 +29,8 @@ import type {
 import type { TaxCategory } from '@/shared/types/tax-category.type'
 import { getErrorMessage } from '@/shared/utils/error.util'
 import CategoryFormModal from '../category-form-modal'
+import TaxCheckHint from '../tax-check-hint'
+import useTaxCheck from '../../hooks/use-tax-check'
 import { formatFileSize, formatStock, parseAttributes } from '../../product.util'
 
 interface ProductFormModalProps {
@@ -51,6 +43,8 @@ interface ProductFormModalProps {
   onSubmit: (submission: { payload: CreateProductRequest | UpdateProductRequest; images: File[] }) => Promise<boolean>
   /** Gọi sau khi tạo nhóm hàng nhanh để trang cha tải lại danh sách nhóm */
   onCategoryCreated: () => void
+  /** Người dùng có quyền Cảnh báo thuế (TAX_ALERT_ROLES): hiện gợi ý mức VAT từ /ai/tax/check */
+  canCheckTax?: boolean
 }
 
 interface VariantRow {
@@ -65,6 +59,8 @@ interface VariantRow {
   salePrice: number | null
   minimumStock: number | null
   attributesText: string
+  // chỉ đổi khi nhập hàng hoặc nhận hàng trả lại
+  costLocked?: boolean
 }
 
 let rowKeySeed = 0
@@ -82,6 +78,12 @@ const createEmptyVariant = (): VariantRow => ({
 
 const normalizeMoney = (value: number | null) => (value === null ? null : Math.round(value * 100) / 100)
 
+// Các ô số trong bảng biến thể: ô cho null cả khi trống lẫn khi gõ sai, nên câu lỗi của chữ gõ sai được giữ riêng
+const NUMBER_COLUMNS = { costPrice: 'Giá vốn', salePrice: 'Giá bán', minimumStock: 'Tồn tối thiểu' } as const
+
+const COST_LOCKED_HINT = 'Giá vốn tự tính lại khi nhập hàng hoặc nhận hàng trả lại, không sửa tay được'
+type NumberColumn = keyof typeof NUMBER_COLUMNS
+
 const ProductFormModal = ({
   open,
   product,
@@ -89,7 +91,8 @@ const ProductFormModal = ({
   isCategoryLoading,
   onCancel,
   onSubmit,
-  onCategoryCreated
+  onCategoryCreated,
+  canCheckTax = false
 }: ProductFormModalProps) => {
   const isEditMode = Boolean(product)
 
@@ -104,7 +107,7 @@ const ProductFormModal = ({
   const [existingImages, setExistingImages] = useState<ProductImage[]>([])
   const [deletedImageIds, setDeletedImageIds] = useState<number[]>([])
   const [primaryImageId, setPrimaryImageId] = useState<number | undefined>(undefined)
-  const [newImages, setNewImages] = useState<UploadFile[]>([])
+  const [newImages, setNewImages] = useState<File[]>([])
 
   const [taxCategories, setTaxCategories] = useState<TaxCategory[]>([])
   const [isTaxLoading, setIsTaxLoading] = useState(false)
@@ -117,6 +120,15 @@ const ProductFormModal = ({
 
   // Vùng nội dung cuộn của modal, dùng để đưa cảnh báo ở đầu form vào tầm nhìn
   const contentRef = useRef<HTMLDivElement>(null)
+
+  // Câu lỗi của ô số đang có chữ gõ sai, theo `${row.key}:${cột}`. Dùng ref để validate() đọc được ngay cả khi
+  // ô vừa báo lỗi trong cùng cú bấm "Lưu" (rời ô rồi mới bấm)
+  const numberInputErrors = useRef<Record<string, string>>({})
+  const setNumberInputError = (rowKey: string, column: NumberColumn, message: string | null) => {
+    const id = `${rowKey}:${column}`
+    if (message) numberInputErrors.current[id] = message
+    else delete numberInputErrors.current[id]
+  }
 
   const showFormError = (message: string) => {
     setFormError(message)
@@ -148,6 +160,7 @@ const ProductFormModal = ({
     }
 
     setFormError(null)
+    numberInputErrors.current = {}
     setRemovedVariantIds([])
     setDeletedImageIds([])
     setNewImages([])
@@ -170,7 +183,8 @@ const ProductFormModal = ({
           costPrice: Number(variant.costPrice),
           salePrice: Number(variant.salePrice),
           minimumStock: Number(variant.minimumStock ?? 0),
-          attributesText: variant.attributes ? JSON.stringify(variant.attributes) : ''
+          attributesText: variant.attributes ? JSON.stringify(variant.attributes) : '',
+          costLocked: Number(variant.stockQuantity ?? 0) > 0
         }))
       )
       setExistingImages(product.images)
@@ -246,6 +260,7 @@ const ProductFormModal = ({
     }
     if (row.id) setRemovedVariantIds((current) => [...current, row.id as number])
     setVariants((current) => current.filter((item) => item.key !== row.key))
+    for (const column of Object.keys(NUMBER_COLUMNS) as NumberColumn[]) setNumberInputError(row.key, column, null)
   }
 
   const handleRestoreVariant = (variantId: number) => {
@@ -266,7 +281,8 @@ const ProductFormModal = ({
         costPrice: Number(variant.costPrice),
         salePrice: Number(variant.salePrice),
         minimumStock: Number(variant.minimumStock ?? 0),
-        attributesText: variant.attributes ? JSON.stringify(variant.attributes) : ''
+        attributesText: variant.attributes ? JSON.stringify(variant.attributes) : '',
+        costLocked: Number(variant.stockQuantity ?? 0) > 0
       }
     ])
   }
@@ -277,20 +293,28 @@ const ProductFormModal = ({
     if (!isDeleted && primaryImageId === image.id) setPrimaryImageId(undefined)
   }
 
-  const uploadProps: UploadProps = {
-    multiple: true,
-    accept: 'image/*',
-    listType: 'picture-card',
-    fileList: newImages,
-    beforeUpload: () => false,
-    onChange: ({ fileList }) => setNewImages(fileList.slice(0, 10))
+  // Lưới ảnh báo theo id; logic xóa/khôi phục vẫn đi qua handleToggleDeleteImage như cũ
+  const handleToggleDeleteImageById = (imageId: number) => {
+    const image = existingImages.find((item) => item.id === imageId)
+    if (image) handleToggleDeleteImage(image)
   }
+
+  // Tối đa 10 ảnh mới mỗi lần lưu, như giới hạn của Upload trước đây
+  const handleNewImagesChange = (files: File[]) => setNewImages(files.slice(0, 10))
 
   const validate = () => {
     if (!name.trim()) return 'Vui lòng nhập tên sản phẩm'
     if (!unit.trim()) return 'Vui lòng nhập đơn vị tính'
     if (!taxCategoryId) return 'Vui lòng chọn mức VAT áp dụng'
     if (variants.length === 0) return 'Sản phẩm phải có ít nhất một biến thể'
+
+    // Chữ gõ sai trong ô số không được coi là "bỏ trống" (sẽ thành 0 hoặc null khi gửi)
+    for (const [index, row] of variants.entries()) {
+      for (const column of Object.keys(NUMBER_COLUMNS) as NumberColumn[]) {
+        const message = numberInputErrors.current[`${row.key}:${column}`]
+        if (message) return `${NUMBER_COLUMNS[column]} dòng ${index + 1}: ${message}`
+      }
+    }
 
     const skus = variants.map((row) => row.sku.trim())
     const barcodes = variants.map((row) => row.barcode.trim())
@@ -337,7 +361,7 @@ const ProductFormModal = ({
         barcode: row.id && !barcode && !row.originalBarcode ? undefined : barcode,
         variantName: row.variantName.trim(),
         attributes: parseAttributes(row.attributesText),
-        costPrice: row.costPrice as number,
+        costPrice: row.costLocked ? undefined : (row.costPrice as number),
         salePrice: row.salePrice as number,
         minimumStock: row.minimumStock ?? 0
       }
@@ -368,13 +392,13 @@ const ProductFormModal = ({
             barcode: variant.barcode ?? '',
             variantName: variant.variantName,
             attributes: variant.attributes,
-            costPrice: variant.costPrice,
+            costPrice: variant.costPrice as number,
             salePrice: variant.salePrice,
             minimumStock: variant.minimumStock
           }))
         }
 
-    const files = newImages.flatMap((file) => (file.originFileObj ? [file.originFileObj as File] : []))
+    const files = newImages
 
     setIsSubmitting(true)
     try {
@@ -385,14 +409,19 @@ const ProductFormModal = ({
     }
   }
 
-  const columns: ColumnsType<VariantRow> = [
+  // Ô trong bảng không có nhãn riêng nên gắn aria-label theo cột và số dòng
+  const cellLabel = (column: string, row: VariantRow) => `${column} dòng ${variants.indexOf(row) + 1}`
+
+  const columns: DataColumn<VariantRow>[] = [
     {
-      title: 'SKU',
       key: 'sku',
-      width: 120,
-      render: (_, row) => (
+      title: 'SKU',
+      width: 160,
+      render: (row) => (
         <Input
-          size='small'
+          size='sm'
+          inputStyle={{ fontFamily: 'var(--font-mono)' }}
+          aria-label={cellLabel('SKU', row)}
           value={row.sku}
           onChange={(event) => updateVariant(row.key, { sku: event.target.value })}
           maxLength={50}
@@ -401,12 +430,14 @@ const ProductFormModal = ({
       )
     },
     {
-      title: 'Mã vạch',
       key: 'barcode',
-      width: 130,
-      render: (_, row) => (
+      title: 'Mã vạch',
+      width: 150,
+      render: (row) => (
         <Input
-          size='small'
+          size='sm'
+          inputStyle={{ fontFamily: 'var(--font-mono)' }}
+          aria-label={cellLabel('Mã vạch', row)}
           value={row.barcode}
           onChange={(event) => updateVariant(row.key, { barcode: event.target.value })}
           maxLength={50}
@@ -415,12 +446,13 @@ const ProductFormModal = ({
       )
     },
     {
-      title: 'Tên biến thể',
       key: 'variantName',
-      width: 150,
-      render: (_, row) => (
+      title: 'Tên biến thể',
+      width: 160,
+      render: (row) => (
         <Input
-          size='small'
+          size='sm'
+          aria-label={cellLabel('Tên biến thể', row)}
           value={row.variantName}
           onChange={(event) => updateVariant(row.key, { variantName: event.target.value })}
           maxLength={255}
@@ -429,59 +461,60 @@ const ProductFormModal = ({
       )
     },
     {
-      title: 'Giá vốn',
       key: 'costPrice',
-      width: 115,
-      render: (_, row) => (
-        <InputNumber
-          size='small'
+      title: 'Giá vốn',
+      width: 132,
+      render: (row) => (
+        <MoneyInput
+          size='sm'
+          aria-label={cellLabel('Giá vốn', row)}
           value={row.costPrice}
+          disabled={row.costLocked}
+          title={row.costLocked ? COST_LOCKED_HINT : undefined}
           onChange={(value) => updateVariant(row.key, { costPrice: normalizeMoney(value) })}
-          min={0}
-          step={1000}
-          addonAfter='đ'
-          className='!w-full'
+          onInvalidChange={(message) => setNumberInputError(row.key, 'costPrice', message)}
         />
       )
     },
     {
-      title: 'Giá bán',
       key: 'salePrice',
-      width: 115,
-      render: (_, row) => (
-        <InputNumber
-          size='small'
+      title: 'Giá bán',
+      width: 132,
+      render: (row) => (
+        <MoneyInput
+          size='sm'
+          aria-label={cellLabel('Giá bán', row)}
           value={row.salePrice}
           onChange={(value) => updateVariant(row.key, { salePrice: normalizeMoney(value) })}
-          min={0}
-          step={1000}
-          addonAfter='đ'
-          className='!w-full'
+          onInvalidChange={(message) => setNumberInputError(row.key, 'salePrice', message)}
         />
       )
     },
     {
-      title: 'Tồn tối thiểu',
       key: 'minimumStock',
-      width: 105,
-      render: (_, row) => (
-        <InputNumber
-          size='small'
+      title: 'Tồn tối thiểu',
+      width: 104,
+      // Không đặt min: số âm vẫn được nhận để validate() báo "Tồn tối thiểu không được âm"
+      render: (row) => (
+        <NumberInput
+          size='sm'
+          aria-label={cellLabel('Tồn tối thiểu', row)}
           value={row.minimumStock}
+          decimals={2}
           onChange={(value) => updateVariant(row.key, { minimumStock: normalizeMoney(value) })}
-          min={0}
-          step={1}
-          className='!w-full'
+          onInvalidChange={(message) => setNumberInputError(row.key, 'minimumStock', message)}
         />
       )
     },
     {
-      title: 'Thuộc tính (JSON)',
       key: 'attributes',
-      width: 150,
-      render: (_, row) => (
+      title: 'Thuộc tính (JSON)',
+      // Không đặt width: cột này lấy phần còn lại để cả bảng vừa hộp thoại xl
+      render: (row) => (
         <Input
-          size='small'
+          size='sm'
+          inputStyle={{ fontFamily: 'var(--font-mono)' }}
+          aria-label={cellLabel('Thuộc tính', row)}
           value={row.attributesText}
           onChange={(event) => updateVariant(row.key, { attributesText: event.target.value })}
           placeholder='{"volume_ml": 500}'
@@ -489,19 +522,19 @@ const ProductFormModal = ({
       )
     },
     {
-      title: '',
       key: 'remove',
-      width: 44,
+      title: '',
+      width: 48,
       align: 'center',
-      fixed: 'right',
-      render: (_, row) => (
-        <Button
-          type='text'
-          danger
-          icon={<DeleteOutlined />}
+      render: (row) => (
+        <IconButton
+          icon='delete'
+          label='Xóa biến thể'
+          size='sm'
+          variant='danger-ghost'
+          tooltip={false}
           onClick={() => handleRemoveVariant(row)}
           disabled={isSubmitting}
-          aria-label='Xóa biến thể'
         />
       )
     }
@@ -511,253 +544,229 @@ const ProductFormModal = ({
     ? product.productVariantSumaries.filter((variant) => removedVariantIds.includes(variant.productVariantId))
     : []
 
+  const selectedCategory = categories.find((category) => category.id === categoryId) ?? null
+
+  // Gợi ý mức VAT theo luật cố định của AI; chỉ gợi ý, không chặn lưu
+  const taxCheck = useTaxCheck({
+    enabled: open && canCheckTax,
+    product: {
+      id: product?.productSumary.productId ?? null,
+      name,
+      category: selectedCategory?.name ?? null,
+      category_id: categoryId ?? null,
+      tax_category_id: taxCategoryId ?? null
+    }
+  })
+
   return (
-    <Modal
-      open={open}
-      onCancel={onCancel}
-      width={1180}
-      maskClosable={!isSubmitting}
-      styles={{ body: { maxHeight: '72vh', overflowY: 'auto' } }}
-      title={
-        <Flex align='center' gap={10}>
-          <Flex align='center' justify='center' className='size-9 rounded-xl bg-orange-50 text-orange-600'>
-            <ShoppingOutlined />
-          </Flex>
-          <div>
-            <div className='text-base font-semibold'>{isEditMode ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm mới'}</div>
-            <div className='text-xs font-normal text-slate-500'>
-              {isEditMode
-                ? `Sửa thông tin, biến thể và hình ảnh · ${product?.productSumary.name ?? ''}`
-                : 'Sản phẩm cần ít nhất một biến thể; ảnh đầu tiên sẽ là ảnh đại diện.'}
-            </div>
-          </div>
-        </Flex>
-      }
-      footer={
-        <Flex justify='flex-end' gap={8}>
-          <Button onClick={onCancel} disabled={isSubmitting}>
-            Hủy
-          </Button>
-          <Button type='primary' loading={isSubmitting} onClick={handleSubmit}>
-            {isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm'}
-          </Button>
-        </Flex>
-      }
-    >
-      <div ref={contentRef} className='mt-4 flex flex-col gap-4'>
-        {formError && <Alert type='error' showIcon message={formError} />}
+    <>
+      <Dialog
+        open={open}
+        size='xl'
+        icon='shopping'
+        title={isEditMode ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm mới'}
+        description={
+          isEditMode
+            ? `Sửa thông tin, biến thể và hình ảnh · ${product?.productSumary.name ?? ''}`
+            : 'Sản phẩm cần ít nhất một biến thể; ảnh đầu tiên sẽ là ảnh đại diện.'
+        }
+        onClose={isSubmitting ? undefined : onCancel}
+        footer={
+          <>
+            <Button variant='secondary' onClick={onCancel} disabled={isSubmitting}>
+              Hủy
+            </Button>
+            <Button variant='primary' loading={isSubmitting} onClick={() => void handleSubmit()}>
+              {isEditMode ? 'Lưu thay đổi' : 'Tạo sản phẩm'}
+            </Button>
+          </>
+        }
+      >
+        {/* Thẻ này nằm ngay trong thân hộp thoại (vùng cuộn) nên showFormError cuộn phần tử cha lên đầu */}
+        <div ref={contentRef} className='flex flex-col gap-4'>
+          {formError && <Alert tone='danger' title={formError} />}
 
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-          <FormField label='Tên sản phẩm' required>
-            <Input
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value)
-                clearFormError()
-              }}
-              maxLength={255}
-              placeholder='VD: Nước suối đóng chai'
-            />
-          </FormField>
-
-          <FormField label='Đơn vị tính' required>
-            <Input
-              value={unit}
-              onChange={(event) => {
-                setUnit(event.target.value)
-                clearFormError()
-              }}
-              maxLength={50}
-              placeholder='VD: chai, hộp, gói'
-            />
-          </FormField>
-
-          <FormField label='Nhóm sản phẩm' hint='Không bắt buộc; dùng để lọc và áp trần chiết khấu.'>
-            <Flex gap={8}>
-              <Select<number | undefined>
-                allowClear
-                value={categoryId}
-                onChange={setCategoryId}
-                loading={isCategoryLoading}
-                placeholder='Chọn nhóm sản phẩm'
-                className='flex-1'
-                options={categories.map((category) => ({ value: category.id, label: category.name }))}
+          <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+            <Field label='Tên sản phẩm' htmlFor='product-name' required>
+              <Input
+                id='product-name'
+                data-autofocus
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  clearFormError()
+                }}
+                maxLength={255}
+                placeholder='VD: Nước suối đóng chai'
               />
-              <Button
-                icon={<PlusOutlined />}
-                onClick={() => setCategoryFormOpen(true)}
-                disabled={isSubmitting}
-                title='Tạo nhóm hàng mới'
-              >
-                Nhóm mới
-              </Button>
-            </Flex>
-          </FormField>
+            </Field>
 
-          <FormField label='Mức VAT' required hint='Chỉ chọn được mức thuế đang hiệu lực hôm nay.'>
-            <Select<number | undefined>
-              value={taxCategoryId}
-              onChange={(value) => {
-                setTaxCategoryId(value)
-                clearFormError()
-              }}
-              loading={isTaxLoading}
-              placeholder='Chọn mức VAT'
-              status={formError && !taxCategoryId ? 'error' : undefined}
-              options={taxCategories.map((tax) => ({
-                value: tax.id,
-                label: `${tax.name} (${Number(tax.rate)}%)`
-              }))}
+            <Field label='Đơn vị tính' htmlFor='product-unit' required>
+              <Input
+                id='product-unit'
+                value={unit}
+                onChange={(event) => {
+                  setUnit(event.target.value)
+                  clearFormError()
+                }}
+                maxLength={50}
+                placeholder='VD: chai, hộp, gói'
+              />
+            </Field>
+
+            <Field label='Nhóm sản phẩm' hint='Không bắt buộc; dùng để lọc và áp trần chiết khấu.'>
+              <div className='flex gap-2'>
+                <div className='min-w-0 flex-1'>
+                  <Combobox<Category>
+                    aria-label='Nhóm sản phẩm'
+                    value={selectedCategory}
+                    onChange={(category) => setCategoryId(category?.id)}
+                    options={categories}
+                    getKey={(category) => category.id}
+                    getLabel={(category) => category.name}
+                    loading={isCategoryLoading}
+                    placeholder='Chọn nhóm sản phẩm'
+                    emptyText='Không có nhóm phù hợp'
+                  />
+                </div>
+                <Button
+                  icon='plus'
+                  onClick={() => setCategoryFormOpen(true)}
+                  disabled={isSubmitting}
+                  title='Tạo nhóm hàng mới'
+                >
+                  Nhóm mới
+                </Button>
+              </div>
+            </Field>
+
+            <Field
+              label='Mức VAT'
+              htmlFor='product-tax'
+              required
+              hint={isTaxLoading ? 'Đang tải danh mục VAT…' : 'Chỉ chọn được mức thuế đang hiệu lực hôm nay.'}
+            >
+              <Select
+                id='product-tax'
+                value={taxCategoryId ?? ''}
+                onChange={(event) => {
+                  setTaxCategoryId(event.target.value ? Number(event.target.value) : undefined)
+                  clearFormError()
+                }}
+                placeholder='Chọn mức VAT'
+                error={Boolean(formError && !taxCategoryId)}
+                options={taxCategories.map((tax) => ({
+                  value: tax.id,
+                  label: `${tax.name} (${Number(tax.rate)}%)`
+                }))}
+              />
+              <TaxCheckHint
+                result={taxCheck}
+                currentTaxCategoryId={taxCategoryId}
+                onApply={(id) => {
+                  setTaxCategoryId(id)
+                  clearFormError()
+                }}
+              />
+            </Field>
+          </div>
+
+          <Field label='Mô tả' htmlFor='product-description' hint={`Tối đa 1000 ký tự · ${description.length}/1000`}>
+            <Textarea
+              id='product-description'
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={2}
+              maxLength={1000}
+              placeholder='Mô tả ngắn về sản phẩm (không bắt buộc)'
             />
-          </FormField>
-        </div>
+          </Field>
 
-        <FormField label='Mô tả' hint='Tối đa 1000 ký tự.'>
-          <Input.TextArea
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            rows={2}
-            maxLength={1000}
-            showCount
-            placeholder='Mô tả ngắn về sản phẩm (không bắt buộc)'
-          />
-        </FormField>
-
-        <Card
-          size='small'
-          className='!rounded-xl !border-slate-200'
-          title={
-            <Flex align='center' justify='space-between' gap={8} wrap>
-              <Flex align='center' gap={8}>
-                <span>Biến thể sản phẩm</span>
-              </Flex>
-              <Button size='small' icon={<PlusOutlined />} onClick={handleAddVariant} disabled={isSubmitting}>
+          <Card
+            flush
+            title='Biến thể sản phẩm'
+            actions={
+              <Button size='sm' icon='plus' onClick={handleAddVariant} disabled={isSubmitting}>
                 Thêm biến thể
               </Button>
-            </Flex>
-          }
-        >
-          <Flex gap={16} wrap className='mb-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600'>
-            <span>
-              Tổng biến thể: <strong>{variants.length}</strong>
-            </span>
-            <span>
-              Tổng tồn kho hiện tại: <strong>{formatStock(product?.productSumary.totalQuantity ?? 0)}</strong>
-            </span>
-          </Flex>
+            }
+          >
+            <div className='border-border-subtle bg-surface-subtle text-text-secondary flex flex-wrap gap-4 border-b px-[18px] py-2 text-xs'>
+              <span>
+                Tổng biến thể: <strong className='sb-num text-text-strong'>{variants.length}</strong>
+              </span>
+              <span>
+                Tổng tồn kho hiện tại:{' '}
+                <strong className='sb-num text-text-strong'>
+                  {formatStock(product?.productSumary.totalQuantity ?? 0)}
+                </strong>
+              </span>
+              {variants.some((row) => row.costLocked) && (
+                <span>
+                  Giá vốn của biến thể còn tồn kho tự tính khi nhập hàng hoặc nhận hàng trả lại, không sửa tay.
+                </span>
+              )}
+            </div>
 
-          <Table<VariantRow>
-            rowKey='key'
-            columns={columns}
-            dataSource={variants}
-            pagination={false}
-            size='small'
-            tableLayout='fixed'
-          />
+            <DataTable<VariantRow> rowKey='key' columns={columns} rows={variants} stickyHeader={false} />
 
-          {removedVariants.length > 0 && (
-            <Alert
-              className='mt-3'
-              type='warning'
-              showIcon
-              message={`${removedVariants.length} biến thể sẽ bị xóa khi lưu`}
-              description={
-                <Flex gap={6} wrap>
-                  {removedVariants.map((variant) => (
-                    <Tag
-                      key={variant.productVariantId}
-                      closable
-                      closeIcon={<UndoOutlined />}
-                      onClose={(event) => {
-                        event.preventDefault()
-                        handleRestoreVariant(variant.productVariantId)
-                      }}
-                    >
-                      {variant.variantName} · {variant.sku}
-                    </Tag>
-                  ))}
-                </Flex>
-              }
+            {removedVariants.length > 0 && (
+              <div className='border-border-subtle border-t p-3'>
+                <Alert tone='warning' title={`${removedVariants.length} biến thể sẽ bị xóa khi lưu`}>
+                  <div className='mt-1 flex flex-wrap gap-1.5'>
+                    {removedVariants.map((variant) => {
+                      const variantLabel = `${variant.variantName} · ${variant.sku}`
+                      return (
+                        <Button
+                          key={variant.productVariantId}
+                          size='sm'
+                          variant='secondary'
+                          icon='undo'
+                          aria-label={`Khôi phục biến thể ${variantLabel}`}
+                          title='Khôi phục biến thể'
+                          onClick={() => handleRestoreVariant(variant.productVariantId)}
+                          disabled={isSubmitting}
+                        >
+                          {variantLabel}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                </Alert>
+              </div>
+            )}
+          </Card>
+
+          <Card title='Hình ảnh sản phẩm' subtitle='Ảnh hiện có · chọn ảnh đại diện hoặc xóa'>
+            <ImageUploadGrid
+              existing={existingImages.map((image) => ({
+                id: image.id,
+                url: image.url,
+                name: image.fileName,
+                sizeText: formatFileSize(image.fileSize)
+              }))}
+              deletedIds={deletedImageIds}
+              primaryId={primaryImageId}
+              onTogglePrimary={setPrimaryImageId}
+              onToggleDelete={handleToggleDeleteImageById}
+              newFiles={newImages}
+              onNewFilesChange={handleNewImagesChange}
+              disabled={isSubmitting}
             />
-          )}
-        </Card>
+            <p className='text-text-muted mt-2 text-xs'>
+              Tối đa 10 ảnh mỗi lần lưu, hỗ trợ JPG/PNG/WEBP. Ảnh đầu tiên là ảnh đại diện khi tạo mới.
+            </p>
+          </Card>
+        </div>
+      </Dialog>
 
-        <Card size='small' className='!rounded-xl !border-slate-200' title='Hình ảnh sản phẩm'>
-          {existingImages.length > 0 && (
-            <div className='mb-4'>
-              <Typography.Text className='mb-2 block text-xs font-medium text-slate-500'>
-                Ảnh hiện có · chọn ảnh đại diện hoặc xóa
-              </Typography.Text>
-              <Flex gap={12} wrap>
-                {existingImages.map((image) => {
-                  const isDeleted = deletedImageIds.includes(image.id)
-                  const isPrimary = primaryImageId === image.id
-                  return (
-                    <div
-                      key={image.id}
-                      className={`relative w-[130px] rounded-xl border p-2 ${
-                        isDeleted ? 'border-rose-200 bg-rose-50/60 opacity-60' : 'border-slate-200'
-                      }`}
-                    >
-                      <Image
-                        src={image.url}
-                        alt={image.fileName}
-                        width={110}
-                        height={90}
-                        className='rounded-lg object-cover'
-                        preview={!isDeleted}
-                      />
-                      <div className='mt-1 truncate text-center text-[11px] text-slate-500'>
-                        {formatFileSize(image.fileSize)}
-                      </div>
-                      <Flex justify='center' gap={4} className='mt-1'>
-                        <Button
-                          size='small'
-                          type={isPrimary ? 'primary' : 'text'}
-                          icon={<StarFilled />}
-                          onClick={() => setPrimaryImageId(image.id)}
-                          disabled={isDeleted}
-                          aria-label='Đặt làm ảnh đại diện'
-                        />
-                        <Button
-                          size='small'
-                          type='text'
-                          danger={!isDeleted}
-                          icon={<DeleteOutlined />}
-                          onClick={() => handleToggleDeleteImage(image)}
-                          aria-label={isDeleted ? 'Hoàn tác xóa ảnh' : 'Xóa ảnh'}
-                        />
-                      </Flex>
-                      {isPrimary && !isDeleted && (
-                        <Tag color='orange' className='!absolute top-1 left-1 !mr-0 text-[10px]'>
-                          Đại diện
-                        </Tag>
-                      )}
-                    </div>
-                  )
-                })}
-              </Flex>
-            </div>
-          )}
-
-          <Upload {...uploadProps}>
-            <div className='flex flex-col items-center gap-1 text-slate-500'>
-              <InboxOutlined className='text-xl' />
-              <span className='text-xs'>Chọn ảnh</span>
-            </div>
-          </Upload>
-          <div className='mt-2 text-xs text-slate-400'>
-            Tối đa 10 ảnh mỗi lần lưu, hỗ trợ JPG/PNG/WEBP. Ảnh đầu tiên là ảnh đại diện khi tạo mới.
-          </div>
-        </Card>
-
-        <CategoryFormModal
-          open={isCategoryFormOpen}
-          onCancel={() => setCategoryFormOpen(false)}
-          onSubmit={handleCreateCategory}
-        />
-      </div>
-    </Modal>
+      {/* Đặt ngoài hộp thoại sản phẩm để phím Tab/Enter của form nhóm không lan vào hộp thoại cha qua cây React */}
+      <CategoryFormModal
+        open={isCategoryFormOpen}
+        onCancel={() => setCategoryFormOpen(false)}
+        onSubmit={handleCreateCategory}
+      />
+    </>
   )
 }
 

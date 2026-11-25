@@ -4,6 +4,9 @@ type InvoiceStatus = 'DRAFT' | 'COMPLETED' | 'CANCELLED'
 type InvoicePaymentMethod = 'CASH' | 'TRANSFER'
 
 interface InvoiceItemDetail {
+  id: number
+  /** Dòng hóa đơn gốc khi đây là dòng của phiếu trả hàng */
+  originalInvoiceItemId: number | null
   variantId: number
   sku: string
   variantName: string
@@ -20,7 +23,6 @@ interface InvoiceStockWarning {
   variantId: number
   sku: string
   variantName: string
-  requestedQuantity: number
   availableStock: number
 }
 
@@ -40,6 +42,12 @@ interface InvoiceDetail {
   status: InvoiceStatus
   createdAt: string
   createdByName: string | null
+  /** Hóa đơn bán bị trả (chỉ có ở phiếu trả hàng) */
+  originalInvoiceId: number | null
+  originalInvoiceCode: string | null
+  returnReason: string | null
+  // điểm tích lũy hóa đơn này mang lại cho khách (0: khách lẻ, chưa hoàn tất, trả hàng)
+  earnedPoints: number
   items: InvoiceItemDetail[]
   stockWarnings: InvoiceStockWarning[]
 }
@@ -84,6 +92,47 @@ interface InitTransferResponse {
   totalAmount: number
   description: string
   expiresAt: string
+  // Cảnh báo tồn kho tại lúc tạo phiếu (chỉ để hiển thị, không chặn tạo QR)
+  stockWarnings?: InvoiceStockWarning[]
+}
+
+// GET /invoices/{id}/returnable - một dòng còn có thể trả của hóa đơn bán
+interface ReturnableItem {
+  invoiceItemId: number
+  variantId: number | null
+  sku: string | null
+  variantName: string | null
+  unitName: string | null
+  unitPrice: number
+  discountRate: number
+  taxRate: number
+  soldQuantity: number
+  returnedQuantity: number
+  returnableQuantity: number
+  /** Tiền tối đa có thể hoàn cho phần còn lại */
+  maxRefundAmount: number
+}
+
+interface ReturnableInvoice {
+  invoiceId: number
+  code: string
+  customerId: number | null
+  customerName: string
+  warehouseId: number | null
+  warehouseName: string | null
+  items: ReturnableItem[]
+}
+
+interface ReturnItemRequest {
+  invoiceItemId: number
+  quantity: number
+}
+
+interface CreateInvoiceReturnRequest {
+  originalInvoiceId: number
+  /** Tối đa 500 ký tự */
+  reason?: string | null
+  items: ReturnItemRequest[]
 }
 
 interface InvoiceListFilters {
@@ -91,6 +140,7 @@ interface InvoiceListFilters {
   to?: string
   customerId?: number
   paymentMethod?: InvoicePaymentMethod
+  type?: InvoiceType
 }
 
 export type {
@@ -104,5 +154,9 @@ export type {
   InvoiceItemRequest,
   CreateInvoiceRequest,
   InitTransferResponse,
+  ReturnableItem,
+  ReturnableInvoice,
+  ReturnItemRequest,
+  CreateInvoiceReturnRequest,
   InvoiceListFilters
 }

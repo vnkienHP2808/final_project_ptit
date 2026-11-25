@@ -1,0 +1,29 @@
+{
+  "purpose": "Development contrast cases for desired-output classification; not legal answers or holdout data. Expected labels are annotations, not measured provider results.",
+  "questions": [
+    {"id":"rr_saved_rate_cit","question":"Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?","tax_type":"CIT","expected_types":["rate"]},
+    {"id":"rr_amount_same_revenue","question":"Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?","tax_type":"CIT","expected_types":["calculation"]},
+    {"id":"rr_rate_4b","question":"Doanh thu năm trước 4 tỷ thì công ty áp dụng mức thuế suất nào?","tax_type":"CIT","expected_types":["rate"]},
+    {"id":"rr_amount_4b","question":"Doanh thu năm trước 4 tỷ thì công ty phải nộp bao nhiêu tiền thuế?","tax_type":"CIT","expected_types":["calculation"]},
+    {"id":"rr_threshold_money","question":"Ngưỡng doanh thu để chọn mức thuế thấp hơn là bao nhiêu tỷ đồng?","tax_type":"CIT","expected_types":["rate"]},
+    {"id":"rr_formula_no_numbers","question":"Công thức tính số thuế thu nhập doanh nghiệp phải nộp là gì?","tax_type":"CIT","expected_types":["calculation"]},
+    {"id":"rr_rate_explain","question":"Doanh thu năm trước 2,5 tỷ áp dụng thuế suất nào, vì sao?","tax_type":"CIT","expected_types":["rate"]},
+    {"id":"rr_rate_calc_two_goals","question":"Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?","tax_type":"CIT","expected_types":["rate","calculation"]},
+    {"id":"rr_percentage_calculation","question":"Năm ngoái nộp 100 triệu, năm nay nộp 120 triệu; tính tỷ lệ phần trăm tăng tiền thuế thế nào?","tax_type":"CIT","expected_types":["calculation"]},
+    {"id":"rr_rate_vat","question":"Siêu thị bán nhóm hàng này thì áp dụng thuế suất GTGT mấy phần trăm?","tax_type":"VAT","expected_types":["rate"]},
+    {"id":"rr_amount_vat","question":"Giá chưa thuế 10 triệu và thuế suất đã xác định 10%, tính giúp số tiền thuế GTGT trên hóa đơn?","tax_type":"VAT","expected_types":["calculation"]},
+    {"id":"rr_rate_product","question":"Các loại bánh kẹo siêu thị đang bán áp dụng mức phần trăm thuế GTGT nào?","tax_type":"VAT","expected_types":["rate"]},
+    {"id":"rr_eligibility_car","question":"Công ty mua xe 7 chỗ giá 2 tỷ có được khấu trừ hết thuế GTGT không?","tax_type":"VAT","expected_types":["eligibility"]},
+    {"id":"rr_amount_car","question":"Công ty mua xe 7 chỗ giá 2 tỷ, tính số tiền thuế GTGT được khấu trừ thế nào?","tax_type":"VAT","expected_types":["calculation"]},
+    {"id":"rr_docs_calc_context","question":"Siêu thị tính giá vốn bình quân thì hồ sơ nào cần lưu?","tax_type":"ACCOUNTING","expected_types":["procedure"]},
+    {"id":"rr_calc_inventory","question":"Siêu thị tính giá vốn bình quân theo công thức nào?","tax_type":"ACCOUNTING","expected_types":["calculation"]},
+    {"id":"rr_docs_and_calc","question":"Siêu thị cần lưu hồ sơ gì và tính giá vốn bình quân theo công thức nào?","tax_type":"ACCOUNTING","expected_types":["procedure","calculation"]},
+    {"id":"rr_steps_deadline","question":"Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?","tax_type":"CIT","expected_types":["procedure"]},
+    {"id":"rr_eligibility_docs","question":"Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?","tax_type":"CIT","expected_types":["eligibility","procedure"]},
+    {"id":"rr_general_definition","question":"Doanh thu và thu nhập tính thuế khác nhau thế nào?","tax_type":"CIT","expected_types":["general"]},
+    {"id":"rr_followup_rate","question":"Cho doanh nghiệp","tax_type":"CIT","history":[{"role":"user","content":"Doanh thu năm trước 2,5 tỷ thì áp dụng thuế suất nào?"},{"role":"assistant","content":"Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?"}],"expected_types":["rate"]},
+    {"id":"rr_followup_amount","question":"Cho doanh nghiệp","tax_type":"CIT","history":[{"role":"user","content":"Doanh thu năm trước 2,5 tỷ thì ước tính bao nhiêu tiền thuế phải nộp?"},{"role":"assistant","content":"Anh/chị đang hỏi cho doanh nghiệp hay hộ, cá nhân kinh doanh?"}],"expected_types":["calculation"]},
+    {"id":"rr_new_topic","question":"Chuyển sang thủ tục nhé, cần nộp những hồ sơ gì?","tax_type":"TAX_ADMIN","history":[{"role":"user","content":"Thuế suất TNDN bao nhiêu phần trăm?"},{"role":"assistant","content":"Cần xác định kỳ tính thuế."}],"expected_types":["procedure"]},
+    {"id":"rr_unclear","question":"Anh đang cần hiểu rõ hơn phần này.","tax_type":null,"expected_types":["general"]}
+  ]
+}

@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -42,6 +43,7 @@ import com.smallbizmanager.backend.repository.TaxCategoryRepository;
 import com.smallbizmanager.backend.repository.UserRepository;
 import com.smallbizmanager.backend.repository.WarehouseRepository;
 import com.smallbizmanager.backend.util.CodeGenerator;
+import com.smallbizmanager.backend.util.InventoryCostCalculator;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -397,6 +399,7 @@ public class PurchaseOrderService {
     private void applyInwardStock(Warehouse warehouse, List<PurchaseOrderItem> items, User creator) {
         List<Long> variantIds = items.stream()
                 .map(item -> item.getVariant().getId())
+                .distinct()
                 .toList();
 
         // khóa để tránh cập nhật giá tồn/kho cùng lúc
@@ -404,23 +407,38 @@ public class PurchaseOrderService {
                 .stream()
                 .collect(Collectors.toMap(ProductVariant::getId, variant -> variant));
 
+        // giá vốn bình quân toàn hệ thống
         Map<Long, BigDecimal> currentStocks = productVariantRepository
-                .findStockByVariantIdsAndWarehouse(variantIds, warehouse.getId()).stream()
+                .findStockByVariantIds(variantIds).stream()
                 .collect(Collectors.toMap(
                         row -> ((Number) row[0]).longValue(),
-                        row -> (BigDecimal) row[1]));
+                        row -> row[1] != null ? (BigDecimal) row[1] : BigDecimal.ZERO));
+
+        // gộp các dòng cùng variant
+        Map<Long, BigDecimal> inboundQty = new LinkedHashMap<>();
+        Map<Long, BigDecimal> inboundValue = new LinkedHashMap<>();
+        for (PurchaseOrderItem item : items) {
+            Long variantId = item.getVariant().getId();
+            inboundQty.merge(variantId, item.getQuantity(), BigDecimal::add);
+            inboundValue.merge(variantId, item.getQuantity().multiply(item.getUnitCost()), BigDecimal::add);
+        }
+
+        for (Map.Entry<Long, BigDecimal> entry : inboundQty.entrySet()) {
+            ProductVariant variant = variantsById.get(entry.getKey());
+            if (variant == null) {
+                continue;
+            }
+            BigDecimal averageCost = InventoryCostCalculator.averageAfterInward(
+                    currentStocks.getOrDefault(entry.getKey(), BigDecimal.ZERO),
+                    variant.getCostPrice(),
+                    entry.getValue(),
+                    inboundValue.getOrDefault(entry.getKey(), BigDecimal.ZERO));
+            variant.setCostPrice(averageCost);
+        }
 
         List<StockMovement> movements = new ArrayList<>();
         for (PurchaseOrderItem item : items) {
             ProductVariant variant = variantsById.get(item.getVariant().getId());
-            BigDecimal oldStock = currentStocks.getOrDefault(variant.getId(), BigDecimal.ZERO);
-            BigDecimal newQuantity = oldStock.add(item.getQuantity());
-            BigDecimal averageCost = newQuantity.compareTo(BigDecimal.ZERO) > 0
-                    ? oldStock.multiply(variant.getCostPrice())
-                            .add(item.getQuantity().multiply(item.getUnitCost()))
-                            .divide(newQuantity, 2, RoundingMode.HALF_UP)
-                    : item.getUnitCost();
-            variant.setCostPrice(averageCost);
 
             StockMovement movement = new StockMovement();
             movement.setVariant(variant);
@@ -458,7 +476,9 @@ public class PurchaseOrderService {
                                 item.getUnitCost(),
                                 item.getTaxRate(),
                                 item.getTaxAmount(),
-                                item.getLineTotal()))
+                                item.getLineTotal(),
+                                item.getVariant().getProduct().getName(),
+                                item.getVariant().getVariantName()))
                         .toList());
     }
 
