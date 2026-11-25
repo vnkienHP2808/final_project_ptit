@@ -22,12 +22,20 @@ public record InvoiceDetailResponse(
     String status,
     LocalDateTime createdAt,
     String createdByName,
+
+    Long originalInvoiceId,
+    String originalInvoiceCode,
+    String returnReason,
+
     // điểm tích lũy hóa đơn này mang lại cho khách (0: khách lẻ, chưa hoàn tất, trả hàng)
     int earnedPoints,
     List<InvoiceItemDetailResponse> items,
     List<StockWarningResponse> stockWarnings
 ) {
     public record InvoiceItemDetailResponse(
+        Long id,
+        Long originalInvoiceItemId,
+
         Long variantId,
         String sku,
         String variantName,

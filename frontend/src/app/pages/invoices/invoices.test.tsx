@@ -16,6 +16,9 @@ const svc = vi.hoisted(() => ({
   initTransfer: vi.fn(),
   confirmTransfer: vi.fn(),
   cancelTransfer: vi.fn(),
+  getReturnable: vi.fn(),
+  createReturn: vi.fn(),
+  getReturns: vi.fn(),
   customerList: vi.fn(),
   getPos: vi.fn()
 }))
@@ -28,7 +31,10 @@ vi.mock('@/shared/services/invoice.service', () => ({
     createCash: svc.createCash,
     initTransfer: svc.initTransfer,
     confirmTransfer: svc.confirmTransfer,
-    cancelTransfer: svc.cancelTransfer
+    cancelTransfer: svc.cancelTransfer,
+    getReturnable: svc.getReturnable,
+    createReturn: svc.createReturn,
+    getReturns: svc.getReturns
   }
 }))
 vi.mock('@/shared/services/customer.service', () => ({
@@ -110,9 +116,14 @@ const DETAIL: InvoiceDetail = {
   status: 'COMPLETED',
   createdAt: '2026-10-30T08:15:00',
   createdByName: 'Thu ngân',
+  originalInvoiceId: null,
+  originalInvoiceCode: null,
+  returnReason: null,
   earnedPoints: 125,
   items: [
     {
+      id: 1,
+      originalInvoiceItemId: null,
       variantId: 1,
       sku: 'AO-TRANG-M',
       variantName: 'Áo thun trắng M',
@@ -159,6 +170,7 @@ beforeEach(() => {
   auth.roles = ['SALES_STAFF']
   svc.getList.mockResolvedValue(page(INVOICES))
   svc.customerList.mockResolvedValue(page(CUSTOMERS))
+  svc.getReturns.mockResolvedValue({ data: { data: [] } })
 })
 
 describe('bảng hóa đơn', () => {

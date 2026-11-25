@@ -17,9 +17,19 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
   const [detailInvoice, setDetailInvoice] = useState<InvoiceDetail | null>(null)
   const [transferInfo, setTransferInfo] = useState<InitTransferResponse | null>(null)
   const [loadingInvoiceId, setLoadingInvoiceId] = useState<number | null>(null)
+  // Hóa đơn bán đang lập phiếu trả; null = modal trả hàng đang đóng
+  const [returnSource, setReturnSource] = useState<{ id: number; code: string } | null>(null)
 
   const openPos = () => setPosOpen(true)
   const closePos = () => setPosOpen(false)
+
+  // Mở từ bảng hoặc từ chi tiết; đóng chi tiết để chỉ còn một modal thao tác
+  const openReturn = (invoice: { id: number; code: string }) => {
+    setDetailInvoice(null)
+    setReturnSource({ id: invoice.id, code: invoice.code })
+  }
+
+  const closeReturn = () => setReturnSource(null)
 
   const openDetail = async (invoice: InvoiceSummary) => {
     setLoadingInvoiceId(invoice.id)
@@ -34,6 +44,13 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
   }
 
   const closeDetail = () => setDetailInvoice(null)
+
+  // Trả hàng xong mở luôn phiếu trả vừa tạo để xem/in
+  const handleReturnCreated = (detail: InvoiceDetail) => {
+    setReturnSource(null)
+    setDetailInvoice(detail)
+    onReload()
+  }
 
   // Bán tiền mặt xong mở luôn chi tiết để in/xem lại bill
   const handleCashCreated = (detail: InvoiceDetail) => {
@@ -128,10 +145,14 @@ const useInvoiceActions = ({ onReload }: UseInvoiceActionsOptions) => {
     detailInvoice,
     transferInfo,
     loadingInvoiceId,
+    returnSource,
     openPos,
     closePos,
     openDetail,
     closeDetail,
+    openReturn,
+    closeReturn,
+    handleReturnCreated,
     handleCashCreated,
     handleTransferCreated,
     closeTransfer,
