@@ -21,6 +21,7 @@ import {
   TransactionSummary,
   type DataColumn
 } from '@/shared/design-system'
+import useWarehouseOptions from '@/shared/hook/useWarehouseOptions'
 import productService from '@/shared/services/product.service'
 import taxCategoryService from '@/shared/services/tax-category.service'
 import type { ProductSummary, ProductVariant } from '@/shared/types/product.type'
@@ -120,6 +121,8 @@ const DATE_INVALID_MESSAGE = 'Ngày nhập không hợp lệ hoặc là ngày tr
 
 const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: PurchaseOrderCreateModalProps) => {
   const isEditMode = Boolean(editOrder)
+  const { warehouses, defaultWarehouse, isLoading: isWarehouseLoading } = useWarehouseOptions()
+  const [warehouseId, setWarehouseId] = useState<number | undefined>(undefined)
   const [supplierId, setSupplierId] = useState<number | undefined>(undefined)
   const [date, setDate] = useState<Dayjs | null>(dayjs())
   const [supplierInvoiceNo, setSupplierInvoiceNo] = useState('')
@@ -138,6 +141,7 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
   // Mỗi lần mở lại thì làm mới form; nếu đang sửa thì nạp sẵn dữ liệu phiếu nháp
   useEffect(() => {
     if (!open) return
+    setWarehouseId(undefined)
     setSupplierId(undefined)
     setFormError(null)
     setCellErrors({})
@@ -158,6 +162,17 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
     setDraft(false)
     setRows([createEmptyRow()])
   }, [open, editOrder])
+
+  // Phiếu mới chọn sẵn kho mặc định; phiếu đang sửa thì khớp lại kho theo tên API chi tiết trả về.
+  // Không khớp được tên thì để trống để backend giữ nguyên kho hiện tại của phiếu.
+  useEffect(() => {
+    if (!open) return
+    if (editOrder) {
+      setWarehouseId(warehouses.find((warehouse) => warehouse.name === editOrder.warehouseName)?.id)
+      return
+    }
+    setWarehouseId((current) => current ?? defaultWarehouse?.id)
+  }, [open, editOrder, warehouses, defaultWarehouse])
 
   useEffect(() => {
     if (!open) return
@@ -327,6 +342,7 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
 
     const payload: ImportProductRequest | UpdatePurchaseOrderRequest = isEditMode
       ? {
+          ...(warehouseId ? { warehouseId } : {}),
           supplierId,
           date: date ? date.format('YYYY-MM-DD') : undefined,
           supplierInvoiceNo: supplierInvoiceNo.trim(),
@@ -334,6 +350,7 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
           items
         }
       : {
+          ...(warehouseId ? { warehouseId } : {}),
           supplierId: supplierId as number,
           date: date ? date.format('YYYY-MM-DD') : undefined,
           supplierInvoiceNo: supplierInvoiceNo.trim() || undefined,
@@ -505,7 +522,7 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
       description={
         isEditMode
           ? `Chỉ phiếu nháp mới được sửa · ${editOrder?.code ?? ''}`
-          : 'Chọn nhà cung cấp, thêm từng dòng hàng và chốt phiếu để tăng tồn kho.'
+          : 'Chọn nhà cung cấp, kho nhập, thêm từng dòng hàng và chốt phiếu để tăng tồn kho.'
       }
       footer={
         <>
@@ -534,6 +551,34 @@ const PurchaseOrderCreateModal = ({ open, editOrder, onCancel, onSubmit }: Purch
               onChange={setSupplierId}
               placeholder={isEditMode ? 'Giữ nguyên nhà cung cấp hiện tại' : 'Chọn nhà cung cấp đang hợp tác'}
               status={formError && !isEditMode && !supplierId ? 'error' : undefined}
+            />
+          </Field>
+
+          <Field
+            label='Kho nhập'
+            htmlFor='purchase-order-warehouse'
+            hint={
+              isEditMode
+                ? `Đang giữ nguyên: ${editOrder?.warehouseName ?? '—'}. Chọn kho khác nếu muốn đổi.`
+                : 'Hàng nhập sẽ được cộng vào tồn kho của kho này.'
+            }
+          >
+            <Select
+              id='purchase-order-warehouse'
+              value={warehouseId ?? ''}
+              onChange={(event) => setWarehouseId(event.target.value ? Number(event.target.value) : undefined)}
+              disabled={isWarehouseLoading}
+              placeholder={
+                isWarehouseLoading
+                  ? 'Đang tải danh sách kho…'
+                  : isEditMode
+                    ? 'Giữ nguyên kho hiện tại'
+                    : 'Chọn kho nhập'
+              }
+              options={warehouses.map((warehouse) => ({
+                value: warehouse.id,
+                label: warehouse.isDefault ? `${warehouse.name} (mặc định)` : warehouse.name
+              }))}
             />
           </Field>
 
