@@ -47,7 +47,9 @@ def test_ai_runs_with_the_measured_tax_qa_flags_on_by_default():
     for name in ("ai-service", "ai-worker"):
         env = services()[name]["environment"]
         for flag in MEASURED_FLAGS:
-            assert env[f"TAX_QA_{flag}_ENABLED"] == f"${{AI_TAX_QA_{flag}_ENABLED:-true}}", (name, flag)
+            key = f"TAX_QA_{flag}_ENABLED"
+            # AI_<key> in .env wins, then <key> (the name used outside Docker), then on
+            assert env[key] == f"${{AI_{key}:-${{{key}:-true}}}}", (name, flag)
 
 
 def test_erp_tax_inputs_load_after_the_seed_and_ship_with_ai_init():
@@ -70,5 +72,5 @@ def test_ai_runs_agent_prompt_v8_with_its_tools_by_default():
     # v8 (23/11): v7 + the provincial-rule gate; its tools include web search and the confirmed-action proposals
     for name in ("ai-service", "ai-worker"):
         env = services()[name]["environment"]
-        assert env["TAX_QA_AGENT_PROMPT_VERSION"] == "${AI_TAX_QA_AGENT_PROMPT_VERSION:-v8}"
+        assert env["TAX_QA_AGENT_PROMPT_VERSION"] == "${AI_TAX_QA_AGENT_PROMPT_VERSION:-${TAX_QA_AGENT_PROMPT_VERSION:-v8}}"
         assert all(tool in env["TAX_QA_AGENT_TOOLS"] for tool in ("search_web", "propose_product_tax"))
