@@ -253,7 +253,8 @@ describe('edit product', () => {
       barcode: undefined,
       variantName: 'Hộp 180ml',
       attributes: null,
-      costPrice: 6000,
+      // còn tồn kho: giá vốn khóa, không gửi để backend giữ giá bình quân
+      costPrice: undefined,
       salePrice: 9000,
       minimumStock: 5
     })
@@ -268,6 +269,31 @@ describe('edit product', () => {
       deleteImageIds: [],
       primaryImageId: 1
     })
+  })
+
+  it('locks the cost of a variant in stock and lets an out-of-stock variant set its cost', async () => {
+    const product: ProductDetail = {
+      ...editingProduct,
+      productVariantSumaries: [
+        editingProduct.productVariantSumaries[0],
+        { ...editingProduct.productVariantSumaries[1], stockQuantity: 0 }
+      ]
+    }
+    const { onSubmit } = renderForm(product)
+    await waitFor(() => expect(screen.getByLabelText(/^Mức VAT/)).toHaveValue('8'))
+
+    expect(screen.getByLabelText('Giá vốn dòng 1')).toBeDisabled()
+    expect(screen.getByText(/không sửa tay/)).toBeInTheDocument()
+    const openCost = screen.getByLabelText('Giá vốn dòng 2')
+    expect(openCost).toBeEnabled()
+    await userEvent.clear(openCost)
+    await userEvent.type(openCost, '26000')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    const payload = lastSubmission(onSubmit).payload as UpdateProductRequest
+    expect(payload.variants?.[0].costPrice).toBeUndefined()
+    expect(payload.variants?.[1].costPrice).toBe(26000)
   })
 
   it('requires a barcode only on newly added variants', async () => {
