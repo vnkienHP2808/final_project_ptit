@@ -1,0 +1,1 @@
+Compare the current tax category against only the legal chunks provided. Return `{product_id, is_mismatch, suggested_rate, legal_basis, severity_hint, confidence, reasoning}`. Use null when inconclusive.

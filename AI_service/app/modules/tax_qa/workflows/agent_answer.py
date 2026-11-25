@@ -1,0 +1,242 @@
+"""Agent answer (spec 2026-10-31-agent-answer): one model researches and answers from numbered source sentences; a
+checker only gives feedback; code checks every citation and amount. Pure code: no import from the nodes package."""
+
+import re
+import time
+from typing import Any, ClassVar, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.modules.tax_qa.domain.citations import joinable_in_source, source_quote_blocks_v2
+from app.modules.tax_qa.domain.clarification import QUESTIONS, MissingField
+from app.modules.tax_qa.domain.source_integrity import exclude_reviewed_rows
+from app.modules.tax_qa.workflows.per_part import known_amounts
+from app.tax_codes import ALL_CODES
+
+MAX_ROUNDS = 2  # search rounds; the turn after the last one must answer
+MAX_SEARCHES = 2  # per round
+MAX_NEW_PER_ROUND = 3  # new seed passages per round
+MIN_OPTIONS = 2
+MAX_OPTIONS = 4
+# The field names the model may file a question under, with their meaning (one table, never copied by hand).
+FIELD_GUIDE = "\n".join(f"- {name}: {question}" for name, question in QUESTIONS.items())
+
+
+# A source label as the context prints it: C<n> for a passage, W<n> for a web result (dropped by code, §4.3). 23/11
+# retail_013 wrote "C" alone in every reference, so code dropped every statement; the pattern goes to the provider in
+# the strict schema, and a reply that still breaks it gets the gateway's one repair call instead of an empty answer.
+LABEL_PATTERN = r"^[CWcw][0-9]+$"  # "w1" too: the web check reads labels case-blind
+
+
+class Ref(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    label: str = Field(pattern=LABEL_PATTERN)
+    quote_index: int
+
+
+class Case(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    case: str
+    source: Ref | None
+
+
+class Search(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    query: str
+    tax_type: Literal[ALL_CODES] | None
+
+
+class Statement(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    text: str
+    evidence: list[Ref]
+
+
+class Option(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    choice: str
+    evidence: Ref
+
+
+class AgentTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    provider_strict_json: ClassVar[bool] = True
+    cases: list[Case]
+    searches: list[Search]
+    statements: list[Statement]
+    clarification: str | None
+    clarification_field: MissingField | None  # new vs spike 2: lets the next turn read a short reply
+    clarification_options: list[Option]  # new vs spike 2
+    missing: list[str]
+
+
+class AgentAnswer(BaseModel):
+    """The final turn of the tool-calling agent (prompt v5, spec 2026-11-18-agent-tools): an AgentTurn without
+    `searches`, since searching is a tool call. Downstream nodes keep reading it as an AgentTurn."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    provider_strict_json: ClassVar[bool] = True
+    cases: list[Case]
+    statements: list[Statement]
+    clarification: str | None
+    clarification_field: MissingField | None
+    clarification_options: list[Option]
+    missing: list[str]
+
+    def as_turn(self) -> AgentTurn:
+        return AgentTurn.model_validate({**self.model_dump(), "searches": []})
+
+
+# What the answer must not say about a proposal or the ERP (prompt v7 leaves the card to code, ACTION_CARD_LINE), a
+# closed list: 22/11 act_03 still opened with "Em không thể đề xuất…" and the action check then proposed nothing.
+ACTION_TALK = re.compile(
+    r"(?:không|chưa)\s+(?:thể\s+)?(?:tạo\s+|đưa ra\s+|thực hiện\s+)?đề xuất"
+    r"|(?:tạo|thao tác tạo)\s+đề xuất"
+    r"|đề xuất\s+(?:cập nhật|đổi|thay đổi|chuyển)"
+    r"|(?:không|chưa)\s+thể\s+(?:tự\s+)?(?:cập nhật|thay đổi|sửa|đổi)\s+(?:dữ liệu|thuế suất|loại thuế|sản phẩm|hồ sơ)"
+    r"|(?:cập nhật|thay đổi|sửa|đổi)[^.;:]{0,60}trong\s+(?:ERP|dữ liệu ERP|hệ thống)"
+    r"|(?:xác nhận|khẳng định)\s+(?:là\s+)?đã\s+(?:tạo|cập nhật|đổi)",
+    re.IGNORECASE)
+CLAUSE = re.compile(r"(?<=[.;:])\s+")
+
+
+def without_action_talk(turn: AgentTurn) -> AgentTurn:
+    """The clauses about proposing or changing data, out of the statements (a statement left empty goes) and the
+    missing lines that only say that. Law content stays; the card line is code's."""
+    statements = []
+    for statement in turn.statements:
+        kept = " ".join(c for c in CLAUSE.split(statement.text) if not ACTION_TALK.search(c)).strip()
+        if kept:
+            statements.append(statement.model_copy(update={"text": kept}))
+    missing = [m for m in turn.missing if not ACTION_TALK.search(m)]
+    return turn.model_copy(update={"statements": statements, "missing": missing})
+
+
+class Verdict(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    statement: int
+    supported: bool
+    problem: str
+
+
+class CheckResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    provider_strict_json: ClassVar[bool] = True
+    verdicts: list[Verdict]
+
+
+# A list item ending the list with a clause every item shares (", hồ sơ gồm: …", ", thì …"): live 31/10 the
+# documents of all seller groups sat in the last item's [Q#] and were read as that group's only (031, 043).
+# Only the two shapes of a clause every item shares; ", gồm: tên…" or ", được quy định tại…" inside one item
+# are not (a corpus scan 31/10 merged 205 passages with the wider list, tables and item details among them).
+SHARED_TAIL = re.compile(r",\s*(?:hồ sơ\s+(?:bao\s+)?gồm\s*:|thì\s)", re.IGNORECASE)
+
+
+def is_list_item(quotes: list[str], i: int) -> bool:
+    return i > 0 and quotes[i - 1].rstrip().endswith(";") and quotes[i][:1].islower()
+
+
+def quote_blocks(content: str) -> list[str]:
+    """source_quote_blocks_v2, except that a ';'-split list whose last item carries the shared clause stays one
+    quote with its lead-in, so the model reads the clause as applying to every item. Other lists keep their items."""
+    quotes = source_quote_blocks_v2(content)
+    out, i = [], 0
+    while i < len(quotes):
+        end = i
+        while end + 1 < len(quotes) and is_list_item(quotes, end + 1):
+            end += 1
+        # The parts listed after the shared clause ("…hồ sơ gồm: chứng từ…; bảng kê…") stay their own quotes.
+        tail = next((j for j in range(end, i, -1) if SHARED_TAIL.search(quotes[j])), None)
+        if tail is not None:
+            joined = " ".join(quotes[i:tail + 1])
+            if joinable_in_source(joined, content):
+                out.append(joined)
+                i = tail + 1
+                continue
+        out.append(quotes[i])
+        i += 1
+    return out
+
+
+def quoted_chunks(context_chunks: list[dict]) -> list[dict]:
+    """The context with its source sentences split once; the model cites them as [C#][Q#]."""
+    return [{**c, "quotes": quote_blocks(c["content"])} for c in context_chunks]
+
+
+def numbered(chunks: list[dict]) -> list[dict]:
+    return [{**c, "content": "\n".join(f"[Q{i}] {s}" for i, s in enumerate(c["quotes"], 1))} for c in chunks]
+
+
+def passage_entry(label: str, chunk: Any) -> dict:
+    """A searched passage (RetrievedChunk) as a context entry, same fields as spike 2."""
+    content, _ = exclude_reviewed_rows(chunk.content)
+    return {"label": label, "chunk_id": chunk.chunk_id, "document_number": chunk.document_number,
+            "document_title": chunk.document_title, "structure_path": chunk.structure_path, "content": content,
+            "context_role": chunk.context_role, "amends_document_number": chunk.amends_document_number,
+            "token_count": chunk.token_count, "quotes": quote_blocks(content)}
+
+
+def remaining_seconds(state: dict, deadline_s: float) -> float | None:
+    started = state.get("graph_started_at")
+    return None if started is None else deadline_s - (time.perf_counter() - started)
+
+
+def has_time(state: dict, deadline_s: float, need_s: float) -> bool:
+    """Cut a step only when it would certainly cross the deadline (spec §6.1): a question that met it in the spike
+    keeps every step."""
+    left = remaining_seconds(state, deadline_s)
+    return left is None or left >= need_s
+
+
+def given_amounts(*texts: str) -> set:
+    """The amounts of the question, the code's figures and the cited quotes, read line by line: read as one text, a
+    question ending in an amount ran into the next line ("… 88 triệu" + "5.569.771.050 đồng" read as one malformed
+    amount), the scan refused the whole text and every statement was dropped (live 16/11)."""
+    return {a for text in texts for line in text.splitlines() for a in known_amounts(line)}
+
+
+def verify_statements(turn: AgentTurn, chunks: list[dict], question: str,
+                      known: str = "") -> tuple[list[dict], list[dict]]:
+    """Spike-2 code check: every [C#][Q#] must exist, and every amount must be in the question, in `known` (what
+    names the selected products) or in a cited quote. The quote is copied from the source by code, never by the
+    model."""
+    by_label = {c["label"]: c for c in chunks}
+    kept, dropped = [], []
+    for s in turn.statements:
+        if any(r.label.strip().upper().startswith("W") for r in s.evidence):
+            # a web result is never a source (spec 2026-11-20-web-search §4.3)
+            dropped.append({"text": s.text, "reason": "web_evidence"})
+            continue
+        refs = [r for r in s.evidence
+                if r.label in by_label and 1 <= r.quote_index <= len(by_label[r.label]["quotes"])]
+        if not refs or len(refs) != len(s.evidence):
+            dropped.append({"text": s.text, "reason": "citation_not_in_sources"})
+            continue
+        quotes = [by_label[r.label]["quotes"][r.quote_index - 1] for r in refs]
+        if not known_amounts(s.text) <= given_amounts(question, known, *quotes):
+            dropped.append({"text": s.text, "reason": "amount_not_in_quotes"})
+            continue
+        kept.append({"text": s.text, "refs": [[r.label, r.quote_index] for r in refs], "quotes": quotes})
+    return kept, dropped
+
+
+def checked_options(turn: AgentTurn, chunks: list[dict]) -> list[dict]:
+    """The question's choices whose source sentence exists; fewer than two is no choice at all."""
+    by_label = {c["label"]: c for c in chunks}
+    options = []
+    for option in turn.clarification_options:
+        ref, source = option.evidence, by_label.get(option.evidence.label)
+        if source is None or not 1 <= ref.quote_index <= len(source["quotes"]):
+            continue
+        options.append({"choice": option.choice, "label": ref.label, "quote": source["quotes"][ref.quote_index - 1]})
+    options = options[:MAX_OPTIONS]
+    return options if len(options) >= MIN_OPTIONS else []
+
+
+def render_answer(kept: list[dict], missing: list[str]) -> str:
+    """Spike-2 render without the "Hỏi thêm" line (the question travels in `clarification`) and without the
+    "Nguồn" line (the client lists `citations`)."""
+    lines = [s["text"] + " " + "".join(f"[{label}]" for label in dict.fromkeys(label for label, _ in s["refs"]))
+             for s in kept]
+    if missing:
+        lines.append("Nguồn trong kho chưa có: " + "; ".join(missing))
+    return "\n\n".join(lines)

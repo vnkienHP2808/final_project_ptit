@@ -1,0 +1,66 @@
+{
+  "request": {
+    "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?"
+  },
+  "response": {
+    "session_id": "ui-test-919047fe-a168-4625-b837-5c7cf0b9d428",
+    "message_id": "68fb6130-889f-424e-a9e0-271019cbf4f7",
+    "answer": "Theo Luật Thuế thu nhập doanh nghiệp 2025, doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng áp dụng mức thuế suất thuế TNDN là 15%, trừ trường hợp doanh nghiệp là công ty con hoặc có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không đáp ứng điều kiện doanh thu để hưởng mức thuế suất này. Doanh thu dùng để xét ngưỡng là tổng doanh thu của kỳ tính thuế năm trước liền kề, không bao gồm các khoản giảm trừ doanh thu, doanh thu từ hoạt động tài chính và thu nhập khác trên Phụ lục kết quả hoạt động sản xuất kinh doanh kèm theo tờ khai quyết toán thuế TNDN.",
+    "citations": [
+      {
+        "chunk_id": "40ce7b4e-7c08-4dca-97f8-9ccdc8e43546",
+        "document_number": "113/VBHN-VPQH",
+        "structure_path": "Điều 10",
+        "quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng.",
+        "label": "C1"
+      },
+      {
+        "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 11",
+        "quote": "Thuế suất 15% áp dụng đối với doanh nghiệp có tổng doanh thu năm không quá 03 tỷ đồng.",
+        "label": "C2"
+      },
+      {
+        "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 11",
+        "quote": "c) Thuế suất 15% và 17% quy định tại Điều này không áp dụng đối với doanh nghiệp được thành lập theo quy định của pháp luật Việt Nam là công ty con hoặc công ty có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không phải là doanh nghiệp đáp ứng điều kiện áp dụng thuế suất quy định tại khoản 2 và khoản 3 Điều này.",
+        "label": "C2"
+      },
+      {
+        "chunk_id": "fd96d662-7531-4a41-ab8f-80641ed6f65d",
+        "document_number": "19/VBHN-BTC",
+        "structure_path": "Điều 11",
+        "quote": "Tổng doanh thu làm căn cứ xác định doanh nghiệp thuộc đối tượng áp dụng thuế suất 15% và 17% quy định tại khoản 2 và khoản 3 Điều này là tổng doanh thu từ hoạt động bán hàng, cung cấp dịch vụ (không bao gồm các khoản giảm trừ doanh thu), doanh thu từ hoạt động tài chính và thu nhập khác trên Phụ lục kết quả hoạt động sản xuất kinh doanh kèm theo tờ khai quyết toán thuế thu nhập doanh nghiệp của kỳ tính thuế năm trước liền kề.",
+        "label": "C2"
+      }
+    ],
+    "confidence": 0.98,
+    "needs_expert": false,
+    "clarification": null,
+    "caveats": [
+      "Không áp dụng mức thuế suất 15% nếu doanh nghiệp là công ty con hoặc có quan hệ liên kết mà doanh nghiệp trong quan hệ liên kết không đáp ứng điều kiện doanh thu."
+    ],
+    "status": "answered",
+    "error_code": null,
+    "citation_check": {
+      "quotes_checked": 4,
+      "quotes_failed": 0,
+      "support_checked": true,
+      "support_failed": 0,
+      "retried": true,
+      "caveats_removed": 0,
+      "claims_checked": 2,
+      "claims_failed": 0,
+      "source_conflicts": 0,
+      "unresolved_conditions": 0,
+      "omitted_exceptions": 0,
+      "jev_checked": true,
+      "jev_claims_failed": 0,
+      "jev_claim_threshold": 0.45
+    },
+    "intent": "tax_question",
+    "trace_id": "1fff5f29-8b6b-4461-9177-aefc55f9589d"
+  }
+}

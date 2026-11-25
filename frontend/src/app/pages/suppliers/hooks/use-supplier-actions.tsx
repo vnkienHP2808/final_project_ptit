@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { App } from 'antd'
-import { ExclamationCircleOutlined } from '@ant-design/icons'
+import { useConfirm } from '@/shared/design-system'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import supplierService from '@/shared/services/supplier.service'
 import type { CreateSupplierRequest, Supplier, SupplierRef, UpdateSupplierRequest } from '@/shared/types/supplier.type'
@@ -14,7 +13,7 @@ interface UseSupplierActionsOptions {
 
 const useSupplierActions = ({ onReloadSuppliers, onReloadDebts, onGoToFirstPage }: UseSupplierActionsOptions) => {
   const { showSuccess, showError } = useNotificationHook()
-  const { modal } = App.useApp()
+  const confirm = useConfirm()
 
   const [isFormOpen, setFormOpen] = useState(false)
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null)
@@ -59,44 +58,44 @@ const useSupplierActions = ({ onReloadSuppliers, onReloadDebts, onGoToFirstPage 
     }
   }
 
-  const handleLock = (supplier: Supplier) => {
-    modal.confirm({
+  // Hỏi xác nhận bằng hộp thoại của design system; bấm Hủy, Esc hoặc ra ngoài thì không khóa
+  const handleLock = async (supplier: Supplier) => {
+    const isConfirmed = await confirm({
       title: `Khóa nhà cung cấp "${supplier.name}"?`,
-      icon: <ExclamationCircleOutlined />,
-      content: 'Chỉ khóa được khi nhà cung cấp không còn công nợ. Sau khi khóa sẽ không thể tạo phiếu nhập mới.',
-      okText: 'Khóa',
+      description: 'Chỉ khóa được khi nhà cung cấp không còn công nợ. Sau khi khóa sẽ không thể tạo phiếu nhập mới.',
+      confirmText: 'Khóa',
       cancelText: 'Hủy',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          const response = await supplierService.lock(supplier.id)
-          showSuccess(response.data.message)
-          onReloadSuppliers()
-          onReloadDebts()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        }
-      }
+      tone: 'danger'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = await supplierService.lock(supplier.id)
+      showSuccess(response.data.message)
+      onReloadSuppliers()
+      onReloadDebts()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
-  const handleUnlock = (supplier: Supplier) => {
-    modal.confirm({
+  const handleUnlock = async (supplier: Supplier) => {
+    const isConfirmed = await confirm({
       title: `Mở khóa nhà cung cấp "${supplier.name}"?`,
-      content: 'Nhà cung cấp sẽ có thể phát sinh phiếu nhập mới trở lại.',
-      okText: 'Mở khóa',
-      cancelText: 'Hủy',
-      onOk: async () => {
-        try {
-          const response = await supplierService.unlock(supplier.id)
-          showSuccess(response.data.message)
-          onReloadSuppliers()
-          onReloadDebts()
-        } catch (error) {
-          showError(getErrorMessage(error))
-        }
-      }
+      description: 'Nhà cung cấp sẽ có thể phát sinh phiếu nhập mới trở lại.',
+      confirmText: 'Mở khóa',
+      cancelText: 'Hủy'
     })
+    if (!isConfirmed) return
+
+    try {
+      const response = await supplierService.unlock(supplier.id)
+      showSuccess(response.data.message)
+      onReloadSuppliers()
+      onReloadDebts()
+    } catch (error) {
+      showError(getErrorMessage(error))
+    }
   }
 
   const handlePaymentSaved = () => {

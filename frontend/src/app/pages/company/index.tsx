@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Skeleton, Typography } from 'antd'
-import { ReloadOutlined, ShopOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, PageHeader, Skeleton } from '@/shared/design-system'
 import companyService from '@/shared/services/company.service'
 import useNotificationHook from '@/shared/hook/useNotificationHook'
 import { getErrorMessage } from '@/shared/utils/error.util'
-import type { Company, UpdateBankAccountRequest, UpdateCompanyRequest } from '@/shared/types/company.type'
+import type {
+  Company,
+  UpdateBankAccountRequest,
+  UpdateCompanyRequest,
+  UpdateTaxProfileRequest
+} from '@/shared/types/company.type'
 import CompanyInfoCard from './components/company-info-card'
 import BankAccountCard from './components/bank-account-card'
+import TaxProfileCard from './components/tax-profile-card'
 
 const CompanyPage = () => {
   const { showSuccess, showError } = useNotificationHook()
@@ -37,10 +42,25 @@ const CompanyPage = () => {
     }
   }, [reloadKey])
 
+  const reload = () => setReloadKey((key) => key + 1)
+
   const handleSaveCompanyInfo = async (payload: UpdateCompanyRequest) => {
     if (!company) return false
     try {
       const response = await companyService.update(company.id, payload)
+      setCompany(response.data.data)
+      showSuccess(response.data.message)
+      return true
+    } catch (error) {
+      showError(getErrorMessage(error))
+      return false
+    }
+  }
+
+  const handleSaveTaxProfile = async (payload: UpdateTaxProfileRequest) => {
+    if (!company) return false
+    try {
+      const response = await companyService.updateTaxProfile(company.id, payload)
       setCompany(response.data.data)
       showSuccess(response.data.message)
       return true
@@ -65,12 +85,17 @@ const CompanyPage = () => {
 
   if (isLoading) {
     return (
-      <div className='mx-auto flex max-w-4xl flex-col gap-6'>
+      <div className='flex w-full min-w-0 flex-col gap-6' aria-busy='true'>
         <Card>
-          <Skeleton active avatar paragraph={{ rows: 4 }} />
+          <div className='flex items-start gap-4'>
+            <Skeleton width={40} height={40} radius='50%' />
+            <div className='min-w-0 flex-1'>
+              <Skeleton lines={4} />
+            </div>
+          </div>
         </Card>
         <Card>
-          <Skeleton active paragraph={{ rows: 6 }} />
+          <Skeleton lines={6} />
         </Card>
       </div>
     )
@@ -78,8 +103,18 @@ const CompanyPage = () => {
 
   if (loadError) {
     return (
-      <div className='mx-auto flex max-w-4xl flex-col gap-6'>
-        <Alert type='error' showIcon message='Không tải được hồ sơ doanh nghiệp' description={loadError} />
+      <div className='flex w-full min-w-0 flex-col gap-6'>
+        <Alert
+          tone='danger'
+          title='Không tải được hồ sơ doanh nghiệp'
+          actions={
+            <Button size='sm' icon='reload' onClick={reload}>
+              Thử lại
+            </Button>
+          }
+        >
+          {loadError}
+        </Alert>
       </div>
     )
   }
@@ -87,24 +122,24 @@ const CompanyPage = () => {
   if (!company) return null
 
   return (
-    <div className='mx-auto flex max-w-4xl flex-col gap-6'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <div className='flex items-center gap-2'>
-          <ShopOutlined className='text-blue-600' />
-          <Typography.Title level={3} className='!mb-0'>
-            Hồ sơ doanh nghiệp
-          </Typography.Title>
-        </div>
-        <Button icon={<ReloadOutlined />} onClick={() => setReloadKey((key) => key + 1)} loading={isLoading}>
-          Tải lại
-        </Button>
-      </div>
+    <div className='flex w-full min-w-0 flex-col gap-6'>
+      <PageHeader
+        title='Hồ sơ doanh nghiệp'
+        actions={
+          <Button icon='reload' onClick={reload} loading={isLoading}>
+            Tải lại
+          </Button>
+        }
+      />
 
       <div className='flex flex-col gap-6'>
         {/* Khối 1: thông tin doanh nghiệp (chỉnh sửa được) */}
         <CompanyInfoCard company={company} onSave={handleSaveCompanyInfo} />
 
-        {/* Khối 2: tài khoản ngân hàng nhận tiền (chỉnh sửa được) */}
+        {/* Khối 2: hồ sơ thuế dùng chung cho Trợ lý AI (spec 2026-11-17-company-profile-design) */}
+        <TaxProfileCard company={company} onSave={handleSaveTaxProfile} />
+
+        {/* Khối 3: tài khoản ngân hàng nhận tiền (chỉnh sửa được) */}
         <BankAccountCard company={company} onSave={handleSaveBankAccount} />
       </div>
     </div>

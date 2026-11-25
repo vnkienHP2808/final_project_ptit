@@ -8,6 +8,7 @@ interface AdminUserFormValues {
   phone: string
   roles: RoleCode[]
   employeeId: number | null
+  unlinkEmployee: boolean
 }
 
 export type { AdminUserFormValues }

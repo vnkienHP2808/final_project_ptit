@@ -1,0 +1,64 @@
+package com.smallbizmanager.backend.service.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import com.smallbizmanager.backend.enums.Group;
+
+// spec 2026-11-21-agent-confirmed-actions §4.3: claim/result chỉ Java gọi, proxy chung từ chối kể cả OWNER
+class AiRoutePolicyTest {
+
+    final AiRoutePolicy policy = new AiRoutePolicy();
+
+    @Test
+    void theProxyRefusesClaimAndResultForEveryone() {
+        assertThat(policy.isAllowed("POST", "/actions/55555555-5555-5555-5555-555555555555/claim", Set.of("OWNER")))
+                .isFalse();
+        assertThat(policy.isAllowed("POST", "/actions/55555555-5555-5555-5555-555555555555/result/", Set.of("OWNER")))
+                .isFalse();
+    }
+
+    @Test
+    void readingAndDismissingACardIsChat() {
+        assertThat(policy.groupOf("GET", "/actions/55555555-5555-5555-5555-555555555555")).isEqualTo(Group.CHAT);
+        assertThat(policy.isAllowed("POST", "/actions/55555555-5555-5555-5555-555555555555/dismiss",
+                Set.of("SALES"))).isTrue();
+    }
+
+    static final String ID = "55555555-5555-5555-5555-555555555555";
+
+    @Test
+    void percentEncodedSpellingsAreRefused() {
+        assertThat(policy.isAllowed("POST", "/actions/" + ID + "/cla%69m", Set.of("OWNER"))).isFalse();
+        assertThat(policy.isAllowed("POST", "/actions/" + ID + "/%72esult", Set.of("OWNER"))).isFalse();
+    }
+
+    @Test
+    void onlyReadAndDismissAreAllowedUnderActions() {
+        assertThat(policy.isAllowed("get", "/actions/" + ID, Set.of("SALES"))).isTrue();
+        assertThat(policy.isAllowed("POST", "/actions/" + ID + "/dismiss", Set.of("SALES"))).isTrue();
+        assertThat(policy.isAllowed("POST", "/actions/" + ID, Set.of("SALES"))).isFalse();
+        assertThat(policy.isAllowed("GET", "/actions/" + ID + "/dismiss", Set.of("SALES"))).isFalse();
+        assertThat(policy.isAllowed("GET", "/actions/not-a-uuid", Set.of("SALES"))).isFalse();
+    }
+
+    @Test
+    void encodedPrefixesAreDecodedBeforeTheGates() {
+        assertThat(policy.isAllowed("POST", "/%61ctions/" + ID + "/claim", Set.of("OWNER"))).isFalse();
+        assertThat(policy.isAllowed("POST", "/%61ctions/" + ID + "/result", Set.of("OWNER"))).isFalse();
+        assertThat(policy.isAllowed("POST", "/%64ocuments/upload", Set.of("SALES"))).isFalse();
+        assertThat(policy.isAllowed("POST", "/%64ocuments/upload", Set.of("TAX_REVIEWER"))).isTrue();
+        assertThat(policy.isAllowed("POST", "/%74ax/check", Set.of("SALES"))).isFalse();
+        assertThat(policy.isAllowed("POST", "/%74ax/check", Set.of("ACCOUNTANT"))).isTrue();
+    }
+
+    @Test
+    void malformedEscapeIsRefusedAndAnEncodedLegitimateReadIsAllowed() {
+        assertThat(policy.isAllowed("GET", "/actions/%zz", Set.of("SALES"))).isFalse();
+        assertThat(policy.isAllowed("GET", "/actions/5555555%35-5555-5555-5555-555555555555", Set.of("SALES")))
+                .isTrue();
+    }
+}

@@ -160,7 +160,8 @@ public class CustomerService {
                 customer.getAddress(),
                 policy.getCustomerGroup(),
                 policy.getId(),
-                customer.getPoint());
+                customer.getPoint(),
+                customer.getNote());
     }
 
     @Transactional(readOnly = true)

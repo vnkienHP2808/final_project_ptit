@@ -37,8 +37,9 @@ const productService = {
   // DELETE /products/{id} - xóa mềm
   remove: (id: number) => http.delete<ApiResponse<null>>(`/products/${id}`),
 
-  // GET /variants/pos?keysearch=... - quét barcode ở quầy POS
-  getVariantPos: (keysearch: string) => http.get<ApiResponse<VariantPos>>('/variants/pos', { params: { keysearch } })
+  // GET /variants/pos?keysearch=...&warehouseId=... - quét barcode ở quầy POS kèm tồn kho
+  getVariantPos: (keysearch: string, warehouseId: number) =>
+    http.get<ApiResponse<VariantPos>>('/variants/pos', { params: { keysearch, warehouseId } })
 }
 
 export default productService

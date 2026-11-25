@@ -1,98 +1,72 @@
-import { Alert, Button, Card, DatePicker, Empty, Flex, Select, Skeleton, Tooltip } from 'antd'
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import dayjs from 'dayjs'
-import {
-  ArrowUpOutlined,
-  CaretDownOutlined,
-  CaretUpOutlined,
-  DollarOutlined,
-  RiseOutlined,
-  ShoppingCartOutlined,
-  TeamOutlined
-} from '@ant-design/icons'
+import { DateRangePicker, Money, StatCard, StateView, Tooltip, formatMoney } from '@/shared/design-system'
+import type { DateRange } from '@/shared/design-system'
 import type { DashboardPeriod, PreviousPeriod, RevenueSummary } from '@/shared/types/dashboard.type'
-import { formatCurrency, formatNumber } from '@/shared/utils/number.util'
+import { formatNumber } from '@/shared/utils/number.util'
 import type { CustomRange, DashboardResource } from '../../hooks/use-dashboard'
-import { PERIOD_OPTIONS, calcChangeRate, formatPercent, formatPeriodRange, roundMoney } from '../../dashboard.util'
+import { PERIOD_OPTIONS, calcChangeRate, formatPercent, formatPeriodRange } from '../../dashboard.util'
+import GroupedSelect from '../_ui/grouped-select'
+import { BlockError, BlockLoading } from '../block-state'
 
-const money = (value: number) => formatCurrency(roundMoney(value))
+const Hint = ({ children }: { children: ReactNode }) => <span className='text-text-muted text-xs'>{children}</span>
 
-interface KpiTileProps {
-  label: string
-  value: string
-  icon: ReactNode
-  iconClass: string
-  valueClass?: string
-  hint?: string
-  compare?: ReactNode
+// So sánh với kỳ trước: tăng = xanh, giảm = đỏ (StatCard tô màu theo trend); di chuột để xem số của kỳ trước
+interface Compare {
+  delta?: ReactNode
+  trend?: 'up' | 'down'
+  note?: string
 }
 
-const KpiTile = ({ label, value, icon, iconClass, valueClass = 'text-slate-800', hint, compare }: KpiTileProps) => (
-  <div className='rounded-xl border border-slate-200/80 bg-white p-3.5'>
-    <div className='flex items-center gap-2 text-xs font-medium text-slate-500'>
-      <span className={`flex size-7 items-center justify-center rounded-lg ${iconClass}`}>{icon}</span>
-      {label}
-    </div>
-    <div className={`mt-2 text-lg font-semibold ${valueClass}`}>{value}</div>
-    {hint && <div className='mt-0.5 text-xs text-slate-400'>{hint}</div>}
-    {compare}
-  </div>
-)
-
-interface ChangeIndicatorProps {
-  isUp: boolean
-  text: string
-  tooltip: string
-}
-
-// Tăng = xanh, giảm = đỏ; di chuột để xem số của kỳ trước
-const ChangeIndicator = ({ isUp, text, tooltip }: ChangeIndicatorProps) => (
-  <Tooltip title={tooltip}>
-    <span
-      className={`mt-1 inline-flex items-center gap-0.5 text-xs font-medium ${isUp ? 'text-emerald-600' : 'text-rose-600'}`}
-    >
-      {isUp ? <CaretUpOutlined /> : <CaretDownOutlined />}
-      {text}
-    </span>
-  </Tooltip>
-)
-
-const NoPreviousData = () => <div className='mt-1 text-xs text-slate-400'>Chưa có số liệu kỳ trước</div>
+const NO_PREVIOUS: Compare = { note: 'Chưa có số liệu kỳ trước' }
 
 const previousRangeLabel = (previous: PreviousPeriod) => formatPeriodRange(previous.fromDate, previous.toDate)
 
-const renderRevenueCompare = (data: RevenueSummary) => {
-  const previous = data.previous
-  if (!previous) return null
-  const rate = calcChangeRate(Number(data.revenue), Number(previous.revenue))
-  if (rate === null) return <NoPreviousData />
+const withPreviousTooltip = (text: string, tooltip: string) => (
+  <Tooltip content={tooltip}>
+    <span className='cursor-help'>{text}</span>
+  </Tooltip>
+)
 
-  return (
-    <ChangeIndicator
-      isUp={rate >= 0}
-      text={`${formatPercent(Math.abs(rate))} so với kỳ trước`}
-      tooltip={`Kỳ trước (${previousRangeLabel(previous)}): ${money(Number(previous.revenue))}`}
-    />
-  )
+const revenueCompare = (data: RevenueSummary): Compare => {
+  const previous = data.previous
+  if (!previous) return {}
+  const rate = calcChangeRate(Number(data.revenue), Number(previous.revenue))
+  if (rate === null) return NO_PREVIOUS
+
+  return {
+    trend: rate >= 0 ? 'up' : 'down',
+    delta: withPreviousTooltip(
+      `${formatPercent(Math.abs(rate))} so với kỳ trước`,
+      `Kỳ trước (${previousRangeLabel(previous)}): ${formatMoney(Number(previous.revenue))}`
+    )
+  }
 }
 
 // Lợi nhuận có thể âm nên so sánh bằng số tiền chênh lệch, không dùng phần trăm
-const renderProfitCompare = (data: RevenueSummary) => {
+const profitCompare = (data: RevenueSummary): Compare => {
   const previous = data.previous
-  if (!previous) return null
+  if (!previous) return {}
   // Kỳ trước không có hóa đơn thì chênh lệch lợi nhuận chỉ phản ánh chi phí nhân sự,
   // không đủ ý nghĩa để so sánh — hiển thị như kỳ chưa có số liệu.
-  if (Number(previous.orderCount) === 0 && Number(previous.revenue) === 0) return <NoPreviousData />
+  if (Number(previous.orderCount) === 0 && Number(previous.revenue) === 0) return NO_PREVIOUS
   const delta = Number(data.profit) - Number(previous.profit)
 
-  return (
-    <ChangeIndicator
-      isUp={delta >= 0}
-      text={`${delta >= 0 ? '+' : '−'}${money(Math.abs(delta))} so với kỳ trước`}
-      tooltip={`Kỳ trước (${previousRangeLabel(previous)}): ${money(Number(previous.profit))}`}
-    />
-  )
+  return {
+    trend: delta >= 0 ? 'up' : 'down',
+    delta: withPreviousTooltip(
+      `${delta >= 0 ? '+' : '−'}${formatMoney(Math.abs(delta))} so với kỳ trước`,
+      `Kỳ trước (${previousRangeLabel(previous)}): ${formatMoney(Number(previous.profit))}`
+    )
+  }
 }
+
+const statFooter = (hint: string, compare: Compare = {}) => (
+  <div className='flex flex-col gap-0.5'>
+    <Hint>{hint}</Hint>
+    {compare.note && <Hint>{compare.note}</Hint>}
+  </div>
+)
 
 interface RevenueSummaryProps {
   resource: DashboardResource<RevenueSummary>
@@ -103,6 +77,8 @@ interface RevenueSummaryProps {
   onRetry: () => void
 }
 
+const EMPTY_RANGE: DateRange = [null, null]
+
 const RevenueSummaryCard = ({
   resource,
   period,
@@ -111,113 +87,117 @@ const RevenueSummaryCard = ({
   onCustomRangeChange,
   onRetry
 }: RevenueSummaryProps) => {
+  const headingId = useId()
   const data = resource.data
   const margin = data && data.revenue > 0 ? data.profit / data.revenue : 0
   const profitIsNegative = data ? Number(data.profit) < 0 : false
+  const revenueChange = data ? revenueCompare(data) : {}
+  const profitChange = data ? profitCompare(data) : {}
+
+  // Ô ngày gõ sai, sau hôm nay hoặc bị xóa trống thì hiện lại khoảng đang xem (như RangePicker cũ không cho xóa),
+  // câu lỗi giữ lại dưới ô để người dùng biết vì sao chữ vừa gõ không được nhận
+  const [rangeError, setRangeError] = useState<string | null>(null)
+  const [rangeResetKey, setRangeResetKey] = useState(0)
+
+  const handleRangeChange = ([from, to]: DateRange) => {
+    if (from && to) {
+      setRangeError(null)
+      onCustomRangeChange([from, to])
+      return
+    }
+    setRangeResetKey((key) => key + 1)
+  }
 
   return (
-    <Card
-      className='!h-full !rounded-2xl !border-slate-200/80 !shadow-sm'
-      title={
-        <Flex align='center' gap={10}>
-          <span className='flex size-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600'>
-            <DollarOutlined />
-          </span>
-          <span>Doanh thu &amp; lợi nhuận</span>
-        </Flex>
-      }
-      extra={
-        <Select
-          size='small'
+    <section className='flex min-w-0 flex-col gap-3' aria-labelledby={headingId}>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <h2 id={headingId} className='text-text-strong text-lg font-semibold'>
+          Doanh thu & lợi nhuận
+        </h2>
+        <GroupedSelect
+          size='sm'
           value={period}
-          options={PERIOD_OPTIONS}
+          groups={PERIOD_OPTIONS}
           onChange={onPeriodChange}
           className='w-[190px]'
           aria-label='Chọn kỳ thống kê doanh thu'
         />
-      }
-    >
+      </div>
       {period === 'CUSTOM' && (
-        <div className='mb-3'>
-          <DatePicker.RangePicker
-            size='small'
-            value={customRange}
-            allowClear={false}
-            format='DD/MM/YYYY'
-            placeholder={['Từ ngày', 'Đến ngày']}
-            disabledDate={(current) => current.isAfter(dayjs(), 'day')}
-            onChange={(values) => {
-              if (values?.[0] && values?.[1]) onCustomRangeChange([values[0], values[1]])
+        <div className='mb-3 w-full sm:w-[300px]'>
+          <DateRangePicker
+            value={customRange ?? EMPTY_RANGE}
+            maxDate={dayjs()}
+            error={rangeError !== null}
+            resetKey={rangeResetKey}
+            onChange={handleRangeChange}
+            // Lần reset gọi lại với null: bỏ qua để câu lỗi vừa báo không bị xóa
+            onInvalidChange={(message) => {
+              if (message) setRangeError(message)
             }}
-            className='w-full sm:w-[280px]'
           />
-          <div className='mt-1 text-[11px] text-slate-400'>Tối đa 366 ngày.</div>
+          {rangeError && (
+            <div className='text-status-danger-fg mt-1 text-xs' role='alert'>
+              {rangeError}
+            </div>
+          )}
+          <div className='text-text-muted mt-1 text-[11px]'>Tối đa 366 ngày.</div>
         </div>
       )}
 
       {resource.error ? (
-        <Alert
-          type='error'
-          showIcon
-          message='Không tải được doanh thu'
-          description={resource.error}
-          action={
-            <Button size='small' onClick={onRetry}>
-              Thử lại
-            </Button>
-          }
-        />
+        <BlockError title='Không tải được doanh thu' message={resource.error} onRetry={onRetry} />
       ) : resource.isLoading && !data ? (
-        <Skeleton active paragraph={{ rows: 3 }} />
+        <BlockLoading label='Đang tải doanh thu' lines={3} />
       ) : data ? (
         <div>
-          <div className='mb-3 text-xs font-medium text-slate-500'>{formatPeriodRange(data.fromDate, data.toDate)}</div>
+          <div className='text-text-secondary mb-3 text-xs font-medium'>
+            {formatPeriodRange(data.fromDate, data.toDate)}
+          </div>
 
-          <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
-            <KpiTile
+          <div className='app-dashboard-stats'>
+            <StatCard
               label='Doanh thu'
-              value={money(Number(data.revenue))}
-              icon={<ArrowUpOutlined />}
-              iconClass='bg-blue-50 text-blue-600'
-              hint={`${formatNumber(Number(data.orderCount))} đơn hoàn tất`}
-              compare={renderRevenueCompare(data)}
+              icon='arrow-up'
+              value={<Money value={Number(data.revenue)} compact />}
+              delta={revenueChange.delta}
+              trend={revenueChange.trend}
+              footer={statFooter(`${formatNumber(Number(data.orderCount))} đơn hoàn tất`, revenueChange)}
             />
-            <KpiTile
+            <StatCard
               label='Lợi nhuận'
-              value={money(Number(data.profit))}
-              icon={<RiseOutlined />}
-              iconClass={profitIsNegative ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}
-              valueClass={profitIsNegative ? 'text-rose-600' : 'text-emerald-600'}
-              hint={`Biên lợi nhuận ${formatPercent(margin)}`}
-              compare={renderProfitCompare(data)}
+              icon='rise'
+              value={<Money value={Number(data.profit)} compact tone={profitIsNegative ? 'negative' : 'positive'} />}
+              delta={profitChange.delta}
+              trend={profitChange.trend}
+              footer={statFooter(`Biên lợi nhuận ${formatPercent(margin)}`, profitChange)}
             />
-            <KpiTile
+            <StatCard
               label='Giá vốn hàng bán'
-              value={money(Number(data.cogs))}
-              icon={<ShoppingCartOutlined />}
-              iconClass='bg-amber-50 text-amber-600'
-              hint={`Tính ${formatNumber(Number(data.orderCount))} hóa đơn hoàn tất`}
+              icon='shopping-cart'
+              value={<Money value={Number(data.cogs)} compact />}
+              footer={statFooter(`Tính ${formatNumber(Number(data.orderCount))} hóa đơn hoàn tất`)}
             />
-            <KpiTile
+            <StatCard
               label='Chi phí nhân sự'
-              value={money(Number(data.staffCost))}
-              icon={<TeamOutlined />}
-              iconClass='bg-violet-50 text-violet-600'
-              hint='Theo số ngày trong kỳ'
+              icon='team'
+              value={<Money value={Number(data.staffCost)} compact />}
+              footer={statFooter('Theo số ngày trong kỳ')}
             />
           </div>
 
-          <div className='mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500'>
+          <p className='text-text-muted mt-3 text-xs leading-relaxed'>
             Lợi nhuận = doanh thu − giá vốn − chi phí nhân sự. Tháng chưa chốt lương sẽ được tạm tính theo lương cơ bản.
-          </div>
+          </p>
         </div>
       ) : (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={period === 'CUSTOM' ? 'Chọn khoảng ngày cần xem' : 'Chưa có dữ liệu doanh thu'}
+        <StateView
+          compact
+          kind='empty'
+          title={period === 'CUSTOM' ? 'Chọn khoảng ngày cần xem' : 'Chưa có dữ liệu doanh thu'}
         />
       )}
-    </Card>
+    </section>
   )
 }
 

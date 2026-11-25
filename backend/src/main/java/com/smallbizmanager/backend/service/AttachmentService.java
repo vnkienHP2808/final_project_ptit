@@ -100,27 +100,6 @@ public class AttachmentService {
         return attachmentRepository.save(attachment);
     }
 
-    // xóa ảnh: xóa file trên MinIO rồi xóa trong DB
-    @Transactional
-    public void deleteAttachment(String entityType, Long entityId, Long attachmentId) {
-        Attachment attachment = attachmentRepository.findById(attachmentId)
-                .orElseThrow(() -> new AppException("ATTACHMENT_NOT_FOUND", "Không tìm thấy ảnh", HttpStatus.NOT_FOUND));
-        if (!entityType.equals(attachment.getEntityType()) || !entityId.equals(attachment.getEntityId())) {
-            throw new AppException("ATTACHMENT_NOT_FOUND", "Không tìm thấy ảnh", HttpStatus.NOT_FOUND);
-        }
-        try {
-            minioClient.removeObject(
-                    RemoveObjectArgs.builder()
-                            .bucket(bucket)
-                            .object(attachment.getFileKey())
-                            .build());
-        } catch (Exception ex) {
-            log.error("Xóa file MinIO thất bại ({}): {}", attachment.getFileKey(), ex.getMessage());
-            throw new AppException("FILE_DELETE_FAILED", "Xóa file thất bại, vui lòng thử lại", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-        attachmentRepository.delete(attachment);
-    }
-
     // upload mới -> xóa cũ
     @Transactional
     public Attachment replaceSinglePhoto(String entityType, Long entityId, MultipartFile photo, Long uploaderId) {

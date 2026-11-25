@@ -1,0 +1,35 @@
+{
+  "description": "User-provided CIT 2025 development cases. Expected points are review criteria, never sent to the chatbot.",
+  "questions": [
+    {
+      "id": "cit25_rate_30bn",
+      "question": "Theo Luật Thuế TNDN số 67/2025/QH15, doanh nghiệp có doanh thu 30 tỷ đồng/năm thì áp dụng thuế suất thuế TNDN là bao nhiêu?",
+      "expected_points": ["17%", "trên 03 tỷ đồng đến không quá 50 tỷ đồng", "Khoản 3 Điều 10"]
+    },
+    {
+      "id": "cit25_sci_fund_cap",
+      "question": "Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?",
+      "expected_points": ["20%", "thu nhập tính thuế hàng năm", "Khoản 1 Điều 17"]
+    },
+    {
+      "id": "cit25_rd_expense",
+      "question": "Theo Điều 9 Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15, khoản chi cho hoạt động nghiên cứu và phát triển (R&D) có được ưu đãi gì khi tính chi phí được trừ không?",
+      "expected_points": ["chi phí bổ sung được trừ theo tỷ lệ phần trăm", "chi phí thực tế phát sinh", "Điểm a Khoản 1 Điều 9"]
+    },
+    {
+      "id": "cit25_digital_exemption",
+      "question": "Thu nhập từ việc thực hiện hợp đồng chuyển đổi số và đổi mới sáng tạo có được miễn thuế TNDN không? Nếu có thì thời gian miễn tối đa là bao lâu?",
+      "expected_points": ["miễn thuế", "03 năm", "Khoản 4 Điều 4"]
+    },
+    {
+      "id": "cit25_loss_carryforward",
+      "question": "Doanh nghiệp phát sinh lỗ thì được chuyển lỗ tối đa trong thời gian bao nhiêu năm theo Luật Thuế thu nhập doanh nghiệp 2025?",
+      "expected_points": ["05 năm", "liên tục", "năm tiếp theo năm phát sinh lỗ", "Khoản 1 Điều 16"]
+    },
+    {
+      "id": "cit25_effective_period",
+      "question": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?",
+      "expected_points": ["01/10/2025", "kỳ tính thuế năm 2025", "14/2008/QH12", "32/2013", "71/2014", "61/2020", "12/2022", "15/2023", "Điều 19"]
+    }
+  ]
+}

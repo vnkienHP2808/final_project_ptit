@@ -1,5 +1,8 @@
 package com.smallbizmanager.backend.service;
 
+import java.math.BigDecimal;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +13,7 @@ import com.smallbizmanager.backend.entity.TaxCategory;
 import com.smallbizmanager.backend.entity.Product;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
+import com.smallbizmanager.backend.repository.WarehouseRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -23,11 +27,15 @@ import lombok.extern.slf4j.Slf4j;
 public class ProductVariantService {
 
     ProductVariantRepository productVariantRepository;
+    WarehouseRepository warehouseRepository;
 
     @Transactional(readOnly = true)
-    public VariantPosResponse getVariantPos(String code) {
+    public VariantPosResponse getVariantPos(String code, Long warehouseId) {
         if (code == null || code.isBlank()) {
             throw new AppException("VARIANT_NOT_FOUND", "Sản phẩm không tồn tại", HttpStatus.NOT_FOUND);
+        }
+        if (warehouseId == null || !warehouseRepository.existsById(warehouseId)) {
+            throw new AppException("WAREHOUSE_NOT_FOUND", "Kho không tồn tại", HttpStatus.NOT_FOUND);
         }
 
         String cleanCode = code.trim();
@@ -48,6 +56,13 @@ public class ProductVariantService {
             throw new AppException("TAX_CATEGORY_NOT_FOUND", "Sản phẩm chưa cấu hình mức thuế", HttpStatus.BAD_REQUEST);
         }
 
+        BigDecimal instock = productVariantRepository
+                .findStockByVariantIdsAndWarehouse(List.of(variant.getId()), warehouseId)
+                .stream()
+                .findFirst()
+                .map(row -> row[1] != null ? (BigDecimal) row[1] : BigDecimal.ZERO)
+                .orElse(BigDecimal.ZERO);
+
         return new VariantPosResponse(
                 variant.getId(),
                 variant.getSku(),
@@ -56,7 +71,8 @@ public class ProductVariantService {
                 variant.getSalePrice(),
                 product.getUnit(),
                 product.getMaxDiscountRate(),
-                taxCategory.getRate()
+                taxCategory.getRate(),
+                instock
         );
     }
 }

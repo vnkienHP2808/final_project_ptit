@@ -1,0 +1,11 @@
+{
+  "request": {
+    "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?"
+  },
+  "traces": [
+    {
+      "node": "rewrite_query",
+      "output_excerpt": "{\"query\":\"CIT: Doanh nghiệp có tổng doanh thu năm trước 2,5 tỷ đồng áp dụng mức thuế suất thuế TNDN theo Luật Thuế thu nhập doanh nghiệp 2025 là bao nhiêu phần trăm?\",\"keywords\":[\"CIT\",\"thuế TNDN\",\"thu nhập doanh nghiệp\",\"thuế suất\",\"2,5 tỷ\",\"doanh thu năm trước\",\"Luật Thuế thu nhập doanh nghiệp 2025\"],\"search_queries\":[\"CIT thuế suất TNDN 2025 theo doanh thu năm trước 2,5 tỷ\",\"thuế suất TNDN theo mức doanh thu và Luật TNDN 2025\"],\"request_types\":[\"calculation\",\"general\"]}"
+    }
+  ]
+}

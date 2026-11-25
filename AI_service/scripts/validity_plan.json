@@ -1,0 +1,27 @@
+{
+  "_note": "Kế hoạch đặt ngày hết hiệu lực. Mỗi mục có bằng chứng lấy từ điều khoản thi hành của văn bản mới trong kho. Chưa duyệt: chạy scripts/fix_validity.py (mặc định chỉ chạy thử).",
+  "document_level": [
+    {"document": "83/2013/NĐ-CP", "effective_to": "2020-12-05", "evidence": "NĐ 126/2020/NĐ-CP Điều 42 khoản 2 điểm a: hết hiệu lực kể từ ngày Nghị định này có hiệu lực (trừ Điều 43 là quy định chuyển tiếp)"},
+    {"document": "156/2013/TT-BTC", "effective_to": "2022-01-01", "evidence": "TT 80/2021/TT-BTC Điều 87 khoản 3 điểm a: Thông tư này bãi bỏ Thông tư 156/2013/TT-BTC"},
+    {"document": "41/2022/NĐ-CP", "effective_to": "2026-07-01", "evidence": "NĐ 254/2026/NĐ-CP Điều 43 điểm b: Điều 1 Nghị định 41/2022/NĐ-CP hết hiệu lực"},
+    {"document": "80/2021/TT-BTC", "effective_to": "2026-07-01", "evidence": "TT 89/2026/TT-BTC Điều 99 khoản 3 điểm h: bãi bỏ Thông tư 80/2021/TT-BTC"}
+  ],
+  "article_level": [
+    {"document": "151/2014/TT-BTC", "articles": [8, 9, 10], "effective_to": "2025-07-01", "evidence": "TT 69/2025/TT-BTC Điều 10 khoản 3 điểm đ: bãi bỏ Chương II (GTGT, sửa TT 219/2013) của TT 151/2014"},
+    {"document": "151/2014/TT-BTC", "articles": [1, 2, 3, 4, 5, 6, 7], "effective_to": "2026-03-12", "evidence": "TT 20/2026/TT-BTC Điều 10 khoản 7 điểm c: bãi bỏ Chương I (TNDN, sửa TT 78/2014) của TT 151/2014"},
+    {"document": "151/2014/TT-BTC", "articles": [14, 15, 16, 17, 18, 19, 20, 21], "effective_to": "2022-01-01", "evidence": "SUY LUẬN: Chương IV sửa Thông tư 156/2013/TT-BTC, văn bản này bị TT 80/2021/TT-BTC bãi bỏ toàn bộ từ 2022-01-01; cần người duyệt xác nhận"},
+    {"document": "91/2014/NĐ-CP", "articles": [2], "effective_to": "2025-07-01", "evidence": "18/VBHN-BTC Điều 38 khoản 3 điểm a: bãi bỏ Điều 2 NĐ 91/2014"},
+    {"document": "91/2014/NĐ-CP", "articles": [3], "effective_to": "2026-07-01", "evidence": "NĐ 253/2026/NĐ-CP Điều 69 khoản 3 điểm a: bãi bỏ Điều 3 NĐ 91/2014"},
+    {"document": "12/2015/NĐ-CP", "articles": [3], "effective_to": "2025-07-01", "evidence": "18/VBHN-BTC Điều 38 khoản 3 điểm b: bãi bỏ Điều 3 NĐ 12/2015"},
+    {"document": "12/2015/NĐ-CP", "articles": [2], "effective_to": "2026-07-01", "evidence": "NĐ 253/2026/NĐ-CP Điều 69 khoản 3 điểm b: bãi bỏ Điều 2 NĐ 12/2015"},
+    {"document": "130/2016/TT-BTC", "articles": [2], "effective_to": "2026-01-01", "evidence": "TT 158/2025/TT-BTC Điều 5 khoản 3: bãi bỏ Điều 2 TT 130/2016"},
+    {"document": "100/2016/NĐ-CP", "articles": [2], "effective_to": "2026-01-01", "evidence": "NĐ 360/2025/NĐ-CP Điều 9 khoản 3: bãi bỏ Điều 2 NĐ 100/2016"},
+    {"document": "119/2014/TT-BTC", "articles": [1], "effective_to": "2022-01-01", "evidence": "TT 80/2021/TT-BTC Điều 87 khoản 4 điểm a: bãi bỏ Điều 1 TT 119/2014"},
+    {"document": "119/2014/TT-BTC", "articles": [2], "effective_to": "2026-07-01", "evidence": "TT 87/2026/TT-BTC Điều 6 khoản 3 điểm a: bãi bỏ Điều 2 TT 119/2014"}
+  ],
+  "not_applied_needs_mapping": [
+    {"document": "92/2015/TT-BTC", "what": "Chương I và Chương II bị bãi bỏ bởi TT 40/2021 Điều 20 khoản 6 (từ 2021-08-01); chưa ánh xạ Chương sang Điều"},
+    {"document": "106/2016/QH13, 21/2012/QH13, 71/2014/QH13", "what": "Luật sửa đổi bị bãi bỏ từng điều bởi luật sau; cần bằng chứng theo từng Điều"}
+  ],
+  "not_a_repeal": ["125/2020/NĐ-CP", "10/2022/NĐ-CP", "175/2025/NĐ-CP", "146/2017/NĐ-CP"]
+}

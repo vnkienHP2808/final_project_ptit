@@ -24,8 +24,12 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     // khóa các dòng variant để 2 phiếu cùng variant không tính giá vốn trùng nhau
     // chỉ dùng khi phiếu hoàn thành
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT v FROM ProductVariant v WHERE v.id IN :ids")
+    @Query("SELECT v FROM ProductVariant v WHERE v.id IN :ids ORDER BY v.id")
     List<ProductVariant> findByIdInForUpdate(@Param("ids") Collection<Long> ids);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM ProductVariant v WHERE v.product.id = :productId AND v.isDeleted = false ORDER BY v.id")
+    List<ProductVariant> findActiveByProductIdForUpdate(@Param("productId") Long productId);
 
     List<ProductVariant> findBySkuIn(Collection<String> skus);
     List<ProductVariant> findByBarcodeIn(Collection<String> barcodes);

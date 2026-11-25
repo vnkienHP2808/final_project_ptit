@@ -1,0 +1,9 @@
+/* CSS các component sb-*. App nhập vào layer components: dưới class Tailwind. */
+@import './core/core.css';
+@import './forms/forms.css';
+@import './navigation/navigation.css';
+@import './data/data.css';
+@import './feedback/feedback.css';
+@import 'react-day-picker/style.css';
+@import './extra/extra.css';
+@import './ai/ai.css';

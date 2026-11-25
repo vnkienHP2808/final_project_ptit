@@ -1,5 +1,4 @@
-import { Card, Flex, Input, Tag, Typography } from 'antd'
-import { SearchOutlined } from '@ant-design/icons'
+import { Field, FilterBar, SearchInput } from '@/shared/design-system'
 
 interface SupplierDebtToolbarProps {
   search: string
@@ -8,25 +7,20 @@ interface SupplierDebtToolbarProps {
 }
 
 const SupplierDebtToolbar = ({ search, total, onSearchChange }: SupplierDebtToolbarProps) => (
-  <Card className='!rounded-2xl !border-slate-200/80 !shadow-sm' styles={{ body: { padding: 16 } }}>
-    <Flex align='center' justify='space-between' gap={12} wrap>
-      <Input.Search
+  <FilterBar resultLabel={`Đang có ${total.toLocaleString('vi-VN')} nhà cung cấp còn nợ`}>
+    <Field
+      label='Tìm kiếm'
+      htmlFor='supplier-debt-search'
+      className='min-w-[240px] flex-1 basis-[280px] sm:max-w-[360px]'
+    >
+      <SearchInput
+        id='supplier-debt-search'
         value={search}
-        onChange={(event) => onSearchChange(event.target.value)}
+        onChange={onSearchChange}
         placeholder='Tìm nhà cung cấp đang có công nợ...'
-        allowClear
-        prefix={<SearchOutlined className='text-slate-400' />}
-        className='max-w-[340px]'
       />
-      <Typography.Text className='text-sm text-slate-500'>
-        Đang có{' '}
-        <Tag className='!mr-0' color='red'>
-          {total}
-        </Tag>{' '}
-        nhà cung cấp còn nợ
-      </Typography.Text>
-    </Flex>
-  </Card>
+    </Field>
+  </FilterBar>
 )
 
 export default SupplierDebtToolbar

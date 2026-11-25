@@ -6,6 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Hệ thống hỗ trợ quản lý doanh nghiệp" />
     <title>Hệ thống hỗ trợ quản lý doanh nghiệp</title>
+    <!-- Thứ tự cascade layer: token/reset (base) dưới component design system (components) và class Tailwind (utilities).
+         Khai báo đầu tiên trong head để không phụ thuộc thứ tự Vite chèn thẻ style. -->
+    <style>
+      @layer theme, base, components, utilities;
+    </style>
+    <!-- Đặt theme tối đã lưu trước khi CSS và bundle nạp, tránh nháy nền trắng. Khóa trùng THEME_STORAGE_KEY
+         (useThemeMode); nếu DARK_MODE_ENABLED = false thì hook bỏ thuộc tính này ngay khi app chạy. -->
+    <script>
+      try {
+        if (localStorage.getItem('sb-theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

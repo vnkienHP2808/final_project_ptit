@@ -1,0 +1,4 @@
+/* Điểm vào CSS đầy đủ của design system SmallBiz (bản gốc: docs/design-system-export/styles.css).
+   App không nhập file này mà nhập foundation.css và components.css vào hai layer khác nhau (app/styles/index.css). */
+@import './foundation.css';
+@import './components.css';
