@@ -9,6 +9,7 @@ interface ProductHeaderProps {
   onReload: () => void
   onCreateProduct: () => void
   onCreateCategory: () => void
+  onImport: () => void
 }
 
 const ProductHeader = ({
@@ -17,7 +18,8 @@ const ProductHeader = ({
   canWrite,
   onReload,
   onCreateProduct,
-  onCreateCategory
+  onCreateCategory,
+  onImport
 }: ProductHeaderProps) => (
   <PageHeader
     title='Sản phẩm & biến thể'
@@ -27,9 +29,14 @@ const ProductHeader = ({
         <IconButton icon='reload' label='Tải lại dữ liệu' variant='secondary' loading={isLoading} onClick={onReload} />
         {activeTab === 'products'
           ? canWrite && (
-              <Button variant='primary' icon='plus' onClick={onCreateProduct}>
-                Thêm sản phẩm
-              </Button>
+              <>
+                <Button icon='upload' onClick={onImport}>
+                  Nhập từ file
+                </Button>
+                <Button variant='primary' icon='plus' onClick={onCreateProduct}>
+                  Thêm sản phẩm
+                </Button>
+              </>
             )
           : canWrite && (
               <Button variant='primary' icon='plus' onClick={onCreateCategory}>

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { IMPORT_PREVIEW_TIMEOUT_MS } from '@/shared/services/product.service'
 
 // Hợp đồng AI P0.4: POST /ai/chat được chờ 65 s; nginx mặc định cắt ở 60 s nên cần khối riêng cho /api/ai/chat
 const conf = readFileSync(join(__dirname, '..', '..', 'nginx.conf'), 'utf8')
@@ -40,4 +41,20 @@ it('nginx passes /api/ai/chat/stream through unbuffered, otherwise like /api/ai/
   expect(stream).toMatch(/proxy_cache off;/)
   const same = (body: string) => directives(body).filter((d) => !d.startsWith('proxy_pass'))
   expect(same(stream!).filter((d) => d !== 'proxy_buffering off;' && d !== 'proxy_cache off;')).toEqual(same(chat!))
+})
+
+it('nginx lets /api/products/import-preview take a 10 MB phone photo and wait as long as the FE does (Đợt 4)', () => {
+  // mặc định nginx nhận tối đa 1 MB và chờ đọc 60 s: ảnh điện thoại trên 1 MB bị 413, AI đọc ảnh chậm bị 504
+  const api = block('/api')
+  const preview = block('= /api/products/import-preview')
+  expect(preview).not.toBeNull()
+  expect(preview).toMatch(/proxy_pass http:\/\/backend:8080\/api\/products\/import-preview;/)
+  expect(preview).toMatch(/client_max_body_size 11m;/)
+  const wait = Number(/proxy_read_timeout (\d+)s;/.exec(preview!)?.[1])
+  expect(wait * 1000).toBeGreaterThan(IMPORT_PREVIEW_TIMEOUT_MS)
+  const same = (body: string) =>
+    directives(body).filter((d) => !d.startsWith('proxy_pass') && !d.startsWith('proxy_read_timeout'))
+  expect(same(preview!)).toEqual(same(api!))
+  // các API khác giữ giới hạn mặc định
+  expect(api).not.toMatch(/client_max_body_size/)
 })
