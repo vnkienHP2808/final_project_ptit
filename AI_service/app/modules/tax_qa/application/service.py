@@ -24,6 +24,7 @@ from app.modules.tax_qa.domain.product_resolution import (
 )
 from app.modules.tax_qa.domain.products import product_snapshot
 from app.shared.errors import Conflict, InvalidInput, NotFound, ServiceUnavailable
+from app.shared.langsmith_tracing import flow_run
 from app.shared.tracing import TraceContext
 
 log = logging.getLogger(__name__)
@@ -422,7 +423,8 @@ class ChatService:
         skus = [v["sku"] for p in (state.get("product_selection") or {}).get("products", [])
                 for v in (p.get("variants") or []) if isinstance(v, dict) and isinstance(v.get("sku"), str)]
         trace = TraceContext()
-        found = await self.web_lookup.search(question, offer["missing"], skus, trace)  # no transaction held
+        with flow_run(trace, "web_lookup", {"question": question, "missing": offer["missing"]}):
+            found = await self.web_lookup.search(question, offer["missing"], skus, trace)  # no transaction held
         async with self.uow_factory() as uow:
             await uow.chat.update_conversation_state(message_id, {
                 "web_sources": found["web_sources"],
