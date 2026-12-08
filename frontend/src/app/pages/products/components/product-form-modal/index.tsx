@@ -81,8 +81,7 @@ const normalizeMoney = (value: number | null) => (value === null ? null : Math.r
 // Các ô số trong bảng biến thể: ô cho null cả khi trống lẫn khi gõ sai, nên câu lỗi của chữ gõ sai được giữ riêng
 const NUMBER_COLUMNS = { costPrice: 'Giá vốn', salePrice: 'Giá bán', minimumStock: 'Tồn tối thiểu' } as const
 
-const COST_LOCKED_HINT =
-  'Biến thể còn tồn kho: giá vốn tự tính lại theo bình quân gia quyền khi nhập hàng, không sửa tay được'
+const COST_LOCKED_HINT = 'Giá vốn tự tính lại khi nhập hàng hoặc nhận hàng trả lại, không sửa tay được'
 type NumberColumn = keyof typeof NUMBER_COLUMNS
 
 const ProductFormModal = ({
@@ -706,7 +705,7 @@ const ProductFormModal = ({
               </span>
               {variants.some((row) => row.costLocked) && (
                 <span>
-                  Giá vốn của biến thể còn tồn kho tự tính theo bình quân gia quyền khi nhập hàng, không sửa tay.
+                  Giá vốn của biến thể còn tồn kho tự tính khi nhập hàng hoặc nhận hàng trả lại, không sửa tay.
                 </span>
               )}
             </div>

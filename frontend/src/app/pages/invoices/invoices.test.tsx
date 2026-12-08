@@ -116,10 +116,10 @@ const DETAIL: InvoiceDetail = {
   status: 'COMPLETED',
   createdAt: '2026-10-30T08:15:00',
   createdByName: 'Thu ngân',
-  earnedPoints: 125,
   originalInvoiceId: null,
   originalInvoiceCode: null,
   returnReason: null,
+  earnedPoints: 125,
   items: [
     {
       id: 1,

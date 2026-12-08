@@ -70,10 +70,10 @@ const CREATED: InvoiceDetail = {
   status: 'COMPLETED',
   createdAt: '2026-11-13T08:00:00',
   createdByName: 'Thu ngân',
-  earnedPoints: 0,
   originalInvoiceId: 11,
   originalInvoiceCode: 'HD-000011',
   returnReason: 'Khách đổi size',
+  earnedPoints: 0,
   items: [
     {
       id: 201,

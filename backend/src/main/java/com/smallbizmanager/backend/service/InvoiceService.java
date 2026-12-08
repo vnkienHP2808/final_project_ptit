@@ -979,10 +979,10 @@ public class InvoiceService {
                 invoice.getStatus().name(),
                 invoice.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime(),
                 creatorName,
-                loyalty.pointsFor(invoice),
                 invoice.getOriginalInvoice() != null ? invoice.getOriginalInvoice().getId() : null,
                 invoice.getOriginalInvoice() != null ? invoice.getOriginalInvoice().getCode() : null,
                 invoice.getReturnReason(),
+                loyalty.pointsFor(invoice),
                 itemResponses,
                 stockWarnings
         );

@@ -399,9 +399,9 @@ public class ProductService {
                     .toList();
             if (!lockedSkus.isEmpty()) {
                 throw new AppException("COST_PRICE_LOCKED",
-                        "Không sửa được giá vốn của biến thể còn tồn kho: " + String.join(", ", lockedSkus)
-                                + " — giá vốn tự tính lại theo bình quân gia quyền khi nhập hàng",
-                        HttpStatus.CONFLICT);
+                    "Không sửa được giá vốn của biến thể còn tồn kho: " + String.join(", ", lockedSkus)
+                        + " — giá vốn tự tính lại khi nhập hàng hoặc nhận hàng trả lại",
+                    HttpStatus.CONFLICT);
             }
         }
 

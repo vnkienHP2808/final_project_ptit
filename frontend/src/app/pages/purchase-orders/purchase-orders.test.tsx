@@ -30,6 +30,9 @@ vi.mock('@/shared/services/purchase-order.service', () => ({
 vi.mock('@/shared/services/supplier.service', () => ({ default: { getList: svc.supplierList } }))
 vi.mock('@/shared/services/product.service', () => ({ default: { getList: vi.fn(), getDetail: vi.fn() } }))
 vi.mock('@/shared/services/tax-category.service', () => ({ default: { getList: vi.fn() } }))
+vi.mock('@/shared/hook/useWarehouseOptions', () => ({
+  default: () => ({ warehouses: [], defaultWarehouse: undefined, isLoading: false, loadError: null, reload: vi.fn() })
+}))
 vi.mock('@/shared/hook/useAuthenHook', () => ({ default: () => ({ user: { roles: auth.roles } }) }))
 
 const page = <T,>(content: T[], totalElements = content.length) => ({

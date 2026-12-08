@@ -42,12 +42,12 @@ interface InvoiceDetail {
   status: InvoiceStatus
   createdAt: string
   createdByName: string | null
-  // điểm tích lũy hóa đơn này mang lại cho khách (0: khách lẻ, chưa hoàn tất, trả hàng)
-  earnedPoints: number
   /** Hóa đơn bán bị trả (chỉ có ở phiếu trả hàng) */
   originalInvoiceId: number | null
   originalInvoiceCode: string | null
   returnReason: string | null
+  // điểm tích lũy hóa đơn này mang lại cho khách (0: khách lẻ, chưa hoàn tất, trả hàng)
+  earnedPoints: number
   items: InvoiceItemDetail[]
   stockWarnings: InvoiceStockWarning[]
 }
