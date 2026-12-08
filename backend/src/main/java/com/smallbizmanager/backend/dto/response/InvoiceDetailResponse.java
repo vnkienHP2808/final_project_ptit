@@ -22,11 +22,13 @@ public record InvoiceDetailResponse(
     String status,
     LocalDateTime createdAt,
     String createdByName,
-    // điểm tích lũy hóa đơn này mang lại cho khách (0: khách lẻ, chưa hoàn tất, trả hàng)
-    int earnedPoints,
+
     Long originalInvoiceId,
     String originalInvoiceCode,
     String returnReason,
+
+    // điểm tích lũy hóa đơn này mang lại cho khách (0: khách lẻ, chưa hoàn tất, trả hàng)
+    int earnedPoints,
     List<InvoiceItemDetailResponse> items,
     List<StockWarningResponse> stockWarnings
 ) {

@@ -12,7 +12,8 @@ const svc = vi.hoisted(() => ({
   supplierList: vi.fn(),
   productList: vi.fn(),
   productDetail: vi.fn(),
-  taxList: vi.fn()
+  taxList: vi.fn(),
+  warehouseList: vi.fn()
 }))
 
 vi.mock('@/shared/services/supplier.service', () => ({ default: { getList: svc.supplierList } }))
@@ -20,6 +21,7 @@ vi.mock('@/shared/services/product.service', () => ({
   default: { getList: svc.productList, getDetail: svc.productDetail }
 }))
 vi.mock('@/shared/services/tax-category.service', () => ({ default: { getList: svc.taxList } }))
+vi.mock('@/shared/services/warehouse.service', () => ({ default: { getList: svc.warehouseList } }))
 
 const page = <T,>(content: T[]) => ({ data: { data: { content, totalElements: content.length, totalPages: 1 } } })
 
@@ -76,6 +78,11 @@ const TAXES: TaxCategory[] = [
   { id: 2, name: 'VAT 10', rate: 10, effectiveFrom: '2024-01-01', effectiveTo: null, description: null }
 ]
 
+const WAREHOUSES = [
+  { id: 1, name: 'Kho chính', address: 'Hà Nội', isDefault: true },
+  { id: 2, name: 'Kho phụ', address: 'Hải Phòng', isDefault: false }
+]
+
 const EDIT_ORDER: PurchaseOrderDetail = {
   id: 9,
   code: 'PN-000009',
@@ -123,6 +130,7 @@ const qtyInputs = () => screen.getAllByRole('textbox', { name: 'Số lượng' }
 const costInputs = () => screen.getAllByRole('textbox', { name: 'Đơn giá nhập' })
 const summaryText = () => (screen.getByText('Tiền hàng').closest('.sb-txsum') as HTMLElement).textContent ?? ''
 const submitButton = () => screen.getByRole('button', { name: 'Tạo phiếu nhập' })
+const warehouseSelect = () => screen.getByRole('combobox', { name: 'Kho nhập' })
 
 const pickOption = async (combobox: HTMLElement, optionName: string) => {
   await userEvent.click(combobox)
@@ -147,6 +155,7 @@ beforeEach(() => {
   svc.productList.mockResolvedValue(page([PRODUCT]))
   svc.productDetail.mockResolvedValue({ data: { data: PRODUCT_DETAIL } })
   svc.taxList.mockResolvedValue(page(TAXES))
+  svc.warehouseList.mockResolvedValue({ data: { data: WAREHOUSES } })
 })
 
 describe('Lập phiếu nhập', () => {
@@ -187,6 +196,7 @@ describe('Lập phiếu nhập', () => {
 
   it('keeps the same variant added twice as two separate lines, like the old form', async () => {
     const { onSubmit } = renderModal()
+    await waitFor(() => expect(warehouseSelect()).toHaveValue('1'))
     await pickSupplier()
     await fillRow(0, 'Áo thun M · AO-M', '2')
     await userEvent.click(screen.getByRole('button', { name: 'Thêm dòng' }))
@@ -200,6 +210,7 @@ describe('Lập phiếu nhập', () => {
     await userEvent.click(submitButton())
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0][0]).toEqual({
+      warehouseId: 1,
       supplierId: 3,
       date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       supplierInvoiceNo: undefined,
@@ -210,6 +221,20 @@ describe('Lập phiếu nhập', () => {
         { variantId: 101, quantity: 3, unitCost: 50_000, taxCategoryId: 1 }
       ]
     })
+  })
+
+  it('defaults to the default warehouse and sends the warehouse the user picks', async () => {
+    const { onSubmit } = renderModal()
+    await waitFor(() => expect(warehouseSelect()).toBeEnabled())
+    expect(warehouseSelect()).toHaveValue('1')
+
+    await userEvent.selectOptions(warehouseSelect(), '2')
+    await pickSupplier()
+    await fillRow(0, 'Áo thun M · AO-M', '2')
+    await userEvent.click(submitButton())
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ warehouseId: 2 })
   })
 
   it('sends draft=true and changes the main button when "Lưu nháp" is on', async () => {
@@ -351,12 +376,15 @@ describe('Sửa phiếu nháp', () => {
     expect(within(dialog()).queryByText('Giữ nguyên')).not.toBeInTheDocument()
     expect(qtyInputs()[0]).toHaveValue('4')
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'VAT' })).toHaveValue('2'))
+    // Phiếu đang sửa khớp lại đúng kho hiện tại theo tên
+    await waitFor(() => expect(warehouseSelect()).toHaveValue('1'))
     // 4 × 50.000 + VAT 10%
     expect(summaryText()).toContain('220.000')
 
     await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0][0]).toEqual({
+      warehouseId: 1,
       supplierId: undefined,
       date: '2026-10-20',
       supplierInvoiceNo: 'HD-77',
