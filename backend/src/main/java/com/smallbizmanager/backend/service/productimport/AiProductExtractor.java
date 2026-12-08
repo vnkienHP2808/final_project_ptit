@@ -70,7 +70,7 @@ public class AiProductExtractor {
     private final AiRestClients aiRestClients;
     private final ObjectMapper objectMapper;
 
-    public AiProductExtractor(@Value("${ai.product-import.enabled:false}") boolean enabled, AiJwtService aiJwtService,
+    public AiProductExtractor(@Value("${ai.product-import.enabled:true}") boolean enabled, AiJwtService aiJwtService,
             AiRestClients aiRestClients, ObjectMapper objectMapper) {
         this.enabled = enabled;
         this.aiJwtService = aiJwtService;
