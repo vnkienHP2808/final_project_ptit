@@ -209,7 +209,8 @@ class ERPDataTool:
     async def period_figures(self, year: int, first_month: int, last_month: int) -> dict:
         """Monthly figures of the months [first_month, last_month] for the period tax calculators (AI spec
         2026-11-16 §4). Only months with a completed invoice, a completed purchase or a payroll appear. Amounts are
-        Decimal strings. Cost of goods sold uses each variant's current cost price (no historical cost is stored)."""
+        Decimal strings. `cogs_basis`: "sale_snapshot" when every line sold stores its cost at the time of sale, else
+        "current_cost" (some or all lines are at the variant's current cost price)."""
         if not 2000 <= year <= 2100 or not 1 <= first_month <= last_month <= 12:
             raise ValueError("year must be between 2000 and 2100 and months a range within it")
         span = {"year": year, "first": first_month, "months": last_month - first_month + 1}
@@ -228,18 +229,21 @@ class ERPDataTool:
               AND {window.format(column=f"(created_at + {VN_OFFSET})")}
             GROUP BY 1""", span)
         # The weighted-average cost at the time of sale (invoice_items.unit_cost, platform migration 004) when the
-        # ERP has it; otherwise each variant's current cost price, flagged so the answer says it is not exact.
+        # line has it (db/seed.sql leaves it empty); otherwise the variant's current cost price, flagged so the answer
+        # says it is not exact.
         snapshot = bool(await self._rows("SELECT 1 FROM information_schema.columns "
                                          "WHERE table_name = 'invoice_items' AND column_name = 'unit_cost'"))
         cost = "COALESCE(l.unit_cost, v.cost_price)" if snapshot else "v.cost_price"
+        cost_today = "BOOL_OR(l.unit_cost IS NULL)" if snapshot else "TRUE"
         cogs = await self._rows(f"""
             SELECT to_char(i.created_at + {VN_OFFSET}, 'YYYY-MM') AS month,
                    COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN l.quantity ELSE -l.quantity END * {cost}), 0)
-                       AS cogs
+                       AS cogs, {cost_today} AS cost_today
             FROM invoice_items l JOIN invoices i ON i.id = l.invoice_id JOIN product_variants v ON v.id = l.variant_id
             WHERE i.status = 'COMPLETED' AND i.type IN ('SALE', 'RETURN')
               AND {window.format(column=f"(i.created_at + {VN_OFFSET})")}
             GROUP BY 1""", span)
+        current_cost = any([row.pop("cost_today") for row in cogs]) or not snapshot
         purchases = await self._rows(f"""
             WITH po AS (
                 SELECT id, to_char(date, 'YYYY-MM') AS month, tax_amount, payment_status,
@@ -284,4 +288,4 @@ class ERPDataTool:
                 totals[key] = _money(Decimal(totals[key]) + Decimal(row[key]))
         company = await self.company_context()
         return {"months": dict(sorted(result.items())), "vat_method": company.get("tax_method"),
-                "cogs_basis": "sale_snapshot" if snapshot else "current_cost"}
+                "cogs_basis": "current_cost" if current_cost else "sale_snapshot"}
