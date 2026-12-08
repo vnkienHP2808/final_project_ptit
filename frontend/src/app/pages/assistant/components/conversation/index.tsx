@@ -1,4 +1,14 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode
+} from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AuthContext } from '@/shared/context/AuthContext'
 import {
@@ -13,6 +23,7 @@ import {
   Dialog,
   formatDateText,
   Icon,
+  IconButton,
   LimitationNote,
   StateView,
   stripEmptyFill,
@@ -22,12 +33,23 @@ import {
   useToast,
   type CitationItem
 } from '@/shared/design-system'
+import aiService from '@/shared/services/ai.service'
 import type { MemoryItem, ProductRef } from '@/shared/types/ai.type'
 import type { AssistantTurn, CitationGroup, ContextProduct, ThreadItem } from '../../assistant.type'
 import type { InjectedProducts } from '@/app/layout/assistant-panel/assistant-panel.context'
 import { MAX_CONTEXT_PRODUCTS } from '../../assistant.util'
-import { addressText, groupCitations, stageLabel, thinkingSteps, worthShowing } from '../../assistant.util'
+import { addressText, groupCitations, interleave, stageLabel, thinkingSteps, worthShowing } from '../../assistant.util'
+import { PRODUCT_WRITE_ROLES } from '@/shared/constants/menu.constant'
+import { importFileProblem } from '@/app/pages/products/components/product-import-modal/import-file'
+import type { ProductImportSeed } from '@/app/pages/products/components/product-import-modal'
+import { ERP_ACTION_EVENT, type ErpActionDetail } from '../action-cards/erp-action-event'
+import { useAssistantImport, type ImportCard } from '../../hooks/use-assistant-import'
+import ChunkErrorBoundary from '@/shared/components/chunk-error-boundary'
+import ImportCardView from '../import-card'
 import { useAssistantChat } from '../../hooks/use-assistant-chat'
+import { useChatFiles } from '../../hooks/use-chat-files'
+import FileChips from '../file-chips'
+import { CHAT_FILE_ACCEPT, chatFileProblem } from '../../chat-file'
 import { useAssistantMemory } from '../../hooks/use-assistant-memory'
 import MemoryChips from '../memory-chips'
 import MemoryDialog from '../memory-dialog'
@@ -62,6 +84,10 @@ const LEARN_RECHECK_MS = 6000
 
 // Khoảng cách tới cuối khung (px) còn coi là "đang ở cuối": chữ hiện dần chỉ kéo khung theo khi người dùng ở đây
 const FOLLOW_GAP_PX = 160
+
+// Hộp thoại nhập của trang Sản phẩm (Đợt 5). Panel Trợ lý có ở mọi trang nên chỉ tải khi đã có thẻ đọc file
+const loadImportModal = () => import('@/app/pages/products/components/product-import-modal')
+const ProductImportModal = lazy(loadImportModal)
 
 // Trạng thái không cần đánh giá đúng/sai: đang hỏi lại, ngoài phạm vi, lỗi pipeline
 const NO_FEEDBACK = new Set(['needs_clarification', 'out_of_scope', 'error'])
@@ -110,6 +136,18 @@ const AssistantConversation = ({
   const company = useCompanyProfile()
   const { user } = useContext(AuthContext) ?? {}
   const canEditCompany = Boolean(user?.roles.some((r) => r === 'OWNER' || r === 'ADMIN'))
+  // Đợt 5: chỉ người tạo được sản phẩm thấy "Nhập thành sản phẩm" dưới chip file (Java vẫn kiểm quyền import-preview)
+  const canImport = Boolean(user?.roles.some((r) => PRODUCT_WRITE_ROLES.includes(r)))
+  const importer = useAssistantImport(sessionId, user?.userId ?? null)
+  // tải sẵn hộp thoại nhập khi đã có thẻ đọc xong: lần bấm đầu không phải chờ tải chunk
+  const hasReadCard = importer.cards.some((card) => card.status === 'done')
+  useEffect(() => {
+    if (hasReadCard) loadImportModal().catch(() => undefined)
+  }, [hasReadCard])
+  const fileRef = useRef<HTMLInputElement>(null)
+  // Thẻ đang mở hộp thoại nhập. seed giữ trong state lúc bấm mở: tính lại mỗi lần vẽ thì hộp thoại bắt đầu lại liên tục
+  // sid: cuộc trò chuyện của thẻ lúc mở hộp thoại, để xác nhận xong ghi đúng thẻ dù đã đổi cuộc
+  const [importing, setImporting] = useState<{ key: string; sid: string; seed: ProductImportSeed } | null>(null)
   const navigate = useNavigate()
   const [products, setProducts] = useState<ContextProduct[]>([])
   const [source, setSource] = useState<CitationGroup | null>(null)
@@ -137,6 +175,9 @@ const AssistantConversation = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memoryOpenSignal])
+  // File đính kèm để hỏi (spec AI 2026-11-30-chat-file-attachments): mọi vai trò
+  const files = useChatFiles(sessionId)
+  const readyNames = files.chips.filter((c) => c.status === 'ready' && c.id).map((c) => c.name)
   const noteLearned = (items: MemoryItem[]) => {
     const key = lastTurnKey.current
     if (!key || !items.length) return
@@ -156,7 +197,17 @@ const AssistantConversation = ({
       onSettled?.()
     },
     onUnavailable,
-    temporary
+    temporary,
+    fileIds: files.readyIds,
+    fileNames: readyNames,
+    onHistory: (detail) => files.restore(detail.files ?? []),
+    onFilesStale: () => {
+      const sid = sessionId
+      aiService
+        .getSession(sid)
+        .then(({ data }) => files.restore(data.files ?? []))
+        .catch(() => undefined)
+    }
   })
   useEffect(() => {
     const last = [...chat.items].reverse().find((it) => it.kind === 'assistant')
@@ -196,13 +247,19 @@ const AssistantConversation = ({
   }
   useEffect(() => {
     scrollToEnd()
-  }, [chat.items.length, chat.busy, chat.thinking?.stages.length])
+  }, [chat.items.length, chat.busy, chat.thinking?.stages.length, importer.cards.length])
   // Chữ xã giao đang gửi dần: cuộn theo như khi hiện dần câu trả lời
   const liveLength = chat.liveAnswer.length
   useEffect(() => {
     if (liveLength) followEnd()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveLength])
+  // Thẻ nhập đọc xong thì cao thêm: cuộn theo nếu người dùng đang ở cuối
+  const settledImports = importer.cards.filter((card) => card.status !== 'reading').length
+  useEffect(() => {
+    if (settledImports) followEnd()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settledImports])
 
   const isPage = variant === 'page'
   const businessTitle = company?.configured
@@ -234,6 +291,12 @@ const AssistantConversation = ({
         selected={products}
         onAdd={(p) => setProducts((list) => [...list, { id: p.id, name: p.name }])}
         disabled={chat.busy}
+      />
+      <FileChips
+        chips={files.chips}
+        disabled={chat.busy}
+        onImport={canImport ? importFromChip : undefined}
+        onRemove={(key) => void files.remove(key)}
       />
       <button
         type='button'
@@ -281,6 +344,11 @@ const AssistantConversation = ({
     const question = stripEmptyFill(text)
     if (!question) {
       toast.info(say('Anh/chị điền ít nhất một số liệu rồi gửi.'))
+      return
+    }
+    if (files.reading) {
+      // gửi lúc này thì câu hỏi đi mà không có file đang đọc: giữ chữ đang gõ, gửi lại khi chip sẵn sàng
+      toast.info('Đợi trợ lý đọc xong file rồi gửi câu hỏi.')
       return
     }
     setDraft('')
@@ -453,11 +521,51 @@ const AssistantConversation = ({
     )
   }
 
+  const pickChatFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    // chọn lại đúng file đó lần sau vẫn có sự kiện change
+    event.target.value = ''
+    if (!file) return
+    const problem = chatFileProblem(file)
+    if (problem) toast.danger(problem)
+    else void files.attach(file)
+  }
+
+  /** "Nhập thành sản phẩm" dưới chip: luồng thẻ nhập của Đợt 5, file không vào graph hỏi đáp */
+  function importFromChip(file: File) {
+    const problem = importFileProblem(file)
+    if (problem) toast.danger(problem)
+    else importer.attach(file, chat.items.filter((item) => item.kind === 'user').length)
+  }
+
+  // Đã xác nhận nhập từ thẻ này thì mở lại không còn bản xem trước cũ: phải Xem trước lại, không xác nhận lần hai
+  const openImport = (card: ImportCard) =>
+    setImporting({
+      key: card.key,
+      sid: sessionId,
+      seed: { file: card.file, preview: card.imported ? null : (card.preview ?? null) }
+    })
+
+  const importDone = (confirmed: boolean) => {
+    if (!importing) return
+    importer.markImported(importing.key, confirmed, importing.sid)
+    // trang Sản phẩm đang mở phía sau panel thì tải lại danh sách (cả khi lỗi: hết giờ thì máy chủ có thể vẫn đã tạo)
+    window.dispatchEvent(
+      new CustomEvent<ErpActionDetail>(ERP_ACTION_EVENT, { detail: { kind: 'import_products', id: importing.key } })
+    )
+  }
+
   const renderItem = (item: ThreadItem, index: number) => {
     if (item.kind === 'user') {
       return (
         <AIMessage key={item.key} role='user' time={item.time}>
           {item.text}
+          {item.files?.length ? (
+            <div className='sb-userfiles'>
+              <Icon name='paper-clip' size={11} />
+              <span>{item.files.join(', ')}</span>
+            </div>
+          ) : null}
         </AIMessage>
       )
     }
@@ -489,6 +597,26 @@ const AssistantConversation = ({
               inputRef={inputRef}
               onSubmit={submit}
               placeholder={isPage ? undefined : 'Hỏi về thuế và kế toán…'}
+              tools={
+                <>
+                  <IconButton
+                    icon='paper-clip'
+                    size='sm'
+                    label='Đính kèm file để hỏi (hóa đơn, hợp đồng, thông báo thuế, bảng kê)'
+                    // đang tải cuộc cũ: chip của cuộc đó chưa về; đang chờ trả lời: không thêm file (spec §5)
+                    disabled={chat.loading || chat.busy || files.full}
+                    onClick={() => fileRef.current?.click()}
+                  />
+                  <input
+                    ref={fileRef}
+                    type='file'
+                    hidden
+                    accept={CHAT_FILE_ACCEPT}
+                    aria-label='Chọn file để hỏi'
+                    onChange={pickChatFile}
+                  />
+                </>
+              }
             />
           </div>
         }
@@ -508,7 +636,18 @@ const AssistantConversation = ({
               {chat.loadError}
             </Alert>
           )}
-          {chat.items.map(renderItem)}
+          {interleave(chat.items, importer.cards, (item) => item.kind === 'user').map((entry) =>
+            'card' in entry ? (
+              <ImportCardView
+                key={entry.card.key}
+                card={entry.card}
+                onOpen={() => openImport(entry.card)}
+                onRetry={() => importer.retry(entry.card)}
+              />
+            ) : (
+              renderItem(entry.item, entry.index)
+            )
+          )}
           {chat.busy &&
             (chat.liveAnswer ? (
               <AIMessage feedback={false}>
@@ -527,6 +666,19 @@ const AssistantConversation = ({
       </AIPanel>
       <CitationPanel source={source} onClose={() => setSource(null)} />
       <MemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} memory={memory} />
+      {importing && (
+        <ChunkErrorBoundary onClose={() => setImporting(null)}>
+          <Suspense
+            fallback={
+              <Dialog open size='lg' title='Nhập sản phẩm từ file' onClose={() => setImporting(null)}>
+                <StateView kind='loading' compact title='Đang mở…' />
+              </Dialog>
+            }
+          >
+            <ProductImportModal open seed={importing.seed} onClose={() => setImporting(null)} onImported={importDone} />
+          </Suspense>
+        </ChunkErrorBoundary>
+      )}
       <Dialog
         open={reviewing !== null}
         onClose={() => setReviewing(null)}
