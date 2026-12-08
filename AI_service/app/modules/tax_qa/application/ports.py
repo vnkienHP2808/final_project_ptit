@@ -67,6 +67,8 @@ class TaxQADeps:
     revenue_reader: "RevenueReader | None" = None  # spec 2026-11-15-cit-revenue-from-invoices
     period_reader: "TaxPeriodReader | None" = None  # spec 2026-11-16-period-tax-calculation
     period_calculator: PeriodTaxCalculatorPort | None = None  # same spec: wired by app.bootstrap
+    figures_reader: "FiguresReader | None" = None  # spec 2026-12-08-store-figures-design: the ERP, read only
+    business_screen: "BusinessScreener | None" = None  # same spec: wired with the reader
     web_search: "WebSearch | None" = None  # spec 2026-11-20-web-search: None without a key or a domain list
     corpus_suggestions: "CorpusSuggestions | None" = None  # same spec: documents to add, for TAX_REVIEWER
     action_reader: "ActionReader | None" = None  # spec 2026-11-21-agent-confirmed-actions: the ERP, read only
@@ -133,6 +135,24 @@ class TaxPeriodReader(Protocol):
 
     async def annual_revenue(self, year: int) -> dict[str, Any]:
         """As RevenueReader.annual_revenue: the prior year's sales decide quarterly VAT filing."""
+
+
+class BusinessScreener(Protocol):
+    async def screen(self, question: str) -> dict[str, Any]:
+        """`figures`: the question may ask the shop's own figures."""
+
+
+class FiguresReader(Protocol):
+    """The shop's figures (app.infrastructure.erp.figures.StoreFiguresReader says what each row has)."""
+
+    async def names(self, kind: str) -> list[dict[str, Any]]: ...
+    async def data_days(self, source: str, first: date, last: date) -> dict[str, Any]: ...
+    async def sales(self, first: date, last: date, by: str = "none", filters: dict | None = None,
+                    payment: str | None = None) -> list[dict[str, Any]]: ...
+    async def stock(self, by: str = "none", filters: dict | None = None, low: bool = False) -> list[dict[str, Any]]: ...
+    async def debts(self, today: date, filters: dict | None = None) -> list[dict[str, Any]]: ...
+    async def purchases(self, first: date, last: date, by: str = "none",
+                        filters: dict | None = None) -> list[dict[str, Any]]: ...
 
 
 class ChatRepository(Protocol):

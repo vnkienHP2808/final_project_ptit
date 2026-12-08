@@ -155,7 +155,13 @@ def _support(state: dict, result: dict) -> list[str]:
     return [f"{len(failed)} trích dẫn chưa khớp nguồn" if failed else "Các trích dẫn đều khớp nguồn"]
 
 
+def _business_data(state: dict, result: dict) -> list[str]:
+    label = (result.get("business_data") or {}).get("label")
+    return [f"Xem {label} trên hệ thống"] if label else []
+
+
 DESCRIBERS: dict[str, Callable[[dict, dict], list[str]]] = {
+    "business_data": _business_data,
     "classify_intent": _intent,
     "rewrite_query": _rewrite,
     "bind_task_context": _products,

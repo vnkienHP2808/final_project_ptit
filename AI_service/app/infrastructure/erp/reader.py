@@ -9,6 +9,10 @@ from app.config import get_settings
 from app.modules.tax_qa.domain.product_resolution import ACCENTED, ASCII
 from app.shared.errors import ServiceUnavailable
 
+# Java stores every invoice time in UTC, whatever timezone its machine runs in (checked 07/12/2026 with the JVM in UTC
+# and in Asia/Ho_Chi_Minh). A shop's day, and the dashboard's, is Viet Nam's: UTC+7, no daylight saving.
+VN_OFFSET = "INTERVAL '7 hours'"
+
 
 def _money(value) -> str:
     return str(Decimal(value).quantize(Decimal("0.01")))
@@ -183,20 +187,20 @@ class ERPDataTool:
         """Sales revenue of the months [first_month, last_month] of a year from the completed invoices (spec
         2026-11-15 §3, §10): subtotal less discount, so VAT excluded, returns subtracted. Not the Java dashboard's
         figure, which sums total_amount (VAT included). Also the invoice counts and the first and last invoice
-        times, to tell whether the data covers the months."""
+        times (Viet Nam time, as the months are), to tell whether the data covers the months."""
         if not 2000 <= year <= 2100 or not 1 <= first_month <= last_month <= 12:
             raise ValueError("year must be between 2000 and 2100 and months a range within it")
         rows = await self._rows(
-            """
+            f"""
             SELECT COALESCE(SUM(CASE WHEN type = 'SALE' THEN subtotal - discount_amount
                                      WHEN type = 'RETURN' THEN -(subtotal - discount_amount) END), 0) AS amount,
                    COUNT(*) FILTER (WHERE type = 'SALE') AS sale_count,
                    COUNT(*) FILTER (WHERE type = 'RETURN') AS return_count,
-                   MIN(created_at) AS first_at, MAX(created_at) AS last_at
+                   MIN(created_at) + {VN_OFFSET} AS first_at, MAX(created_at) + {VN_OFFSET} AS last_at
             FROM invoices
             WHERE status = 'COMPLETED' AND type IN ('SALE', 'RETURN')
-              AND created_at >= make_date(:year, :first, 1)
-              AND created_at < make_date(:year, :first, 1) + make_interval(months => :months)
+              AND created_at >= make_date(:year, :first, 1) - {VN_OFFSET}
+              AND created_at < make_date(:year, :first, 1) + make_interval(months => :months) - {VN_OFFSET}
         """,
             {"year": year, "first": first_month, "months": last_month - first_month + 1},
         )
@@ -212,7 +216,7 @@ class ERPDataTool:
         window = ("{column} >= make_date(:year, :first, 1) "
                   "AND {column} < make_date(:year, :first, 1) + make_interval(months => :months)")
         sales = await self._rows(f"""
-            SELECT to_char(created_at, 'YYYY-MM') AS month,
+            SELECT to_char(created_at + {VN_OFFSET}, 'YYYY-MM') AS month,
                    COALESCE(SUM(subtotal - discount_amount) FILTER (WHERE type = 'SALE'), 0) AS sales_revenue,
                    COALESCE(SUM(tax_amount) FILTER (WHERE type = 'SALE'), 0) AS sales_vat,
                    COUNT(*) FILTER (WHERE type = 'SALE') AS sale_count,
@@ -220,7 +224,8 @@ class ERPDataTool:
                    COALESCE(SUM(tax_amount) FILTER (WHERE type = 'RETURN'), 0) AS return_vat,
                    COUNT(*) FILTER (WHERE type = 'RETURN') AS return_count
             FROM invoices
-            WHERE status = 'COMPLETED' AND type IN ('SALE', 'RETURN') AND {window.format(column="created_at")}
+            WHERE status = 'COMPLETED' AND type IN ('SALE', 'RETURN')
+              AND {window.format(column=f"(created_at + {VN_OFFSET})")}
             GROUP BY 1""", span)
         # The weighted-average cost at the time of sale (invoice_items.unit_cost, platform migration 004) when the
         # ERP has it; otherwise each variant's current cost price, flagged so the answer says it is not exact.
@@ -228,11 +233,12 @@ class ERPDataTool:
                                          "WHERE table_name = 'invoice_items' AND column_name = 'unit_cost'"))
         cost = "COALESCE(l.unit_cost, v.cost_price)" if snapshot else "v.cost_price"
         cogs = await self._rows(f"""
-            SELECT to_char(i.created_at, 'YYYY-MM') AS month,
+            SELECT to_char(i.created_at + {VN_OFFSET}, 'YYYY-MM') AS month,
                    COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN l.quantity ELSE -l.quantity END * {cost}), 0)
                        AS cogs
             FROM invoice_items l JOIN invoices i ON i.id = l.invoice_id JOIN product_variants v ON v.id = l.variant_id
-            WHERE i.status = 'COMPLETED' AND i.type IN ('SALE', 'RETURN') AND {window.format(column="i.created_at")}
+            WHERE i.status = 'COMPLETED' AND i.type IN ('SALE', 'RETURN')
+              AND {window.format(column=f"(i.created_at + {VN_OFFSET})")}
             GROUP BY 1""", span)
         purchases = await self._rows(f"""
             WITH po AS (

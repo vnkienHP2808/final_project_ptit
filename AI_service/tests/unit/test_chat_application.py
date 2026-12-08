@@ -1,5 +1,6 @@
 """Use-case tests use application ports without a database or HTTP server."""
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -155,3 +156,22 @@ async def test_successful_answer_releases_the_lock_in_the_save_transaction():
     until, now = load.chat.acquire_session_lock.await_args.args[1:]
     assert 29 <= (until - now).total_seconds() <= 31
     save.chat.release_session_lock.assert_awaited_once_with("s")
+
+
+async def test_revenue_turn_learns_from_the_question_only():
+    # spec 2026-12-07 §5: the company's figures never reach the long-term memory of an account
+    load = FakeUnitOfWork(SimpleNamespace(
+        get_or_create_session=AsyncMock(return_value=SessionRecord("s", 7, "T", "active", {})),
+        acquire_session_lock=AsyncMock(return_value=True), recent_history=AsyncMock(return_value=[])))
+    save = FakeUnitOfWork(SimpleNamespace(save_exchange=AsyncMock(return_value="r"), set_session_status=AsyncMock(),
+                                          release_session_lock=AsyncMock()))
+    uows = iter([load, save])
+    memory = SimpleNamespace(turn_context=AsyncMock(return_value={"enabled": True}), after_turn=AsyncMock())
+
+    async def workflow(request, trace):
+        return {"answer": "Doanh thu tháng 11/2026 là 111.674.550 đồng.", "intent": "business_data"}
+
+    svc = ChatService(lambda: next(uows), workflow, 4, memory=memory)
+    await svc.ask("s", "Doanh thu tháng 11?", {}, 7)
+    await asyncio.gather(*svc._tasks)
+    assert memory.after_turn.await_args.args[1:3] == ("Doanh thu tháng 11?", "")
