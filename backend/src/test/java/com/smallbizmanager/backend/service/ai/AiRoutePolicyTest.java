@@ -61,4 +61,12 @@ class AiRoutePolicyTest {
         assertThat(policy.isAllowed("GET", "/actions/5555555%35-5555-5555-5555-555555555555", Set.of("SALES")))
                 .isTrue();
     }
+
+    // spec 2026-11-27-product-import §10: route ghép cột chỉ Java gọi (AiColumnMapper), FE không gọi thẳng qua proxy
+    @Test
+    void theProxyRefusesProductImportForEveryone() {
+        assertThat(policy.isAllowed("POST", "/product-import/map-columns", Set.of("OWNER"))).isFalse();
+        assertThat(policy.isAllowed("POST", "/Product-Import/map-columns", Set.of("OWNER"))).isFalse();
+        assertThat(policy.isAllowed("POST", "/product%2Dimport/map-columns", Set.of("OWNER"))).isFalse();
+    }
 }
