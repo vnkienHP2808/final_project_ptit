@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ERP_ACTION_EVENT, type ErpActionDetail } from '@/app/pages/assistant/components/action-cards/erp-action-event'
 import { Alert, Button, Card, Tabs } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import { PRODUCT_WRITE_ROLES, TAX_ALERT_ROLES } from '@/shared/constants/menu.constant'
@@ -25,6 +26,15 @@ const ProductsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const productList = useProductList()
+  // Trợ lý nhập sản phẩm từ file đính kèm (Đợt 5) khi trang này đang mở phía sau panel: tải lại danh sách
+  const { reload: reloadProducts } = productList
+  useEffect(() => {
+    const onApplied = (event: Event) => {
+      if ((event as CustomEvent<ErpActionDetail>).detail?.kind === 'import_products') reloadProducts()
+    }
+    window.addEventListener(ERP_ACTION_EVENT, onApplied)
+    return () => window.removeEventListener(ERP_ACTION_EVENT, onApplied)
+  }, [reloadProducts])
   const categoryState = useProductCategories()
   const categoryList = useCategoryList()
   const [isImportOpen, setImportOpen] = useState(false)
