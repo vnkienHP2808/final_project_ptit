@@ -65,10 +65,13 @@ class Settings(BaseSettings):
     llm_max_retries: int = 2
     llm_data_collection: Literal["allow", "deny"] = "deny"  # OpenRouter zero data retention
 
-    # Defaults = the set every measurement since 02/11 ran with (FULL50_*, AGENT_*, ERP_*): answer Luna, verify
-    # DeepSeek, small steps nano/Gemini. Another set is unmeasured on the current question bank.
-    model_intent: str = "openai/gpt-5-nano"
-    model_rewrite: str = "google/gemini-2.5-flash"
+    # Answer Luna and verify DeepSeek are what every measurement since 02/11 ran with (FULL50_*, AGENT_*, ERP_*). The
+    # small steps ran on nano and gemini-2.5-flash until OpenRouter removed Gemini (404 on 07/12) and dated nano 11/12.
+    # Luna replaced them (MODEL_REPLACE_20261208): intent 32/32, rewrite 36/36 and 31/35 (slower than Gemini, so its
+    # route waits 8 s). Not measured there: clarify, tag_document, missing_info and the two memory steps that use the
+    # rewrite route.
+    model_intent: str = "openai/gpt-6-luna"
+    model_rewrite: str = "openai/gpt-6-luna"
     # Reads what a figures question asks (spec 2026-12-08). Its own setting: the fallback model alone read
     # "Còn tháng 10?" with two periods while MODEL_REWRITE was gone (07/12).
     model_business_data: str = "openai/gpt-6-luna"
@@ -80,9 +83,9 @@ class Settings(BaseSettings):
     # Luna 2.7 s, fewer odd replies than nano). Luna, measured on the same set, if Google fails.
     model_conversation: str = "google/gemini-2.5-flash-lite"
     model_conversation_fallback: str = "openai/gpt-6-luna"
-    model_classify: str = "google/gemini-2.5-flash"
+    model_classify: str = "openai/gpt-6-luna"
     model_verify: str = "deepseek/deepseek-v4.1-flash"  # checks that cited passages support the answer
-    model_missing_info: str = "openai/gpt-5-nano"  # decides whether a key fact is missing
+    model_missing_info: str = "openai/gpt-6-luna"  # decides whether a key fact is missing
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
     model_summary: str = "google/gemini-2.5-flash-lite"
     model_explain: str = "google/gemini-2.5-flash"
