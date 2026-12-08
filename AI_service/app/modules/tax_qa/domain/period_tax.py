@@ -278,7 +278,7 @@ def period_caveats(view: dict | None, cit_view: dict | None = None) -> list[str]
     costs = ((cit_view or {}).get("income_derivation") or {}).get("cost_erp")
     if costs:
         if costs.get("cogs_basis") != "sale_snapshot":
-            notes.append("Thuế TNDN: giá vốn hàng bán đang tạm tính theo giá vốn hiện tại của từng mã hàng vì hệ "
+            notes.append("Thuế TNDN: giá vốn hàng bán đang tạm tính theo giá vốn hiện tại ở những dòng hóa đơn hệ "
                          "thống chưa lưu giá vốn lúc xuất kho; giá vốn đúng là giá bình quân gia quyền hoặc FIFO lúc "
                          "xuất kho, nên chi phí và số thuế TNDN có thể lệch.")
         notes.append("Thuế TNDN: chi phí " + (

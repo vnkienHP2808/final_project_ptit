@@ -1,6 +1,7 @@
 """ERP additive migration and the read-only AI input contract."""
 
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -163,3 +164,35 @@ async def test_a_sale_after_midnight_in_viet_nam_belongs_to_the_next_month(erp_e
     november = await ERPDataTool(erp_engine).period_figures(2026, 11, 11)
     assert list(november["months"]) == ["2026-11"]
     assert november["months"]["2026-11"]["sale_count"] == 2
+
+
+async def test_period_cost_is_exact_only_when_every_line_of_the_period_stores_it(erp_engine):
+    # db/seed.sql leaves invoice_items.unit_cost empty: such a line is at today's cost price, and the answer must say so
+    tool = ERPDataTool(erp_engine)
+
+    async def execute(*statements):
+        async with erp_engine.begin() as connection:
+            for statement in statements:
+                await connection.execute(text(statement))
+
+    async def november():
+        figures = await tool.period_figures(2026, 11, 11)
+        assert "cost_today" not in figures["months"]["2026-11"]
+        return figures["cogs_basis"], Decimal(figures["months"]["2026-11"]["cogs"])
+
+    await execute("UPDATE product_variants SET cost_price = 100",
+                  """INSERT INTO invoices(code,warehouse_id,type,status,created_by,created_at) VALUES
+                         ('C-1',1,'SALE','COMPLETED',1,'2026-11-10 03:00'),
+                         ('C-2',1,'SALE','COMPLETED',1,'2026-10-10 03:00'),
+                         ('C-3',1,'SALE','DRAFT',1,'2026-11-10 03:00')""",
+                  """INSERT INTO invoice_items(invoice_id,variant_id,quantity,unit_price,tax_category_id,line_total)
+                     VALUES
+                         (1,1,2,1000,1,2000), (1,1,1,1000,1,1000), (2,1,1,1000,1,1000), (3,1,1,1000,1,1000)""",
+                  "ALTER TABLE invoice_items DROP COLUMN IF EXISTS unit_cost")
+    assert await november() == ("current_cost", 300)  # an ERP without the column
+    await execute("ALTER TABLE invoice_items ADD COLUMN unit_cost DECIMAL(15,2)")
+    assert await november() == ("current_cost", 300)  # the column is there, nothing is in it
+    await execute("UPDATE invoice_items SET unit_cost = 60 WHERE id = 1")
+    assert await november() == ("current_cost", 220)  # one of the two lines
+    await execute("UPDATE invoice_items SET unit_cost = 60 WHERE id = 2")
+    assert await november() == ("sale_snapshot", 180)  # October's line and the draft's do not count
