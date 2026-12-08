@@ -105,10 +105,9 @@ export function Composer({
       </div>
       {(tools || hint) && (
         <div className='sb-composer__bar'>
-          <span className='sb-composer__hint'>
-            {tools}
-            {hint}
-          </span>
+          {/* nút công cụ nằm ngoài phần gợi ý: phần gợi ý cắt chữ tràn (overflow: hidden), cắt luôn viền focus của nút */}
+          {tools}
+          <span className='sb-composer__hint'>{hint}</span>
         </div>
       )}
       <span id={hintId} className='sr-only'>

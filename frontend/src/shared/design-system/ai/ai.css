@@ -939,6 +939,76 @@ button.sb-memchip:hover {
   color: var(--surface-card);
 }
 
+/* File đính kèm để hỏi trên thanh ngữ cảnh (spec AI 2026-11-30-chat-file-attachments §5) */
+.sb-filechip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+}
+.sb-filechip__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 260px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans);
+}
+.sb-filechip__name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-filechip__name button {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.sb-filechip__name button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.sb-filechip--error .sb-filechip__name {
+  border-color: var(--danger-border, var(--danger, #d14343));
+  color: var(--danger-text, var(--danger, #d14343));
+}
+.sb-filechip__error {
+  max-width: 320px;
+  color: var(--danger-text, var(--danger, #d14343));
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.sb-filechip__import {
+  padding: 0 0 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ai-accent);
+  font: var(--weight-medium) var(--text-xs) / 1.4 var(--font-sans);
+  cursor: pointer;
+}
+.sb-filechip__import:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+/* Tên các file một câu hỏi đã dùng, dưới chữ của câu hỏi */
+.sb-userfiles {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: var(--text-xs);
+  opacity: 0.8;
+}
+
 /* Hàng thu gọn lưu ý và căn cứ (AnswerDetails, spec 2026-11-16-ai-answer-compact) */
 .sb-details {
   display: flex;

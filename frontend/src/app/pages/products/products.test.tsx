@@ -1,6 +1,7 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
+import { ERP_ACTION_EVENT } from '@/app/pages/assistant/components/action-cards/erp-action-event'
 import { ConfirmProvider, ToastProvider } from '@/shared/design-system'
 import type { Category } from '@/shared/types/category.type'
 import type { ProductSummary } from '@/shared/types/product.type'
@@ -231,4 +232,17 @@ describe('Categories tab', () => {
     expect(screen.queryByRole('button', { name: 'Sửa nhóm hàng' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Xóa nhóm hàng' })).toBeNull()
   })
+})
+
+it('Trợ lý nhập sản phẩm từ file đính kèm xong thì tải lại danh sách (Đợt 5)', () => {
+  renderPage()
+  const before = productList.reload.mock.calls.length
+  act(() => {
+    window.dispatchEvent(new CustomEvent(ERP_ACTION_EVENT, { detail: { kind: 'set_product_tax_category', id: 'a' } }))
+  })
+  expect(productList.reload).toHaveBeenCalledTimes(before)
+  act(() => {
+    window.dispatchEvent(new CustomEvent(ERP_ACTION_EVENT, { detail: { kind: 'import_products', id: 'import-1' } }))
+  })
+  expect(productList.reload).toHaveBeenCalledTimes(before + 1)
 })

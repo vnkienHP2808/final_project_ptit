@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import aiService from '@/shared/services/ai.service'
 import { describeAiError } from '@/shared/services/ai-errors'
 import type { ChatSessionSummary } from '@/shared/types/ai.type'
+import { importCardStore } from './import-card-store'
 
 const SESSION_PAGE_SIZE = 20
 
@@ -52,6 +53,7 @@ export function useAssistantSessions(onUnavailable: () => void) {
     try {
       await aiService.deleteSession(id)
       setSessions((list) => list.filter((s) => s.id !== id))
+      importCardStore.remove(id)
       return null
     } catch (e) {
       return describeAiError(e).message

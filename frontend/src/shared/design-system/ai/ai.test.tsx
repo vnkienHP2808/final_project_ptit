@@ -387,3 +387,12 @@ it('ClarificationCard shows no fill button for a single question or without onFi
   rerender(<ClarificationCard question={PERIOD_CLARIFICATION} />)
   expect(screen.queryByRole('button', { name: 'Điền vào ô chat' })).toBeNull()
 })
+
+it('Composer keeps tool buttons outside the clipped hint, so their keyboard focus ring is not cut off', () => {
+  render(<Composer tools={<button type='button'>Đính kèm</button>} hint='Gợi ý dài' />)
+  const tool = screen.getByRole('button', { name: 'Đính kèm' })
+  // .sb-composer__hint cắt phần tràn (overflow: hidden) để rút gọn chữ gợi ý; viền focus vẽ ngoài nút nên bị cắt
+  expect(tool.closest('.sb-composer__hint')).toBeNull()
+  expect(tool.closest('.sb-composer__bar')).not.toBeNull()
+  expect(screen.getByText('Gợi ý dài').closest('.sb-composer__hint')).not.toBeNull()
+})
