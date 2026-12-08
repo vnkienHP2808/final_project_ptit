@@ -164,9 +164,9 @@ ai:
 
   # Nhập sản phẩm từ file (spec AI 2026-11-27-product-import §6, §7). Đợt 2: file không dùng tên cột của mẫu thì nhờ AI
   # ghép cột (POST /ai/product-import/map-columns). Đợt 3: file .md, .docx, PDF có chữ, .txt gõ tay do AI đọc
-  # (POST /ai/product-import/extract). Tắt thì báo thiếu cột như Đợt 1 và không nhận .md/.docx/PDF.
+  # (POST /ai/product-import/extract). Bật mặc định; đặt false thì báo thiếu cột như Đợt 1 và không nhận .md/.docx/PDF.
   product-import:
-    enabled: ${AI_PRODUCT_IMPORT_ENABLED:false}
+    enabled: ${AI_PRODUCT_IMPORT_ENABLED:true}
 
   # Hành động có xác nhận (spec AI 2026-11-21-agent-confirmed-actions): vai trò được xác nhận từng loại thao tác.
   # Phải khớp AGENT_ACTION_ROLES của AI; Java là chốt cuối. result-retry-delays-ms: thời gian chờ giữa các lần báo

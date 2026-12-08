@@ -42,7 +42,7 @@ public class AiColumnMapper {
     private final AiRestClients aiRestClients;
     private final ObjectMapper objectMapper;
 
-    public AiColumnMapper(@Value("${ai.product-import.enabled:false}") boolean enabled, AiJwtService aiJwtService,
+    public AiColumnMapper(@Value("${ai.product-import.enabled:true}") boolean enabled, AiJwtService aiJwtService,
             AiRestClients aiRestClients, ObjectMapper objectMapper) {
         this.enabled = enabled;
         this.aiJwtService = aiJwtService;
