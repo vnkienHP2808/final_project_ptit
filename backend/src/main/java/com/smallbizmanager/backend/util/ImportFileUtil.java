@@ -4,11 +4,16 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BiFunction;
 import java.util.regex.Pattern;
 
@@ -188,5 +193,198 @@ public final class ImportFileUtil {
                     "Vui lòng upload file Excel (.xlsx, .xls) hoặc CSV (.csv, .txt)", HttpStatus.BAD_REQUEST);
         }
         return rows;
+    }
+
+    // ---------- nhập sản phẩm (spec 2026-11-27-product-import §5.2) ----------
+
+    // phần nguyên bắt đầu bằng 1–9: "0,125" là số thập phân, không ai viết 125 là "0.125"
+    private static final Pattern DOT_THOUSANDS = Pattern.compile("^-?[1-9]\\d{0,2}(\\.\\d{3})+$");
+    private static final Pattern COMMA_THOUSANDS = Pattern.compile("^-?[1-9]\\d{0,2}(,\\d{3})+$");
+
+    // Số gõ kiểu Việt Nam: "1.200.000", "1,200,000", "12.500,5", "120.000đ", "120000 VND", "120.000 đồng".
+    // Nhóm 3 chữ số sau dấu chấm/phẩy là phân cách hàng nghìn ("1.500" = 1500); có cả hai dấu thì dấu sau cùng là thập phân.
+    // "-" một mình là số 0 của định dạng Kế toán trong Excel.
+    public static BigDecimal parseAmount(String text, String fieldName, int rowNumber) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String s = text.toLowerCase(Locale.ROOT)
+                .replace("vnđ", "").replace("vnd", "").replace("đồng", "").replace("dong", "")
+                .replace("đ", "").replace("₫", "")
+                .replaceAll("[\\s\\u00A0]", "");
+        if (s.equals("-") || s.equals("–")) {
+            return BigDecimal.ZERO;
+        }
+        if (DOT_THOUSANDS.matcher(s).matches()) {
+            s = s.replace(".", "");
+        } else if (COMMA_THOUSANDS.matcher(s).matches()) {
+            s = s.replace(",", "");
+        } else if (s.contains(".") && s.contains(",")) {
+            s = s.lastIndexOf(',') > s.lastIndexOf('.')
+                    ? s.replace(".", "").replace(",", ".")
+                    : s.replace(",", "");
+        } else {
+            s = s.replace(",", ".");
+        }
+        try {
+            return new BigDecimal(s);
+        } catch (NumberFormatException e) {
+            throw new AppException("INVALID_NUMBER",
+                    "Dòng %d: %s không phải số".formatted(rowNumber, fieldName), HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    // Giá trị hiển thị của ô: ô công thức lấy kết quả Excel đã lưu trong file, ô số định dạng % đổi ra phần trăm
+    // (0.08 -> "8"), số không có đuôi ".0" hay dạng 1.2E7
+    public static String cellValue(Cell cell) {
+        if (cell == null) {
+            return "";
+        }
+        CellType type = cell.getCellType() == CellType.FORMULA
+                ? cell.getCachedFormulaResultType()
+                : cell.getCellType();
+        return switch (type) {
+            case NUMERIC -> numericText(cell);
+            case STRING -> cell.getStringCellValue().trim();
+            case BOOLEAN -> String.valueOf(cell.getBooleanCellValue());
+            default -> "";
+        };
+    }
+
+    // ô số thật (kể cả ô công thức ra số), không phải ngày: cellValue trả dạng máy "2.125" = hai phẩy một hai lăm,
+    // nên bên gọi đọc thẳng bằng BigDecimal, không áp quy tắc hàng nghìn của parseAmount
+    public static boolean isNumericCell(Cell cell) {
+        if (cell == null) {
+            return false;
+        }
+        CellType type = cell.getCellType() == CellType.FORMULA
+                ? cell.getCachedFormulaResultType()
+                : cell.getCellType();
+        return type == CellType.NUMERIC && !DateUtil.isCellDateFormatted(cell);
+    }
+
+    private static String numericText(Cell cell) {
+        if (DateUtil.isCellDateFormatted(cell)) {
+            return cell.getLocalDateTimeCellValue().toLocalDate().toString();
+        }
+        BigDecimal value = BigDecimal.valueOf(cell.getNumericCellValue());
+        String format = cell.getCellStyle() == null ? null : cell.getCellStyle().getDataFormatString();
+        if (format != null && format.contains("%")) {
+            value = value.movePointRight(2);
+        }
+        return value.stripTrailingZeros().toPlainString();
+    }
+
+    // csv/txt: UTF-8 (có/không BOM), UTF-16 có BOM ("Unicode Text" của Excel); bảng mã khác thì báo lưu lại bằng UTF-8
+    public static String decodeText(byte[] bytes) {
+        String text;
+        if (startsWith(bytes, 0xFF, 0xFE)) {
+            text = new String(bytes, 2, bytes.length - 2, StandardCharsets.UTF_16LE);
+        } else if (startsWith(bytes, 0xFE, 0xFF)) {
+            text = new String(bytes, 2, bytes.length - 2, StandardCharsets.UTF_16BE);
+        } else {
+            int offset = startsWith(bytes, 0xEF, 0xBB, 0xBF) ? 3 : 0;
+            try {
+                text = StandardCharsets.UTF_8.newDecoder()
+                        .onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT)
+                        .decode(ByteBuffer.wrap(bytes, offset, bytes.length - offset))
+                        .toString();
+            } catch (CharacterCodingException e) {
+                throw new AppException("INVALID_ENCODING",
+                        "File CSV/TXT không phải UTF-8. Trong Excel chọn Lưu thành → \"CSV UTF-8\" rồi tải lên lại",
+                        HttpStatus.BAD_REQUEST);
+            }
+        }
+        return Normalizer.normalize(text, Normalizer.Form.NFC);
+    }
+
+    private static boolean startsWith(byte[] bytes, int... prefix) {
+        if (bytes.length < prefix.length) {
+            return false;
+        }
+        for (int i = 0; i < prefix.length; i++) {
+            if ((bytes[i] & 0xFF) != prefix[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // tách nội dung csv thành từng dòng như Excel thấy: xuống dòng trong ô có ngoặc kép (Alt+Enter) thuộc về ô đó, không
+    // mở dòng mới; \r\n trong ô đổi thành \n. Ngoặc kép chỉ mở ô khi đứng đầu ô, như splitDelimited, nên ô thường có dấu "
+    // (Ống 21" xanh) không nuốt các dòng sau.
+    public static List<String> splitRecords(String text, char delimiter) {
+        List<String> records = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean quoted = false;
+        boolean cellStart = true;  // ô hiện tại mới có khoảng trắng
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            boolean crlf = c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n';
+            if (quoted) {
+                if (c == '"' && i + 1 < text.length() && text.charAt(i + 1) == '"') {
+                    current.append("\"\"");
+                    i++;
+                } else if (c == '"') {
+                    quoted = false;
+                    current.append(c);
+                } else if (crlf) {
+                    current.append('\n');
+                    i++;
+                } else {
+                    current.append(c);
+                }
+            } else if (c == '\r' || c == '\n') {
+                records.add(current.toString());
+                current.setLength(0);
+                cellStart = true;
+                if (crlf) {
+                    i++;
+                }
+            } else {
+                if (c == '"' && cellStart) {
+                    quoted = true;
+                }
+                if (c == delimiter) {
+                    cellStart = true;
+                } else if (!Character.isWhitespace(c)) {
+                    cellStart = false;
+                }
+                current.append(c);
+            }
+        }
+        records.add(current.toString());
+        return records;
+    }
+
+    // tách một dòng csv: dấu phân cách trong ngoặc kép giữ nguyên, "" trong ngoặc kép là một dấu "
+    public static List<String> splitDelimited(String line, char delimiter) {
+        List<String> cols = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (quoted) {
+                if (c == '"' && i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                    current.append('"');
+                    i++;
+                } else if (c == '"') {
+                    quoted = false;
+                } else {
+                    current.append(c);
+                }
+            } else if (c == '"' && current.toString().isBlank()) {
+                quoted = true;
+                current.setLength(0);
+            } else if (c == delimiter) {
+                cols.add(current.toString().trim());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+        cols.add(current.toString().trim());
+        return cols;
     }
 }

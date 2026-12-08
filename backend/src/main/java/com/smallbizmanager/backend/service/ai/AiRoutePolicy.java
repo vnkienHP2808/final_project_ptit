@@ -76,6 +76,10 @@ public class AiRoutePolicy {
         } catch (IllegalArgumentException e) {
             return false;
         }
+        // Nhập sản phẩm (spec AI 2026-11-27-product-import §10): chỉ Java gọi (AiColumnMapper), FE không gọi thẳng
+        if (normalized.startsWith("/product-import")) {
+            return false;
+        }
         if (normalized.startsWith("/actions")) {
             boolean get = HttpMethod.GET.matches(method == null ? "" : method.toUpperCase(Locale.ROOT));
             boolean post = HttpMethod.POST.matches(method == null ? "" : method.toUpperCase(Locale.ROOT));
