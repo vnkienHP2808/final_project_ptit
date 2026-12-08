@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, Tabs } from '@/shared/design-system'
 import useAuthenHook from '@/shared/hook/useAuthenHook'
@@ -8,6 +9,7 @@ import ProductTable from './components/product-table'
 import ProductFormModal from './components/product-form-modal'
 import CategoryTab from './components/category-tab'
 import CategoryFormModal from './components/category-form-modal'
+import ProductImportModal from './components/product-import-modal'
 import useProductCategories from './hooks/use-product-categories'
 import useProductList from './hooks/use-product-list'
 import useProductActions from './hooks/use-product-actions'
@@ -25,6 +27,7 @@ const ProductsPage = () => {
   const productList = useProductList()
   const categoryState = useProductCategories()
   const categoryList = useCategoryList()
+  const [isImportOpen, setImportOpen] = useState(false)
 
   const { isFormOpen, editingProduct, openCreateModal, closeFormModal, handleFormSubmit } = useProductActions({
     onReload: productList.reload,
@@ -69,6 +72,7 @@ const ProductsPage = () => {
         onReload={isProductsTab ? productList.reload : categoryList.reload}
         onCreateProduct={openCreateModal}
         onCreateCategory={openCreateCategoryModal}
+        onImport={() => setImportOpen(true)}
       />
 
       <Tabs
@@ -180,6 +184,8 @@ const ProductsPage = () => {
         onCategoryCreated={categoryState.reload}
         canCheckTax={canCheckTax}
       />
+
+      <ProductImportModal open={isImportOpen} onClose={() => setImportOpen(false)} onImported={productList.reload} />
 
       <CategoryFormModal
         open={isCategoryFormOpen}

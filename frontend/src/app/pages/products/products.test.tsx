@@ -122,6 +122,12 @@ describe('Products tab', () => {
     expect(screen.getByTestId('path')).toHaveTextContent('/products/1')
   })
 
+  it('a writer opens the file import dialog from the header', async () => {
+    renderPage()
+    await userEvent.click(screen.getByRole('button', { name: 'Nhập từ file' }))
+    expect(await screen.findByRole('dialog', { name: 'Nhập sản phẩm từ file' })).toBeInTheDocument()
+  })
+
   it('clicking a product row or pressing Enter on it opens the product page (Đợt 8)', async () => {
     renderPage()
     const row = within(screen.getByRole('table')).getByText('Nước suối').closest('tr')!
@@ -135,6 +141,7 @@ describe('Products tab', () => {
     renderPage()
     expect(screen.getByText('Bạn đang xem ở chế độ chỉ đọc')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Thêm sản phẩm' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Nhập từ file' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sửa sản phẩm' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Xóa sản phẩm' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Tra cứu POS' })).toBeNull()
