@@ -445,6 +445,20 @@
         "title": "AuditPage",
         "type": "object"
       },
+      "Body_extract_route_ai_product_import_extract_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_extract_route_ai_product_import_extract_post",
+        "type": "object"
+      },
       "Body_upload_document_ai_documents_upload_post": {
         "properties": {
           "document_number": {
@@ -2201,6 +2215,155 @@
         "title": "ExpertReviewRequest",
         "type": "object"
       },
+      "ExtractResponse": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractedRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "ExtractResponse",
+        "type": "object"
+      },
+      "ExtractedRow": {
+        "properties": {
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "cost_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Price"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "minimum_stock": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Stock"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sale_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Price"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Name"
+          }
+        },
+        "required": [
+          "name",
+          "variant_name",
+          "unit",
+          "category",
+          "tax",
+          "sku",
+          "barcode",
+          "cost_price",
+          "sale_price",
+          "minimum_stock",
+          "description"
+        ],
+        "title": "ExtractedRow",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3145,6 +3308,62 @@
           "pending_relations"
         ],
         "title": "LegalVersionView",
+        "type": "object"
+      },
+      "MapColumnsRequest": {
+        "properties": {
+          "header_row": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Row"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "maxLength": 100,
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            },
+            "maxItems": 15,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "MapColumnsRequest",
+        "type": "object"
+      },
+      "MapColumnsResponse": {
+        "properties": {
+          "columns": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Columns",
+            "type": "object"
+          },
+          "header_row": {
+            "title": "Header Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "header_row",
+          "columns"
+        ],
+        "title": "MapColumnsResponse",
         "type": "object"
       },
       "MemoryEditRequest": {
@@ -7489,6 +7708,89 @@
         "summary": "Get Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/ai/product-import/extract": {
+      "post": {
+        "description": "Đọc file ra các dòng sản phẩm nháp: md/docx/PDF có chữ, .txt gõ tay (Đợt 3), ảnh .jpg/.png và PDF scan (Đợt 4).\nJava gửi UTF-8 cho txt/md.",
+        "operationId": "extract_route_ai_product_import_extract_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_extract_route_ai_product_import_extract_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extract Route",
+        "tags": [
+          "product-import"
+        ]
+      }
+    },
+    "/ai/product-import/map-columns": {
+      "post": {
+        "operationId": "map_columns_route_ai_product_import_map_columns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapColumnsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapColumnsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Map Columns Route",
+        "tags": [
+          "product-import"
         ]
       }
     },

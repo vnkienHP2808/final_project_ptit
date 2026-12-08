@@ -67,9 +67,9 @@ class Settings(BaseSettings):
 
     # Answer Luna and verify DeepSeek are what every measurement since 02/11 ran with (FULL50_*, AGENT_*, ERP_*). The
     # small steps ran on nano and gemini-2.5-flash until OpenRouter removed Gemini (404 on 07/12) and dated nano 11/12.
-    # Luna replaced them (MODEL_REPLACE_20261208): intent 32/32, rewrite 36/36 and 31/35 (slower than Gemini, so its
-    # route waits 8 s). Not measured there: clarify, tag_document, missing_info and the two memory steps that use the
-    # rewrite route.
+    # Luna replaced them where it was measured (MODEL_REPLACE_20261208): intent 32/32, columns 16/16, files 82/82,
+    # images 178/178, rewrite 36/36 and 31/35 (slower than Gemini, so its route waits 8 s). Not measured there: clarify,
+    # tag_document, missing_info and the two memory steps that use the rewrite route.
     model_intent: str = "openai/gpt-6-luna"
     model_rewrite: str = "openai/gpt-6-luna"
     # Reads what a figures question asks (spec 2026-12-08). Its own setting: the fallback model alone read
@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     model_conversation: str = "google/gemini-2.5-flash-lite"
     model_conversation_fallback: str = "openai/gpt-6-luna"
     model_classify: str = "openai/gpt-6-luna"
+    # Đợt 4 nhập sản phẩm (spec 2026-11-27-product-import §8): đọc ảnh chụp và PDF scan. Model phải nhận ảnh
+    # (OpenRouter input_modalities có "image": gpt-6-luna và flash-lite có, kiểm 08/12). Để trống thì tắt đọc ảnh.
+    model_vision: str = "openai/gpt-6-luna"
+    # dự phòng riêng cho đọc ảnh: MODEL_FALLBACK_LITE của các route chữ có thể đổi sang model không nhận ảnh
+    model_vision_fallback: str = "google/gemini-2.5-flash-lite"
     model_verify: str = "deepseek/deepseek-v4.1-flash"  # checks that cited passages support the answer
     model_missing_info: str = "openai/gpt-6-luna"  # decides whether a key fact is missing
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
