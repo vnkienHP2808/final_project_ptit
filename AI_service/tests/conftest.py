@@ -108,8 +108,10 @@ class FakeLLMGateway:
         node_name: str | None = None,
         prompt_version: str | None = None,
         temperature: float = 0.0,
+        images: list[bytes] | None = None,
     ) -> BaseModel:
-        self.calls.append({"task": task, "system": system, "user": user, "schema": schema.__name__})
+        self.calls.append({"task": task, "system": system, "user": user, "schema": schema.__name__,
+                           "images": list(images or [])})
         if trace is not None:
             trace.record(
                 node_name or task,

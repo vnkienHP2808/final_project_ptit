@@ -31,8 +31,8 @@ MAX_ANSWER_RETRIES = 1
 # The stage a streamed turn shows while each node runs (plan 2026-11-13-chat-progress-stream). Nodes left out are quick
 # or do not always work (cit_calculate passes over a turn it does not apply to), so they keep the stage before them.
 STAGES = {
-    **dict.fromkeys(("screen_conversation", "classify_intent", "resolve_date", "rewrite_query", "bind_task_context"),
-                    "understanding"),
+    **dict.fromkeys(("business_data", "screen_conversation", "classify_intent", "resolve_date", "rewrite_query",
+                     "bind_task_context"), "understanding"),
     "generate_conversation": "replying",
     **dict.fromkeys(("retrieve", "expand_context", "plan_cases", "retrieve_branches", "check_missing",
                      "pin_vat_rules", "prepare_retry", "repair_retrieval"), "searching"),
@@ -152,14 +152,19 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
 
         return route
 
+    entry = "screen_conversation" if "screen_conversation" in nodes else "classify_intent"
+    if "business_data" in nodes:
+        # spec 2026-12-08-store-figures-design: the shop's own figures come from the ERP; the rest is as before.
+        graph.add_edge(START, "business_data")
+        graph.add_conditional_edges("business_data", lambda state: END if state.get("response") else entry,
+                                    [END, entry])
+    else:
+        graph.add_edge(START, entry)
     if "screen_conversation" in nodes:
         # plan 2026-11-13-conversation-fast-path: clear dialogue skips the paid router; the rest is routed as before.
-        graph.add_edge(START, "screen_conversation")
         graph.add_conditional_edges("screen_conversation", lambda state: "generate_conversation"
                                     if state.get("intent") == "conversation" else "classify_intent",
                                     ["generate_conversation", "classify_intent"])
-    else:
-        graph.add_edge(START, "classify_intent")
     graph.add_conditional_edges(
         "classify_intent", route_intent, ["out_of_scope", "resolve_date", "generate_conversation", END]
     )
@@ -297,8 +302,11 @@ async def run_tax_qa(
     if picker := offered_picker(state["product_candidates"], final, result, deps.settings.tax_qa_agent_answer_enabled):
         final = {**final, "product_resolution": picker}
         result = {**result, "product_resolution": picker}
+    if final.get("business_data"):  # what a follow-up question continues ("Còn tháng 10?")
+        result = {**result, "_conversation_state": {"business_data": final["business_data"]}}
     if memory_enabled:
-        result = {**result, "_conversation_state": completed_memory(final, result)}
+        result = {**result, "_conversation_state": {**result.get("_conversation_state", {}),
+                                                    **completed_memory(final, result)}}
         if final.get("product_resolution"):
             resolution = final["product_resolution"]
             result = {**result, "product_resolution": resolution, "_conversation_state": {
