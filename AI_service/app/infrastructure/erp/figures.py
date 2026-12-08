@@ -81,15 +81,17 @@ class StoreFiguresReader:
         where, parameters = _where(filters or {}, _SALES_FILTERS)
         if payment:
             where, parameters = where + " AND i.payment_method = :payment", {**parameters, "payment": payment}
-        # the cost at the time of sale when the ERP stores it (platform migration 004), as in period_figures
+        # the cost at the time of sale when the ERP stores it (platform migration 004), as in period_figures; a line
+        # without one (db/seed.sql) is at today's cost price, and `cost_today` says so
         stored = bool(await self._rows("SELECT 1 FROM information_schema.columns "
                                        "WHERE table_name = 'invoice_items' AND column_name = 'unit_cost'"))
         cost = "COALESCE(l.unit_cost, v.cost_price)" if stored else "v.cost_price"
+        cost_today = "BOOL_OR(l.unit_cost IS NULL)" if stored else "TRUE"
         signed = "SUM(CASE i.type WHEN 'SALE' THEN 1 ELSE -1 END * {})".format
         return await self._rows(f"""
             SELECT {key} AS key, {label} AS label, {signed('(l.line_total - l.tax_amount)')} AS revenue,
                    {signed('l.line_total')} AS total, {signed('l.quantity')} AS quantity,
-                   {signed(f'l.quantity * {cost}')} AS cost, {'FALSE' if stored else 'TRUE'} AS cost_today,
+                   {signed(f'l.quantity * {cost}')} AS cost, {cost_today} AS cost_today,
                    COUNT(DISTINCT i.id) FILTER (WHERE i.type = 'SALE') AS sales,
                    COALESCE(SUM(l.line_total) FILTER (WHERE i.type = 'SALE'), 0) AS sale_total,
                    COUNT(DISTINCT i.id) FILTER (WHERE i.type = 'RETURN') AS returns,

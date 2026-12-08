@@ -339,7 +339,7 @@ def period_answer(f: PeriodFigures, scope: Scope, today: date) -> Part:
         split, notes = _split(f, scope, where, usable)
         parts, caveats = [*split, *compared, "\n".join(sentences)], caveats + notes
     if "gross_profit" in f.measures:
-        caveats.append(("Giá vốn lấy theo giá vốn hiện tại của từng mặt hàng, vì hệ thống chưa lưu giá vốn lúc bán. "
+        caveats.append(("Giá vốn lấy theo giá vốn hiện tại ở những dòng hóa đơn hệ thống chưa lưu giá vốn lúc bán. "
                         if total["cost_today"] else "")
                        + "Lãi gộp chưa trừ lương, mặt bằng và chi phí khác, nên khác số lợi nhuận trên trang Tổng "
                        "quan.")
