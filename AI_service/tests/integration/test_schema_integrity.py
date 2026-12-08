@@ -258,3 +258,24 @@ async def test_user_memory_and_answer_case_constraints(session_factory):
             "SELECT count(*) FROM information_schema.columns WHERE table_name = 'chat_messages' "
             "AND column_name = 'embedding'"))).scalar() == 1
 
+
+
+async def test_chat_files_rejects_an_unknown_kind_and_negative_chars(session_factory):
+    # 0017 (spec 2026-11-30-chat-file-attachments §2.2): what was read from an attached file, per conversation
+    from sqlalchemy import text
+
+    async with session_factory() as session:
+        await session.execute(text("INSERT INTO chat_sessions (id, user_id, title, status, company_context, "
+                                   "created_at, updated_at) VALUES ('ck-files', 1, NULL, 'active', '{}', now(), "
+                                   "now())"))
+        for statement in (
+            "INSERT INTO chat_files (id, session_id, name, kind, chars, content, created_at) "
+            "VALUES (gen_random_uuid(), 'ck-files', 'a', 'video', 1, 'x', now())",
+            "INSERT INTO chat_files (id, session_id, name, kind, chars, content, created_at) "
+            "VALUES (gen_random_uuid(), 'ck-files', 'a', 'text', -1, 'x', now())",
+            "INSERT INTO chat_files (id, session_id, name, kind, chars, content, created_at) "
+            "VALUES (gen_random_uuid(), 'no-session', 'a', 'text', 1, 'x', now())",
+        ):
+            with pytest.raises(IntegrityError):
+                async with session.begin_nested():
+                    await session.execute(text(statement))

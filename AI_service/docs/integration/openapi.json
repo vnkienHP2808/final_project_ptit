@@ -459,6 +459,20 @@
         "title": "Body_extract_route_ai_product_import_extract_post",
         "type": "object"
       },
+      "Body_upload_chat_file_ai_chat__session_id__files_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_chat_file_ai_chat__session_id__files_post",
+        "type": "object"
+      },
       "Body_upload_document_ai_documents_upload_post": {
         "properties": {
           "document_number": {
@@ -1312,6 +1326,59 @@
         "title": "ChatFeedbackRequest",
         "type": "object"
       },
+      "ChatFileOut": {
+        "description": "A file attached to a conversation (spec 2026-11-30-chat-file-attachments §2.1); its text stays on the server.",
+        "properties": {
+          "chars": {
+            "title": "Chars",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "sheet",
+              "image",
+              "scan"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "chars",
+          "created_at"
+        ],
+        "title": "ChatFileOut",
+        "type": "object"
+      },
       "ChatRequest": {
         "properties": {
           "as_of_date": {
@@ -1329,6 +1396,16 @@
           },
           "company_context": {
             "$ref": "#/components/schemas/CompanyContext"
+          },
+          "file_ids": {
+            "description": "File đã đính kèm vào phiên này (POST /ai/chat/{session_id}/files)",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "File Ids",
+            "type": "array"
           },
           "product_ids": {
             "items": {
@@ -6073,6 +6150,107 @@
           }
         },
         "summary": "Expert Review",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/ai/chat/{session_id}/files": {
+      "post": {
+        "description": "Đọc một file đính kèm của cuộc trò chuyện thành chữ và lưu chữ đó, không lưu file gốc (spec\n2026-11-30-chat-file-attachments §2): 201 ChatFile; 403 not_session_owner; 422 unsupported_file, file_too_large,\nvision_disabled, attachment_empty, too_many_attachments, attachments_too_long, attachments_disabled; 503\nllm_unavailable khi đọc ảnh lỗi hoặc quá 50 s.",
+        "operationId": "upload_chat_file_ai_chat__session_id__files_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_chat_file_ai_chat__session_id__files_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Chat File",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/ai/chat/{session_id}/files/{file_id}": {
+      "delete": {
+        "description": "Gỡ một file khỏi cuộc trò chuyện: 204; 404 khi không có; 403 not_session_owner.",
+        "operationId": "delete_chat_file_ai_chat__session_id__files__file_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Chat File",
         "tags": [
           "chat"
         ]

@@ -99,7 +99,8 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     def without_search(state: TaxQAState) -> str:
         if pins_without_search(state):
             return "pin_vat_rules"
-        return "cit_calculate" if calculates(state) else "ask_clarification"
+        # a question about an attached file needs no law to be answered from the file (spec §4.2)
+        return "cit_calculate" if calculates(state) or state.get("attached_files") else "ask_clarification"
 
     def refused(state: TaxQAState) -> bool:
         # out of the assistant's domain, or a tax outside the served scope (settings.tax_qa_block_unlisted_tax)
@@ -201,7 +202,8 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     # period_tax_calculate (spec 2026-11-16) also passes over a turn it does not apply to; a response from it (no
     # right to the company's figures) ends the turn.
     graph.add_conditional_edges("period_tax_calculate", lambda state: END if state.get("response")
-                                else "agent_research" if state.get("context_chunks") else "ask_clarification",
+                                else "agent_research" if state.get("context_chunks") or state.get("attached_files")
+                                else "ask_clarification",
                                 [END, "agent_research", "ask_clarification"])
     graph.add_conditional_edges("agent_research", lambda state: END if state.get("response") else "agent_check",
                                 [END, "agent_check"])
@@ -263,6 +265,7 @@ async def run_tax_qa(
     state["user_roles"] = list(request.get("user_roles") or [])
     state["user_id"] = request.get("user_id")  # who may confirm the turn's proposals (agent actions spec)
     state["product_candidates"] = request.get("product_candidates", [])
+    state["attached_files"] = list(request.get("attached_files") or [])
     if request.get("user_memory"):
         # Found 22/11: the service sent the account memory but it never entered the state, so the agent's memory
         # block (address, notes, habits, cases) was always empty and the address was only patched in afterwards.
