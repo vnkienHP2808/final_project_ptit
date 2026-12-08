@@ -1,5 +1,6 @@
 package com.smallbizmanager.backend.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
@@ -21,6 +22,17 @@ public interface ProductRepository extends JpaRepository<Product, Long>{
 
     boolean existsByTaxCategory_Id(Long taxCategoryId);
     boolean existsByTaxCategory_IdAndIsDeletedFalse(Long taxCategoryId);
+
+    // tên các sản phẩm đang bán, để nhập từ file không tạo trùng tên. So trong Java vì LOWER của Postgres phụ thuộc
+    // locale của DB; số sản phẩm của một cửa hàng nhỏ đủ nhỏ để lấy hết.
+    @Query("SELECT p.name FROM Product p WHERE p.isDeleted = false")
+    List<String> findActiveNames();
+
+    // khóa theo transaction cho nhập sản phẩm từ file: hai lần xác nhận (bấm lại sau khi hết giờ chờ, hai tab) chạy lần
+    // lượt, lần sau kiểm tra sau khi lần trước đã commit nên thấy sản phẩm vừa tạo. products.name không có UNIQUE nên
+    // không có khóa này thì cả hai lần cùng tạo. Tự nhả khi transaction kết thúc.
+    @Query(value = "SELECT CAST(pg_advisory_xact_lock(7240001) AS VARCHAR)", nativeQuery = true)
+    String lockProductImport();
 
     @EntityGraph(attributePaths = {"category", "taxCategory"})
     Optional<Product> findWithDetailsById(Long id);

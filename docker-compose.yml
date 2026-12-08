@@ -182,6 +182,8 @@ services:
       AI_TAX_SCAN_ENABLED: ${AI_TAX_SCAN_ENABLED:-false}
       AI_TAX_SCAN_CRON: ${AI_TAX_SCAN_CRON:-0 30 1 * * *}
       AI_TAX_SCAN_RUN_AS: ${AI_TAX_SCAN_RUN_AS:-}
+      # Nhập sản phẩm: AI ghép cột, đọc Word/PDF/ảnh (bật mặc định), xem ai.product-import trong application.yaml
+      AI_PRODUCT_IMPORT_ENABLED: ${AI_PRODUCT_IMPORT_ENABLED:-true}
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}

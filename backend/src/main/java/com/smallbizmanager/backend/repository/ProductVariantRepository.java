@@ -36,6 +36,20 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     List<ProductVariant> findBySkuIn(Collection<String> skus);
     List<ProductVariant> findByBarcodeIn(Collection<String> barcodes);
+
+    boolean existsBySku(String sku);
+
+    boolean existsByBarcode(String barcode);
+
+    // số lớn nhất của SKU tự sinh "SP-xxxxx" khi nhập sản phẩm từ file (CodeGenerator đồng bộ lại sequence theo số này)
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(sku, 4) AS INTEGER)) FROM product_variants WHERE sku ~ '^SP-[0-9]{1,9}$'",
+            nativeQuery = true)
+    Integer findMaxGeneratedSkuNumber();
+
+    // số thứ tự lớn nhất của mã vạch nội bộ 290 + 9 chữ số + chữ số kiểm tra
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(barcode, 4, 9) AS INTEGER)) FROM product_variants "
+            + "WHERE barcode ~ '^290[0-9]{10}$'", nativeQuery = true)
+    Integer findMaxGeneratedBarcodeNumber();
     
     @Query(value = """
             SELECT product_id, COUNT(*)
