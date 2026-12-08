@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import aiService from '@/shared/services/ai.service'
 import { AI_PROXY_MISSING_MESSAGE, describeAiError } from '@/shared/services/ai-errors'
-import type { ChatStage } from '@/shared/types/ai.type'
+import type { ChatSessionDetail, ChatStage } from '@/shared/types/ai.type'
 import type { NoticeTurn, ThinkingTrace, ThreadItem } from '../assistant.type'
 import {
   addProgress,
@@ -35,6 +35,14 @@ interface UseAssistantChatOptions {
   onUnavailable?: () => void
   /** Trò chuyện tạm: không dùng và không tạo bộ nhớ (use_memory = false) */
   temporary?: boolean
+  /** File đã đọc xong của cuộc trò chuyện: mỗi câu hỏi gửi kèm (spec AI 2026-11-30-chat-file-attachments) */
+  fileIds?: string[]
+  /** Tên các file đó, ghi nhỏ dưới câu hỏi */
+  fileNames?: string[]
+  /** Lịch sử vừa tải (để dựng chip file của cuộc cũ) */
+  onHistory?: (detail: ChatSessionDetail) => void
+  /** AI báo attachment_not_found: có file đã mất, nơi dùng tải lại danh sách file */
+  onFilesStale?: () => void
 }
 
 interface SendOptions {
@@ -81,10 +89,16 @@ export function useAssistantChat({
   onSent,
   onSettled,
   onUnavailable,
-  temporary = false
+  temporary = false,
+  fileIds = [],
+  fileNames = [],
+  onHistory,
+  onFilesStale
 }: UseAssistantChatOptions) {
   const temporaryRef = useRef(temporary)
   temporaryRef.current = temporary
+  const filesRef = useRef({ ids: fileIds, names: fileNames })
+  filesRef.current = { ids: fileIds, names: fileNames }
   const [items, setItems] = useState<ThreadItem[]>([])
   const [busy, setBusy] = useState(false)
   /** Giai đoạn AI đang làm cho câu đang chờ (POST /ai/chat/stream); null khi chưa có hoặc không chờ */
@@ -104,8 +118,8 @@ export function useAssistantChat({
   const busyRef = useRef(false)
   const sessionRef = useRef(sessionId)
   const reloadTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const callbacks = useRef({ onSent, onSettled, onUnavailable })
-  callbacks.current = { onSent, onSettled, onUnavailable }
+  const callbacks = useRef({ onSent, onSettled, onUnavailable, onHistory, onFilesStale })
+  callbacks.current = { onSent, onSettled, onUnavailable, onHistory, onFilesStale }
   // Chỉ đọc lúc đổi phiên: phiên vừa tạo được hỏi xong vẫn giữ nguyên luồng, không tải lại
   const loadHistoryRef = useRef(loadHistory)
   loadHistoryRef.current = loadHistory
@@ -125,7 +139,10 @@ export function useAssistantChat({
     setLoadError(null)
     try {
       const { data } = await aiService.getSession(sid)
-      if (sessionRef.current === sid) setItems(historyToThread(data))
+      if (sessionRef.current === sid) {
+        setItems(historyToThread(data))
+        callbacks.current.onHistory?.(data)
+      }
     } catch (error) {
       if (sessionRef.current !== sid) return
       const info = describeAiError(error)
@@ -192,8 +209,15 @@ export function useAssistantChat({
     const text = question.trim()
     if (!text || busyRef.current) return
     const sid = sessionId
+    const { ids: fileIdsNow, names: fileNamesNow } = filesRef.current
     setBusyBoth(true)
-    pushItem(sid, { kind: 'user', key: nextLocalKey('user'), text, time: clock(new Date()) })
+    pushItem(sid, {
+      kind: 'user',
+      key: nextLocalKey('user'),
+      text,
+      time: clock(new Date()),
+      ...(fileNamesNow.length ? { files: fileNamesNow } : {})
+    })
     callbacks.current.onSent?.(sid)
     let waitForReload = false
     try {
@@ -204,7 +228,8 @@ export function useAssistantChat({
           // Hồ sơ công ty AI đọc từ ERP; không gửi ngữ cảnh theo từng người nữa (spec 2026-11-17-company-profile-design)
           company_context: {},
           product_ids: options.productIds ?? productIds,
-          ...(temporaryRef.current ? { use_memory: false } : {})
+          ...(temporaryRef.current ? { use_memory: false } : {}),
+          ...(fileIdsNow.length ? { file_ids: fileIdsNow } : {})
         },
         aiService.newIdempotencyKey(),
         (event) => {
@@ -238,6 +263,8 @@ export function useAssistantChat({
       } else if (info.kind === 'proxy_missing') {
         proxyMissing(sid)
       } else {
+        // một file vừa bị gỡ ở thẻ khác: nơi dùng tải lại danh sách file để bỏ chip đã mất
+        if (info.code === 'attachment_not_found') callbacks.current.onFilesStale?.()
         const tone = info.kind === 'in_progress' || info.kind === 'busy' ? 'info' : 'error'
         pushItem(sid, notice(tone, info.message))
       }

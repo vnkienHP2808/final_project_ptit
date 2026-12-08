@@ -9,6 +9,7 @@ import type {
   ChatProduct,
   ChatProductList,
   ChatProgressEvent,
+  ChatFile,
   ChatRequest,
   ChatResponse,
   ChatSessionDetail,
@@ -168,6 +169,18 @@ const aiService = {
       (p) => foldVietnamese(p.name).includes(needle) || p.variants.some((v) => foldVietnamese(v.sku).includes(needle))
     )
   },
+
+  /** POST /ai/chat/{session_id}/files – AI đọc file thành chữ một lần (ảnh, PDF scan có thể mất 10–35 s) */
+  uploadChatFile: (sessionId: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return http.post<ChatFile>(`/ai/chat/${encodeURIComponent(sessionId)}/files`, form, {
+      headers: { 'Content-Type': undefined },
+      timeout: CHAT_TIMEOUT_MS
+    })
+  },
+  deleteChatFile: (sessionId: string, fileId: string) =>
+    http.delete<void>(`/ai/chat/${encodeURIComponent(sessionId)}/files/${encodeURIComponent(fileId)}`),
 
   // Hành động có xác nhận: xem và bỏ qua qua proxy; xác nhận/hoàn tác qua route riêng của Java (ghi ERP)
   getAction: (id: string) => http.get<ActionCard>(`/ai/actions/${encodeURIComponent(id)}`),
