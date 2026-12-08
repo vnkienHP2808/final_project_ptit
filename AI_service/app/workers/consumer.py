@@ -14,6 +14,7 @@ from app.infrastructure.messaging.jobs import claim_job, finish_job
 from app.infrastructure.messaging.redis import get_redis
 from app.infrastructure.persistence.database import get_session_factory
 from app.infrastructure.persistence.models import AIJob
+from app.shared.langsmith_tracing import flow_run
 from app.workers.callbacks import deliver_event, job_event
 
 logger = logging.getLogger(__name__)
@@ -34,11 +35,13 @@ async def document_ingestion(job: AIJob) -> dict:
     scope = job.scope or {}
     trace = TraceContext(trace_id=job.trace_id, flow="ingestion", job_id=job.id)
     try:
-        pipeline = get_ingestion_pipeline()
-        if scope.get("mode") == "stage":
-            return await pipeline.run(scope["document_id"], trace=trace, mode="stage", version_id=scope["version_id"])
-        # Jobs queued before the legal admin (and CLI-style scopes) keep publish mode.
-        return await pipeline.run(scope["document_id"], scope.get("replaces") or [], trace)
+        pipeline = get_ingestion_pipeline()  # builds the gateway first, which turns LangSmith on when configured
+        with flow_run(trace, "ingestion", {"document_id": scope.get("document_id"), "mode": scope.get("mode")}):
+            if scope.get("mode") == "stage":
+                return await pipeline.run(scope["document_id"], trace=trace, mode="stage",
+                                          version_id=scope["version_id"])
+            # Jobs queued before the legal admin (and CLI-style scopes) keep publish mode.
+            return await pipeline.run(scope["document_id"], scope.get("replaces") or [], trace)
     finally:
         if trace.events:
             async with get_session_factory()() as session:
@@ -57,7 +60,9 @@ async def tax_scan(job: AIJob) -> dict:
         raise NotImplementedError("tax_scan is off (TAX_ALERT_SCAN_ENABLED=false)")
     trace = TraceContext(trace_id=job.trace_id, flow="tax_alert", job_id=job.id)
     try:
-        return await run_scan(get_tax_scan_deps(), job.scope or {}, job_id=job.id, trace=trace)
+        deps = get_tax_scan_deps()
+        with flow_run(trace, "tax_alert_scan", dict(job.scope or {})):
+            return await run_scan(deps, job.scope or {}, job_id=job.id, trace=trace)
     finally:
         if trace.events:
             async with get_session_factory()() as session:

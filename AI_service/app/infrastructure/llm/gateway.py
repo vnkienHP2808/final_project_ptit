@@ -124,6 +124,23 @@ def make_client(settings: Settings) -> AsyncOpenAI:
     )
 
 
+def langsmith_enabled(settings: Settings) -> bool:
+    return bool(settings.langsmith_tracing and settings.langsmith_api_key)
+
+
+def traced_client(client: AsyncOpenAI, settings: Settings) -> AsyncOpenAI:
+    """Wrap the client so each chat completion is a LangSmith run under the flow's root run
+    (app.shared.langsmith_tracing). The gateway's own retries, fallback and ai_traces rows are unchanged."""
+    from langsmith.wrappers import wrap_openai
+
+    from app.shared import langsmith_tracing
+
+    langsmith_tracing.activate(settings.langsmith_api_key, settings.langsmith_project, settings.langsmith_endpoint,
+                               hide_inputs=settings.langsmith_hide_inputs,
+                               hide_outputs=settings.langsmith_hide_outputs)
+    return wrap_openai(client, chat_name="openrouter_chat")
+
+
 def keyed_list_schema(wire_schema: dict[str, Any], keyed: dict[str, tuple[str, int]]) -> dict[str, Any]:
     """Send a list that needs exactly one entry per known ID as an object with one required key per ID.
     Every strict provider enforces required keys; none reliably enforces "N items, each ID once" (Gemini rejects
@@ -266,7 +283,10 @@ class LLMGateway:
         backoff_base: float = 0.5,
     ) -> None:
         self.settings = settings or get_settings()
+        self.langsmith = client is None and langsmith_enabled(self.settings)
         self.client = client or make_client(self.settings)
+        if self.langsmith:
+            self.client = traced_client(self.client, self.settings)
         self.routes = build_routes(self.settings)
         self.backoff_base = backoff_base
 
@@ -470,6 +490,7 @@ class LLMGateway:
             provider: Any = None
             try:
                 kwargs = self._kwargs(route, model, messages, None, temperature)
+                self._name_run(kwargs, task, index > 0)
                 kwargs["stream"] = True
                 kwargs["stream_options"] = {"include_usage": True}
                 stream = await self.client.chat.completions.create(**kwargs)
@@ -517,6 +538,13 @@ class LLMGateway:
         raise LLMUnavailableError(f"{task}: all models failed ({last_error})") from last_error
 
     # ------------------------------------------------------------------ internals
+
+    def _name_run(self, kwargs: dict[str, Any], task: str, used_fallback: bool, attempt: int = 0) -> None:
+        """Name the LangSmith run after the gateway task (the wrapped client takes `langsmith_extra`; the plain
+        client would send it to the provider, so it is only added when tracing is on)."""
+        if self.langsmith:
+            kwargs["langsmith_extra"] = {"name": f"llm:{task}", "metadata": {
+                "task": task, "used_fallback": used_fallback, "attempt": attempt}}
 
     def _kwargs(
         self,
@@ -578,6 +606,7 @@ class LLMGateway:
             for attempt in range(self.settings.llm_max_retries + 1):
                 try:
                     kwargs = self._kwargs(route, model, messages, response_format, temperature, tools, tool_choice)
+                    self._name_run(kwargs, task, used_fallback, attempt)
                     response = await self.client.chat.completions.create(**kwargs)
                     message = response.choices[0].message if response.choices else None
                     content = (message.content or "") if message else ""

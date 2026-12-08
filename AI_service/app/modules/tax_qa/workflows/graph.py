@@ -21,6 +21,7 @@ from app.modules.tax_qa.workflows.nodes.period_tax import applies as period_appl
 from app.modules.tax_qa.workflows.progress_details import DESCRIBERS, describe
 from app.modules.tax_qa.workflows.state import TaxQAState
 from app.shared.errors import JevUnavailableError
+from app.shared.langsmith_tracing import flow_run
 from app.shared.progress import active as progress_active
 from app.shared.progress import report_stage, report_step
 from app.shared.tracing import TraceContext, trace_scope
@@ -284,7 +285,7 @@ async def run_tax_qa(
         if deps.settings.enable_jev and deps.jev is None:
             raise JevUnavailableError("JEV guard is not configured")
         # Spring Boot waits a bounded time (spec 4.1.4); never keep spending tokens past that.
-        with trace_scope(trace):
+        with trace_scope(trace), flow_run(trace, "tax_qa", {"question": state["question"]}):
             final = await asyncio.wait_for(
                 build_tax_qa_graph(deps, trace).ainvoke(state), timeout=deps.settings.chat_deadline_seconds
             )
