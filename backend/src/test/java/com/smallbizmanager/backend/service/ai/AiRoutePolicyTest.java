@@ -62,6 +62,16 @@ class AiRoutePolicyTest {
                 .isTrue();
     }
 
+    // spec AI 2026-11-30-chat-file-attachments §6: đính kèm và gỡ file của cuộc trò chuyện là quyền chat, như câu hỏi
+    @Test
+    void chatFilesBelongToTheChatGroupLikeAQuestion() {
+        assertThat(policy.groupOf("POST", "/chat/s1/files")).isEqualTo(Group.CHAT);
+        assertThat(policy.groupOf("DELETE", "/chat/s1/files/0b6c1d2e-0000-4000-8000-000000000001"))
+                .isEqualTo(Group.CHAT);
+        assertThat(policy.isAllowed("POST", "/chat/s1/files", Set.of("ACCOUNTANT"))).isTrue();
+        assertThat(policy.isAllowed("POST", "/chat/s1/files", Set.of("SALES"))).isTrue();
+    }
+
     // spec 2026-11-27-product-import §10: route ghép cột chỉ Java gọi (AiColumnMapper), FE không gọi thẳng qua proxy
     @Test
     void theProxyRefusesProductImportForEveryone() {
