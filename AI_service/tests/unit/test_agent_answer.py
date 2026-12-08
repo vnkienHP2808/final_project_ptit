@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from app.config import Settings
 from app.graphs.tax_qa.schemas import IntentResult
 from app.infrastructure.llm.gateway import ToolCall, ToolStep, function_tool
+from app.modules.tax_qa.domain.attachments import file_known, file_sources
 from app.modules.tax_qa.domain.citations import quote_in_source, source_quote_blocks_v2
 from app.modules.tax_qa.domain.clarification import QUESTIONS
 from app.modules.tax_qa.domain.products import product_snapshot
@@ -26,6 +27,7 @@ from app.modules.tax_qa.workflows.agent_answer import (
     passage_entry,
     quote_blocks,
     quoted_chunks,
+    readable,
     render_answer,
     verify_statements,
 )
@@ -1257,3 +1259,120 @@ async def test_v5_read_article_reads_an_original_through_its_consolidated_copy()
     sent = tool_messages(gateway.turns[1])[0]["content"]
     assert sent.startswith("Kho giữ 77/2077/NĐ-CP dưới dạng văn bản hợp nhất 9/VBHN-BTC") and "[C2]" in sent
     assert out["agent_chunks"][1]["chunk_id"] == "k9"
+
+
+INVOICE_FILE = {"label": "F1", "id": "f1", "name": "hoa-don.pdf", "kind": "text",
+                "content": "HÓA ĐƠN GTGT\nThuế suất GTGT: 8%\nTổng cộng thanh toán: 10.800.000"}
+
+
+def test_a_statement_may_cite_a_file_line_and_keeps_its_amounts():
+    sources = [*CHUNKS, *file_sources({"attached_files": [INVOICE_FILE]})]
+    good = AgentTurn.model_validate(turn(statements=[st("Tổng cộng thanh toán là 10.800.000 đồng.", ("F1", 3))]))
+    kept, dropped = verify_statements(good, sources, "Tổng tiền?")
+    assert kept[0]["quotes"] == ["Tổng cộng thanh toán: 10.800.000"] and dropped == []
+    wrong = AgentTurn.model_validate(turn(statements=[st("Tổng là 99.000.000 đồng.", ("F1", 3))]))
+    assert verify_statements(wrong, sources, "Tổng tiền?")[1][0]["reason"] == "amount_not_in_quotes"
+
+
+def test_file_labels_render_as_the_file_name_not_as_a_citation_marker():
+    files = {"F1": "hoa-don.pdf"}
+    kept = [{"text": "Tổng là 10.800.000 đồng.", "refs": [["F1", 3]], "quotes": ["q"]},
+            {"text": "Thuế suất 8% áp dụng khi...", "refs": [["C1", 1], ["F1", 2]], "quotes": ["a", "b"]}]
+    assert render_answer(kept, [], files) == ("Tổng là 10.800.000 đồng. (theo file hoa-don.pdf)\n\n"
+                                              "Thuế suất 8% áp dụng khi... [C1] (theo file hoa-don.pdf)")
+    assert render_answer([{"text": "A.", "refs": [["C1", 1]], "quotes": ["x"]}], []) == "A. [C1]"
+
+
+def test_file_sources_never_become_legal_citations():
+    sources = [*CHUNKS, *file_sources({"attached_files": [INVOICE_FILE]})]
+    final = AgentTurn.model_validate(turn(statements=[st("Tổng 10.800.000.", ("F1", 3))]))
+    kept, dropped = verify_statements(final, sources, "Tổng?")
+    out = build_response_fields(final, kept, dropped, {"flagged": []}, sources, [])
+    assert out["citations"] == [] and out["answer"].endswith("(theo file hoa-don.pdf)")
+
+
+async def test_agent_research_lists_the_file_after_the_law_and_adds_the_file_rules():
+    gateway = FakeLLMGateway({"answer": [ANSWER]})
+    await research(gateway, state=agent_state(attached_files=[INVOICE_FILE]))
+    call = gateway.calls[0]
+    assert "[F1] TÀI LIỆU ĐÍNH KÈM — hoa-don.pdf" in call["user"]
+    assert call["user"].index("[C1]") < call["user"].index("[F1]")
+    assert "TÀI LIỆU ĐÍNH KÈM: nguồn nhãn F#" in call["system"]
+
+
+async def test_agent_turn_without_files_keeps_its_prompts():
+    gateway = FakeLLMGateway({"answer": [ANSWER]})
+    await research(gateway)
+    assert "[F1]" not in gateway.calls[0]["user"] and "nguồn nhãn F#" not in gateway.calls[0]["system"]
+
+
+SHEET_FILE = {"label": "F2", "id": "f2", "name": "bang-ke.xlsx", "kind": "sheet",
+              "content": "Ngày | Số HĐ | Doanh thu | Thuế suất | Tiền thuế\n01/11/2026 | 201 | 2000000 | 8% | 160000\n"
+                         "|  | Tổng cộng | 30000000 |  | 2676000"}
+
+
+def test_amounts_written_bare_in_a_file_are_accepted_as_the_users_figures():
+    # live 30/11: "Tiền thuế GTGT: 800.000" and Excel's "30000000" are not money to scan_amounts (no unit, under 7
+    # grouped digits), so a correct "800.000 đồng" statement was dropped as amount_not_in_quotes
+    state = {"attached_files": [INVOICE_FILE | {"content": INVOICE_FILE["content"] + "\nTiền thuế GTGT: 800.000"},
+                                SHEET_FILE]}
+    sources = [*CHUNKS, *file_sources(state)]
+    answer = AgentTurn.model_validate(turn(statements=[
+        st("Tiền thuế GTGT trên hóa đơn là 800.000 đồng.", ("F1", 4)),
+        st("Tổng doanh thu chưa thuế là 30.000.000 đồng, tiền thuế 2.676.000 đồng.", ("F2", 3)),
+        st("Hóa đơn ngày 01/11 có doanh thu 2 triệu đồng và thuế 160.000 đồng.", ("F2", 2)),
+        st("Tổng tiền thuế là 99.000.000 đồng.", ("F2", 3))]))
+    kept, dropped = verify_statements(answer, sources, "Tổng?", known=file_known(state))
+    assert [k["text"][:20] for k in kept] == ["Tiền thuế GTGT trên ", "Tổng doanh thu chưa ", "Hóa đơn ngày 01/11 c"]
+    assert [d["reason"] for d in dropped] == ["amount_not_in_quotes"]
+
+
+def test_amounts_written_with_a_unit_in_a_file_stay_accepted():
+    # "12 triệu đồng/tháng" in the file: the file's own text still counts, not only its bare numbers
+    state = {"attached_files": [{"label": "F1", "id": "f1", "name": "hop-dong.pdf", "kind": "text",
+                                 "content": "HỢP ĐỒNG THUÊ NHÀ\nGiá thuê: 12 triệu đồng/tháng."}]}
+    sources = [*CHUNKS, *file_sources(state)]
+    answer = AgentTurn.model_validate(turn(statements=[
+        st("Tiền thuê 12.000.000 đồng/tháng phải có hóa đơn hợp pháp.", ("C1", INVOICE_Q))]))
+    kept, dropped = verify_statements(answer, sources, "Tiền thuê?", known=file_known(state))
+    assert len(kept) == 1, dropped
+
+
+LABEL_NAMES = {"C1": "Điều 13, 125/2020/NĐ-CP", "C11": "Điều 11, 126/2020/NĐ-CP", "F1": "file hoa-don.pdf"}
+
+
+@pytest.mark.parametrize("raw, shown", [
+    # CHAT_FILES_20261130 cases 12, 7, 10 and 9: 4 of 43 answers with a file printed their labels
+    ("khung phạt từ 5.000.000 đồng đến 8.000.000 đồng [C1][Q4].",
+     "khung phạt từ 5.000.000 đồng đến 8.000.000 đồng."),
+    ("quyết toán thuế TNDN năm [F1][Q5][Q6]. Với phương pháp khấu trừ",
+     "quyết toán thuế TNDN năm. Với phương pháp khấu trừ"),
+    ("chậm nhất là ngày 20/12/2026. [F1][Q9] Với khoản này", "chậm nhất là ngày 20/12/2026. Với khoản này"),
+    ("theo hợp đồng hiện tại. [C7][Q9] [F1][Q10]", "theo hợp đồng hiện tại."),
+    # saved answers 31/10-27/11: the label stands for the passage, so its name takes its place
+    ("trường hợp khai riêng được nêu tại C11[Q4].", "trường hợp khai riêng được nêu tại Điều 11, 126/2020/NĐ-CP."),
+    ("được nêu tại C11[Q2–Q5].", "được nêu tại Điều 11, 126/2020/NĐ-CP."),
+    ("Theo [F1][Q3], tổng là 5 triệu đồng", "Theo file hoa-don.pdf, tổng là 5 triệu đồng"),
+    ("được nêu tại [C99][Q4].", "được nêu."),
+    ("số ghi trên hóa đơn [F1]", "số ghi trên hóa đơn"),
+    # a plain marker is what the client draws as a link, and ordinary text is left alone
+    ("Thuế suất 8% [C1][C11] áp dụng", "Thuế suất 8% [C1][C11] áp dụng"),
+    ("Kỳ Q1 và Q2/2026 [không rõ]", "Kỳ Q1 và Q2/2026 [không rõ]"),
+])
+def test_context_labels_written_into_a_sentence_are_not_shown(raw, shown):
+    assert readable(raw, LABEL_NAMES) == shown
+
+
+def test_no_part_of_the_answer_shows_a_sentence_label():
+    sources = [*CHUNKS, *file_sources({"attached_files": [INVOICE_FILE]})]
+    final = AgentTurn.model_validate(turn(
+        statements=[st("Tổng là 10.800.000 đồng [F1][Q3].", ("F1", 3))],
+        missing=["Trường hợp nêu tại C1[Q2]"], clarification="Anh/chị hỏi dòng nào [F1][Q2]?",
+        clarification_field="details"))
+    kept, dropped = verify_statements(final, sources, "Tổng?")
+    out = build_response_fields(final, kept, dropped, {"flagged": []}, sources, [])
+    assert "Tổng là 10.800.000 đồng. (theo file hoa-don.pdf)" in out["answer"]
+    assert out["clarification"] == "Anh/chị hỏi dòng nào?"
+    none = build_response_fields(final.model_copy(update={"clarification": None}), [], [], None, sources, [])
+    for text in (out["answer"], none["answer"]):
+        assert "[Q" not in text and "Trường hợp nêu tại " + CHUNKS[0]["structure_path"] in text

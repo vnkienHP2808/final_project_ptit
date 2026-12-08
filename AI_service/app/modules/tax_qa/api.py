@@ -7,14 +7,15 @@ from datetime import timedelta
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi import APIRouter, Depends, File, Header, Path, Query, Response, UploadFile
 from fastapi.responses import StreamingResponse
 
 from app.auth import Principal, allowed, require_internal_jwt, require_policy
-from app.bootstrap import get_chat_service, get_idempotency_store, get_memory_service
+from app.bootstrap import get_chat_file_service, get_chat_service, get_idempotency_store, get_memory_service
 from app.config import Settings, get_settings
 from app.entrypoints.schemas import (
     ChatFeedbackRequest,
+    ChatFileOut,
     ChatRequest,
     ChatResponse,
     ChatSessionPage,
@@ -23,9 +24,11 @@ from app.entrypoints.schemas import (
     MemorySettingsRequest,
     ReviewQueuePage,
 )
+from app.modules.tax_qa.application.attachments import DISABLED, ChatFileService, files_enabled
 from app.modules.tax_qa.application.idempotency import IdempotencyStore, run_once
 from app.modules.tax_qa.application.memory import MemoryService
 from app.modules.tax_qa.application.service import ChatService
+from app.modules.tax_qa.domain.attachments import MAX_FILE_BYTES
 from app.shared.errors import ApplicationError, InvalidInput, NotFound
 from app.shared.progress import listening
 
@@ -42,6 +45,8 @@ async def submit(request: ChatRequest, idempotency_key: str | None, principal: P
                  service: ChatService, store: IdempotencyStore) -> dict:
     if principal.is_user and not idempotency_key:
         raise InvalidInput("Idempotency-Key header is required", code="invalid_input")
+    if request.file_ids and not files_enabled(settings):
+        raise InvalidInput(DISABLED, code="attachments_disabled")
 
     async def answer() -> dict:
         result = await service.ask(
@@ -51,6 +56,7 @@ async def submit(request: ChatRequest, idempotency_key: str | None, principal: P
             principal.user_ref,
             request.as_of_date,
             **({"product_ids": request.product_ids} if request.product_ids else {}),
+            **({"file_ids": [str(i) for i in request.file_ids]} if request.file_ids else {}),
             roles=principal.roles,
             use_memory=request.use_memory,
         )
@@ -240,6 +246,33 @@ async def company_profile(service: ChatService = Depends(get_chat_service)) -> d
 @router.get("/products", dependencies=CHAT)
 async def product_catalog(service: ChatService = Depends(get_chat_service)) -> dict:
     return await service.product_catalog()
+
+
+@router.post("/{session_id}/files", response_model=ChatFileOut, status_code=201, dependencies=CHAT)
+async def upload_chat_file(
+    session_id: str = Path(min_length=1, max_length=100),
+    file: UploadFile = File(...),
+    principal: Principal = Depends(require_internal_jwt),
+    files: ChatFileService = Depends(get_chat_file_service),
+) -> dict:
+    """Đọc một file đính kèm của cuộc trò chuyện thành chữ và lưu chữ đó, không lưu file gốc (spec
+    2026-11-30-chat-file-attachments §2): 201 ChatFile; 403 not_session_owner; 422 unsupported_file, file_too_large,
+    vision_disabled, attachment_empty, too_many_attachments, attachments_too_long, attachments_disabled; 503
+    llm_unavailable khi đọc ảnh lỗi hoặc quá 50 s."""
+    content = await file.read(MAX_FILE_BYTES + 1)
+    return await files.upload(session_id, principal.user_ref, file.filename or "file", content)
+
+
+@router.delete("/{session_id}/files/{file_id}", status_code=204, dependencies=CHAT)
+async def delete_chat_file(
+    session_id: str,
+    file_id: UUID,
+    principal: Principal = Depends(require_internal_jwt),
+    files: ChatFileService = Depends(get_chat_file_service),
+) -> Response:
+    """Gỡ một file khỏi cuộc trò chuyện: 204; 404 khi không có; 403 not_session_owner."""
+    await files.delete(session_id, str(file_id), principal.user_ref)
+    return Response(status_code=204)
 
 
 @router.get("/{session_id}", dependencies=CHAT)

@@ -100,6 +100,9 @@ def build_routes(settings: Settings) -> dict[str, ModelRoute]:
         # Đợt 4: ảnh chụp, trang PDF scan; mỗi trang một lượt, không chia nhỏ được như chữ. Đo 28/11: ảnh 60 dòng mất
         # 20,5 s (~82 token/dòng, ~244 token/s), nên ảnh 100 dòng (giới hạn) cần ~35 s. 40 s vẫn dưới mức Java chờ 60 s
         "extract_products_image": ModelRoute(settings.model_vision, settings.model_vision_fallback, 40, 12000),
+        # Hỏi về file đính kèm (spec 2026-11-30-chat-file-attachments §3): chép nguyên văn một trang ảnh; cả lượt đọc
+        # file có hạn 50 s (proxy Java chờ upload 60 s)
+        "transcribe_file_image": ModelRoute(settings.model_vision, settings.model_vision_fallback, 40, 12000),
         "evaluate": ModelRoute(settings.model_evaluate, settings.model_fallback_strong, 90, 16000),
         "summary": ModelRoute(settings.model_summary, settings.model_fallback_fast, 15, 6000),
         "explain": ModelRoute(settings.model_explain, settings.model_fallback_lite, 30, 8000),

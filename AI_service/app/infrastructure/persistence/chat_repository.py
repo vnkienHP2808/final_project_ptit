@@ -1,12 +1,14 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import delete, exists, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.persistence.agent_action_repository import as_row
 from app.infrastructure.persistence.models import (
     AgentAction,
     ChatCitation,
+    ChatFile,
     ChatMessage,
     ChatReview,
     ChatSession,
@@ -14,7 +16,7 @@ from app.infrastructure.persistence.models import (
     LegalDocument,
 )
 from app.modules.tax_qa.domain.actions import action_card
-from app.modules.tax_qa.domain.chat import LegalBasis, MessageRecord, SessionRecord
+from app.modules.tax_qa.domain.chat import ChatFileRecord, LegalBasis, MessageRecord, SessionRecord
 
 TITLE_MAX_LENGTH = 255
 EXCERPT_LENGTH = 200
@@ -28,18 +30,19 @@ async def get_or_create_session(
     session: AsyncSession, session_id: str, user_id: int | None, company_context: dict, first_question: str
 ) -> ChatSession:
     chat = await session.get(ChatSession, session_id)
+    title = " ".join(first_question.split())[:TITLE_MAX_LENGTH] or None
     if chat is None:
-        chat = ChatSession(
-            id=session_id,
-            user_id=user_id,
-            title=" ".join(first_question.split())[:TITLE_MAX_LENGTH],
-            company_context=company_context,
-            status="active",
-        )
-        session.add(chat)
-        await session.flush()
-    elif company_context:
+        # Two first requests of one conversation can arrive together (a second file attached while the first is being
+        # read): the later waits for the earlier to commit, then uses its session instead of failing on the key.
+        await session.execute(insert(ChatSession).values(id=session_id, user_id=user_id, title=title,
+                                                         company_context=company_context, status="active")
+                              .on_conflict_do_nothing(index_elements=[ChatSession.id]))
+        chat = await session.get(ChatSession, session_id)
+    if company_context:
         chat.company_context = company_context
+    if chat.title is None and title:
+        # a session an upload made (spec 2026-11-30-chat-file-attachments §2.3): its first question names it
+        chat.title = title
     return chat
 
 
@@ -74,9 +77,14 @@ async def recent_history(session: AsyncSession, session_id: str, max_turns: int)
 async def save_exchange(session: AsyncSession, session_id: str, question: str, result: dict) -> ChatMessage:
     now = datetime.now(UTC)
     user_fields = {"id": result["_user_message_id"]} if result.get("_user_message_id") else {}
+    state = {}
     if result.get("_memory_excluded"):
         # a temporary chat (memory v2): this question never feeds the user's memory, habits or history search
-        user_fields["conversation_state"] = {"memory_excluded": True}
+        state["memory_excluded"] = True
+    if result.get("_user_files"):
+        state["files"] = list(result["_user_files"])  # the attachments this question was asked about
+    if state:
+        user_fields["conversation_state"] = state
     session.add(ChatMessage(session_id=session_id, role="user", content=question, created_at=now, **user_fields))
     reply = ChatMessage(
         session_id=session_id,
@@ -183,9 +191,16 @@ async def messages_with_citations(session: AsyncSession, session_id: str) -> lis
             **({"web_search_available": True} if (m.conversation_state or {}).get("web_offer")
                and "web_sources" not in m.conversation_state else {}),
             **({"actions": cards[m.id]} if m.id in cards else {}),
+            **({"files": m.conversation_state["files"]}
+               if m.role == "user" and (m.conversation_state or {}).get("files") else {}),
         }
         for m in messages
     ]
+
+
+def file_record(row: ChatFile) -> ChatFileRecord:
+    return ChatFileRecord(row.id, row.session_id, row.user_id, row.name, row.kind, row.pages, row.chars, row.content,
+                          row.created_at)
 
 
 def session_record(row: ChatSession) -> SessionRecord:
@@ -393,7 +408,9 @@ class SqlAlchemyChatRepository:
         owner = ChatSession.user_id == user_id if user_id is not None else ChatSession.user_id.is_(None)
         rows = list(
             await self.session.scalars(
-                select(ChatSession).where(owner)
+                # a session an upload made has no title and no message yet: not a conversation to list
+                select(ChatSession).where(owner, or_(ChatSession.title.is_not(None),
+                                                     exists().where(ChatMessage.session_id == ChatSession.id)))
                 .order_by(ChatSession.updated_at.desc(), ChatSession.id).offset(offset).limit(limit)
             )
         )
@@ -411,6 +428,26 @@ class SqlAlchemyChatRepository:
              "last_message_excerpt": excerpt(last.get(row.id))}
             for row in rows
         ]
+
+    async def add_file(self, session_id: str, user_id: int | None, name: str, kind: str, pages: int | None,
+                       content: str) -> ChatFileRecord:
+        row = ChatFile(session_id=session_id, user_id=user_id, name=name[:255], kind=kind, pages=pages,
+                       chars=len(content), content=content)
+        self.session.add(row)
+        await self.session.flush()
+        return file_record(row)
+
+    async def session_files(self, session_id: str, ids: list[str] | None = None) -> list[ChatFileRecord]:
+        query = select(ChatFile).where(ChatFile.session_id == session_id)
+        if ids is not None:
+            query = query.where(ChatFile.id.in_(ids or [""]))
+        rows = await self.session.scalars(query.order_by(ChatFile.created_at, ChatFile.id))
+        return [file_record(row) for row in rows]
+
+    async def delete_file(self, session_id: str, file_id: str) -> bool:
+        deleted = await self.session.execute(
+            delete(ChatFile).where(ChatFile.session_id == session_id, ChatFile.id == file_id))
+        return bool(deleted.rowcount)
 
     async def review_queue(self, status: str, offset: int, limit: int) -> list[dict]:
         if status == "pending":

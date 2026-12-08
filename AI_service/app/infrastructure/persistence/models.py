@@ -487,6 +487,27 @@ class ChatMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class ChatFile(Base):
+    """Chữ đọc ra từ một file người dùng đính kèm vào cuộc trò chuyện (spec 2026-11-30-chat-file-attachments §2.2);
+    file gốc không được lưu ở đâu cả."""
+
+    __tablename__ = "chat_files"
+    __table_args__ = (
+        CheckConstraint("kind IN ('text', 'sheet', 'image', 'scan')", name="ck_chat_files_kind"),
+        CheckConstraint("chars >= 0", name="ck_chat_files_chars"),
+    )
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=new_id)
+    session_id: Mapped[str] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(BigInteger)  # Spring Boot users.id
+    name: Mapped[str] = mapped_column(String(255))
+    kind: Mapped[str] = mapped_column(String(20))  # text | sheet | image | scan
+    pages: Mapped[int | None] = mapped_column(Integer)
+    chars: Mapped[int] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class ChatIdempotencyKey(Base):
     """One POST /ai/chat submission per (principal, Idempotency-Key), kept for CHAT_IDEMPOTENCY_TTL_HOURS."""
 

@@ -38,6 +38,9 @@ from app.modules.calculators.application.service import CitCalculator, PeriodTax
 from app.modules.ingestion.admin_service import LegalAdminService
 from app.modules.ingestion.pipeline import IngestionPipeline
 from app.modules.ingestion.service import DocumentService
+from app.modules.product_import.files import upload_text
+from app.modules.product_import.images import prepare_image, scanned_pages
+from app.modules.tax_qa.application.attachments import ChatFileService, Readers, files_enabled
 from app.modules.tax_qa.application.business_screen import BusinessScreen
 from app.modules.tax_qa.application.conversation_screen import ConversationScreen
 from app.modules.tax_qa.application.jev_guard import JevGuard
@@ -104,6 +107,14 @@ def get_agent_actions() -> SqlAlchemyAgentActions:
 
 def get_corpus_suggestions() -> SqlAlchemyCorpusSuggestions:
     return SqlAlchemyCorpusSuggestions(get_session_factory())
+
+
+def get_chat_file_service() -> ChatFileService:
+    settings = get_settings()
+    # the product-import readers serve the chat too (spec 2026-11-30-chat-file-attachments §3)
+    return ChatFileService(partial(SqlAlchemyChatUnitOfWork, get_session_factory()), get_gateway(),
+                           Readers(upload_text, prepare_image, scanned_pages), vision=bool(settings.model_vision),
+                           enabled=files_enabled(settings))
 
 
 def get_chat_service() -> ChatService:

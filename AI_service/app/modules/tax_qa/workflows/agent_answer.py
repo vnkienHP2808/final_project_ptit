@@ -25,7 +25,8 @@ FIELD_GUIDE = "\n".join(f"- {name}: {question}" for name, question in QUESTIONS.
 # A source label as the context prints it: C<n> for a passage, W<n> for a web result (dropped by code, §4.3). 23/11
 # retail_013 wrote "C" alone in every reference, so code dropped every statement; the pattern goes to the provider in
 # the strict schema, and a reply that still breaks it gets the gateway's one repair call instead of an empty answer.
-LABEL_PATTERN = r"^[CWcw][0-9]+$"  # "w1" too: the web check reads labels case-blind
+# C<n> a passage, W<n> a web result (dropped by code, §4.3), F<n> a file the user attached (spec 2026-11-30 §4.3)
+LABEL_PATTERN = r"^[CWFcwf][0-9]+$"  # "w1" too: the web check reads labels case-blind
 
 
 class Ref(BaseModel):
@@ -232,11 +233,45 @@ def checked_options(turn: AgentTurn, chunks: list[dict]) -> list[dict]:
     return options if len(options) >= MIN_OPTIONS else []
 
 
-def render_answer(kept: list[dict], missing: list[str]) -> str:
+# The labels of the context as a sentence may carry them: "[C7][Q2] [C7][Q9]", "C11[Q2–Q5]", "[F1]".
+_BRACKETED = r"\[[CWFQ]\d+(?:\s*[,–-]\s*[CWFQ]?\d+)*\]"
+SENTENCE_LABELS = re.compile(rf"(?P<lead> *(?<!\w)(?i:tại|ở|theo|trong) +| *)"
+                             rf"(?P<labels>(?:\b[CWF]\d+)?{_BRACKETED}(?: *{_BRACKETED})*)")
+
+
+def source_names(chunks: list[dict]) -> dict[str, str]:
+    return {c["label"]: f"file {c['structure_path']}" if c.get("kind") == "file" else
+            ", ".join(filter(None, [c.get("structure_path"), c.get("document_number")])) for c in chunks}
+
+
+def readable(text: str, names: dict[str, str]) -> str:
+    """The text without the labels of the context (4 of 43 answers with a file printed them, CHAT_FILES_20261130; the
+    evidence marks follow each statement anyway). Where a label stands for its source ("nêu tại C11[Q4]") the source's
+    name takes its place. Plain [C1] markers stay: the client draws them as links."""
+    def replace(match: re.Match) -> str:
+        lead, labels = match["lead"], match["labels"]
+        if not re.search(r"[QF]\d", labels):
+            return match[0]
+        if not lead.strip() and labels.startswith("["):
+            return ""
+        found = [names[n] for n in dict.fromkeys(re.findall(r"[CWF]\d+", labels)) if names.get(n)]
+        return lead + "; ".join(found) if found else ""
+
+    return SENTENCE_LABELS.sub(replace, text)
+
+
+def render_answer(kept: list[dict], missing: list[str], files: dict[str, str] | None = None) -> str:
     """Spike-2 render without the "Hỏi thêm" line (the question travels in `clarification`) and without the
-    "Nguồn" line (the client lists `citations`)."""
-    lines = [s["text"] + " " + "".join(f"[{label}]" for label in dict.fromkeys(label for label, _ in s["refs"]))
-             for s in kept]
+    "Nguồn" line (the client lists `citations`). A file the user attached is named, never a citation marker."""
+    files = files or {}
+
+    def marks(statement: dict) -> str:
+        labels = list(dict.fromkeys(label for label, _ in statement["refs"]))
+        legal = "".join(f"[{label}]" for label in labels if label not in files)
+        named = list(dict.fromkeys(files[label] for label in labels if label in files))
+        return " ".join(filter(None, [legal, f"(theo file {', '.join(named)})" if named else ""]))
+
+    lines = [s["text"] + " " + marks(s) for s in kept]
     if missing:
         lines.append("Nguồn trong kho chưa có: " + "; ".join(missing))
     return "\n\n".join(lines)

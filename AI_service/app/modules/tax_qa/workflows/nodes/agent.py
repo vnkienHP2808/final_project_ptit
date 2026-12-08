@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from app.modules.tax_qa.application.ports import TaxQADeps
 from app.modules.tax_qa.domain.actions import PROFILE_KIND, action_card, changes, target_key, title
+from app.modules.tax_qa.domain.attachments import attachment_note, file_known, file_sources, rules_for_files
 from app.modules.tax_qa.domain.cit_calculation import (
     calculation_block,
     calculation_known,
@@ -58,8 +59,10 @@ from app.modules.tax_qa.workflows.agent_answer import (
     numbered,
     passage_entry,
     quoted_chunks,
+    readable,
     remaining_seconds,
     render_answer,
+    source_names,
     verify_statements,
     without_action_talk,
 )
@@ -194,6 +197,9 @@ def build_response_fields(turn: AgentTurn, kept: list[dict], dropped: list[dict]
     """ChatResponse fields (spec §5.4): any statement left ⇒ answered, with the question beside it (choice A)."""
     review = review or {}
     options = checked_options(turn, chunks) if turn.clarification else []
+    sources = source_names(chunks)
+    turn = turn.model_copy(update={"missing": [readable(m, sources) for m in turn.missing],
+                                   "clarification": turn.clarification and readable(turn.clarification, sources)})
     asked: dict[str, Any] = {}
     if turn.clarification:
         # The field, not the text, is the conversation state (domain/clarification.asking): a question the model
@@ -214,14 +220,18 @@ def build_response_fields(turn: AgentTurn, kept: list[dict], dropped: list[dict]
     cited = [{"label": label, "quote": quote} for s in kept for (label, _), quote in zip(s["refs"], s["quotes"],
                                                                                          strict=True)]
     cited += [{"label": o["label"], "quote": o["quote"]} for o in options]
-    base = {"citations": resolve_citations({"citations": cited}, chunks), "caveats": caveats,
+    # an attached file is a source the statements cite, never a legal citation (spec 2026-11-30 §4.3)
+    legal = [c for c in chunks if c.get("kind") != "file"]
+    names = {c["label"]: c["structure_path"] for c in chunks if c.get("kind") == "file"}
+    base = {"citations": resolve_citations({"citations": cited}, legal), "caveats": caveats,
             "needs_expert": needs_expert,
             "citation_check": {"agent": {"dropped": dict(Counter(d["reason"] for d in dropped)),
                                          "flagged": len(flagged), "flagged_kept": len(flagged_kept),
                                          "revised": bool(review.get("revised")),
                                          "search_rounds": sum(1 for s in searches if "added" in s)}}}
     if kept:
-        return {**base, **asked, "status": "answered", "answer": render_answer(kept, turn.missing),
+        shown = [{**s, "text": readable(s["text"], sources)} for s in kept]
+        return {**base, **asked, "status": "answered", "answer": render_answer(shown, turn.missing, names),
                 "confidence": INSUFFICIENT_CONFIDENCE_CAP if needs_expert else ANSWERED_CONFIDENCE}
     if turn.clarification:
         return {**base, **asked, "status": "needs_clarification", "answer": turn.clarification,
@@ -273,14 +283,15 @@ def company(state: TaxQAState) -> str:
     return (json.dumps(state.get("company_context", {}), ensure_ascii=False) + product_context(state)
             + candidate_context(state)
             + rules_block(state.get("vat_rules")) + calculation_block(state.get("cit_calculation"))
-            + period_block(state.get("period_tax")) + memory_block(state.get("user_memory")))
+            + period_block(state.get("period_tax")) + memory_block(state.get("user_memory"))
+            + attachment_note(state))
 
 
 def known(state: TaxQAState) -> str:
     """Figures the code check accepts besides the question and the cited quotes: what names the selected products
     and what the CIT calculator printed (plan 2026-11-12). A figure the model computes itself is still removed."""
     return "\n".join([product_identity(state), calculation_known(state.get("cit_calculation")),
-                      period_known(state.get("period_tax"))])
+                      period_known(state.get("period_tax")), file_known(state)])
 
 
 def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
@@ -531,7 +542,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         rounds = min(MAX_ROUNDS, settings.tax_qa_vat_rules_search_rounds) if pinned else MAX_ROUNDS
         system, user = render_prompt("agent_answer", version, fields=FIELD_GUIDE, on_date=state["on_date"],
                                      company=company(state), question=question,
-                                     context=format_context(numbered(chunks)))
+                                     context=format_context(numbered([*chunks, *file_sources(state)])))
+        system += rules_for_files(state)
         if "read_article" in tool_names and (unread := unread_references(chunks, chunks)):
             user += UNREAD + "; ".join(unread)  # what read_article can follow in the context already retrieved
         if len(scoped) > 1:
@@ -724,7 +736,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             system, user = render_prompt(
                 "agent_answer", version, fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
                 question=question, rounds_left=f"{left}" + ("" if left else NO_SEARCH_LEFT),
-                previous=previous, context=format_context(numbered(chunks)))
+                previous=previous, context=format_context(numbered([*chunks, *file_sources(state)])))
+            system += rules_for_files(state)
             # The first turn is unbounded here (the outer deadline covers it; without it there is nothing to answer
             # with); later turns must leave the margin.
             return await asyncio.wait_for(deps.gateway.structured_completion(
@@ -805,7 +818,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         question = agent_question(state)
         current = AgentTurn.model_validate(state["agent_turn"])
         chunks = state["agent_chunks"]
-        kept, dropped = verify_statements(current, chunks, question, known=known(state))
+        kept, dropped = verify_statements(current, [*chunks, *file_sources(state)], question, known=known(state))
         review = None
         if kept and not has_time(state, deadline, settings.tax_qa_agent_check_seconds):
             review = {"skipped": "time_budget", "flagged": []}
@@ -864,7 +877,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         system, user = render_prompt(
             "agent_revise", version, fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
             question=question, previous=json.dumps(state["agent_turn"], ensure_ascii=False), notes=notes,
-            context=format_context(numbered(chunks)))
+            context=format_context(numbered([*chunks, *file_sources(state)])))
+        system += rules_for_files(state)
         try:
             revised = await asyncio.wait_for(deps.gateway.structured_completion(
                 "answer", system, user, answer_schema, trace=trace, node_name="agent_revise", prompt_version=version),
@@ -876,7 +890,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             revised = revised.as_turn()
         if version in ACTION_TALK_VERSIONS:
             revised = without_action_talk(revised)
-        kept, dropped = verify_statements(revised, chunks, question, known=known(state))
+        kept, dropped = verify_statements(revised, [*chunks, *file_sources(state)], question, known=known(state))
         flagged = {f["text"] for f in review.get("flagged", [])}
         survivors = [s for s in state.get("agent_kept", []) if s["text"] not in flagged]
         if version in KEEP_UNFLAGGED_VERSIONS and not kept and survivors and not revised.clarification:
@@ -907,7 +921,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             final = final.model_copy(update={"missing": without_data_gaps(final.missing)})
         result = build_response_fields(final, kept,
                                        state.get("agent_dropped", []), state.get("agent_review"),
-                                       state["agent_chunks"], state.get("agent_searches", []))
+                                       [*state["agent_chunks"], *file_sources(state)], state.get("agent_searches", []))
         if calculation:
             result["citation_check"]["calculator"] = {
                 key: calculation[key] for key in ("status", "tax_year", "rate", "conditional_rate", "amount", "missing",
@@ -963,7 +977,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             if lacking:
                 result["caveats"] = [*result["caveats"], WEB_CAVEAT]
         if final.missing and not found and result["status"] in ("answered", "insufficient_evidence"):
-            result["_web_missing"] = list(final.missing)  # the "Tìm thêm trên web" button (web_lookup.py)
+            # the "Tìm thêm trên web" button (web_lookup.py): the laws' names only, never the name of the user's file
+            laws = source_names(state["agent_chunks"])
+            result["_web_missing"] = [readable(m, laws) for m in final.missing]
         proposals = state.get("agent_actions") or []
         if proposals and result["status"] in ("answered", "insufficient_evidence"):  # spec ...-actions §3.3
             # Without a cited statement only the profile kind shows: what the user stated needs no legal basis (§3.1).
