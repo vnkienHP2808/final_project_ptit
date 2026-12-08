@@ -65,10 +65,16 @@ class Settings(BaseSettings):
     llm_max_retries: int = 2
     llm_data_collection: Literal["allow", "deny"] = "deny"  # OpenRouter zero data retention
 
-    # Defaults = the set every measurement since 02/11 ran with (FULL50_*, AGENT_*, ERP_*): answer Luna, verify
-    # DeepSeek, small steps nano/Gemini. Another set is unmeasured on the current question bank.
-    model_intent: str = "openai/gpt-5-nano"
-    model_rewrite: str = "google/gemini-2.5-flash"
+    # Answer Luna and verify DeepSeek are what every measurement since 02/11 ran with (FULL50_*, AGENT_*, ERP_*). The
+    # small steps ran on nano and gemini-2.5-flash until OpenRouter removed Gemini (404 on 07/12) and dated nano 11/12.
+    # Luna replaced them where it was measured (MODEL_REPLACE_20261208): intent 32/32, columns 16/16, files 82/82,
+    # images 178/178, rewrite 36/36 and 31/35 (slower than Gemini, so its route waits 8 s). Not measured there: clarify,
+    # tag_document, missing_info and the two memory steps that use the rewrite route.
+    model_intent: str = "openai/gpt-6-luna"
+    model_rewrite: str = "openai/gpt-6-luna"
+    # Reads what a figures question asks (spec 2026-12-08). Its own setting: the fallback model alone read
+    # "Còn tháng 10?" with two periods while MODEL_REWRITE was gone (07/12).
+    model_business_data: str = "openai/gpt-6-luna"
     model_embedding: str = "openai/text-embedding-3-large"
     model_answer: str = "openai/gpt-6-luna"
     model_answer_fallback: str = "anthropic/claude-sonnet-4.5"  # another vendor, so one outage cannot take both
@@ -77,9 +83,14 @@ class Settings(BaseSettings):
     # Luna 2.7 s, fewer odd replies than nano). Luna, measured on the same set, if Google fails.
     model_conversation: str = "google/gemini-2.5-flash-lite"
     model_conversation_fallback: str = "openai/gpt-6-luna"
-    model_classify: str = "google/gemini-2.5-flash"
+    model_classify: str = "openai/gpt-6-luna"
+    # Đợt 4 nhập sản phẩm (spec 2026-11-27-product-import §8): đọc ảnh chụp và PDF scan. Model phải nhận ảnh
+    # (OpenRouter input_modalities có "image": gpt-6-luna và flash-lite có, kiểm 08/12). Để trống thì tắt đọc ảnh.
+    model_vision: str = "openai/gpt-6-luna"
+    # dự phòng riêng cho đọc ảnh: MODEL_FALLBACK_LITE của các route chữ có thể đổi sang model không nhận ảnh
+    model_vision_fallback: str = "google/gemini-2.5-flash-lite"
     model_verify: str = "deepseek/deepseek-v4.1-flash"  # checks that cited passages support the answer
-    model_missing_info: str = "openai/gpt-5-nano"  # decides whether a key fact is missing
+    model_missing_info: str = "openai/gpt-6-luna"  # decides whether a key fact is missing
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
     model_summary: str = "google/gemini-2.5-flash-lite"
     model_explain: str = "google/gemini-2.5-flash"
@@ -251,7 +262,16 @@ class Settings(BaseSettings):
     tax_qa_period_tax_seconds: float = Field(default=6.0, gt=0)  # each ERP read and the passage lookup
     # its own pinning budget: the six VAT/PIT passages are ~5,300 tokens (live 16/11: two left out within 3,000)
     tax_qa_period_tax_max_tokens: int = Field(default=6000, ge=0)
+    # spec 2026-12-08-store-figures-design: a question asking the shop's own figures (sales, stock, purchases, supplier
+    # debts) is answered from the ERP, computed and written by code, each figure for its own roles. Off: no such node.
+    tax_qa_business_data_enabled: bool = False
+    tax_qa_business_data_seconds: float = Field(default=6.0, gt=0)  # all ERP reads of one answer
     tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
+    # A question is read for figures when it is about as close to the labelled figure questions as to the others
+    # (app/data/business_examples.v1.json). Wide on purpose: the small model that reads it still decides.
+    business_screen_min_similarity: float = Field(default=0.45, ge=0, le=1)
+    business_screen_min_margin: float = Field(default=-0.02, ge=-1, le=1)
+    business_screen_neighbours: int = Field(default=3, ge=1)
     # plan 2026-11-13-conversation-fast-path: a message the local embedding model finds clearly closer to labelled
     # dialogue examples (app/data/conversation_examples.v1.json) than to business ones skips the paid router and is
     # answered by the dialogue node, which still hands a business request back. Only when nothing is pending.

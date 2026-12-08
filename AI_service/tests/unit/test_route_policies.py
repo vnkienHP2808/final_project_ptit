@@ -60,6 +60,8 @@ EXPECTED = {
     ("POST", "/ai/alerts/{alert_id}/feedback"): "tax",
     ("GET", "/ai/jobs/{job_id}"): "jobs",
     ("GET", "/ai/admin/usage"): "admin_usage",
+    ("POST", "/ai/product-import/map-columns"): "product_import",  # spec 2026-11-27-product-import §6: Java only
+    ("POST", "/ai/product-import/extract"): "product_import",
     ("GET", "/ai/calculators/rules"): "legal_read",
     ("GET", "/ai/calculators/rules/{rule_id}"): "legal_read",
     ("POST", "/ai/calculators/rules"): "legal_write",
