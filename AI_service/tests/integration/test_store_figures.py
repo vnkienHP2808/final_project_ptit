@@ -80,10 +80,14 @@ async def test_sales_are_completed_invoices_less_returns_on_days_in_viet_nam(rea
 
 async def test_the_cost_stored_at_the_time_of_sale_is_used_when_the_erp_has_it(reader, erp_engine):  # noqa: F811
     async with erp_engine.begin() as connection:
-        await connection.execute(text("ALTER TABLE invoice_items ADD COLUMN unit_cost DECIMAL(15,2)"))
+        await connection.execute(text("ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS unit_cost DECIMAL(15,2)"))
         await connection.execute(text("UPDATE invoice_items SET unit_cost = 1 WHERE variant_id = 1"))
     [total] = await reader.sales(*NOVEMBER)
-    assert total["cost"] == 2 + 100 + 50 + 200 + 50 - 1 and not total["cost_today"]
+    assert total["cost"] == 2 + 100 + 50 + 200 + 50 - 1 and total["cost_today"]  # the other lines have none stored
+    async with erp_engine.begin() as connection:
+        await connection.execute(text("UPDATE invoice_items SET unit_cost = 1"))
+    [total] = await reader.sales(*NOVEMBER)
+    assert total["cost"] == 2 + 10 + 5 + 1 + 1 - 1 and not total["cost_today"]
 
 
 async def test_sales_split_every_way_add_up_to_the_total(reader):
