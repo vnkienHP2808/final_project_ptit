@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     # small steps ran on nano and gemini-2.5-flash until OpenRouter removed Gemini (404 on 07/12) and dated nano 11/12.
     # Luna replaced them where it was measured (MODEL_REPLACE_20261208): intent 32/32, columns 16/16, files 82/82,
     # images 178/178, rewrite 36/36 and 31/35 (slower than Gemini, so its route waits 8 s). Not measured there: clarify,
-    # tag_document, missing_info and the two memory steps that use the rewrite route.
+    # tag_document, missing_info, transcribe_file_image and the two memory steps that use the rewrite route.
     model_intent: str = "openai/gpt-6-luna"
     model_rewrite: str = "openai/gpt-6-luna"
     # Reads what a figures question asks (spec 2026-12-08). Its own setting: the fallback model alone read
@@ -312,6 +312,8 @@ class Settings(BaseSettings):
     # POST /ai/chat/stream sends the turn's stages, then the /ai/chat body (plan 2026-11-13-chat-progress-stream);
     # the ping keeps nginx and the Java proxy from closing a quiet connection.
     chat_stream_enabled: bool = False
+    # spec 2026-11-30-chat-file-attachments: ask about files attached to a conversation (needs the agent answer)
+    chat_files_enabled: bool = True
     chat_stream_heartbeat_seconds: float = Field(default=10.0, gt=0)
     classify_batch_size: int = 20
     slow_moving_days: int = 90

@@ -24,6 +24,7 @@ class TaxQAState(TypedDict, total=False):
     business_data: dict | None  # spec 2026-12-08: what a figures answer was about, for a follow-up
     vat_rules: dict | None  # spec 2026-11-02: labels of the pinned VAT rules, or {"status": "unavailable"}
     product_candidates: list[dict]  # partial name matches: hints only, shown as a picker if a product is needed
+    attached_files: list[dict]  # spec 2026-11-30-chat-file-attachments: [{label F#, id, name, kind, content}]
     support_checker_failed: bool  # the support checker could not run twice; the answer is not the fault
     product_resolution: dict
     on_date: date

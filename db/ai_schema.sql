@@ -1,4 +1,4 @@
--- Generated from AI_service Alembic revision 0016. Do not edit by hand.
+-- Generated from AI_service Alembic revision 0017. Do not edit by hand.
 -- For an EMPTY AI database only; existing installations must use alembic upgrade head.
 -- Requires PostgreSQL with pgvector. Never execute against the ERP database.
 BEGIN;
@@ -1021,6 +1021,28 @@ DROP TABLE pricing_suggestions;
 DROP TABLE forecasts;
 
 UPDATE alembic_version SET version_num='0016' WHERE alembic_version.version_num = '0015';
+
+-- Running upgrade 0016 -> 0017
+
+CREATE TABLE chat_files (
+    id UUID NOT NULL, 
+    session_id VARCHAR(100) NOT NULL, 
+    user_id BIGINT, 
+    name VARCHAR(255) NOT NULL, 
+    kind VARCHAR(20) NOT NULL, 
+    pages INTEGER, 
+    chars INTEGER NOT NULL, 
+    content TEXT NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    PRIMARY KEY (id), 
+    CONSTRAINT ck_chat_files_kind CHECK (kind IN ('text', 'sheet', 'image', 'scan')), 
+    CONSTRAINT ck_chat_files_chars CHECK (chars >= 0), 
+    FOREIGN KEY(session_id) REFERENCES chat_sessions (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_chat_files_session_id ON chat_files (session_id);
+
+UPDATE alembic_version SET version_num='0017' WHERE alembic_version.version_num = '0016';
 
 COMMIT;
 

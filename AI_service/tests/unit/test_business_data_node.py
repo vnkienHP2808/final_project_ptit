@@ -308,10 +308,13 @@ async def test_a_question_the_screen_stops_never_calls_the_reader():
     assert screen.asked and "business_data" not in tasks(gateway)
 
 
-async def test_a_tax_question_never_reaches_the_screen():
-    dependency, gateway, _, _ = setup()
-    await run_tax_qa(ask("Hàng xuất khẩu chịu thuế suất bao nhiêu?"), dependency)
-    assert dependency.business_screen.asked == [] and "business_data" not in tasks(gateway)
+async def test_a_tax_question_or_a_file_never_reaches_the_screen():
+    for question, extra in (("Hàng xuất khẩu chịu thuế suất bao nhiêu?", {}),
+                            (QUESTION, {"attached_files": [{"label": "F1", "id": "x", "name": "a.pdf", "kind": "text",
+                                                            "content": "Doanh thu 5"}]})):
+        dependency, gateway, _, _ = setup()
+        await run_tax_qa(ask(question, **extra), dependency)
+        assert dependency.business_screen.asked == [] and "business_data" not in tasks(gateway)
 
 
 async def test_a_follow_up_is_read_with_the_question_it_continues():

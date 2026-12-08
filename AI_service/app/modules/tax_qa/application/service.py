@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
+from app.modules.tax_qa.application.attachments import file_out
 from app.modules.tax_qa.application.ports import CompanyReader, ProductReader, QAWorkflow, UnitOfWorkFactory
 from app.modules.tax_qa.domain.applicability import confirmed_company_context
 from app.modules.tax_qa.domain.chat import check_legal_basis, check_owner
@@ -79,12 +80,21 @@ class ChatService:
     async def ask(
         self, session_id: str, question: str, company_context: dict, user_id: int | None, on_date: date | None = None,
         product_ids: list[int] | None = None, roles: tuple[str, ...] | list[str] = (), use_memory: bool = True,
+        file_ids: list[str] | None = None,
     ) -> dict:
         request_started = time.perf_counter()
         trace = TraceContext(flow="tax_qa", session_id=session_id)
         async with self.uow_factory() as uow:
             chat = await uow.chat.get_or_create_session(session_id, user_id, company_context, question)
             check_owner(chat, user_id)
+            attached = []
+            if file_ids:  # spec 2026-11-30-chat-file-attachments §2.2: the files this question is about, in its order
+                wanted = list(dict.fromkeys(file_ids))
+                found = {f.id: f for f in await uow.chat.session_files(session_id, wanted)}
+                if len(found) != len(wanted):
+                    raise InvalidInput("File đính kèm không còn, hãy đính kèm lại.", code="attachment_not_found")
+                attached = [{"label": f"F{n}", "id": found[i].id, "name": found[i].name, "kind": found[i].kind,
+                             "content": found[i].content} for n, i in enumerate(wanted, 1)]
             now = datetime.now(UTC)
             if not await uow.chat.acquire_session_lock(
                 session_id, now + timedelta(seconds=self.session_lock_seconds), now
@@ -116,7 +126,7 @@ class ChatService:
         try:
             return await self._answer(session_id, question, on_date, product_ids, history, context, trace,
                                       request_started, roles, memory_context=memory_context, user_id=user_id,
-                                      use_memory=use_memory)
+                                      use_memory=use_memory, attached=attached)
         except BaseException:
             await self._release_lock(session_id)
             raise
@@ -133,7 +143,7 @@ class ChatService:
         self, session_id: str, question: str, on_date: date | None, product_ids: list[int] | None,
         history: list[dict], context: dict, trace: TraceContext, request_started: float,
         roles: tuple[str, ...] | list[str] = (), memory_context: dict | None = None, user_id: int | None = None,
-        use_memory: bool = True,
+        use_memory: bool = True, attached: list[dict] | None = None,
     ) -> dict:
         trace.record("chat_history_load", request_started, output_excerpt="completed")
         products_started = time.perf_counter()
@@ -182,6 +192,9 @@ class ChatService:
         user_message_id = str(uuid4())
         trace.record("chat_product_lookup", products_started, output_excerpt="completed")
         memory = next((m["conversation_state"] for m in reversed(history) if m.get("conversation_state")), {})
+        if attached:  # which files, never their text
+            trace.record("chat_attachments", time.perf_counter(), output_excerpt=json.dumps(
+                {"files": [{"id": f["id"], "kind": f["kind"], "chars": len(f["content"])} for f in attached]}))
         workflow_started = time.perf_counter()
         if resolution and resolution["status"] == "ambiguous":
             result = {"answer": "Em tìm thấy các sản phẩm có thể phù hợp. Anh/chị chọn đúng sản phẩm bên dưới "
@@ -204,6 +217,7 @@ class ChatService:
                     **({"user_memory": memory_context} if memory_context else {}),
                     **({"selected_products": selected_products} if selected_products else {}),
                     **({"product_candidates": product_hints} if product_hints and not selected_products else {}),
+                    **({"attached_files": attached} if attached else {}),
                 },
                 trace,
             )
@@ -245,6 +259,8 @@ class ChatService:
                 "history": history, "conversation_memory": memory, "selected_products": selected_products,
                 "on_date": on_date or date.today(), "date_supplied": on_date is not None}, result)
             result = {**result, "_conversation_state": {**result.get("_conversation_state", {}), **saved_memory}}
+        if attached:  # the chips under the question when the conversation is reopened
+            result = {**result, "_user_files": [{"id": f["id"], "name": f["name"]} for f in attached]}
         persist_started = time.perf_counter()
         trace.record("chat_pre_persist_total", request_started, output_excerpt="completed")
         async with self.uow_factory() as uow:
@@ -262,8 +278,9 @@ class ChatService:
                  round((time.perf_counter() - persist_started) * 1000))
         if self.memory is not None and user_id is not None and (memory_context or {}).get("enabled"):
             # After the answer is saved: index the question, keep what will still hold later, re-learn habits
-            # (spec 2026-12-08-store-figures-design: never the shop's figures of an answer read from the ERP)
-            answer = "" if result.get("intent") == "business_data" else (result.get("answer") or "")
+            # lượt có file: câu trả lời có thể chứa dữ kiện của file, bộ nhớ chỉ học từ câu hỏi (spec §2.3)
+            # (spec 2026-12-08-store-figures-design: nor the shop's figures of an answer read from the ERP)
+            answer = "" if attached or result.get("intent") == "business_data" else (result.get("answer") or "")
             self._background(self.memory.after_turn(user_id, question, answer, user_message_id,
                                                     memory_context.get("_embedding")))
         return {**{k: v for k, v in result.items() if not k.startswith("_")},
@@ -283,7 +300,10 @@ class ChatService:
             messages = await uow.chat.messages_with_citations(session_id)
             if chat.user_id != user_id:  # a reviewer: the cards' buttons answer only to the owner
                 messages = [{k: v for k, v in m.items() if k != "actions"} for m in messages]
-            return {"session_id": session_id, "title": chat.title, "status": chat.status, "messages": messages}
+            # the chips of the files still attached (spec 2026-11-30-chat-file-attachments §2.1), never their text
+            files = [file_out(f) for f in await uow.chat.session_files(session_id)]
+            return {"session_id": session_id, "title": chat.title, "status": chat.status, "messages": messages,
+                    "files": files}
 
     async def delete_session(self, session_id: str, user_id: int | None) -> None:
         """The owner deletes a conversation with its messages, citations and reviews (they cascade). A reviewer may

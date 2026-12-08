@@ -8,6 +8,7 @@ from typing import Any
 from app import tax_codes
 from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps
 from app.modules.tax_qa.domain.applicability import business_type
+from app.modules.tax_qa.domain.attachments import INTENT_FILE_RULE, attachment_preview
 from app.modules.tax_qa.domain.clarification import (
     FACT_FIELD_GUIDE,
     asked_field,
@@ -105,6 +106,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             history=format_history(state.get("history", []), settings.history_max_turns),
             question=state["question"],
         )
+        if state.get("attached_files"):  # spec 2026-11-30-chat-file-attachments §4.1
+            system += INTENT_FILE_RULE
+            user += attachment_preview(state)
         try:
             result: IntentResult = await gateway.structured_completion(
                 "intent",
@@ -160,6 +164,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
     async def rewrite_query(state: TaxQAState) -> dict[str, Any]:
         system, user, focus = rewrite_prompt(state, settings, versions.rewrite)
+        user += attachment_preview(state)  # empty without files: the prompt of a turn without files is unchanged
         sources = focus["sources"]
 
         def selection(result=None, failure=None):
