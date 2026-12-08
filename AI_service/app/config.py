@@ -320,6 +320,16 @@ class Settings(BaseSettings):
     safety_stock_factor: float = 1.65
     min_margin_percent: float = 0
 
+    # LangSmith tracing (app/shared/langsmith_tracing.py): off unless both LANGSMITH_TRACING=true and a key are set.
+    # Prompts, retrieved passages, company context and answers go to LangSmith's servers; the hide flags keep
+    # inputs/outputs out of the runs (the tree, names, timings and metadata are still sent). ai_traces is unchanged.
+    langsmith_tracing: bool = False
+    langsmith_api_key: str = Field(default="", repr=False, exclude=True)
+    langsmith_project: str = "smallbiz-ai"
+    langsmith_endpoint: str = "https://api.smith.langchain.com"  # EU region: https://eu.api.smith.langchain.com
+    langsmith_hide_inputs: bool = False
+    langsmith_hide_outputs: bool = False
+
 
 DEFAULT_JWT_SECRET = "change-me"
 DEV_ENVIRONMENTS = {"development", "dev", "test", "local"}
