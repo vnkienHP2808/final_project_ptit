@@ -145,6 +145,15 @@ def test_with_memory_confirms_and_reports_used_memories():
     assert with_memory({"answer": "a"}, None) == {"answer": "a"}
 
 
+def test_a_revenue_answer_says_it_used_no_memory():
+    # code writes it from the invoices (spec 2026-12-07); on 07/12 the page showed "Dùng ký ức: 2 thói quen" under it
+    context = {"address": None, "notes": ["n"], "habits": ["h"], "recent": [1], "cases": [{"id": 1}], "history": [],
+               "saved": [{"id": 1, "kind": "note", "content": "c"}]}
+    out = with_memory({"answer": "Doanh thu…", "intent": "business_data"}, context)
+    assert out["memory"]["used"] == {"notes": [], "habits": [], "cases": 0, "recent": 0, "history": []}
+    assert out["memory"]["saved"] == context["saved"]
+
+
 class VectorEmbedder:
     """Bag-of-words vectors, so the service's own cosine distance can compare two wordings."""
 

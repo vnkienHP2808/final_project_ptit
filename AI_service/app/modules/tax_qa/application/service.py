@@ -262,7 +262,9 @@ class ChatService:
                  round((time.perf_counter() - persist_started) * 1000))
         if self.memory is not None and user_id is not None and (memory_context or {}).get("enabled"):
             # After the answer is saved: index the question, keep what will still hold later, re-learn habits
-            self._background(self.memory.after_turn(user_id, question, result.get("answer") or "", user_message_id,
+            # (spec 2026-12-08-store-figures-design: never the shop's figures of an answer read from the ERP)
+            answer = "" if result.get("intent") == "business_data" else (result.get("answer") or "")
+            self._background(self.memory.after_turn(user_id, question, answer, user_message_id,
                                                     memory_context.get("_embedding")))
         return {**{k: v for k, v in result.items() if not k.startswith("_")},
                 "session_id": session_id, "message_id": reply_id}
@@ -450,12 +452,13 @@ def with_memory(result: dict, context: dict | None) -> dict:
     line += "".join(f" Em chưa ghi nhớ điều gì về «{m}»." for m in context.get("missing", []))
     if line.strip() and isinstance(out.get("answer"), str):
         out["answer"] = apply_address(line.strip(), address) + "\n\n" + out["answer"]
+    used = {} if result.get("intent") == "business_data" else context  # code wrote that answer from the ERP
     out["memory"] = {
         "saved": [{"id": s["id"], "kind": s["kind"], "content": s["content"]} for s in context.get("saved", [])],
         "forgotten": list(context.get("forgotten", [])),
-        "used": {"notes": list(context.get("notes", [])), "habits": list(context.get("habits", [])),
-                 "cases": len(context.get("cases", [])), "recent": len(context.get("recent", [])),
+        "used": {"notes": list(used.get("notes", [])), "habits": list(used.get("habits", [])),
+                 "cases": len(used.get("cases", [])), "recent": len(used.get("recent", [])),
                  "history": [{"session_id": h["session_id"], "title": h["title"], "date": h["date"]}
-                             for h in context.get("history", [])]},
+                             for h in used.get("history", [])]},
     }
     return out

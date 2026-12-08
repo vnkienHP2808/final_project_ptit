@@ -81,6 +81,8 @@ def build_routes(settings: Settings) -> dict[str, ModelRoute]:
     return {
         "intent": ModelRoute(settings.model_intent, settings.model_fallback_fast, 5, 2000),
         "rewrite": ModelRoute(settings.model_rewrite, settings.model_fallback_fast, 5, 3000),
+        # spec 2026-12-08-store-figures-design: which of the shop's figures a question asks
+        "business_data": ModelRoute(settings.model_business_data, settings.model_fallback_fast, 5, 2000),
         "case_plan": ModelRoute(settings.model_rewrite, settings.model_fallback_fast, 10, 2000),
         "clarify": ModelRoute(settings.model_intent, settings.model_fallback_fast, 5, 2000),
         "tag_document": ModelRoute(settings.model_intent, settings.model_fallback_fast, 20, 6000),
