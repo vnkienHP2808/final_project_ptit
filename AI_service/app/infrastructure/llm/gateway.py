@@ -3,6 +3,7 @@ per-task model routes with fallback, retry with backoff, structured output and t
 """
 
 import asyncio
+import base64
 import json
 import logging
 import time
@@ -92,6 +93,13 @@ def build_routes(settings: Settings) -> dict[str, ModelRoute]:
         "verify": ModelRoute(settings.model_verify, settings.model_fallback_lite, 20, 8000),
         "missing_info": ModelRoute(settings.model_missing_info, settings.model_fallback_lite, 20, 8000),
         "classify": ModelRoute(settings.model_classify, settings.model_fallback_lite, 30, 8000),
+        # Ghép cột nhập sản phẩm: Java chờ 15 s, nên mỗi model tối đa 6 s
+        "map_columns": ModelRoute(settings.model_classify, settings.model_fallback_lite, 6, 4000),
+        # Đọc file nhập sản phẩm (Đợt 3): Java chờ tối đa 60 s, nên mỗi model tối đa 20 s (chính + dự phòng = 40 s)
+        "extract_products": ModelRoute(settings.model_classify, settings.model_fallback_lite, 20, 12000),
+        # Đợt 4: ảnh chụp, trang PDF scan; mỗi trang một lượt, không chia nhỏ được như chữ. Đo 28/11: ảnh 60 dòng mất
+        # 20,5 s (~82 token/dòng, ~244 token/s), nên ảnh 100 dòng (giới hạn) cần ~35 s. 40 s vẫn dưới mức Java chờ 60 s
+        "extract_products_image": ModelRoute(settings.model_vision, settings.model_vision_fallback, 40, 12000),
         "evaluate": ModelRoute(settings.model_evaluate, settings.model_fallback_strong, 90, 16000),
         "summary": ModelRoute(settings.model_summary, settings.model_fallback_fast, 15, 6000),
         "explain": ModelRoute(settings.model_explain, settings.model_fallback_lite, 30, 8000),
@@ -283,8 +291,15 @@ class LLMGateway:
         node_name: str | None = None,
         prompt_version: str | None = None,
         temperature: float = 0.0,
+        images: list[bytes] | None = None,
     ) -> T:
-        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        content: str | list[dict[str, Any]] = user
+        if images:
+            # ảnh gửi sau phần chữ, dạng data URL (JPEG đã bỏ EXIF); trace chỉ ghi phần chữ (`user`)
+            urls = ["data:image/jpeg;base64," + base64.b64encode(image).decode() for image in images]
+            content = [{"type": "text", "text": user},
+                       *({"type": "image_url", "image_url": {"url": url}} for url in urls)]
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
         response_format = response_format_for(schema)
         result = await self._call(task, messages, response_format, temperature)
         return await self._parse(task, messages, result, schema, response_format, temperature, trace, node_name,
@@ -379,6 +394,11 @@ class LLMGateway:
             ]
             try:
                 repaired = await self._call(task, repair_messages, response_format, temperature, **call_options)
+            except asyncio.CancelledError:
+                # The caller gave up (product import: row limit, a failed chunk, the route deadline). The first call
+                # already finished and was billed, so it still goes on the cost page.
+                self._trace(trace, node_name or task, result, prompt_version, user)
+                raise
             except LLMError:
                 if strict_contract:
                     self._trace(trace, node_name or task, result, prompt_version, user)
