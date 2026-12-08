@@ -532,3 +532,11 @@ async def test_stream_text_raises_when_every_model_fails(gateway: LLMGateway) ->
     respx.post(CHAT_URL).mock(return_value=httpx.Response(403, json={"error": {"message": "Key limit exceeded"}}))
     with pytest.raises(LLMUnavailableError):
         await gateway.stream_text("conversation", "sys", "user", lambda _: None)
+
+
+@pytest.mark.parametrize("task", ["intent", "rewrite", "clarify", "tag_document", "missing_info"])
+def test_no_step_moved_on_08_12_still_names_a_model_openrouter_removed(task) -> None:
+    # gemini-2.5-flash answered 404 on 07/12; gpt-5-nano expires on 11/12 (MODEL_REPLACE_20261208)
+    route = build_routes(Settings(_env_file=None))[task]
+    assert route.primary == "openai/gpt-6-luna"
+    assert route.fallback and not route.fallback.startswith("openai/")  # one vendor's outage cannot take both
