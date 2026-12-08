@@ -563,3 +563,28 @@ async def test_asking_the_assistant_to_change_the_tax_profile_is_not_software_na
     intent = route[1]["intent"]
     assert "tax profile" in intent["criteria"]["system_action"] and "tax_question" in intent["instructions"]
     assert "update the company tax profile" in intent["instructions"]
+
+
+async def test_the_route_guard_sees_the_attached_files_and_the_rule_that_they_are_in_scope():
+    # live 01/12 CHAT_FILES_20261130 case 8: "Giá thuê nhà mỗi tháng và tiền đặt cọc là bao nhiêu?" with a rental
+    # contract attached was routed out_of_scope: the guard saw the question alone, not the file it is about
+    provider = FakeDecisions()
+    guard = JevGuard(provider, Settings(_env_file=None, enable_jev=True))
+    contract = {"label": "F1", "id": "f1", "name": "hop-dong[1].pdf", "kind": "text",
+                "content": "HỢP ĐỒNG THUÊ NHÀ\nGiá thuê: 12.000.000 đồng/tháng.\n" + "x" * 3000}
+    await guard.jev_route_and_guard({**context_state(), "attached_files": [contract]})
+    sent, questions, _ = provider.calls[-1]
+    files = sent["attached_documents"]
+    assert files == [{"label": "F1", "name": "hop-dong(1).pdf", "beginning": files[0]["beginning"]}]
+    assert "Giá thuê: 12.000.000 đồng/tháng." in files[0]["beginning"]
+    assert len(files[0]["beginning"]) <= 1_600
+    for key in ("scope", "intent"):
+        assert "attached" in questions[key]["instructions"]
+
+
+async def test_the_route_guard_input_is_unchanged_without_files():
+    provider = FakeDecisions()
+    guard = JevGuard(provider, Settings(_env_file=None, enable_jev=True))
+    await guard.jev_route_and_guard(context_state())
+    sent, questions, _ = provider.calls[-1]
+    assert "attached_documents" not in sent and "attached" not in questions["scope"]["instructions"]

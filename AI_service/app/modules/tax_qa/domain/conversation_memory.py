@@ -2,7 +2,9 @@
 
 import hashlib
 import re
+from difflib import get_close_matches
 
+from app.modules.tax_qa.domain.attachments import file_quotes
 from app.modules.tax_qa.domain.task_context import (
     CLOSING_STATUSES,
     open_requests,
@@ -142,6 +144,13 @@ def year_said_before(text: str, quote: str, period: str) -> bool:
     return bool(years) and _YEAR_WORD.findall(period) == [years[-1]]
 
 
+def copied_turn_id(turn_id: str, known: dict) -> str:
+    """The turn a 36-character id copied with a slip of one or two characters means; any other id stays as written.
+    Two turns' random ids never come this close. The quote is still checked against that turn's words."""
+    close = get_close_matches(turn_id, known, n=2, cutoff=0.94) if turn_id not in known else []
+    return close[0] if len(close) == 1 else turn_id
+
+
 def resolve_conversation(state: dict, plan: dict) -> dict:
     """Validate provenance and corrections before any facts or source IDs are reused."""
     view = conversation_view(state)
@@ -169,7 +178,13 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
     facts = {f["fact_id"]: dict(f) for f in view["facts"]}
     proposed_ids, ignored_facts = set(), []
     profile = [v for v in (state.get("company_context") or {}).values() if isinstance(v, str)]
+    # the rewrite reads the beginning of each attached file, as written and as cleaned for quoting
+    attached = [text for f in state.get("attached_files") or []
+                for text in (f["content"], "\n".join(file_quotes(f["content"])))]
     for proposal in plan["facts"]:
+        # live 01/12 (CHAT_FILES_20261130 run 2 case 2): the id lost its last character, the repair call copied it
+        # wrong again, and the turn ended as context_resolution_unavailable
+        proposal = {**proposal, "source_turn_id": copied_turn_id(proposal["source_turn_id"], sources)}
         source_id, quote = proposal["source_turn_id"], proposal["quote"]
         # Name the fact in every error: the schema repair sees only this message, and live 28/10 a repair failed
         # on "period must be within its quote" with no way to tell which of several facts was wrong.
@@ -181,6 +196,12 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
                 # goes on (13/11 retail_040 failed on the profile's industry quoted as a user fact).
                 ignored_facts.append({"field": proposal["field"], "period": proposal["period"][:40],
                                       "quote": quote[:80], "reason": "quote from company profile"})
+                continue
+            if quote.strip() and any(quote in v for v in attached):
+                # Likewise a fact quoted from an attached file: the file reaches the answer as an F source already
+                # (live 01/12 CHAT_FILES_20261130 case 12 failed as context_resolution_unavailable on one).
+                ignored_facts.append({"field": proposal["field"], "period": proposal["period"][:40],
+                                      "quote": quote[:80], "reason": "quote from attached file"})
                 continue
             raise ValueError("Fact quote must be verbatim from an identified USER turn" + which)
         if source_id not in task_turns:

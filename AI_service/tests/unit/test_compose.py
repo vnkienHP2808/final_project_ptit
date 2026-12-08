@@ -1,5 +1,7 @@
 """The unified platform keeps AI internal and credentials in the environment."""
 
+import re
+import tomllib
 from pathlib import Path
 
 import yaml
@@ -50,6 +52,26 @@ def test_ai_runs_with_the_measured_tax_qa_flags_on_by_default():
             key = f"TAX_QA_{flag}_ENABLED"
             # AI_<key> in .env wins, then <key> (the name used outside Docker), then on
             assert env[key] == f"${{AI_{key}:-${{{key}:-true}}}}", (name, flag)
+
+
+def test_questions_about_attached_files_can_be_turned_off_in_docker():
+    # .env.example names the flag; without this line CHAT_FILES_ENABLED=false never reached the containers
+    for name in ("ai-service", "ai-worker"):
+        assert services()[name]["environment"].get("CHAT_FILES_ENABLED") == (
+            "${AI_CHAT_FILES_ENABLED:-${CHAT_FILES_ENABLED:-true}}"), name
+
+
+def test_the_image_installs_every_dependency_of_the_project():
+    # both Dockerfiles install requirements.txt, not pyproject.toml: 09/12 openpyxl was missing there, and the API
+    # imports it on startup. Regenerate with the command in the file's first lines.
+    def name(requirement: str) -> str:
+        return re.match(r"[\w.-]+", requirement)[0].lower().replace("_", "-")
+
+    service = ROOT / "AI_service"
+    declared = tomllib.loads((service / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    installed = {name(line) for line in (service / "requirements.txt").read_text(encoding="utf-8").splitlines()
+                 if line and not line.startswith(("#", " "))}
+    assert {name(d) for d in declared} <= installed
 
 
 def test_erp_tax_inputs_load_after_the_seed_and_ship_with_ai_init():

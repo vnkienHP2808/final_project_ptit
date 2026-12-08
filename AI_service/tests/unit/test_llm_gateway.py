@@ -567,7 +567,7 @@ def test_vision_route_reads_images_with_luna_and_falls_back_to_flash_lite() -> N
 
 
 @pytest.mark.parametrize("task", ["intent", "rewrite", "clarify", "tag_document", "missing_info", "map_columns",
-                                  "extract_products", "extract_products_image"])
+                                  "extract_products", "extract_products_image", "transcribe_file_image"])
 def test_no_step_moved_on_08_12_still_names_a_model_openrouter_removed(task) -> None:
     # gemini-2.5-flash answered 404 on 07/12; gpt-5-nano expires on 11/12 (MODEL_REPLACE_20261208)
     route = build_routes(Settings(_env_file=None))[task]

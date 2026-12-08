@@ -55,6 +55,8 @@ def screenable(state: dict) -> bool:
     product picker or an open request belongs to that business turn, however much it looks like small talk."""
     if state.get("selected_products") or state.get("product_candidates"):
         return False
+    if state.get("attached_files"):  # a question about an attached file is never small talk (spec §4.1)
+        return False
     last = next((m for m in reversed(state.get("history", [])) if m.get("role") in {"assistant", "expert"}), {})
     picker = ((last.get("conversation_state") or {}).get("product_resolution") or {}).get("status") == "ambiguous"
     if last.get("clarification") or picker:
