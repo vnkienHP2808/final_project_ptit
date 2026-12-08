@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { MAX_CHAT_FILE_BYTES } from '@/app/pages/assistant/chat-file'
 import { IMPORT_PREVIEW_TIMEOUT_MS } from '@/shared/services/product.service'
 
 // Hợp đồng AI P0.4: POST /ai/chat được chờ 65 s; nginx mặc định cắt ở 60 s nên cần khối riêng cho /api/ai/chat
@@ -30,6 +31,12 @@ it('nginx gives /api/ai/chat a 70 s read timeout and otherwise proxies it like /
   expect(chatShared).toEqual(shared)
   // Chỉ sửa đúng khối chat: /api giữ timeout mặc định
   expect(api).not.toMatch(/proxy_read_timeout/)
+})
+
+it('nginx lets /api/ai/chat/{id}/files take the largest file the assistant accepts', () => {
+  // mặc định nginx nhận tối đa 1 MB: đính kèm file 2 MB ở Trợ lý bị 413 dù FE và AI nhận tới 10 MB
+  const limit = Number(/client_max_body_size (\d+)m;/.exec(block('/api/ai/chat')!)?.[1])
+  expect(limit * 1024 * 1024).toBeGreaterThan(MAX_CHAT_FILE_BYTES)
 })
 
 it('nginx passes /api/ai/chat/stream through unbuffered, otherwise like /api/ai/chat', () => {
