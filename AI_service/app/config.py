@@ -93,10 +93,10 @@ class Settings(BaseSettings):
     model_missing_info: str = "openai/gpt-6-luna"  # decides whether a key fact is missing
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
     model_summary: str = "google/gemini-2.5-flash-lite"
-    model_explain: str = "google/gemini-2.5-flash"
+    model_explain: str = "openai/gpt-6-luna"
     model_fallback_fast: str = "google/gemini-2.5-flash-lite"
     model_fallback_lite: str = "google/gemini-2.5-flash-lite"
-    model_fallback_strong: str = "google/gemini-2.5-pro"
+    model_fallback_strong: str = "openai/gpt-6-luna"
 
     # Embeddings: "local" runs a sentence-transformers model in-process (needs `uv sync --extra local`);
     # "openrouter" calls MODEL_EMBEDDING through the OpenAI-compatible API.
@@ -212,7 +212,12 @@ class Settings(BaseSettings):
     # concluded on one tax only although the corpus holds the others)
     tax_qa_agent_tax_scope: bool = False
     # v2 (default): aspects within a tax too (settlement, payment in kind…), FULL50 scope v1 1/10
-    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2"] = "v2"
+    # v3: a verdict on every area, passages reserved for each, a tax without a conclusion sent back once (2026-12-09)
+    # v4: v3 and the items the question names, each with its own search and conclusion (2026-12-09)
+    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2", "v3", "v4"] = "v2"
+    # v4: an item named in everyday words ("phí thanh toán thẻ") is searched in the law's words alone
+    # (domain/legal_terms.py); in the asker's words the passage ruling on it stayed out of the 30 candidates
+    tax_qa_agent_tax_scope_law_words: bool = True
     # Luồng 2 (spec 2026-11-19-tax-alert-scan): the tax_scan job. Off: the job fails with HANDLER_NOT_IMPLEMENTED.
     tax_alert_scan_enabled: bool = False
     tax_alert_batch_size: int = Field(default=10, ge=1, le=25)  # products per model call

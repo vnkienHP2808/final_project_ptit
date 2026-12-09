@@ -1,6 +1,6 @@
 """Sample the legal corpus (stratified) and have an independent LLM draft ~80 candidate golden questions.
 
-    uv run python -m tests.eval.generate_golden_candidates [--model google/gemini-2.5-pro] [--seed 7] [--dry-run]
+    uv run python -m tests.eval.generate_golden_candidates [--model anthropic/claude-sonnet-4.5] [--seed 7] [--dry-run]
 
 Reads the `ai` database (DATABASE_URL), calls OpenRouter through the project's LLMGateway with a model that is
 different from the answering model, and writes `golden_candidates.jsonl` and `GOLDEN_CANDIDATES_REVIEW.md`
@@ -482,7 +482,7 @@ def write_outputs(rows: list[Row], model: str) -> None:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--model", default="google/gemini-2.5-pro", help="generator model (not the answering model)")
+    parser.add_argument("--model", default="anthropic/claude-sonnet-4.5", help="generator model (not the answering model)")
     parser.add_argument("--fallback", default="openai/gpt-4o")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--dry-run", action="store_true", help="sample only, no LLM calls")

@@ -1,6 +1,6 @@
 """Evaluate the missing-fact detector on the drafted question PAIRS (ambiguous / complete), full retrieval chain.
 
-    uv run --no-sync python -m tests.eval.missing_info_pairs_eval [--model google/gemini-2.5-flash] [--tag NAME]
+    uv run --no-sync python -m tests.eval.missing_info_pairs_eval [--model openai/gpt-6-luna] [--tag NAME]
 
 Per question: intent -> query rewrite (v2) -> hybrid search (embedder) -> [embedder released] -> reranker -> context
 expansion -> detector (+ the production justification rule). Positives are the "ambiguous" questions (should ask back),
@@ -171,7 +171,7 @@ def report(rows: dict, cost: float, model: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="google/gemini-2.5-flash")
+    parser.add_argument("--model", default="openai/gpt-6-luna")
     parser.add_argument("--tag", default="")
     args = parser.parse_args()
     asyncio.run(run(args.model, args.tag))

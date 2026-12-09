@@ -1,6 +1,6 @@
 """Draft PAIRS of questions for the missing-fact detector: one that leaves out a key fact, one that supplies it.
 
-    uv run --no-sync python -m tests.eval.generate_ambiguous_pairs [--model google/gemini-2.5-pro] [--seed 41]
+    uv run --no-sync python -m tests.eval.generate_ambiguous_pairs [--model anthropic/claude-sonnet-4.5] [--seed 41]
 
 Why pairs: the detector must ask back on the first and answer the second. The second question is its negative control,
 built from the same passage, so precision is measured on questions that look alike. Chunks are sampled where the law
@@ -91,7 +91,7 @@ async def sample(session, tax_type: str, n: int, seed: int, exclude: set[str]) -
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="google/gemini-2.5-pro")
+    parser.add_argument("--model", default="anthropic/claude-sonnet-4.5")
     parser.add_argument("--fallback", default="anthropic/claude-sonnet-4.5")
     parser.add_argument("--seed", type=int, default=41)
     args = parser.parse_args()

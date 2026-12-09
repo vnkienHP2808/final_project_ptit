@@ -21,15 +21,21 @@ def title_key(title: str) -> str:
     return normalized(CONSOLIDATED.sub("", TITLE_NOTE.sub("", title)))
 
 
+def search_lanes(question: str, searches: list, alone: frozenset[int] = frozenset()) -> list[dict]:
+    """Each search as one lane of the chat's retrieve node; a lane in `alone` (0-based) is searched without the
+    question (a search in the law's words: the question's words drowned it, 09/12)"""
+    return [{"unit_id": f"S{i}", "request_quote": question,
+             "query": s.query if i - 1 in alone else s.query + "\n" + question,
+             "fallback_query": s.query, "keywords": [], "tax_type": s.tax_type, "requested_kinds": []}
+            for i, s in enumerate(searches, 1)]
+
+
 async def search_seeds(retrieve, retrieval, state: dict, question: str, known_ids: set[str], searches: list,
                        room: int, max_new: int) -> tuple[list, int, list[dict]]:
     """search_law: each search is one lane of the chat's retrieve node (relevance gate, JEV or local ranking); each
     new seed is expanded alone inside the room left (parent article, amendments), so the passages come with their
     legal closure. Returns the new passages, the room left and a log entry per seed (with the lanes that found it)."""
-    lanes = [{"unit_id": f"S{i}", "request_quote": question, "query": s.query + "\n" + question,
-              "fallback_query": s.query, "keywords": [], "tax_type": s.tax_type, "requested_kinds": []}
-             for i, s in enumerate(searches, 1)]
-    found = await retrieve({**state, "request_units": lanes})
+    found = await retrieve({**state, "request_units": search_lanes(question, searches)})
     if found.get("response"):  # the retrieve node turned a store failure into its safe answer
         raise RetrievalError("search failed")
     known, added, log = set(known_ids), [], []
