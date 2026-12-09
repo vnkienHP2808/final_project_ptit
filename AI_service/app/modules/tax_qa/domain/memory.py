@@ -237,8 +237,11 @@ def memory_block(memory: dict | None) -> str:
         lines.append("CA ĐÃ ĐƯỢC CHUYÊN GIA SỬA (câu hỏi tương tự trước đây bị trả lời sai; tránh lặp lại lỗi, "
                      "vẫn phải trích căn cứ hiện hành):")
         for case in cases:
+            labels = case.get("labels") or []  # the passages the expert cited, in NGUỒN (CASE_STORE_20261127)
             lines.append(f"- Câu hỏi: {case['question'][:300]}\n  Câu trả lời đúng: {case['corrected_answer'][:900]}"
-                         + (f"\n  Lý do sửa: {case['reason'][:300]}" if case.get("reason") else ""))
+                         + (f"\n  Lý do sửa: {case['reason'][:300]}" if case.get("reason") else "")
+                         + (f"\n  Căn cứ chuyên gia đã dẫn, đã có trong NGUỒN: {', '.join(f'[{x}]' for x in labels)}"
+                            if labels else ""))
     return "\n".join(lines)
 
 

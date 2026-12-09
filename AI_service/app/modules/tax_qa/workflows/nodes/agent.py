@@ -88,6 +88,7 @@ from app.modules.tax_qa.workflows.agent_tools import (
 )
 from app.modules.tax_qa.workflows.law_tools import (
     article_passages,
+    case_passages,
     missing_in_corpus,
     search_lanes,
     search_seeds,
@@ -404,6 +405,43 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         added = [passage_entry(f"C{len(chunks) + i}", p) for i, p in enumerate(passages, 1)]
         return added, room - sum(p.token_count for p in passages), {**entry, "added": [c["label"] for c in added]}, why
 
+    async def case_sources(state: TaxQAState, chunks: list[dict], room: int
+                           ) -> tuple[list[dict], int, dict | None, dict | None]:
+        """An expert case is guidance, not a source: the answer concludes only what NGUỒN holds, and a case's point
+        fell to "chưa có" whenever the passages behind it were not retrieved (CASE_STORE_20261127: 7 of the 7 turns
+        that read a case and still failed). The passages the expert cited join the context before the first turn
+        (law_tools.case_passages) and each case names their labels. Returns the passages added, the room left, the
+        memory with the labels and the log entry; the last two are None without a case that cites a passage."""
+        memory = state.get("user_memory") or {}
+        cases = memory.get("cases") or []
+        if not any(c.get("chunk_ids") for c in cases):
+            return [], room, None, None
+        held = {c["chunk_id"]: c["label"] for c in chunks}
+        added: list[dict] = []
+        # "sources", not "added": the response counts the entries with "added" as search rounds
+        entry: dict[str, Any] = {"round": 0, "auto": "case_sources", "cases": [], "sources": []}
+        labelled = []
+        for case in cases:
+            ids = case.get("chunk_ids") or []
+            if not ids:
+                labelled.append(case)
+                continue
+            entry["cases"].append(case.get("id"))
+            try:
+                passages, why = await case_passages(deps.retrieval, ids, state.get("on_date"), room, set(held))
+            except (RetrievalError, OSError):  # a lookup failure leaves the case as guidance only, never the turn
+                passages, why = [], "failed"
+            if why in ("budget", "failed"):
+                entry.setdefault("skipped", {})[case.get("id")] = why
+            new = [passage_entry(f"C{len(chunks) + len(added) + i}", p) for i, p in enumerate(passages, 1)]
+            room -= sum(p.token_count for p in passages)
+            added += new
+            held.update({e["chunk_id"]: e["label"] for e in new})
+            labels = {held[i] for i in ids if i in held} | {e["label"] for e in new}
+            labelled.append({**case, "labels": sorted(labels, key=lambda label: int(label[1:]))})
+        entry["sources"] = [e["label"] for e in added]
+        return added, room, {**memory, "cases": labelled}, entry
+
     async def web(state: TaxQAState, args: SearchWeb, found: list[dict]) -> tuple[dict, str]:
         """search_web (web_lookup.search_web), with the steps shown to the user."""
         report_step(f"Tìm trên các trang được phép: “{args.query}”")
@@ -658,6 +696,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             c.get("token_count") or len(c["content"]) // 3 for c in chunks if c.get("context_role") != "pinned")
         search_need = (settings.tax_qa_agent_search_seconds + settings.tax_qa_agent_call_seconds
                        + settings.tax_qa_agent_check_seconds)
+        cited, room, memory, case_log = await case_sources(state, chunks, room)
+        if memory is not None:
+            chunks, state = [*chunks, *cited], {**state, "user_memory": memory}
         scope_log, scoped, areas = None, [], {}
         if settings.tax_qa_agent_tax_scope and has_time(state, deadline, settings.tax_qa_agent_call_seconds
                                                         + search_need):
@@ -685,7 +726,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         elif len(scoped) > 1:
             user += SCOPE_NOTE.format(aspects="; ".join(f"{DESCRIPTIONS[code]}: {query}" for code, query in scoped))
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        turns, log, current, pending = [], [scope_log] if scope_log else [], None, False
+        turns, log, current, pending = [], [x for x in (case_log, scope_log) if x], None, False
         mine = turn_tools(state)
         web_turn: dict[str, Any] = {"found": [], "calls": 0, "open": False, "offered": list(mine)}
         action_turn: dict[str, Any] = {"proposed": [], "count": 0}
@@ -864,7 +905,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                                   **({"answer_turn": answer_turn} if answer_turn else {})}, started)
         return {"agent_chunks": chunks, "agent_turns": turns, "agent_turn": current.model_dump(),
                 "agent_searches": log, "agent_web": web_turn["found"],
-                "agent_actions": action_turn["proposed"]}
+                "agent_actions": action_turn["proposed"],
+                **({"user_memory": memory} if memory is not None else {})}  # the labels, for check and revision
 
     async def agent_research(state: TaxQAState) -> dict[str, Any]:
         started = time.perf_counter()
@@ -878,7 +920,10 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         # The revision keeps its own threshold (spec §6.1), else the second round would almost never run.
         search_need = (settings.tax_qa_agent_search_seconds + settings.tax_qa_agent_call_seconds
                        + settings.tax_qa_agent_check_seconds)
-        turns, log, previous, current = [], [], "", None
+        cited, room, memory, case_log = await case_sources(state, chunks, room)
+        if memory is not None:
+            chunks, state = [*chunks, *cited], {**state, "user_memory": memory}
+        turns, log, previous, current = [], [case_log] if case_log else [], "", None
         # A turn with pinned VAT rules already holds the rate basis: fewer search rounds keep it inside the deadline.
         pinned = has_rules(state.get("vat_rules"))
         rounds = min(MAX_ROUNDS, settings.tax_qa_vat_rules_search_rounds) if pinned else MAX_ROUNDS
@@ -962,7 +1007,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                                   "turn_outputs": turns, **({"answer_turn": answer_turn} if answer_turn else {})},
                started)
         return {"agent_chunks": chunks, "agent_turns": turns, "agent_turn": current.model_dump(),
-                "agent_searches": log}
+                "agent_searches": log, **({"user_memory": memory} if memory is not None else {})}
 
     async def agent_check(state: TaxQAState) -> dict[str, Any]:
         started = time.perf_counter()

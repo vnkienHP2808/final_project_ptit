@@ -40,7 +40,10 @@ RELEVANT_DISTANCE = 0.58  # farther notes do not concern the question
 # A new note this close to an old one of the same kind replaces it (an update or a change of mind)
 SAME_POINT_DISTANCE = 0.25
 FORGET_DISTANCE = 0.35
-CASE_DISTANCE = 0.16  # an expert case guides only the same question, not a neighbouring one
+# An expert case guides only the same question, not a neighbouring one. 0.16 (17/11, one pair) found 3 of 8 cases asked
+# again in other words; measured 27/11 (CASE_STORE_20261127) the restatements lie at 0.082-0.189 and a question on the
+# same topic but another point at 0.190 or more from the nearest case: 0.18 finds 5 of 8 and none of the 8 others.
+CASE_DISTANCE = 0.18
 CASES_IN_PROMPT = 2
 
 HABITS_IN_PROMPT = 4

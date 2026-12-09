@@ -4,6 +4,7 @@ by title, both date-filtered."""
 from datetime import date
 
 import pytest
+from sqlalchemy import select
 
 from app.infrastructure.persistence.chunk_repository import PgVectorChunkRepository
 from app.infrastructure.persistence.models import LegalChunk, LegalDocument
@@ -49,3 +50,18 @@ async def test_only_documents_in_force_are_listed(session_factory):
     await seed(session_factory)
     numbers = {number for number, _, _ in await PgVectorChunkRepository(session_factory).documents_in_force(WHEN)}
     assert "ART-SYNTHETIC" in numbers and "ART-EXPIRED" not in numbers
+
+
+async def test_passages_by_id_keep_the_order_asked_and_only_what_is_in_force(session_factory):
+    """The passages an expert case cited (CASE_STORE_20261127), re-checked in force on the turn's date."""
+    await seed(session_factory)
+    repo = PgVectorChunkRepository(session_factory)
+    async with session_factory() as session:
+        rows = (await session.execute(select(LegalChunk.id, LegalChunk.structure_path, LegalDocument.document_number)
+                                      .join(LegalDocument))).all()
+    ids = {(number, path): i for i, path, number in rows}
+    clause, article = ids[("ART-SYNTHETIC", "Điều 9 > Khoản 1")], ids[("ART-SYNTHETIC", "Điều 9")]
+    expired = ids[("ART-EXPIRED", "Điều 9")]
+    found = await repo.passages_by_id([clause, expired, article, clause], WHEN)
+    assert [p.chunk_id for p in found] == [clause, article]
+    assert await repo.passages_by_id([], WHEN) == []

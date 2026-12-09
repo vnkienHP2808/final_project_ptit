@@ -59,7 +59,15 @@ def test_memory_block_lists_address_notes_and_expert_cases():
     assert "«bố»" in block and "«con»" in block
     assert "- Người dùng muốn câu trả lời ngắn" in block
     assert "Lập hóa đơn điều chỉnh giảm" in block and "Không lập hóa đơn mới" in block
+    assert "Căn cứ chuyên gia đã dẫn" not in block  # a case whose passages are not in NGUỒN names none
     assert memory_block(None) == ""
+
+
+def test_a_case_names_the_labels_of_the_passages_its_expert_cited():
+    """CASE_STORE_20261127: the passages an expert cited join NGUỒN; the case says which labels they are."""
+    block = memory_block({"cases": [{"question": "Hóa đơn trả hàng?", "corrected_answer": "Lập hóa đơn điều chỉnh giảm",
+                                     "labels": ["C3", "C5"]}]})
+    assert "Căn cứ chuyên gia đã dẫn, đã có trong NGUỒN: [C3], [C5]" in block
 
 
 def test_quote_must_be_the_users_own_words():

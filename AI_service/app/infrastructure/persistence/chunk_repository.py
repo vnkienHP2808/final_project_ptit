@@ -243,6 +243,24 @@ class PgVectorChunkRepository:
         return [as_passage(c, d) for c, d in rows]
 
     @storage_errors
+    async def passages_by_id(self, chunk_ids: list[str], on_date: date) -> list[RetrievedChunk]:
+        """The passages an expert cited for a case still in force on the date, in the order asked: the agent reads
+        them as sources, the case itself is none (CASE_STORE_20261127)."""
+        wanted = list(dict.fromkeys(chunk_ids))
+        if not wanted:
+            return []
+        async with self.session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(LegalChunk, LegalDocument)
+                    .join(LegalDocument)
+                    .where(LegalChunk.id.in_(wanted), LegalDocument.source_type == "legal", *validity_filters(on_date))
+                )
+            ).all()
+        found = {c.id: as_passage(c, d) for c, d in rows}
+        return [found[i] for i in wanted if i in found]
+
+    @storage_errors
     async def known_documents(self, numbers: set[str]) -> set[str]:
         """The numbers the corpus holds or is adding (any status but failed, rejected, withdrawn), plus the originals it
         keeps only as a consolidated copy: search_web suggests the rest (spec 2026-11-20-web-search §4.2)."""
