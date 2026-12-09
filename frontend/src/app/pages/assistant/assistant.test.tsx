@@ -37,6 +37,10 @@ vi.mock('@/shared/services/ai.service', () => {
 
 const ai = vi.mocked(aiService)
 
+// AI sinh message_id mới cho mỗi câu trả lời; test gửi nhiều câu trong một cuộc phải làm vậy, nếu không React báo trùng key
+let replies = 0
+const newReply = (res: ChatResponse): ChatResponse => ({ ...res, message_id: `reply-${++replies}` })
+
 const ok = <T,>(data: T) => ({ data }) as AxiosResponse<T>
 const httpError = (status: number, data: unknown) => {
   const config = { headers: new AxiosHeaders(), url: '/ai/chat' }
@@ -370,7 +374,7 @@ it('sending shows the question and a waiting bubble, then the answer with citati
 })
 
 it('needs_clarification shows the options; picking one sends the choice in the same session with a new key', async () => {
-  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(clarify(body.session_id))))
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(newReply(clarify(body.session_id)))))
   renderPage()
   await waitFor(() => expect(sessionInUrl()).not.toBeNull())
   const sid = sessionInUrl()!
@@ -929,7 +933,7 @@ const withFigures = (sessionId: string): ChatResponse => ({
 })
 
 it('"Điền vào ô chat" puts the figures template in the composer; sending keeps only the filled lines', async () => {
-  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(withFigures(body.session_id))))
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(newReply(withFigures(body.session_id)))))
   renderPage()
   await waitFor(() => expect(sessionInUrl()).not.toBeNull())
   await ask('Thuế quý 3 phải nộp bao nhiêu?')
@@ -1160,7 +1164,7 @@ it('undo removes the memory the answer just saved', async () => {
 })
 
 it('a temporary chat sends use_memory false', async () => {
-  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(answered(body.session_id))))
+  ai.sendChat.mockImplementation((body) => Promise.resolve(ok(newReply(answered(body.session_id)))))
   renderPage()
   await waitFor(() => expect(sessionInUrl()).not.toBeNull())
   const toggle = screen.getByRole('button', { name: 'Trò chuyện tạm' })
