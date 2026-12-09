@@ -3,13 +3,12 @@ import dayjs from 'dayjs'
 import { Alert, Button, DatePicker, Dialog, Field, FileUpload, IconButton, Input, Select } from '@/shared/design-system'
 import legalService from '@/shared/services/legal.service'
 import type { LegalDocumentDetail, LegalRelationType } from '@/shared/types/legal.type'
-import { RELATION_LABELS } from '../../legal.constant'
+import { MAX_LEGAL_FILE_MB, RELATION_LABELS } from '../../legal.constant'
 import { legalErrorMessage } from '../../legal.util'
 import LegalMetadataFields from '../legal-metadata-fields'
 import { EMPTY_METADATA, metadataErrors, type LegalMetadataValues } from '../../legal-metadata'
 
 const ACCEPT = '.pdf,.docx,.html,.htm'
-const MAX_MB = 20
 
 interface RelationRow {
   key: number
@@ -132,10 +131,10 @@ const LegalUploadDialog = ({ open, target, prefill, onClose, onUploaded }: Legal
         >
           <FileUpload
             accept={ACCEPT}
-            maxSizeMb={MAX_MB}
+            maxSizeMb={MAX_LEGAL_FILE_MB}
             files={files}
             onChange={(f) => setFiles(f.slice(-1))}
-            hint={`PDF, Word (.docx) hoặc HTML, tối đa ${MAX_MB} MB. Nên dùng bản có cấu trúc Điều, Khoản rõ ràng.`}
+            hint={`PDF, Word (.docx) hoặc HTML, tối đa ${MAX_LEGAL_FILE_MB} MB. Nên dùng bản có cấu trúc Điều, Khoản rõ ràng.`}
           />
         </Field>
         <LegalMetadataFields

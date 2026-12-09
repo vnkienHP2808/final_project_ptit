@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MAX_CHAT_FILE_BYTES } from '@/app/pages/assistant/chat-file'
+import { MAX_LEGAL_FILE_MB } from '@/app/pages/legal/legal.constant'
 import { IMPORT_PREVIEW_TIMEOUT_MS } from '@/shared/services/product.service'
 
 // Hợp đồng AI P0.4: POST /ai/chat được chờ 65 s; nginx mặc định cắt ở 60 s nên cần khối riêng cho /api/ai/chat
 const conf = readFileSync(join(__dirname, '..', '..', 'nginx.conf'), 'utf8')
+
+const UPLOADS = '~ ^/api/(products|employees|ai/documents)(/|$)'
 
 const block = (location: string) => {
   const start = conf.indexOf(`location ${location} {`)
@@ -37,6 +40,30 @@ it('nginx lets /api/ai/chat/{id}/files take the largest file the assistant accep
   // mặc định nginx nhận tối đa 1 MB: đính kèm file 2 MB ở Trợ lý bị 413 dù FE và AI nhận tới 10 MB
   const limit = Number(/client_max_body_size (\d+)m;/.exec(block('/api/ai/chat')!)?.[1])
   expect(limit * 1024 * 1024).toBeGreaterThan(MAX_CHAT_FILE_BYTES)
+})
+
+it('nginx lets the other upload pages send the largest file they accept', () => {
+  // ảnh sản phẩm, hợp đồng và ảnh nhân viên (5 MB mỗi tệp), văn bản luật (20 MB): mặc định nginx chặn từ 1 MB
+  const upload = block(UPLOADS)
+  expect(upload).not.toBeNull()
+  const paths = new RegExp(UPLOADS.slice(2))
+  for (const path of [
+    'products',
+    'products/7',
+    'employees',
+    'employees/7/contract',
+    'ai/documents/upload',
+    'ai/documents/a/versions'
+  ])
+    expect(`/api/${path}`).toMatch(paths)
+  for (const path of ['ai/chat', 'product-categories', 'invoices']) expect(`/api/${path}`).not.toMatch(paths)
+  const limit = Number(/client_max_body_size ([0-9]+)m;/.exec(upload!)?.[1])
+  expect(limit).toBeGreaterThan(MAX_LEGAL_FILE_MB)
+  // Java chờ AI nhận file tới 60 s, nginx phải chờ lâu hơn
+  expect(upload).toMatch(/proxy_read_timeout 70s;/)
+  const same = (body: string) =>
+    directives(body).filter((d) => !d.startsWith('proxy_pass') && !d.startsWith('proxy_read_timeout'))
+  expect(same(upload!)).toEqual(same(block('/api')!))
 })
 
 it('nginx passes /api/ai/chat/stream through unbuffered, otherwise like /api/ai/chat', () => {
