@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.AttendanceHolidayRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceSaveRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceStandardDaysRequest;
@@ -73,7 +74,7 @@ public class AttendanceService {
     // Không readOnly vì có tự bổ sung dòng ngày công chuẩn + bản ghi công ngày lễ.
     @Transactional
     public AttendanceTableResponse getTable(String month) {
-        YearMonth ym = month == null || month.isBlank() ? YearMonth.now() : MonthUtil.parseMonth(month);
+        YearMonth ym = month == null || month.isBlank() ? YearMonth.now(BusinessClockConfig.ZONE) : MonthUtil.parseMonth(month);
         return buildTable(ym);
     }
 
@@ -117,7 +118,7 @@ public class AttendanceService {
     @Transactional
     public AttendanceTableResponse updateWeeklyRest(AttendanceWeeklyRestRequest request, String month) {
         attendanceCalendarService.updateWeeklyRest(request);
-        YearMonth ym = month == null || month.isBlank() ? YearMonth.now() : MonthUtil.parseMonth(month);
+        YearMonth ym = month == null || month.isBlank() ? YearMonth.now(BusinessClockConfig.ZONE) : MonthUtil.parseMonth(month);
         return buildTable(ym);
     }
 
@@ -133,7 +134,7 @@ public class AttendanceService {
     // gợi ý ngày lễ của tháng (dương lịch + Tết/Giỗ Tổ âm lịch) để FE tick nhanh
     @Transactional(readOnly = true)
     public List<AttendanceHolidayResponse> suggestHolidays(String month) {
-        YearMonth ym = month == null || month.isBlank() ? YearMonth.now() : MonthUtil.parseMonth(month);
+        YearMonth ym = month == null || month.isBlank() ? YearMonth.now(BusinessClockConfig.ZONE) : MonthUtil.parseMonth(month);
         return attendanceCalendarService.suggestHolidays(ym);
     }
 
@@ -160,7 +161,7 @@ public class AttendanceService {
         }
         List<AttendanceRowResponse> rows = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(BusinessClockConfig.ZONE);
         for (Employee emp : employees) {
             List<AttendanceCellResponse> cells = new ArrayList<>();
             // contract với UC19 (PayrollService): totalWork/totalOt là tổng theo ô nhập để hiển thị;

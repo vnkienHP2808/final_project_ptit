@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.CreateTaxCategoryRequest;
 import com.smallbizmanager.backend.dto.request.UpdateTaxCategoryRequest;
 import com.smallbizmanager.backend.dto.response.TaxCategoryResponse;
@@ -105,7 +106,7 @@ public class TaxCategoryService {
     @Transactional
     public void setTaxForProducts(Long id, List<Long> productIds){
         // chặn gán mức thuế không còn hiệu lực hôm nay
-        TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(id, LocalDate.now());
+        TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(id, LocalDate.now(BusinessClockConfig.ZONE));
 
         List<Long> distinctIds = productIds.stream().distinct().toList();
         List<Product> products = productRepository.findAllById(distinctIds);
@@ -141,7 +142,7 @@ public class TaxCategoryService {
         }
 
         // effectiveTo không được trước effectiveFrom
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(BusinessClockConfig.ZONE);
         taxCategory.setEffectiveTo(
                 taxCategory.getEffectiveFrom() != null && taxCategory.getEffectiveFrom().isAfter(today)
                         ? taxCategory.getEffectiveFrom()
