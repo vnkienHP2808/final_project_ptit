@@ -140,6 +140,29 @@ async def article_passages(retrieval, reference: str, article: int, clause: int 
     return passages, note
 
 
+async def case_passages(retrieval, chunk_ids: list[str], on_date: date | None, room: int,
+                        known_ids: set[str] = frozenset()) -> tuple[list, str]:
+    """The passages an expert cited for a case (CASE_STORE_20261127), in force on `on_date`, expanded like a search
+    seed (parent article, amendments), minus what the caller holds, within `room` tokens. Returns (passages, why
+    nothing was added: "" when something was, "known", "not_in_force" or "budget")."""
+    wanted = [i for i in dict.fromkeys(chunk_ids) if i not in known_ids]
+    lookup = getattr(retrieval, "passages_by_id", None)
+    if not wanted or lookup is None:
+        return [], "known"
+    seeds = await lookup(wanted, on_date)
+    if not seeds:
+        return [], "not_in_force"
+    try:
+        passages = await retrieval.expand_context([replace(p, context_role="retrieved", unit_ids=[]) for p in seeds],
+                                                  room, on_date=on_date)
+    except IncompleteLegalContext:
+        return [], "budget"
+    passages = [p for p in passages if p.chunk_id not in known_ids]
+    if sum(p.token_count for p in passages) > room:
+        return [], "budget"
+    return passages, "" if passages else "known"
+
+
 # A reference bound to a document number in the same sentence: "(khoản 6) Điều 47 Nghị định số 253/2026/NĐ-CP".
 REFERENCE = re.compile(r"(?:khoản\s+(\d+)\s+)?Điều\s+(\d+)\b[^.;:]{0,80}?\b(\d+/(?:\d{4}/)?[A-ZĐ][\wĐđ]*(?:-[\wĐđ]+)*)",
                        re.I)

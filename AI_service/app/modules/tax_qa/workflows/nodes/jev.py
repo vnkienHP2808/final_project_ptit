@@ -66,6 +66,11 @@ class JevRetrieval:
             return await lookup(*args, **kwargs)
         return []
 
+    async def passages_by_id(self, *args, **kwargs):
+        if lookup := getattr(self.real, "passages_by_id", None):
+            return await lookup(*args, **kwargs)
+        return []
+
     def consolidated_copies(self):
         lookup = getattr(self.real, "consolidated_copies", None)
         return lookup() if lookup else {}

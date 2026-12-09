@@ -207,6 +207,12 @@ class RetrievalService:
         lookup = getattr(self.repository, "article_parts", None)
         return await lookup(document_number, path, on_date) if lookup else []
 
+    async def passages_by_id(self, chunk_ids: list[str], on_date):
+        """The passages an expert case cited, in force on the date (agent, CASE_STORE_20261127); none without a
+        repository method."""
+        lookup = getattr(self.repository, "passages_by_id", None)
+        return await lookup(chunk_ids, on_date) if lookup else []
+
     def consolidated_copies(self) -> dict:
         """Originals the corpus keeps only as a consolidated copy (read_article reads the copy)."""
         lookup = getattr(self.repository, "consolidated_copies", None)
