@@ -414,7 +414,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         memory with the labels and the log entry; the last two are None without a case that cites a passage."""
         memory = state.get("user_memory") or {}
         cases = memory.get("cases") or []
-        if not any(c.get("chunk_ids") for c in cases):
+        if not settings.tax_qa_agent_case_sources or not any(c.get("chunk_ids") for c in cases):
             return [], room, None, None
         held = {c["chunk_id"]: c["label"] for c in chunks}
         added: list[dict] = []
