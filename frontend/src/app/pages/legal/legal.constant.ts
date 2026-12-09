@@ -14,6 +14,9 @@ const LEGAL_WRITE_ROLES: RoleCode[] = ['TAX_REVIEWER', 'OWNER']
 
 const PAGE_SIZE = 20
 
+/** Cỡ file tải lên lớn nhất (LEGAL_UPLOAD_MAX_BYTES của AI); Java và nginx phải nhận được cỡ này */
+const MAX_LEGAL_FILE_MB = 20
+
 /** Mã loại văn bản mà AI nhận (ingestion/catalog.DOCUMENT_TYPES) */
 const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   luat: 'Luật',
@@ -119,7 +122,7 @@ const LEGAL_ERROR_MESSAGES: Record<string, string> = {
   pending_version_exists: 'Văn bản này đang có một bản nháp chờ duyệt. Duyệt hoặc từ chối bản đó trước.',
   duplicate_file: 'File này giống hệt một phiên bản đã tải lên trước đó.',
   empty_file: 'File rỗng.',
-  file_too_large: 'File quá lớn (tối đa 20 MB).',
+  file_too_large: `File quá lớn (tối đa ${MAX_LEGAL_FILE_MB} MB).`,
   invalid_dates: 'Ngày không hợp lệ: ngày hết hiệu lực phải sau ngày bắt đầu hiệu lực.',
   invalid_relation: 'Quan hệ với văn bản khác không hợp lệ (kiểm tra số hiệu và ngày áp dụng).',
   ambiguous_relation_target: 'Có nhiều văn bản cùng số hiệu: hãy ghi số hiệu đầy đủ hơn.',
@@ -142,6 +145,7 @@ export {
   INGEST_WARNING_LABELS,
   LEGAL_ERROR_MESSAGES,
   LEGAL_WRITE_ROLES,
+  MAX_LEGAL_FILE_MB,
   PAGE_SIZE,
   RELATION_LABELS,
   STATUS_FILTER_OPTIONS,
