@@ -96,3 +96,12 @@ def test_ai_runs_agent_prompt_v8_with_its_tools_by_default():
         env = services()[name]["environment"]
         assert env["TAX_QA_AGENT_PROMPT_VERSION"] == "${AI_TAX_QA_AGENT_PROMPT_VERSION:-${TAX_QA_AGENT_PROMPT_VERSION:-v8}}"
         assert all(tool in env["TAX_QA_AGENT_TOOLS"] for tool in ("search_web", "propose_product_tax"))
+
+
+def test_ai_runs_tax_scope_v4_with_law_words_by_default():
+    # Báo cáo 9.116 (10/12): the multi-tax review v4, items searched in the law's words, on when deployed
+    for name in ("ai-service", "ai-worker"):
+        env = services()[name]["environment"]
+        for key, value in (("TAX_QA_AGENT_TAX_SCOPE", "true"), ("TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION", "v4"),
+                           ("TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS", "true")):
+            assert env[key] == f"${{AI_{key}:-${{{key}:-{value}}}}}"
