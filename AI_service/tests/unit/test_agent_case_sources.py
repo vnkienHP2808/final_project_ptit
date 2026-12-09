@@ -59,6 +59,15 @@ async def test_the_passages_a_case_cited_join_the_context_before_the_first_turn(
     assert out["user_memory"]["address"] == {"user": "anh", "self": "em"}
 
 
+async def test_switched_off_a_case_is_guidance_only_as_before():
+    retrieval = CaseRetrieval()
+    gateway = ToolGateway([ANSWER5])
+    out = await research(gateway, retrieval, agent_state(user_memory=memory(CASE)), tax_qa_agent_case_sources=False)
+    assert retrieval.asked == [] and [c["chunk_id"] for c in out["agent_chunks"]] == ["k1"]
+    assert "Căn cứ chuyên gia đã dẫn" not in "\n".join(m["content"] for m in gateway.turns[0]["messages"])
+    assert not any(e.get("auto") == "case_sources" for e in out["agent_searches"]) and "user_memory" not in out
+
+
 async def test_without_a_cited_case_nothing_is_looked_up_or_logged():
     for state in (agent_state(), agent_state(user_memory=memory()),
                   agent_state(user_memory=memory({**CASE, "chunk_ids": []}))):

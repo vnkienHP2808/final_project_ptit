@@ -123,5 +123,5 @@ def test_ai_runs_tax_scope_v4_with_law_words_by_default():
     for name in ("ai-service", "ai-worker"):
         env = services()[name]["environment"]
         for key, value in (("TAX_QA_AGENT_TAX_SCOPE", "true"), ("TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION", "v4"),
-                           ("TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS", "true")):
+                           ("TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS", "true"), ("TAX_QA_AGENT_CASE_SOURCES", "true")):
             assert env[key] == f"${{AI_{key}:-${{{key}:-{value}}}}}"
