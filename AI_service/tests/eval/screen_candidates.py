@@ -133,7 +133,7 @@ def judge_prompt(row: dict, sources: list[str], pair_answer: str | None) -> str:
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--judge", default="anthropic/claude-sonnet-4.5")
-    parser.add_argument("--fallback", default="google/gemini-2.5-pro")
+    parser.add_argument("--fallback", default="openai/gpt-6-luna")
     parser.add_argument("--no-llm", action="store_true")
     parser.add_argument(
         "--manual", type=Path, help="JSON {id: {verdict, issues, note}} from a human or agent read-through"

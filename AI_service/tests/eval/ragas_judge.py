@@ -1,6 +1,6 @@
 """RAGAS-style judging (faithfulness + answer relevancy) of the stored answers of `compare_generators`.
 
-    uv run --no-sync python -m tests.eval.ragas_judge [--judge google/gemini-2.5-flash] [--budget 1.5]
+    uv run --no-sync python -m tests.eval.ragas_judge [--judge anthropic/claude-sonnet-4.5] [--budget 1.5]
 
 Re-implemented from the RAGAS definitions (the `ragas` package is not a dependency):
 - faithfulness      = supported claims / claims. The judge splits the answer into atomic claims, then checks each
@@ -220,7 +220,7 @@ async def main_async(judge: str, budget: float, score_only: bool, tag: str, spli
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--judge", default="google/gemini-2.5-flash")
+    parser.add_argument("--judge", default="anthropic/claude-sonnet-4.5")
     parser.add_argument("--budget", type=float, default=1.5)
     parser.add_argument("--score-only", action="store_true")
     parser.add_argument("--source-tag", default="", help="judge the answers saved under this --tag")

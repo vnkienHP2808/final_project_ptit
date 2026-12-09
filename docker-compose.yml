@@ -49,6 +49,8 @@ x-ai-environment: &ai-environment
   CHAT_FILES_ENABLED: ${AI_CHAT_FILES_ENABLED:-${CHAT_FILES_ENABLED:-true}}
   # Luồng 2: worker nhận job tax_scan (nút Quét ở trang Cảnh báo thuế)
   TAX_ALERT_SCAN_ENABLED: ${AI_TAX_ALERT_SCAN_ENABLED:-${TAX_ALERT_SCAN_ENABLED:-true}}
+  # JEV xếp hạng đoạn luật qua OpenRouter; tắt thì xếp hạng trên CPU, quá 30 s mỗi câu
+  ENABLE_JEV: ${AI_ENABLE_JEV:-${ENABLE_JEV:-true}}
   # JEV lỗi thì giữ thứ tự tìm lai thay vì xếp hạng lại trên CPU (CPU chạm giới hạn 30 s)
   JEV_FALLBACK_LOCAL_RERANK: ${AI_JEV_FALLBACK_LOCAL_RERANK:-${JEV_FALLBACK_LOCAL_RERANK:-false}}
   # spec 2026-11-20-web-search: search_web only with v5, a key and this domain list (never the open web)
