@@ -93,10 +93,10 @@ class Settings(BaseSettings):
     model_missing_info: str = "openai/gpt-6-luna"  # decides whether a key fact is missing
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
     model_summary: str = "google/gemini-2.5-flash-lite"
-    model_explain: str = "google/gemini-2.5-flash"
+    model_explain: str = "openai/gpt-6-luna"
     model_fallback_fast: str = "google/gemini-2.5-flash-lite"
     model_fallback_lite: str = "google/gemini-2.5-flash-lite"
-    model_fallback_strong: str = "google/gemini-2.5-pro"
+    model_fallback_strong: str = "openai/gpt-6-luna"
 
     # Embeddings: "local" runs a sentence-transformers model in-process (needs `uv sync --extra local`);
     # "openrouter" calls MODEL_EMBEDDING through the OpenAI-compatible API.
