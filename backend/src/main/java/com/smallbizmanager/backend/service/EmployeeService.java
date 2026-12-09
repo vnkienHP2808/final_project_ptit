@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.config.PayrollProperties;
 import com.smallbizmanager.backend.constant.AttachmentEntityType;
 import com.smallbizmanager.backend.dto.SendMailEvent;
@@ -617,7 +618,7 @@ public class EmployeeService {
 
     // Mức tối thiểu vùng: quy tắc trong DB (nếu có hiệu lực) ưu tiên hơn YAML.
     private BigDecimal minimumWage() {
-        return salaryRuleService.minimumWage(payrollProperties.getRegion(), LocalDate.now(),
+        return salaryRuleService.minimumWage(payrollProperties.getRegion(), LocalDate.now(BusinessClockConfig.ZONE),
                 payrollProperties.minimumWage());
     }
 }

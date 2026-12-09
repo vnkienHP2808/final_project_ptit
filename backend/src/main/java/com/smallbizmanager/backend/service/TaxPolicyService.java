@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.CreateTaxPolicyRequest;
 import com.smallbizmanager.backend.dto.request.TaxBracketRequest;
 import com.smallbizmanager.backend.dto.request.UpdateTaxPolicyRequest;
@@ -101,7 +102,7 @@ public class TaxPolicyService {
     @Transactional
     public boolean delete(Long id) {
         TaxPolicy policy = find(id);
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(BusinessClockConfig.ZONE);
         boolean notStarted = !policy.getEffectiveFrom().isBefore(today);
         boolean alreadyExpired = policy.getEffectiveTo() != null
                 && policy.getEffectiveTo().isBefore(today);

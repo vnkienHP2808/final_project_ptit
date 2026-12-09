@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.config.PayrollProperties;
 import com.smallbizmanager.backend.dto.request.PayrollUpdateRequest;
 import com.smallbizmanager.backend.dto.response.AttendanceHolidayResponse;
@@ -101,7 +102,7 @@ public class PayrollService {
     @Transactional
     public PayrollTableResponse calculate(String monthParam) {
         YearMonth ym = parseMonth(monthParam);
-        if (ym.isAfter(YearMonth.now())) {
+        if (ym.isAfter(YearMonth.now(BusinessClockConfig.ZONE))) {
             throw new AppException("FUTURE_PERIOD",
                     "Chỉ tính lương tháng đã qua, không tính trước", HttpStatus.BAD_REQUEST);
         }
