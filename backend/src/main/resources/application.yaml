@@ -1,9 +1,10 @@
 spring:
-  # Nhập sản phẩm Đợt 3: file .md/.docx/PDF tới 10 MB (Excel/CSV vẫn 1 MB, kiểm ở ProductImportFileType)
+  # Cỡ lớn nhất của mọi loại tệp: văn bản luật 20 MB (AI tự kiểm). Loại nhỏ hơn kiểm ở nơi nhận: nhập sản phẩm 10 MB, Excel/CSV
+  # 1 MB (ProductImportFileType), chấm công 1 MB (AttendanceImportService), ảnh và hợp đồng 5 MB (AttachmentService)
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 11MB
+      max-file-size: 20MB
+      max-request-size: 21MB
   application:
     name: backend
 
