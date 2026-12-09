@@ -61,6 +61,25 @@ def test_questions_about_attached_files_can_be_turned_off_in_docker():
             "${AI_CHAT_FILES_ENABLED:-${CHAT_FILES_ENABLED:-true}}"), name
 
 
+def test_docker_ranks_passages_with_jev_by_default():
+    # 09/12: ENABLE_JEV never reached the containers, so each law question ranked 30 passages on the CPU, hit the 30 s
+    # limit and kept the unranked order; the next question waited for that CPU work (53 s before it started)
+    for name in ("ai-service", "ai-worker"):
+        assert services()[name]["environment"].get("ENABLE_JEV") == "${AI_ENABLE_JEV:-${ENABLE_JEV:-true}}", name
+    example = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    assert "ENABLE_JEV=true" in example  # copied to .env, this line wins over the default above
+
+
+def test_both_images_install_the_jev_library():
+    # 09/12: with ENABLE_JEV=true every law question ended at "Lớp quyết định JEV hiện chưa khả dụng": the SDK is an
+    # optional extra, so requirements.txt does not have it
+    service = ROOT / "AI_service"
+    project = tomllib.loads((service / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    [sdk] = project["optional-dependencies"]["jev"]
+    for name in ("Dockerfile", "Dockerfile.platform"):
+        assert f'pip install --no-cache-dir "{sdk}"' in (service / name).read_text(encoding="utf-8"), name
+
+
 def test_the_image_installs_every_dependency_of_the_project():
     # both Dockerfiles install requirements.txt, not pyproject.toml: 09/12 openpyxl was missing there, and the API
     # imports it on startup. Regenerate with the command in the file's first lines.
@@ -94,5 +113,15 @@ def test_ai_runs_agent_prompt_v8_with_its_tools_by_default():
     # v8 (23/11): v7 + the provincial-rule gate; its tools include web search and the confirmed-action proposals
     for name in ("ai-service", "ai-worker"):
         env = services()[name]["environment"]
-        assert env["TAX_QA_AGENT_PROMPT_VERSION"] == "${AI_TAX_QA_AGENT_PROMPT_VERSION:-${TAX_QA_AGENT_PROMPT_VERSION:-v8}}"
+        key = "TAX_QA_AGENT_PROMPT_VERSION"
+        assert env[key] == f"${{AI_{key}:-${{{key}:-v8}}}}"
         assert all(tool in env["TAX_QA_AGENT_TOOLS"] for tool in ("search_web", "propose_product_tax"))
+
+
+def test_ai_runs_tax_scope_v4_with_law_words_by_default():
+    # Báo cáo 9.116 (10/12): the multi-tax review v4, items searched in the law's words, on when deployed
+    for name in ("ai-service", "ai-worker"):
+        env = services()[name]["environment"]
+        for key, value in (("TAX_QA_AGENT_TAX_SCOPE", "true"), ("TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION", "v4"),
+                           ("TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS", "true")):
+            assert env[key] == f"${{AI_{key}:-${{{key}:-{value}}}}}"

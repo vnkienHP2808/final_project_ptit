@@ -49,6 +49,8 @@ x-ai-environment: &ai-environment
   CHAT_FILES_ENABLED: ${AI_CHAT_FILES_ENABLED:-${CHAT_FILES_ENABLED:-true}}
   # Luồng 2: worker nhận job tax_scan (nút Quét ở trang Cảnh báo thuế)
   TAX_ALERT_SCAN_ENABLED: ${AI_TAX_ALERT_SCAN_ENABLED:-${TAX_ALERT_SCAN_ENABLED:-true}}
+  # JEV xếp hạng đoạn luật qua OpenRouter; tắt thì xếp hạng trên CPU, quá 30 s mỗi câu
+  ENABLE_JEV: ${AI_ENABLE_JEV:-${ENABLE_JEV:-true}}
   # JEV lỗi thì giữ thứ tự tìm lai thay vì xếp hạng lại trên CPU (CPU chạm giới hạn 30 s)
   JEV_FALLBACK_LOCAL_RERANK: ${AI_JEV_FALLBACK_LOCAL_RERANK:-${JEV_FALLBACK_LOCAL_RERANK:-false}}
   # spec 2026-11-20-web-search: search_web only with v5, a key and this domain list (never the open web)
@@ -63,6 +65,10 @@ x-ai-environment: &ai-environment
   TAX_QA_AGENT_ACTION_CHECK: ${AI_TAX_QA_AGENT_ACTION_CHECK:-${TAX_QA_AGENT_ACTION_CHECK:-true}}
   TAX_QA_AGENT_WEB_ON_PROVINCIAL_RULE: ${AI_TAX_QA_AGENT_WEB_ON_PROVINCIAL_RULE:-${TAX_QA_AGENT_WEB_ON_PROVINCIAL_RULE:-true}}
   TAX_QA_WEB_SEARCH_ON_REQUEST: ${AI_TAX_QA_WEB_SEARCH_ON_REQUEST:-${TAX_QA_WEB_SEARCH_ON_REQUEST:-true}}
+  # Câu dính nhiều loại thuế (Báo cáo 9.116): rà từng loại thuế, từng khoản, tìm bằng chữ luật trước lượt đầu
+  TAX_QA_AGENT_TAX_SCOPE: ${AI_TAX_QA_AGENT_TAX_SCOPE:-${TAX_QA_AGENT_TAX_SCOPE:-true}}
+  TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION: ${AI_TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION:-${TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION:-v4}}
+  TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS: ${AI_TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS:-${TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS:-true}}
   AGENT_ACTION_ROLES: '${AI_AGENT_ACTION_ROLES:-${AGENT_ACTION_ROLES:-{"set_product_tax_category":["ACCOUNTANT","OWNER"],"update_company_tax_profile":["ADMIN","OWNER"]}}}'
   AGENT_ACTION_TTL_MINUTES: ${AI_AGENT_ACTION_TTL_MINUTES:-${AGENT_ACTION_TTL_MINUTES:-30}}
   AGENT_ACTION_UNDO_HOURS: ${AI_AGENT_ACTION_UNDO_HOURS:-${AGENT_ACTION_UNDO_HOURS:-24}}
