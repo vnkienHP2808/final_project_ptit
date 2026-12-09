@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.config.LoyaltyProperties;
 import com.smallbizmanager.backend.dto.CartLine;
 import com.smallbizmanager.backend.dto.InvoiceItemCalc;
@@ -826,7 +827,7 @@ public class InvoiceService {
         BigDecimal unitPrice = variant.getSalePrice();
         
         //  product -> mức 0% mặc định (thuế suất áp cho NGÀY bán)
-        TaxCategory taxCategory = resolveTaxCategory(variant, LocalDate.now());
+        TaxCategory taxCategory = resolveTaxCategory(variant, LocalDate.now(BusinessClockConfig.ZONE));
         BigDecimal taxRate = taxCategory.getRate()
                 .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 

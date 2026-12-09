@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.CreateTaxPolicyRequest;
 import com.smallbizmanager.backend.dto.request.UpdateTaxPolicyRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
@@ -58,7 +59,7 @@ public class TaxPolicyController {
         return ApiResponse.<TaxPolicyResponse>builder()
                 .code(200)
                 .message("Lấy biểu thuế TNCN đang hiệu lực thành công")
-                .data(taxPolicyService.findEffective(date == null ? LocalDate.now() : date))
+                .data(taxPolicyService.findEffective(date == null ? LocalDate.now(BusinessClockConfig.ZONE) : date))
                 .build();
     }
 

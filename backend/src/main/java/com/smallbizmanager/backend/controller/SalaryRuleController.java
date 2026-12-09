@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.CreateSalaryRuleRequest;
 import com.smallbizmanager.backend.dto.request.UpdateSalaryRuleRequest;
 import com.smallbizmanager.backend.dto.response.ApiResponse;
@@ -62,7 +63,7 @@ public class SalaryRuleController {
         return ApiResponse.<List<SalaryRuleResponse>>builder()
                 .code(200)
                 .message("Lấy quy tắc lương đang hiệu lực thành công")
-                .data(salaryRuleService.listEffective(date == null ? LocalDate.now() : date))
+                .data(salaryRuleService.listEffective(date == null ? LocalDate.now(BusinessClockConfig.ZONE) : date))
                 .build();
     }
 
