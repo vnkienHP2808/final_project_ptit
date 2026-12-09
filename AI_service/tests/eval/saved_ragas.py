@@ -105,11 +105,16 @@ def prepare(source: Path, output: Path, judge: str, resume_from: Path | None = N
     return data, record
 
 
+# 10/12 (Báo cáo 9.117): gemini-2.5-pro left OpenRouter. Against 30 hand grades, haiku-5.5 let 2/15 wrong answers pass
+# (sonnet-4.5: 6/15) at about 1/13 of the cost; a "wrong" verdict still needs a human read.
+JUDGE_MODEL = "anthropic/claude-haiku-5.5"
+
+
 async def run_saved_judge(
     source: Path,
     output: Path,
     *,
-    judge="google/gemini-2.5-pro",
+    judge=JUDGE_MODEL,
     budget=0.5,
     resume_from: Path | None = None,
     gateway=None,

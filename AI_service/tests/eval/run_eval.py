@@ -150,6 +150,7 @@ async def run_retrieval_commands(args: argparse.Namespace) -> None:
 def main() -> None:
     from app.auth import create_internal_token
     from app.config import get_settings
+    from tests.eval.saved_ragas import JUDGE_MODEL
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://localhost:8000")
@@ -170,7 +171,7 @@ def main() -> None:
     parser.add_argument(
         "--ragas", action="store_true", help="judge the captured outputs offline, after graph evaluation"
     )
-    parser.add_argument("--judge-model", default="google/gemini-2.5-pro")
+    parser.add_argument("--judge-model", default=JUDGE_MODEL)
     parser.add_argument("--judge-budget", type=float, default=0.5)
     parser.add_argument("--judge-source", type=Path, help="only judge a saved complete answer run; no chat calls")
     parser.add_argument("--judge-output", type=Path, help="new judge result file")
