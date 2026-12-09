@@ -106,7 +106,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 "concurrency": min(concurrency, len(units)), "units": len(units),
                 "scored_total": sum(r["scored_count"] for r in reports),
                 "result_order": [r["unit_id"] for r in reports]}))
-        return fair_context(lanes, settings.rerank_top_k), reports
+        # the areas of the agent's checklist are separate questions: each keeps its own passages
+        return fair_context(lanes, settings.rerank_top_k * (len(units) if state.get("lane_limits") else 1)), reports
 
     async def retrieve(state: TaxQAState) -> dict[str, Any]:
         if units := state.get("request_units"):
