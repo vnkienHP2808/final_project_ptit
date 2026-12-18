@@ -15,7 +15,6 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +25,8 @@ import com.smallbizmanager.backend.entity.BankTransaction;
 import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.BankTransactionStatus;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
+import com.smallbizmanager.backend.enums.InvoiceType;
+import com.smallbizmanager.backend.enums.PaymentMethod;
 import com.smallbizmanager.backend.exception.AppException;
 import com.smallbizmanager.backend.repository.BankTransactionRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
@@ -54,6 +55,7 @@ public class BankWebhookService {
 
     static DateTimeFormatter SEPAY_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    // mỗi hóa đơn chỉ được tự hoàn tất khi khách chuyển đủ tiền 1 lần -- dạng quét ở các siêu thị/cửa hàng tiện lợi 
     @Transactional
     public BankWebhookResult handle(String rawBody, String signature, String timestamp, SePayWebhookRequest payload) {
         verifySignature(rawBody, signature, timestamp);
@@ -73,112 +75,178 @@ public class BankWebhookService {
         // idempotency
         Optional<BankTransaction> duplicate = bankTransactionRepository.findByTxnId(txnId);
         if (duplicate.isPresent()) {
-            BankTransaction existing = duplicate.get();
-            return new BankWebhookResult(
-                    existing.getStatus(),
-                    existing.getTxnId(),
-                    existing.getMatchedInvoice() != null ? existing.getMatchedInvoice().getCode() : null,
-                    "Giao dịch đã xử lý trước đó");
+            return duplicateResult(duplicate.get());
         }
 
-        BankTransaction bankTransaction = new BankTransaction();
-        bankTransaction.setTxnId(txnId);
-        bankTransaction.setReferenceCode(payload.referenceCode());
-        bankTransaction.setAccountNumber(payload.accountNumber());
-        bankTransaction.setAmount(payload.transferAmount());
-        bankTransaction.setContent(payload.content());
-        bankTransaction.setBankTime(parseBankTime(payload.transactionDate()));
-        bankTransaction.setStatus(BankTransactionStatus.UNMATCHED);
-        bankTransaction.setRawPayload(rawBody);
-        try {
-            bankTransaction = bankTransactionRepository.save(bankTransaction);
-        } catch (DataIntegrityViolationException ex) {
-            log.warn("Webhook {} insert trùng, đọc lại kết quả cũ", txnId);
+        // insert an toàn bằng ON CONFLICT DO NOTHING, tự xử lý cả trường hợp 2 webhook trùng gửi đồng thời
+        LocalDateTime bankTime = parseBankTime(payload.transactionDate());
+        int inserted = bankTransactionRepository.insertIfAbsent(
+                txnId,
+                payload.referenceCode(),
+                payload.accountNumber(),
+                payload.transferAmount(),
+                payload.content(),
+                bankTime,
+                rawBody);
+        if (inserted == 0) {
             BankTransaction existing = bankTransactionRepository.findByTxnId(txnId)
-                    .orElseThrow(() -> ex);
-            return new BankWebhookResult(
-                    existing.getStatus(),
-                    existing.getTxnId(),
-                    existing.getMatchedInvoice() != null ? existing.getMatchedInvoice().getCode() : null,
-                    "Giao dịch đã xử lý trước đó");
+                    .orElseThrow(() -> new AppException(
+                            "BANK_TRANSACTION_NOT_FOUND",
+                            "Không đọc được giao dịch trùng",
+                            HttpStatus.CONFLICT));
+            return duplicateResult(existing);
         }
 
-        // mã đơn
-        String invoiceCode = (payload.code() == null || payload.code().isBlank())
-                ? extractInvoiceCode(payload.content())
+        BankTransaction bankTransaction = bankTransactionRepository.findByTxnId(txnId)
+                .orElseThrow(() -> new AppException(
+                        "BANK_TRANSACTION_NOT_FOUND",
+                        "Không tìm thấy giao dịch vừa ghi",
+                        HttpStatus.INTERNAL_SERVER_ERROR));
+
+        // xác định mã đơn
+        String payloadCode = (payload.code() == null || payload.code().isBlank())
+                ? null
                 : payload.code().trim();
+        String contentCode = extractInvoiceCode(payload.content());
+
+        Optional<Invoice> invoiceOpt = Optional.empty();
+        String matchedCode = null;
+        if (payloadCode != null) {
+            invoiceOpt = invoiceRepository.findByCodeForUpdate(payloadCode);
+            if (invoiceOpt.isPresent()) {
+                matchedCode = payloadCode;
+            }
+        }
+        if (invoiceOpt.isEmpty() && contentCode != null && !contentCode.equals(payloadCode)) {
+            invoiceOpt = invoiceRepository.findByCodeForUpdate(contentCode);
+            if (invoiceOpt.isPresent()) {
+                matchedCode = contentCode;
+            }
+        }
+
+        String invoiceCode = matchedCode != null
+                ? matchedCode
+                : (payloadCode != null ? payloadCode : contentCode);
         bankTransaction.setPaymentCode(invoiceCode);
 
         if (invoiceCode == null) {
+            bankTransaction.setNote("Không tìm thấy mã đơn trong nội dung chuyển khoản");
             bankTransactionRepository.save(bankTransaction);
             log.info("Webhook {} không có mã đơn, chờ gán tay", txnId);
             return new BankWebhookResult(BankTransactionStatus.UNMATCHED, txnId, null, "Không tìm thấy mã đơn, chờ kế toán gán tay");
         }
 
-        Optional<Invoice> invoiceOpt = invoiceRepository.findByCode(invoiceCode);
         if (invoiceOpt.isEmpty()) {
+            bankTransaction.setNote("Mã đơn " + invoiceCode + " không tồn tại");
             bankTransactionRepository.save(bankTransaction);
             log.info("Webhook {} mã đơn {} không tồn tại, chờ gán tay", txnId, invoiceCode);
             return new BankWebhookResult(BankTransactionStatus.UNMATCHED, txnId, null, "Mã đơn không tồn tại, chờ kế toán gán tay");
         }
 
         Invoice invoice = invoiceOpt.get();
+
+        // chỉ hóa đơn bán hàng thanh toán chuyển khoản
+        if (invoice.getType() != InvoiceType.SALE || invoice.getPaymentMethod() != PaymentMethod.TRANSFER) {
+            return markNeedsRefund(
+                    bankTransaction,
+                    invoice,
+                    txnId,
+                    invoiceCode,
+                    "Hóa đơn không phải đơn bán thanh toán chuyển khoản; cần xử lý tay",
+                    "Hóa đơn không phải đơn bán thanh toán chuyển khoản, cần xử lý tay");
+        }
+
+        boolean sameAmount = payload.transferAmount().compareTo(invoice.getTotalAmount()) == 0;
+
         if (invoice.getStatus() == InvoiceStatus.COMPLETED) {
-            // invoice đã thanh toán, nhưng có giao dịch thanh toán lần 2 (kiểu quét QR lần 2 ấy)
-            bankTransaction.setStatus(BankTransactionStatus.NEEDS_REFUND);
-            bankTransaction.setMatchedInvoice(invoice);
-            bankTransactionRepository.save(bankTransaction);
+            // chưa có giao dịch MATCHED nào + đúng tiền => thu ngân đã xác nhận tay trước khi webhook về
+            boolean alreadyMatched = bankTransactionRepository
+                    .existsByMatchedInvoice_IdAndStatus(invoice.getId(), BankTransactionStatus.MATCHED);
 
-            log.warn("Giao dịch {} tiếp tục chuyển tiền vào hóa đơn {} đã thanh toán. Cần đối soát/hoàn tiền.", txnId, invoiceCode);
+            if (!alreadyMatched && sameAmount) {
+                bankTransaction.setStatus(BankTransactionStatus.MATCHED);
+                bankTransaction.setMatchedInvoice(invoice);
+                bankTransaction.setNote("Đơn đã được xác nhận thanh toán trước đó");
+                bankTransactionRepository.save(bankTransaction);
+                log.info("Webhook {} khớp đơn {} đã được xác nhận tay trước đó", txnId, invoiceCode);
+                return new BankWebhookResult(
+                        BankTransactionStatus.MATCHED,
+                        txnId,
+                        invoiceCode,
+                        "Đơn đã hoàn tất (xác nhận tay trước đó)");
+            }
 
-            return new BankWebhookResult(
-                BankTransactionStatus.NEEDS_REFUND,
-                txnId,
-                invoiceCode,
-                "Hóa đơn đã thanh toán trước đó; giao dịch mới cần đối soát và xử lý hoàn tiền"
-            );
+            String reason = alreadyMatched
+                    ? "Hóa đơn đã được thanh toán bởi giao dịch khác; cần đối soát/hoàn tiền"
+                    : "Hóa đơn đã hoàn tất nhưng số tiền chuyển không khớp; cần đối soát/hoàn tiền";
+            return markNeedsRefund(
+                    bankTransaction,
+                    invoice,
+                    txnId,
+                    invoiceCode,
+                    reason,
+                    "Hóa đơn đã thanh toán trước đó; giao dịch mới cần đối soát và xử lý hoàn tiền");
         }
+
+        if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
+            return markNeedsRefund(
+                    bankTransaction,
+                    invoice,
+                    txnId,
+                    invoiceCode,
+                    "Tiền về cho đơn đã hủy; cần hoàn tiền hoặc tạo đơn mới",
+                    "Đơn đã hủy, cần hoàn tiền hoặc tạo đơn mới");
+        }
+
         if (invoice.getStatus() != InvoiceStatus.DRAFT) {
-            // CANCELLED (thường là trả sau khi hết hạn): tiền đã về, cần hoàn hoặc tạo đơn mới
-            bankTransaction.setStatus(BankTransactionStatus.NEEDS_REFUND);
-            bankTransaction.setMatchedInvoice(invoice);
-            bankTransactionRepository.save(bankTransaction);
-            log.warn("Webhook {} tiền về cho đơn đã hủy {}, cần xử lý hoàn tiền", txnId, invoiceCode);
-            return new BankWebhookResult(BankTransactionStatus.NEEDS_REFUND, txnId, invoiceCode, "Đơn đã hủy, cần hoàn tiền hoặc tạo đơn mới");
+            return markNeedsRefund(
+                    bankTransaction,
+                    invoice,
+                    txnId,
+                    invoiceCode,
+                    "Hóa đơn ở trạng thái " + invoice.getStatus() + "; cần xử lý tay",
+                    "Hóa đơn không ở trạng thái chờ thanh toán, cần xử lý tay");
         }
 
-        if (payload.transferAmount().compareTo(invoice.getTotalAmount()) != 0) {
+        if (!sameAmount) {
             bankTransaction.setStatus(BankTransactionStatus.AMOUNT_MISMATCH);
             bankTransaction.setMatchedInvoice(invoice);
+            bankTransaction.setNote("Lệch số tiền chuyển khoản so với tổng hóa đơn; chờ thu ngân xử lý");
             bankTransactionRepository.save(bankTransaction);
             log.warn("Webhook {} lệch tiền: CK {} / đơn {}", txnId, payload.transferAmount(), invoice.getTotalAmount());
             return new BankWebhookResult(BankTransactionStatus.AMOUNT_MISMATCH, txnId, invoiceCode, "Lệch số tiền, giữ đơn chờ thu ngân xử lý");
         }
 
-        try {
-            invoiceService.autoConfirmTransfer(invoice.getId());
-        } catch (AppException ex) {
-            // đọc lại trạng thái để phân loại đúng
-            InvoiceStatus now = invoiceRepository.findById(invoice.getId())
-                    .map(Invoice::getStatus).orElse(null);
-            if (now == InvoiceStatus.COMPLETED) {
-                bankTransaction.setStatus(BankTransactionStatus.MATCHED);
-                bankTransaction.setMatchedInvoice(invoice);
-                bankTransactionRepository.save(bankTransaction);
-                return new BankWebhookResult(BankTransactionStatus.MATCHED, txnId, invoiceCode, "Đơn đã hoàn tất (xác nhận tay trước đó)");
-            }
-            bankTransaction.setStatus(BankTransactionStatus.NEEDS_REFUND);
-            bankTransaction.setMatchedInvoice(invoice);
-            bankTransactionRepository.save(bankTransaction);
-            log.warn("Webhook {} không auto-confirm được ({}), cần xử lý tay", txnId, ex.getCode());
-            return new BankWebhookResult(BankTransactionStatus.NEEDS_REFUND, txnId, invoiceCode, "Không tự xác nhận được, cần xử lý tay");
-        }
+        invoiceService.autoConfirmTransfer(invoice.getId());
 
         bankTransaction.setStatus(BankTransactionStatus.MATCHED);
         bankTransaction.setMatchedInvoice(invoice);
         bankTransactionRepository.save(bankTransaction);
         log.info("Webhook {} auto-confirm đơn {} thành công", txnId, invoiceCode);
         return new BankWebhookResult(BankTransactionStatus.MATCHED, txnId, invoiceCode, "Đối soát và hoàn tất đơn thành công");
+    }
+
+    private BankWebhookResult duplicateResult(BankTransaction existing) {
+        return new BankWebhookResult(
+                existing.getStatus(),
+                existing.getTxnId(),
+                existing.getMatchedInvoice() != null ? existing.getMatchedInvoice().getCode() : null,
+                "Giao dịch đã xử lý trước đó");
+    }
+
+    private BankWebhookResult markNeedsRefund(
+                BankTransaction bankTransaction,
+                Invoice invoice,
+                String txnId,
+                String invoiceCode,
+                String note,
+                String message) {
+        bankTransaction.setStatus(BankTransactionStatus.NEEDS_REFUND);
+        bankTransaction.setMatchedInvoice(invoice);
+        bankTransaction.setNote(note);
+        bankTransactionRepository.save(bankTransaction);
+        log.warn("Webhook {} cần xử lý tay cho hóa đơn {}: {}", txnId, invoiceCode, note);
+        return new BankWebhookResult(BankTransactionStatus.NEEDS_REFUND, txnId, invoiceCode, message);
     }
 
     private void verifySignature(String rawBody, String signature, String timestamp) {

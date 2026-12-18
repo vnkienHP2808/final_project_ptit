@@ -56,6 +56,11 @@ paths:
         BE cần đọc **raw body nguyên bản** (chuỗi gốc) để tính chữ ký, không parse rồi serialize lại.
         Khi khớp hóa đơn DRAFT: tiền đủ → COMPLETE và trừ kho; thiếu/quá → KHÔNG chịu hóa đơn,
         transaction được ghi lại với trạng thái phù hợp để chủ shop xử lý (hoàn tiền/hối khách).
+        Mỗi hóa đơn chỉ tự động hoàn tất khi khách chuyển đúng 1 lần đủ tổng tiền; chuyển chia nhỏ
+        nhiều lần sẽ AMOUNT_MISMATCH và cần xử lý tay.
+        Nếu thu ngân đã xác nhận tay hóa đơn COMPLETED trước khi webhook về (đúng tiền, chưa có
+        giao dịch MATCHED nào), webhook gắn giao dịch MATCHED; nếu đã có giao dịch MATCHED khác
+        thì giao dịch mới là NEEDS_REFUND.
       parameters:
         - name: X-SePay-Signature
           in: header
