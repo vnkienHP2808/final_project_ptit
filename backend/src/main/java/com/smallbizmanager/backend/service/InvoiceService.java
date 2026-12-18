@@ -19,7 +19,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.smallbizmanager.backend.config.LoyaltyProperties;
@@ -76,6 +75,7 @@ import lombok.extern.slf4j.Slf4j;
 public class InvoiceService {
     
     public static final int TRANSFER_QR_TIMEOUT_MINUTES = 10;
+    public static final int TRANSFER_DRAFT_CANCEL_AFTER_MINUTES =  10;
 
     InvoiceRepository invoiceRepository;
     InvoiceItemRepository invoiceItemRepository;
@@ -207,18 +207,18 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceDetailResponse confirmInvoiceTransfer(Long invoiceId, Long userId){
-        return confirmTransfer(invoiceId, userId);
+        return confirmTransfer(invoiceId, userId, true);
     }
 
-    // Gán tay giao dịch ngân hàng vào đơn nháp: giao dịch DB riêng, để lỗi xác nhận không kéo rollback
-    // trạng thái NEEDS_REFUND mà BankTransactionService ghi lại (cùng cách autoConfirmTransfer của webhook)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    // gán tay giao dịch ngân hàng vào đơn nháp
+    // tiền đã về thật nên không chặn theo hạn QR 10 phút
+    @Transactional
     public InvoiceDetailResponse confirmTransferForBankTransaction(Long invoiceId, Long userId){
-        return confirmTransfer(invoiceId, userId);
+        return confirmTransfer(invoiceId, userId, false);
     }
 
-    private InvoiceDetailResponse confirmTransfer(Long invoiceId, Long userId){
-        Invoice invoice = lockTransferDraft(invoiceId, true);
+    private InvoiceDetailResponse confirmTransfer(Long invoiceId, Long userId, boolean enforceQrExpiry){
+        Invoice invoice = lockTransferDraft(invoiceId, enforceQrExpiry);
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Nhân viên không tồn tại", HttpStatus.NOT_FOUND));
@@ -226,7 +226,7 @@ public class InvoiceService {
         return completeTransferInvoice(invoice, user);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public InvoiceDetailResponse autoConfirmTransfer(Long invoiceId) {
         Invoice invoice = lockTransferDraft(invoiceId, false);
         return completeTransferInvoice(invoice, invoice.getCreatedBy());

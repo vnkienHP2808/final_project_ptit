@@ -563,6 +563,10 @@ CREATE TABLE IF NOT EXISTS bank_transactions (
 );
 CREATE INDEX IF NOT EXISTS ix_bank_transactions_status ON bank_transactions (status);
 CREATE INDEX IF NOT EXISTS ix_bank_transactions_payment_code ON bank_transactions (payment_code);
+-- Mỗi hóa đơn chỉ có tối đa 1 giao dịch MATCHED (chống gán trùng khi 2 kế toán thao tác đồng thời)
+CREATE UNIQUE INDEX IF NOT EXISTS ux_bank_transactions_matched_invoice
+    ON bank_transactions (matched_invoice_id)
+    WHERE status = 'MATCHED' AND matched_invoice_id IS NOT NULL;
 
 -- ============================ PHẦN VI ================================
 -- 23. attachments — file đính kèm (file thật lưu trên MinIO)
