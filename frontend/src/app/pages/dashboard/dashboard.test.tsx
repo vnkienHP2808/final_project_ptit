@@ -2,6 +2,7 @@
 // Chỉ giả lập Date để "hôm nay" cố định là 15/11/2026 mà userEvent vẫn chạy bình thường.
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '@/shared/design-system'
 import type { RoleCode } from '@/shared/types/auth.type'
 import type {
@@ -104,9 +105,11 @@ const pending = () => new Promise(() => {})
 
 const renderPage = () =>
   render(
-    <ToastProvider>
-      <DashboardPage />
-    </ToastProvider>
+    <MemoryRouter>
+      <ToastProvider>
+        <DashboardPage />
+      </ToastProvider>
+    </MemoryRouter>
   )
 
 // Mỗi khối là một section có tiêu đề h2; KPI không lồng trong Card.
@@ -146,11 +149,26 @@ afterEach(() => {
 })
 
 describe('quyền xem', () => {
-  it('vai trò không phải ADMIN/OWNER chỉ thấy lời chào, không gọi API', () => {
+  it('vai trò không phải ADMIN/OWNER thấy trang chủ theo vai trò, không gọi API', () => {
     auth.user = { fullName: 'Trần Bán Hàng', username: 'sales', roles: ['SALES_STAFF' satisfies RoleCode] }
     renderPage()
-    expect(screen.getByText('Xin chào Trần Bán Hàng')).toBeInTheDocument()
-    expect(screen.getByText('Vai trò: SALES_STAFF')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Xin chào Trần Bán Hàng' })).toBeInTheDocument()
+    expect(screen.getByText('Nhân viên bán hàng')).toBeInTheDocument()
+    expect(screen.getByText(/15\/11\/2026/)).toBeInTheDocument()
+    const work = screen.getByRole('region', { name: 'Nghiệp vụ của bạn' })
+    expect(
+      within(work)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+    ).toEqual(['/invoices', '/customers', '/leave-requests'])
+    expect(within(work).getByRole('link', { name: /Hóa đơn bán hàng/ })).toBeInTheDocument()
+    expect(within(work).queryByText('Sản phẩm')).not.toBeInTheDocument()
+    const utilities = screen.getByRole('region', { name: 'Tiện ích chung' })
+    expect(
+      within(utilities)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+    ).toEqual(['/assistant', '/legal'])
     expect(svc.getRevenue).not.toHaveBeenCalled()
     expect(svc.getStaffCost).not.toHaveBeenCalled()
   })

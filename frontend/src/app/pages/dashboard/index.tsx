@@ -1,12 +1,12 @@
 import useAuthenHook from '@/shared/hook/useAuthenHook'
 import type { RoleCode } from '@/shared/types/auth.type'
-import DashboardFallback from './components/dashboard-fallback'
 import DashboardHeader from './components/dashboard-header'
 import DebtSummaryCard from './components/debt-summary'
 import InventorySummaryCard from './components/inventory-summary'
 import RevenueChartCard from './components/revenue-chart'
 import RevenueSummaryCard from './components/revenue-summary'
 import StaffCostCard from './components/staff-cost'
+import WorkspaceHome from './components/workspace-home'
 import useDashboard from './hooks/use-dashboard'
 
 const DASHBOARD_ROLES: RoleCode[] = ['ADMIN', 'OWNER']
@@ -63,7 +63,7 @@ const DashboardPage = () => {
   const { user } = useAuthenHook()
   const canViewDashboard = user?.roles.some((role) => DASHBOARD_ROLES.includes(role)) ?? false
 
-  if (!canViewDashboard) return <DashboardFallback user={user} />
+  if (!canViewDashboard) return <WorkspaceHome user={user} />
 
   return <DashboardContent fullName={user?.fullName || user?.username || 'bạn'} />
 }
