@@ -21,8 +21,9 @@ import com.smallbizmanager.backend.entity.BankTransaction;
 import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.BankTransactionStatus;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
+import com.smallbizmanager.backend.enums.InvoiceType;
+import com.smallbizmanager.backend.enums.PaymentMethod;
 import com.smallbizmanager.backend.exception.AppException;
-import com.smallbizmanager.backend.exception.InvoiceConfirmFailedException;
 import com.smallbizmanager.backend.repository.BankTransactionRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 
@@ -97,8 +98,7 @@ public class BankTransactionService {
         );
     }
 
-    // InvoiceConfirmFailedException: trạng thái NEEDS_REFUND đã ghi phải được lưu dù trả lỗi về
-    @Transactional(noRollbackFor = InvoiceConfirmFailedException.class)
+    @Transactional
     public void resolveBankTransaction(Long id, ResolveBankTransactionRequest request, Long userId) {
         BankTransaction bt = bankTransactionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AppException("BANK_TRANSACTION_NOT_FOUND", "Không tìm thấy giao dịch ngân hàng", HttpStatus.NOT_FOUND));
@@ -109,7 +109,7 @@ public class BankTransactionService {
                     HttpStatus.CONFLICT);
         }
  
-        // ghi chú gán trước để vẫn được lưu khi xác nhận đơn lỗi (giao dịch chuyển NEEDS_REFUND)
+        // ghi chú xử lý nếu có
         if (request.note() != null && !request.note().isBlank()) {
             bt.setNote(request.note().trim());
         }
@@ -127,9 +127,16 @@ public class BankTransactionService {
             throw new AppException("MISSING_INVOICE_ID", "Cần chọn hóa đơn để gán", HttpStatus.BAD_REQUEST);
         }
 
-        Invoice invoice = invoiceRepository.findById(invoiceId)
+        Invoice invoice = invoiceRepository.findByIdForUpdate(invoiceId)
                 .orElseThrow(() -> new AppException("INVOICE_NOT_FOUND", "Không tìm thấy hóa đơn", HttpStatus.NOT_FOUND));
- 
+
+        if (invoice.getType() != InvoiceType.SALE) {
+            throw new AppException("INVOICE_NOT_PAYABLE", "Chỉ được gán giao dịch cho hóa đơn bán hàng", HttpStatus.CONFLICT);
+        }
+        if (invoice.getPaymentMethod() != PaymentMethod.TRANSFER) {
+            throw new AppException("INVOICE_NOT_PAYABLE", "Chỉ được gán giao dịch cho hóa đơn thanh toán chuyển khoản", HttpStatus.CONFLICT);
+        }
+
         if (bankTransactionRepository.existsByMatchedInvoice_IdAndStatus(invoiceId, BankTransactionStatus.MATCHED)) {
             throw new AppException("INVOICE_ALREADY_PAID", "Hóa đơn đã được đối soát với một giao dịch khác", HttpStatus.CONFLICT);
         }
@@ -148,14 +155,7 @@ public class BankTransactionService {
         }
  
         if (invoice.getStatus() == InvoiceStatus.DRAFT) {
-            try {
-                invoiceService.confirmTransferForBankTransaction(invoice.getId(), userId);
-            } catch (AppException ex) {
-                bt.setStatus(BankTransactionStatus.NEEDS_REFUND);
-                bt.setMatchedInvoice(invoice);
-                bankTransactionRepository.save(bt);
-                throw new InvoiceConfirmFailedException(ex.getMessage());
-            }
+            invoiceService.confirmTransferForBankTransaction(invoice.getId(), userId);
         }
  
         bt.setMatchedInvoice(invoice);

@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -47,11 +48,22 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
     
     Optional<Invoice> findByCode(String code);
 
-    // DRAFT quá hạn (dọn định kỳ)
-    List<Invoice> findByStatusAndPaymentMethodAndCreatedAtBefore(
-            InvoiceStatus status,
-            PaymentMethod paymentMethod,
-            Instant before);
+    // Hủy loạt đơn chuyển khoản DRAFT quá hạn bằng một câu UPDATE có điều kiện
+    // Đơn đang bị khóa bởi webhook (đã COMPLETED) sẽ không còn khớp điều kiện status = DRAFT nên không bị ghi đè
+    @Modifying
+    @Query("""
+            UPDATE Invoice i SET i.status = :cancelled
+            WHERE i.status = :draft AND i.paymentMethod = :method AND i.createdAt < :before
+            """)
+    int cancelExpiredDrafts(
+            @Param("cancelled") InvoiceStatus cancelled,
+            @Param("draft") InvoiceStatus draft,
+            @Param("method") PaymentMethod method,
+            @Param("before") Instant before);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Invoice i WHERE i.code = :code")
+    Optional<Invoice> findByCodeForUpdate(@Param("code") String code);
 
     // Query native nhận String để tránh Hibernate bind enum thành số thứ tự.
     // Doanh thu thuần trong kỳ: SALE cộng, RETURN trừ (chỉ hóa đơn COMPLETED).
