@@ -98,7 +98,6 @@ services:
       - ./db/migrations/003_invoice_returns.sql:/docker-entrypoint-initdb.d/04-invoice-returns.sql:ro
       # Historical unit cost on invoice lines (invoice_items.unit_cost).
       - ./db/migrations/004_invoice_item_cost.sql:/docker-entrypoint-initdb.d/05-invoice-item-cost.sql:ro
-      - ./db/seed-full-erp.sql:/docker-entrypoint-initdb.d/04-full-erp-seed.sql:ro
       # Monthly payroll totals view + supplier payment reads for the AI's period tax figures.
       - ./db/migrations/005_ai_tax_inputs.sql:/docker-entrypoint-initdb.d/07-ai-tax-inputs.sql:ro
     healthcheck:
