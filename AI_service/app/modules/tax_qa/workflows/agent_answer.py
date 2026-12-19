@@ -94,6 +94,20 @@ class AgentAnswer(BaseModel):
         return AgentTurn.model_validate({**self.model_dump(), "searches": []})
 
 
+class AgentTurnV10(AgentTurn):
+    """Prompt v10 (Kế hoạch sửa lỗi sau RAGAS 18-12, việc 4): `missing` holds only what the user asked; what they did
+    not ask but need goes to `missing_related`, so a gap beside the question no longer marks a full answer for an expert
+    (18/12: 31/42 answers at confidence 0.3, many for filing or settlement steps nobody asked about)."""
+    missing_related: list[str]
+
+
+class AgentAnswerV10(AgentAnswer):
+    missing_related: list[str]
+
+    def as_turn(self) -> AgentTurnV10:
+        return AgentTurnV10.model_validate({**self.model_dump(), "searches": []})
+
+
 # What the answer must not say about a proposal or the ERP (prompt v7 leaves the card to code, ACTION_CARD_LINE), a
 # closed list: 22/11 act_03 still opened with "Em không thể đề xuất…" and the action check then proposed nothing.
 ACTION_TALK = re.compile(
@@ -343,7 +357,11 @@ def readable(text: str, names: dict[str, str]) -> str:
     return SENTENCE_LABELS.sub(replace, text)
 
 
-def render_answer(kept: list[dict], missing: list[str], files: dict[str, str] | None = None) -> str:
+RELATED_MISSING_HEADING = "Việc liên quan chưa có trong văn bản em tra được: "
+
+
+def render_answer(kept: list[dict], missing: list[str], files: dict[str, str] | None = None,
+                  related: list[str] = ()) -> str:
     """Spike-2 render without the "Hỏi thêm" line (the question travels in `clarification`) and without the
     "Nguồn" line (the client lists `citations`). A file the user attached is named, never a citation marker."""
     files = files or {}
@@ -357,4 +375,6 @@ def render_answer(kept: list[dict], missing: list[str], files: dict[str, str] | 
     lines = [s["text"] + " " + marks(s) for s in kept]
     if missing:
         lines.append("Nguồn trong kho chưa có: " + "; ".join(missing))
+    if related:
+        lines.append(RELATED_MISSING_HEADING + "; ".join(related))
     return "\n\n".join(lines)

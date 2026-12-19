@@ -1501,3 +1501,54 @@ async def test_v9_a_search_left_out_for_lack_of_room_still_brings_its_best_passa
     gateway = ToolGateway([[call("search_law", **SEARCH)], ANSWER5])
     out = await research(gateway, CrowdedRetrieval(), **{**V9_READ, "tax_qa_agent_prompt_version": "v8"})
     assert len(out["agent_chunks"]) == 1
+
+
+def related_fields(statements=(), review=None, **wire):
+    from app.modules.tax_qa.workflows.agent_answer import AgentTurnV10
+
+    current = AgentTurnV10.model_validate(turn(statements=list(statements), **wire))
+    kept, dropped = verify_statements(current, CHUNKS, "Q?")
+    return build_response_fields(current, kept, dropped, review, CHUNKS, [])
+
+
+def test_v10_a_gap_beside_the_question_keeps_the_answer_off_the_expert_list():
+    from app.modules.tax_qa.workflows.agent_answer import RELATED_MISSING_HEADING
+    from app.modules.tax_qa.workflows.nodes.agent import RELATED_GAP_CONFIDENCE
+
+    out = related_fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, missing_related=["kê khai"])
+    assert out["status"] == "answered" and out["needs_expert"] is False
+    assert out["confidence"] == RELATED_GAP_CONFIDENCE
+    assert out["answer"] == f"{GOOD['text']} [C1]\n\n{RELATED_MISSING_HEADING}kê khai"
+
+
+def test_v10_a_gap_in_what_was_asked_still_goes_to_an_expert():
+    out = related_fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, missing=["mức phạt"],
+                         missing_related=["kê khai"])
+    assert out["needs_expert"] is True and out["confidence"] == INSUFFICIENT_CONFIDENCE_CAP
+    assert "Nguồn trong kho chưa có: mức phạt" in out["answer"]
+
+
+def test_v10_no_gap_at_all_is_the_full_confidence():
+    from app.modules.tax_qa.workflows.nodes.agent import ANSWERED_CONFIDENCE
+
+    out = related_fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, missing_related=[])
+    assert out["needs_expert"] is False and out["confidence"] == ANSWERED_CONFIDENCE
+
+
+def test_v10_schema_requires_the_related_field_and_v9_rejects_it():
+    from app.modules.tax_qa.workflows.agent_answer import AgentAnswerV10, AgentTurnV10
+
+    with pytest.raises(ValidationError):
+        AgentTurnV10.model_validate(turn())
+    with pytest.raises(ValidationError):
+        AgentTurn.model_validate(turn(missing_related=[]))
+    final = {k: v for k, v in turn(missing_related=["x"]).items() if k != "searches"}
+    assert AgentAnswerV10.model_validate(final).as_turn().missing_related == ["x"]
+
+
+def test_v10_prompts_tell_asked_gaps_from_related_ones():
+    from pathlib import Path
+
+    for name in ("agent_answer", "agent_revise"):
+        text = (Path(__file__).parents[2] / "app/prompts" / f"{name}.v10.md").read_text(encoding="utf-8")
+        assert "missing_related" in text and "CHỈ phần người dùng hỏi" in text and "Câu hỏi có/không" in text

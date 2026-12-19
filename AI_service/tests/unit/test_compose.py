@@ -111,12 +111,12 @@ def test_erp_tax_inputs_load_after_the_seed_and_ship_with_ai_init():
     assert {"ai_payroll_monthly", "supplier_payments"} <= set(INPUT_TABLES) and "payrolls" not in INPUT_TABLES
 
 
-def test_ai_runs_agent_prompt_v9_with_its_tools_by_default():
-    # v9 (17/12, Báo cáo 9.133): v8 + conclusion first and shown calculations, same tools
+def test_ai_runs_agent_prompt_v10_with_its_tools_by_default():
+    # v10 (19/12, Báo cáo 9.151): v9 + gaps only for what was asked, related gaps apart; same tools
     for name in ("ai-service", "ai-worker"):
         env = services()[name]["environment"]
         key = "TAX_QA_AGENT_PROMPT_VERSION"
-        assert env[key] == f"${{AI_{key}:-${{{key}:-v9}}}}"
+        assert env[key] == f"${{AI_{key}:-${{{key}:-v10}}}}"
         assert all(tool in env["TAX_QA_AGENT_TOOLS"] for tool in ("search_web", "propose_product_tax"))
 
 
