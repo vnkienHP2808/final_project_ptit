@@ -109,13 +109,16 @@ services:
       - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
       # Add/backfill AI fields after seed rows exist (e.g. tax_categories.code).
       - ./db/migrations/002_ai_inputs.sql:/docker-entrypoint-initdb.d/03-ai-inputs.sql:ro
-      - ./db/seed-full-erp.sql:/docker-entrypoint-initdb.d/04-full-erp-seed.sql:ro
       # Sales-return references (invoices.original_invoice_id, invoice_items.original_invoice_item_id).
-      - ./db/migrations/003_invoice_returns.sql:/docker-entrypoint-initdb.d/05-invoice-returns.sql:ro
-      # Historical unit cost on invoice lines (invoice_items.unit_cost); runs after both seeds to fill their lines.
-      - ./db/migrations/004_invoice_item_cost.sql:/docker-entrypoint-initdb.d/06-invoice-item-cost.sql:ro
+      - ./db/migrations/003_invoice_returns.sql:/docker-entrypoint-initdb.d/04-invoice-returns.sql:ro
+      # Historical unit cost on invoice lines (invoice_items.unit_cost).
+      - ./db/migrations/004_invoice_item_cost.sql:/docker-entrypoint-initdb.d/05-invoice-item-cost.sql:ro
       # Monthly payroll totals view + supplier payment reads for the AI's period tax figures.
       - ./db/migrations/005_ai_tax_inputs.sql:/docker-entrypoint-initdb.d/07-ai-tax-inputs.sql:ro
+      # At most one MATCHED bank transaction per invoice (QR payment matching).
+      - ./db/migrations/006_bank_transaction_unique_matched.sql:/docker-entrypoint-initdb.d/08-bank-transaction-unique-matched.sql:ro
+      # Demo seed: VAT categories of seed.sql classified so the AI tax scan can check products.
+      - ./db/migrations/007_seed_tax_treatment.sql:/docker-entrypoint-initdb.d/09-seed-tax-treatment.sql:ro
     healthcheck:
       # TCP check: during first-run init the server only listens on the local socket,
       # so the seed scripts finish before dependants start.
