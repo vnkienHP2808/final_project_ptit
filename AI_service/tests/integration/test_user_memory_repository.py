@@ -187,3 +187,45 @@ async def test_v2_a_temporary_chat_never_feeds_memory(session_factory):
     assert all(p["session_id"] != "s-tmp" for p in await repo.nearest_past_exchanges(1, vec(2), None, 5, 0.5))
     assert all("tạm" not in r["content"] for r in await repo.unembedded_questions(10))
 
+
+
+async def test_a_case_carries_the_passages_its_expert_cited(session_factory):
+    """CASE_STORE_20261127: the agent reads the passages of the latest expert answer as sources, in their order."""
+    from datetime import UTC, date, datetime, timedelta
+
+    from app.infrastructure.persistence.models import ChatCitation, LegalChunk, LegalDocument
+
+    t0 = datetime(2026, 11, 27, 1, 0, tzinfo=UTC)
+    original, older, latest = (f"00000000-0000-0000-0000-0000000000{k}" for k in ("d1", "d2", "d3"))
+    async with session_factory() as s:
+        doc = LegalDocument(document_number="CASE-SRC", title="Luật mẫu", document_type="luat", minio_key="test/c",
+                            status="active", effective_from=date(2020, 1, 1))
+        s.add_all([doc, ChatSession(id="s-src", user_id=1, title="t", status="active", company_context={})])
+        await s.flush()
+        a, b, c = (LegalChunk(document_id=doc.id, structure_path=f"Điều {n}", content=f"Điều {n}.", token_count=5,
+                              level="dieu", status="active", order_no=n) for n in (1, 2, 3))
+        s.add_all([a, b, c])
+        s.add(ChatMessage(id=original, session_id="s-src", role="assistant", content="sai", created_at=t0))
+        await s.flush()
+        for mid, at in ((older, t0 + timedelta(minutes=1)), (latest, t0 + timedelta(minutes=2))):
+            s.add(ChatMessage(id=mid, session_id="s-src", role="expert", content="đúng", created_at=at,
+                              reply_to_message_id=original))
+        await s.flush()
+        s.add_all([ChatCitation(message_id=older, chunk_id=a.id, quote="Điều 1.", order_no=0),
+                   ChatCitation(message_id=latest, chunk_id=c.id, quote="Điều 3.", order_no=0),
+                   ChatCitation(message_id=latest, chunk_id=b.id, quote="Điều 2.", order_no=1),
+                   ChatCitation(message_id=latest, chunk_id=c.id, quote="Điều 3.", order_no=2)])
+        await s.commit()
+    repo = SqlAlchemyMemoryRepository(session_factory)
+    await repo.add_case(original, "Hỏi?", "sai", "đúng", None, 9, vec(7))
+    [found] = await repo.nearest_cases(vec(7), 2, 0.18)
+    assert found["chunk_ids"] == [c.id, b.id]
+    # a case whose expert answer cited nothing (or a case without its message) carries no passage
+    mid = "00000000-0000-0000-0000-0000000000a1"
+    async with session_factory() as s:
+        s.add(ChatSession(id="s-case", user_id=1, title="t", status="active", company_context={}))
+        await s.flush()
+        s.add(ChatMessage(id=mid, session_id="s-case", role="assistant", content="sai"))
+        await s.commit()
+    await repo.add_case(mid, "Khác?", "sai", "đúng", None, 9, vec(8))
+    assert (await repo.nearest_cases(vec(8), 2, 0.18))[0]["chunk_ids"] == []

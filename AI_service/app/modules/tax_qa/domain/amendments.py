@@ -89,3 +89,26 @@ def select_amendments(
         if targets is None or targets & articles:
             result.append(passage)
     return result
+
+
+def amended_by(chunks: list[dict]) -> dict[str, list[str]]:
+    """For each passage of a base document, the labels of the passages in the same context whose explicit command
+    ('… Điều N như sau:') amends that article. 18/12 g2_034: the old Điều 24 of Nghị định 125/2020 and the decree
+    replacing its khoản 6 sat side by side unmarked, and the answer quoted the old khoản 6. An uncertain scope marks
+    nothing: the passage then reads as before."""
+    marks: dict[str, list[str]] = {}
+    for amending in chunks:
+        targets = amendment_targets(amending.get("content") or "")
+        if not targets:
+            continue
+        named = {n.casefold() for n in DOCUMENT_NUMBER.findall(amendment_heading(amending["content"]))}
+        bases = {amending["amends_document_number"].casefold()} if amending.get("amends_document_number") else named
+        if len(bases) != 1:
+            continue
+        for base in chunks:
+            number = (base.get("document_number") or "").casefold()
+            if (number in bases and number != (amending.get("document_number") or "").casefold()
+                    and article_key(base.get("structure_path") or "") in targets
+                    and amending["label"] not in marks.get(base["label"], [])):
+                marks.setdefault(base["label"], []).append(amending["label"])
+    return marks

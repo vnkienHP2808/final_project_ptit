@@ -8,6 +8,7 @@ import re
 from typing import Any
 
 from app import tax_codes
+from app.modules.tax_qa.domain.amendments import amended_by
 from app.modules.tax_qa.domain.citations import normalize
 from app.modules.tax_qa.domain.clarification import CLARIFICATION_ANSWER
 from app.modules.tax_qa.domain.products import product_context
@@ -18,8 +19,8 @@ REWRITE_PROMPT_VERSION = "v6"  # stable runtime from the successful saved CIT ch
 ANSWER_PROMPT_VERSION = "v7"
 SUPPORT_PROMPT_VERSION = "v7"
 INTENT_PROMPT_VERSION = "v4"
-CONVERSATION_PROMPT_VERSION = "v2"
-CLARIFY_PROMPT_VERSION = "v2"
+CONVERSATION_PROMPT_VERSION = "v3"
+CLARIFY_PROMPT_VERSION = "v4"
 MISSING_INFO_PROMPT_VERSION = "v1"
 RISK_KEYWORDS = (
     "ưu đãi",
@@ -37,14 +38,20 @@ TAX_HINTS = ("thuế", "hóa đơn", "hoá đơn", "vat", "gtgt", "kê khai", "k
 ACCOUNTING_HINTS = ("hạch toán", "tài khoản", "bút toán", "sổ sách", "báo cáo tài chính", "kế toán")
 
 OUT_OF_SCOPE_ANSWER = (
-    "Xin lỗi, tôi chỉ hỗ trợ các câu hỏi về thuế, kế toán và cách sử dụng phần mềm quản lý doanh nghiệp."
+    "Câu này nằm ngoài phạm vi của tôi: tôi chỉ hỗ trợ các câu hỏi về thuế, kế toán và cách sử dụng phần mềm quản lý "
+    "doanh nghiệp, nên không đưa ra số liệu hay thủ tục của lĩnh vực khác. Anh/chị nên tra cứu ở cơ quan quản lý lĩnh "
+    "vực đó. Nếu có phần thuế, hóa đơn hoặc hạch toán liên quan, anh/chị cứ hỏi, tôi tra cứu kèm căn cứ."
 )
 # A tax outside the served scope (tax_type OTHER, setting tax_qa_block_unlisted_tax); the taxes named come from
-# tax_codes, so the answer follows the corpus codes.
+# tax_codes, so the answer follows the corpus codes. The corpus holds the Law on import duty and the fuel rates of the
+# environment tax but no tariff, hence "chưa đủ" and not "chưa có" (held-out h45, 17/12).
 UNLISTED_TAX_ANSWER = (
-    "Em chỉ hỗ trợ câu hỏi về thuế trong hoạt động bán hàng của doanh nghiệp: "
+    "Em chưa trả lời được mức thuế hay cách tính của loại thuế này: kho văn bản của em chưa đủ biểu thuế và văn bản "
+    "hướng dẫn về nó, nên em không nêu con số để tránh sai. Anh/chị tra biểu thuế hiện hành (với hàng nhập khẩu là "
+    "theo mã HS và từng hiệp định thương mại) hoặc hỏi cơ quan thuế, hải quan quản lý. Em hỗ trợ được: "
     + ", ".join(tax_codes.DESCRIPTIONS[code] for code in tax_codes.TAXES)
-    + "; cùng hóa đơn, kê khai, nộp thuế, xử phạt và kế toán liên quan. Loại thuế trong câu hỏi chưa thuộc phạm vi này."
+    + "; cùng hóa đơn, kê khai, nộp thuế, xử phạt và kế toán liên quan. Cần phần nào trong số này cho cùng giao dịch, "
+    "anh/chị cứ hỏi tiếp."
 )
 NO_BASIS_ANSWER = "Chưa tìm thấy căn cứ pháp lý đủ liên quan trong kho văn bản để trả lời câu hỏi này."
 NO_GUIDE_ANSWER = "Chưa tìm thấy hướng dẫn thao tác phù hợp trong tài liệu hướng dẫn sử dụng."
@@ -139,9 +146,15 @@ def format_request_company(state: dict) -> str:
     return format_company(state.get("company_context")) + product_context(state)
 
 
+AMENDED_NOTE = ("\nĐIỀU NÀY ĐÃ CÓ VĂN BẢN SỬA ĐỔI trong NGUỒN: {labels}. Khoản, điểm nào văn bản đó sửa đổi, thay thế "
+                "hoặc bãi bỏ thì theo văn bản đó, không theo câu cũ tương ứng ở đây.")
+
+
 def format_context(chunks: list[dict[str, Any]]) -> str:
+    amended = amended_by(chunks)
     blocks = [
         f"[{c['label']}] {c['document_number']} — {c['structure_path']} ({c['document_title']})"
+        + (AMENDED_NOTE.format(labels=", ".join(amended[c["label"]])) if c.get("label") in amended else "")
         + (
             f"\nVăn bản sửa đổi; đối chiếu với: {c.get('amends_document_number') or 'văn bản gốc liên quan'}."
             if c.get("context_role") == "amendment"

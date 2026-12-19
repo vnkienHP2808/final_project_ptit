@@ -462,3 +462,34 @@ def test_the_same_clause_with_the_same_query_is_still_duplicate_work():
     value["units"] = [value["units"][0], copy]
     with pytest.raises(ValidationError, match="distinct UNIT_SOURCES"):
         bound_unit_schema({"current_turn_id": "u0", "question": QUESTION}).model_validate(value)
+
+
+class FiledUnderAnotherTax:
+    """The passage that answers is found only when the search is not limited to the tax of the turn."""
+
+    def __init__(self, other=.9):
+        self.filters, self.other = [], other
+
+    async def hybrid_search(self, query, keywords, **kwargs):
+        self.filters.append(kwargs["tax_types"])
+        return [retrieved("near", .1)] if kwargs["tax_types"] else [retrieved("right", self.other)]
+
+    async def rerank(self, query, candidates, top_k=None):
+        return candidates[:top_k]
+
+
+async def test_a_turn_that_found_nothing_under_its_tax_is_searched_once_without_it():
+    async def search(retrieval, tax_type="VAT"):
+        d = deps(None, retrieval)
+        d.settings = d.settings.model_copy(update={"enable_jev": False, "relevance_threshold": .5})
+        unit = {**deepcopy(UNITS[0]), "tax_type": tax_type}
+        return await make_nodes(d, None)["retrieve"]({**state(), "request_units": [unit]})
+
+    retrieval = FiledUnderAnotherTax()
+    found = await search(retrieval)
+    assert [c.chunk_id for c in found["candidates"]] == ["right"] and retrieval.filters == [["VAT"], None]
+    nothing = FiledUnderAnotherTax(other=.1)
+    assert (await search(nothing))["candidates"] == [] and len(nothing.filters) == 2  # once, then "not found"
+    unfiltered = FiledUnderAnotherTax()
+    await search(unfiltered, tax_type=None)
+    assert unfiltered.filters == [None]

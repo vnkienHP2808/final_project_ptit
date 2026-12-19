@@ -58,11 +58,15 @@ def same_request(state: dict, turn_ids: set[str]) -> set[str]:
     return turn_ids | {t for t, q in questions.items() if q in asked}
 
 
-def bound_unit_schema(state: dict, *, case_resolution: bool = False, normalize_search_metadata: bool = False):
+def bound_unit_schema(state: dict, *, case_resolution: bool = False, normalize_search_metadata: bool = False,
+                      legal_query: bool = False):
     from app.modules.tax_qa.workflows.rewrite_normalization import optimized_rewrite_base
     sources = {s["source_id"]: s for s in unit_sources(state)}
+    unit_fields: dict = {"source_id": (Literal[tuple(sources)], Field())}
+    if legal_query:  # domain/legal_query.py: the search text in the statutes' words, apart from `query`
+        unit_fields["legal_query"] = (str, Field(min_length=5, max_length=600))
     selected_type = create_model("SelectedUnit", __base__=CaseRequestUnit if case_resolution else RequestUnit,
-                                 source_id=(Literal[tuple(sources)], Field()))
+                                 **unit_fields)
     rewrite_base = UnitRewriteResult
     if normalize_search_metadata:
         # Preserve every justified fact instead of spending another completion

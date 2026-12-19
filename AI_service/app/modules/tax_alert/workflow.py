@@ -15,10 +15,10 @@ from pydantic import ValidationError
 from app.modules.tax_alert.application.ports import ScanDeps
 from app.modules.tax_alert.domain.rules import (
     CheckedVerdict,
-    ProductVerdicts,
+    ProductClasses,
     RuleVerdict,
     alert_severity,
-    check_verdict,
+    check_class,
     fingerprint,
     matching_tax_category,
     rule_verdict,
@@ -26,6 +26,7 @@ from app.modules.tax_alert.domain.rules import (
 )
 from app.prompts.registry import render_prompt
 from app.shared.errors import LLMError
+from app.shared.product_label import variant_label
 
 PAGE = 100  # ERPDataTool.products limit
 RULE_CONFIDENCE, MODEL_CONFIDENCE = 1.0, 0.8
@@ -87,9 +88,9 @@ async def scope_products(deps: ScanDeps, scope: dict) -> list[dict]:
 
 
 def product_line(product: dict) -> dict:
+    # No declared rate: the model classifies from what the product is, code compares (prompt v3).
     return {"product_id": product["id"], "name": product.get("name"), "description": product.get("description") or "",
-            "category": product.get("category"), "treatment": product.get("treatment"),
-            "rate": float(product["rate"]) if product.get("rate") is not None else None}
+            "label": variant_label(product.get("variants")), "category": product.get("category")}
 
 
 def context_text(entries: list[dict]) -> str:
@@ -127,12 +128,12 @@ def rule_finding(product: dict, verdict: RuleVerdict, sold: set[int], on_date: d
 
 async def evaluate_batch(deps: ScanDeps, batch: list[dict], sources: list[dict], on_date: date, trace=None) -> dict:
     # The system part (instructions and sources) is the same for every batch, so the provider caches it.
-    system, user = render_prompt("tax_alert_evaluate", "v1", on_date=on_date.isoformat(),
+    system, user = render_prompt("tax_alert_evaluate", "v3", on_date=on_date.isoformat(),
                                  context=context_text(sources),
                                  products=json.dumps([product_line(p) for p in batch], ensure_ascii=False))
-    result = await deps.gateway.structured_completion("answer", system, user, ProductVerdicts, trace=trace,
-                                                      node_name="tax_alert_evaluate", prompt_version="v1")
-    return {v.product_id: v for v in result.verdicts}
+    result = await deps.gateway.structured_completion("answer", system, user, ProductClasses, trace=trace,
+                                                      node_name="tax_alert_evaluate", prompt_version="v3")
+    return {c.product_id: c for c in result.classes}
 
 
 async def run_scan(deps: ScanDeps, scope: dict, job_id: str | None = None, trace=None) -> dict[str, Any]:
@@ -156,6 +157,7 @@ async def run_scan(deps: ScanDeps, scope: dict, job_id: str | None = None, trace
     if undecided:
         sources = await deps.sources.vat_rate_sources(on_date)
         quotes = {e["label"]: e["quotes"] for e in sources}
+        reduction_active = any(e.get("kind") == "reduction" for e in sources)
         size = deps.settings.tax_alert_batch_size
         for start in range(0, len(undecided), size):
             batch = undecided[start:start + size]
@@ -171,7 +173,7 @@ async def run_scan(deps: ScanDeps, scope: dict, job_id: str | None = None, trace
                 if verdict is None:
                     errors.append({"code": "verdict_missing", "product_ids": [product["id"]]})
                     continue
-                checked = check_verdict(verdict, product, quotes)
+                checked = check_class(verdict, product, quotes, reduction_active)
                 if checked.verdict == "mismatch":
                     findings.append(model_finding(product, checked, verdict.reasoning, sources, sold, on_date))
                 elif checked.verdict == "unsure":

@@ -93,6 +93,9 @@ async def test_amount_without_taxable_income_asks_that_field_then_completes_the_
                 "tax_type": "CIT", "inherit_date_from": None},
             "units": [{"source_id": source_id, "query": "Thuế TNDN phải nộp năm 2026",
                        "fallback_query": "Thuế suất và cách tính thuế TNDN", "tax_type": "CIT", "keywords": [],
+                       # rewrite v19 (optimized) with legal_query on by default answers this field too (Báo cáo 9.121)
+                       **({"legal_query": "Thuế thu nhập doanh nghiệp phải nộp của doanh nghiệp năm 2026"}
+                          if optimized else {}),
                        "application_intent": "apply_to_case"}]})
         if index == 2:
             gateway.set("verify", {"claim_evidence": [{"item_id": i, "supported": True, "citation_indices": [i],

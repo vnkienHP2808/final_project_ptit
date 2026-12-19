@@ -29,6 +29,12 @@ LEGAL_TERMS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(sàn|nền tảng)\s+(tự\s+)?(trừ|khấu trừ)[^.;,\n]{0,20}thuế"
                 r"|bị\s+(sàn|nền tảng)\s+(trừ|khấu trừ)", re.I),
      "khấu trừ, nộp thay thuế"),
+    # the heading of group 68104 in the list of 174/2025/NĐ-CP; a shelf or a machine for rent is not premises,
+    # and premises the company itself rents (an expense) are another question
+    (re.compile(r"\bcho\s+((?!tiền\b)[^\s.;,]+\s+){0,6}?thuê\s+(lại\s+)?(một\s+)?(góc\s+|ô\s+)?"
+                r"(quầy|gian\s+hàng|mặt\s+bằng|ki\s*-?\s*[oố]t|cửa\s+hàng|văn\s+phòng|nhà\s+kho|kho\s+bãi)"
+                r"|(quầy|gian\s+hàng|mặt\s+bằng)\s+cho\s+thuê", re.I),
+     "dịch vụ kinh doanh bất động sản, cho thuê nhà không để ở"),
 ]
 
 

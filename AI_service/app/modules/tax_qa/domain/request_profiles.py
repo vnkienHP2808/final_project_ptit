@@ -117,6 +117,15 @@ SHARED_REVIEW_CRITERIA = (
 )
 
 
+def asks_no_amount(state: dict) -> bool:
+    """The rewrite classified every request of the turn and none is an amount to compute: a deadline, a level the law
+    sets, a condition. The calculators that go by the words of the question then leave it to the law search: live
+    17/12 "khoản lỗ … được trừ vào những năm nào" was rewritten with "khi tính thuế TNDN" and asked for revenue."""
+    units = state.get("request_units", [])
+    kinds = [set(u.get("requested_kinds") or []) for u in units]
+    return bool(kinds) and all(kinds) and not set().union(*kinds) & {"monetary_amount", "formula"}
+
+
 def normalize_request_types(values: list[str] | None) -> list[RequestType]:
     selected = list(dict.fromkeys(value for value in (values or []) if value in PROFILES))
     return selected or ["general"]

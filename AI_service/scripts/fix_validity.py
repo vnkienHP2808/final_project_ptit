@@ -2,8 +2,9 @@
 
     uv run --no-sync python scripts/fix_validity.py            # dry run: reads only, prints what would change
     uv run --no-sync python scripts/fix_validity.py --apply    # writes, in one transaction
+    ... --plan scripts/validity_plan_2026-12-18.json           # another plan (default: validity_plan.json, October)
 
-The plan (`validity_plan.json`) lists each change with the clause of the repealing document that justifies it. The
+The plan lists each change with the clause of the repealing document that justifies it. The
 script never moves a date later and never touches rows that already end earlier. Retrieval reads both
 `legal_documents.effective_to` and `legal_chunks.effective_to`, so a document-level end is copied to its chunks.
 """
@@ -33,13 +34,18 @@ ARTICLE_SQL = text("""
     SELECT c.id::text, c.structure_path, c.effective_to
     FROM legal_chunks c JOIN legal_documents d ON d.id = c.document_id
     WHERE d.document_number = :number
-      AND substring(c.structure_path from '^Điều ([0-9]+)') = ANY(:articles)
+      AND c.structure_path ~ :pattern
       AND (c.effective_to IS NULL OR c.effective_to > :to)
 """)
 
 
-async def main(apply: bool) -> int:
-    plan = json.loads(PLAN.read_text(encoding="utf-8"))
+def path_pattern(item: dict) -> str:
+    """Regex on structure_path: the item's own `path_pattern` (a clause, an appendix), or its whole articles."""
+    return item.get("path_pattern") or f"^Điều ({'|'.join(str(n) for n in item['articles'])})([^0-9]|$)"
+
+
+async def main(apply: bool, plan_file: Path = PLAN) -> int:
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
     changed_docs = changed_chunks = 0
     async with get_session_factory()() as session:
         for item in plan["document_level"]:
@@ -74,12 +80,12 @@ async def main(apply: bool) -> int:
                 )
         for item in plan["article_level"]:
             to = date.fromisoformat(item["effective_to"])
-            articles = [str(n) for n in item["articles"]]
+            pattern = path_pattern(item)
             rows = (
-                await session.execute(ARTICLE_SQL, {"number": item["document"], "articles": articles, "to": to})
+                await session.execute(ARTICLE_SQL, {"number": item["document"], "pattern": pattern, "to": to})
             ).all()
             print(
-                f"ART  {item['document']} Điều {','.join(articles)} -> {to}: {len(rows)} chunks  [{item['evidence'][:70]}]"
+                f"ART  {item['document']} {pattern} -> {to}: {len(rows)} chunks  [{item['evidence'][:70]}]"
             )
             changed_chunks += len(rows)
             if apply and rows:
@@ -99,4 +105,6 @@ async def main(apply: bool) -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
-    sys.exit(asyncio.run(main(parser.parse_args().apply)))
+    parser.add_argument("--plan", type=Path, default=PLAN)
+    args = parser.parse_args()
+    sys.exit(asyncio.run(main(args.apply, args.plan)))

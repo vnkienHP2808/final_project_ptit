@@ -24,8 +24,9 @@ from tests.unit.test_tax_qa_graph import base_gateway, deps
 
 
 def flags(**extra):
+    # rewrite v20 (TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES, Báo cáo 9.123) is a separate flag: kept off here
     return Settings(_env_file=None, tax_qa_case_resolution_enabled=True,
-                    tax_qa_latency_optimization_enabled=True, **extra)
+                    tax_qa_latency_optimization_enabled=True, tax_qa_prompts_without_test_examples=False, **extra)
 
 
 def test_flag_selects_answer_v19_and_support_v18():

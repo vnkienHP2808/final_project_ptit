@@ -117,17 +117,31 @@ async def cited_passages(citations: list[dict]) -> list[str]:
     return out
 
 
-async def judge_one(gateway: LLMGateway, embedder: EmbeddingService, outcome: dict, question: str) -> dict:
+async def judge_one(
+    gateway: LLMGateway,
+    embedder: EmbeddingService,
+    outcome: dict,
+    question: str,
+    *,
+    passages: list[str] | None = None,
+    preface: str = "",
+    claims_system: str = CLAIMS_SYSTEM,
+    verify_system: str = VERIFY_SYSTEM,
+) -> dict:
+    """The defaults are the Bảng 3.7 judge; ragas_judge_dated passes its own passages, preface and prompts."""
     trace = TraceContext(flow="ragas_judge")
     answer = outcome["answer"]
-    passages = await cited_passages(outcome["citations"])
+    if passages is None:
+        passages = await cited_passages(outcome["citations"])
     claims = (
-        await gateway.structured_completion("judge", CLAIMS_SYSTEM, f"CÂU TRẢ LỜI:\n{answer}", Claims, trace)
+        await gateway.structured_completion("judge", claims_system, f"CÂU TRẢ LỜI:\n{answer}", Claims, trace)
     ).claims
     verdicts: list[Verdict] = []
     if claims:
-        user = "ĐOẠN TRÍCH:\n" + "\n\n".join(passages) + "\n\nNHẬN ĐỊNH:\n" + "\n".join(f"- {c}" for c in claims)
-        verdicts = (await gateway.structured_completion("judge", VERIFY_SYSTEM, user, Verdicts, trace)).verdicts
+        user = (
+            preface + "ĐOẠN TRÍCH:\n" + "\n\n".join(passages) + "\n\nNHẬN ĐỊNH:\n" + "\n".join(f"- {c}" for c in claims)
+        )
+        verdicts = (await gateway.structured_completion("judge", verify_system, user, Verdicts, trace)).verdicts
     gen = await gateway.structured_completion("judge", RELEVANCY_SYSTEM, f"CÂU TRẢ LỜI:\n{answer}", Generated, trace)
     vectors = await embedder.embed_batch([question, *gen.questions[:N_QUESTIONS]])
     sims = [cosine(vectors[0], v) for v in vectors[1:]]

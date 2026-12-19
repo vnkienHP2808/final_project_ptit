@@ -18,10 +18,11 @@ from tests.unit.test_tax_qa_graph import FakeRetrieval, base_gateway, deps, requ
 
 
 class FakeDecisions:
-    def __init__(self, *, scope=0.99, missing=False, bad_claims=(), scores=None, fail=None, intent="tax_question"):
+    def __init__(self, *, scope=0.99, missing=False, bad_claims=(), scores=None, fail=None, intent="tax_question",
+                 confidence=0.9):
         self.scope, self.missing, self.bad_claims, self.scores = scope, missing, bad_claims, scores
         self.fail = fail
-        self.intent = intent
+        self.intent, self.confidence = intent, confidence
         self.calls = []
 
     async def ask(self, state, questions, trace, node_name):
@@ -32,7 +33,7 @@ class FakeDecisions:
             return {
                 "scope": {"noul": self.scope},
                 "needs": {"noul": 0.99 if self.missing else 0.01},
-                "intent": {"choice": self.intent, "confidence": 0.9},
+                "intent": {"choice": self.intent, "confidence": self.confidence},
                 "tax": {"choice": "VAT", "confidence": 0.9},
                 "field": {"choice": "purpose" if self.missing else "none", "confidence": 0.9},
                 "evidence": {"choice": "C1" if self.missing and state["contexts"] else "none", "confidence": 0.9},
@@ -119,6 +120,17 @@ async def test_low_scope_ends_before_retrieval_and_generation():
     result = await run_tax_qa(request(), dependencies)
     assert result["status"] == "out_of_scope" and retrieval.search_calls == []
     assert not any(c["task"] == "answer" for c in dependencies.gateway.calls)
+
+
+async def test_sure_dialogue_is_left_to_the_conversation_step_whatever_the_scope_score():
+    async def route(**decisions):
+        guard = JevGuard(FakeDecisions(**decisions), Settings(_env_file=None))
+        return (await guard.jev_route_and_guard(context_state()))["intent"]
+
+    assert await route(scope=0.4, intent="conversation") == "conversation"
+    assert await route(scope=0.4, intent="conversation", confidence=0.6) == "out_of_scope"
+    assert await route(scope=0.4, intent="tax_question") == "out_of_scope"
+    assert await route(scope=0.4, intent="out_of_scope") == "out_of_scope"
 
 
 async def test_source_backed_missing_field_is_asked_using_system_text():
