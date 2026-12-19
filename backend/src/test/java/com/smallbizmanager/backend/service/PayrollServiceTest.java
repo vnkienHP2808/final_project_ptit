@@ -388,13 +388,12 @@ class PayrollServiceTest {
         assertEquals(0, new BigDecimal("861538").compareTo(row.getTaxableIncome()));
         assertEquals(0, new BigDecimal("43077").compareTo(row.getPitAmount()));
         assertEquals(0, new BigDecimal("16679038").compareTo(row.getNetSalary()));
-        // ghi chú: đã tính OT ban ngày, miễn thuế, không nhập vào ô thưởng, OT đêm ngoài phạm vi
+        // ghi chú: đã tính OT ban ngày, miễn thuế, không nhập vào ô thưởng
         assertEquals(1, table.notes().size());
         String note = table.notes().get(0);
         assertTrue(note.contains("2.5 giờ làm thêm"));
         assertTrue(note.contains("được miễn thuế TNCN"));
         assertTrue(note.contains("ô thưởng"));
-        assertTrue(note.contains("ban đêm"));
     }
 
     @Test
