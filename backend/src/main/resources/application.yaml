@@ -182,3 +182,8 @@ ai:
 sepay:
   webhook-secret: ${SEPAY_WEBHOOK_SECRET:}
   signature-header: X-SePay-Signature
+
+# Origin trình duyệt được gọi API; server thật đặt CORS_ALLOWED_ORIGINS=https://<tên miền>
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
