@@ -230,6 +230,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET}
       ATTENDANCE_INBOX: /data/attendance-inbox          
       SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     ports:
       - "8080:8080"
     volumes:
