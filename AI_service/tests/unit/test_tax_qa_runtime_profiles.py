@@ -36,7 +36,10 @@ def test_default_profile_matches_the_successful_saved_chat_and_dataclass_default
     assert versions.rewrite == prompts["rewrite_query"]
     assert versions.answer == prompts["generate_with_citation"]
     assert versions.support == prompts["verify_citation_support"]
-    assert versions == PromptVersions()
+    # intent v5 by default since 12/12 (TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES, Báo cáo 9.123); off gives the dataclass
+    assert versions == replace(PromptVersions(), intent="v5")
+    off = Settings(_env_file=None, tax_qa_prompts_without_test_examples=False)
+    assert current_prompt_versions(off) == PromptVersions()
 
 
 def test_experiment_is_explicit_and_not_added_to_stable_model_schemas():

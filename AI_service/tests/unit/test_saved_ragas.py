@@ -83,7 +83,7 @@ async def test_resume_keeps_successful_verdicts_and_previous_failure_history(inp
         json.dumps(
             {
                 "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
-                "judge": "google/gemini-2.5-pro",
+                "judge": saved_ragas.JUDGE_MODEL,
                 "prompts": saved_ragas.PROMPTS,
                 "judged": [original_verdict],
                 "failures": [{"id": "q1", "error_type": "ProviderFailure"}],
@@ -130,7 +130,7 @@ def test_resume_rejects_changed_inputs_or_judge_protocol(inputs, tmp_path, chang
     source, output = inputs
     body = {
         "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
-        "judge": "google/gemini-2.5-pro",
+        "judge": saved_ragas.JUDGE_MODEL,
         "prompts": saved_ragas.PROMPTS,
         "judged": [],
     }
@@ -139,7 +139,7 @@ def test_resume_rejects_changed_inputs_or_judge_protocol(inputs, tmp_path, chang
     old = tmp_path / "old.json"
     old.write_text(json.dumps(body), encoding="utf-8")
     with pytest.raises(ValueError, match="mismatch"):
-        saved_ragas.prepare(source, output, "google/gemini-2.5-pro", old)
+        saved_ragas.prepare(source, output, saved_ragas.JUDGE_MODEL, old)
     assert not output.exists()
 
 
@@ -164,7 +164,7 @@ def test_run_eval_all_50_dispatches_same_offline_judge_protocol(monkeypatch):
     run_eval.main()
     assert compare.await_args.args[3] == "all" and compare.await_args.args[-1] == "jev"
     assert judge.await_args.args[0].name == "compare_generators_all_synthetic_new.json"
-    assert judge.await_args.kwargs["judge"] == "google/gemini-2.5-pro"
+    assert judge.await_args.kwargs["judge"] == "anthropic/claude-haiku-5.5"
 
 
 def test_judge_only_command_does_not_invoke_graph_or_http(monkeypatch, tmp_path):

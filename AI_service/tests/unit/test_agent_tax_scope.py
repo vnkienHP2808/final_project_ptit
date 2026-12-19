@@ -11,9 +11,9 @@ from pydantic import ValidationError
 from app.infrastructure.llm.gateway import response_format_for
 from app.modules.tax_qa.domain.legal_terms import law_searches, legal_wording
 from app.modules.tax_qa.workflows.agent_answer import AgentAnswer
-from app.modules.tax_qa.workflows.agent_tools import ItemReview, TaxReview
+from app.modules.tax_qa.workflows.agent_tools import ItemLawReview, ItemReview, TaxReview
 from app.modules.tax_qa.workflows.nodes import make_nodes
-from app.modules.tax_qa.workflows.nodes.agent import item_gaps
+from app.modules.tax_qa.workflows.nodes.agent import SCOPE_REVIEWS, item_gaps
 from app.shared.errors import LLMError
 from app.tax_codes import ALL_CODES, DESCRIPTIONS
 from tests.unit.test_agent_answer import (
@@ -393,3 +393,132 @@ async def test_v4_searches_an_item_in_the_law_words_without_the_question_and_kee
     await research(ToolGateway([ANSWER5, ANSWER5], answer=[fees]), retrieval, tax_qa_agent_tax_scope_law_words=False,
                    **V4)
     assert retrieval.queries[-3].startswith("hóa đơn phí giao hàng\n")
+
+
+V5 = {"tax_qa_agent_tax_scope_prompt_version": "v5"}
+
+
+def law_review(items, asked, *searches, **steps):
+    """items: (name, law words) pairs"""
+    return {**item_review([], asked, *searches, **steps), "items": [{"name": n, "law_words": w} for n, w in items]}
+
+
+def test_v5_items_carry_the_law_words_the_model_wrote_in_the_order_of_the_items():
+    found = ItemLawReview.model_validate(law_review(
+        [("khoản X", "dịch vụ  loại một"), ("khoản Y", ""), ("khoản X", "lặp lại")], "INVOICE",
+        ("INVOICE", "hóa đơn khoản X"), ("INVOICE", "hóa đơn khoản Y")))
+    assert found.named_items() == ["khoản X", "khoản Y"]
+    assert found.item_law_words() == ["dịch vụ loại một", ""]  # spaces folded; a repeated name keeps the first words
+    assert found.searches()[:2] == [("INVOICE", "hóa đơn khoản X"), ("INVOICE", "hóa đơn khoản Y")]
+    wire = response_format_for(ItemLawReview)["json_schema"]
+    assert wire["strict"] and list(wire["schema"]["properties"]) == ["items", "areas", "asked", "searches", "steps"]
+    item = wire["schema"]["properties"]["items"]["items"]
+    item = wire["schema"]["$defs"][item["$ref"].split("/")[-1]] if "$ref" in item else item
+    assert list(item["properties"]) == ["name", "law_words"]
+    with pytest.raises(ValidationError):  # v4 items (plain strings) are not v5 items
+        ItemLawReview.model_validate(item_review(["khoản X"], "INVOICE", ("INVOICE", "a")))
+
+
+async def test_v5_searches_each_item_in_the_model_law_words_and_never_in_the_table():
+    retrieval = AreaSearches()
+    # "phí giao hàng" and "phí thẻ" are both in the v4 table; v5 uses only what the model wrote
+    fees = law_review([("phí giao hàng", "dịch vụ bưu chính"), ("phí thẻ", "")], "INVOICE",
+                      ("INVOICE", "hóa đơn phí giao hàng"), ("INVOICE", "hóa đơn phí thẻ"), ("CIT", "chi phí được trừ"))
+    gateway = ToolGateway([ANSWER5, ANSWER5], answer=[fees])
+    out = await research(gateway, retrieval, **V5)
+    lanes = retrieval.queries[-3:]
+    assert lanes[0] == "hóa đơn dịch vụ bưu chính"  # alone, as with the table
+    assert lanes[1].startswith("hóa đơn phí thẻ\n")  # no words: the model's own search, not the table's bank words
+    assert not any("ngân hàng" in q or "chuyển phát" in q for q in retrieval.queries)
+    tools = out["agent_searches"][0]["tools"]
+    assert tools[0]["written"] == "hóa đơn phí giao hàng" and "written" not in tools[1]
+    assert out["agent_searches"][0]["items"] == ["phí giao hàng", "phí thẻ"]
+
+    retrieval = AreaSearches()  # the law words off: the searches as the model wrote them, as for v4
+    await research(ToolGateway([ANSWER5, ANSWER5], answer=[fees]), retrieval, tax_qa_agent_tax_scope_law_words=False,
+                   **V5)
+    assert retrieval.queries[-3].startswith("hóa đơn phí giao hàng\n")
+
+
+def test_v5_prompt_asks_for_the_law_words_without_examples_and_keeps_the_v4_steps():
+    from app.prompts.registry import render_prompt
+
+    codes = "\n".join(f"- {c}: {DESCRIPTIONS[c]}" for c in ALL_CODES if c != "OTHER")
+    v4, _ = render_prompt("agent_tax_scope", "v4", codes=codes, company="{}", question="Q")
+    v5, user = render_prompt("agent_tax_scope", "v5", codes=codes, company="{}", question="Q")
+    assert "law_words" in v5 and "law_words" not in v4 and "Câu hỏi: Q" in user
+    assert v5.split("Bước 2")[1] == v4.split("Bước 2")[1]  # areas, asked, searches and steps unchanged
+    # none of the v4 table's everyday words is written into the rule
+    assert not any(word in v5.lower() for word in ("phí thẻ", "đồng phục", "voucher", "giao hàng", "hết hạn"))
+
+
+@pytest.mark.parametrize("text", ["cho hãng B thuê góc quầy",
+                                  "cho thuê gian hàng", "cho thuê lại một ki-ốt"])
+def test_premises_for_rent_are_searched_by_the_heading_of_the_list(text):
+    assert legal_wording(text) == ["dịch vụ kinh doanh bất động sản, cho thuê nhà không để ở"]
+
+
+@pytest.mark.parametrize("text", ["thuê nhân viên cửa hàng", "thuê máy lạnh cho cửa hàng",
+                                  "cho thuê kệ", "Tiền thuê mặt bằng trả cho ông A",
+                                  "trả cho ông A tiền thuê mặt bằng"])
+def test_other_rents_and_sales_are_not_premises(text):
+    assert legal_wording(text) == []
+
+
+def test_v6_asks_when_the_invoice_is_made_and_changes_nothing_else():
+    from app.prompts.registry import render_prompt
+
+    v4, _ = render_prompt("agent_tax_scope", "v4", codes="-", company="{}", question="Q")
+    v6, _ = render_prompt("agent_tax_scope", "v6", codes="-", company="{}", question="Q")
+    added = [line for line in v6.splitlines() if line not in v4.splitlines()]
+    assert len(added) == 2 and added[0].strip().startswith("Riêng INVOICE") and "thời điểm lập hóa đơn" in added[1]
+    assert [line for line in v6.splitlines() if line not in added] == v4.splitlines()
+
+
+def test_v6_runs_the_item_checklist_of_v4():
+    assert SCOPE_REVIEWS["v6"] is SCOPE_REVIEWS["v4"]
+
+
+class Companions(AreaSearches):
+    """Every passage found brings the heading of its own document along, as an annex does."""
+
+    async def expand_context(self, chunks, max_tokens=None, on_date=None, **kwargs):
+        return [c for seed in chunks for c in (seed, replace(seed, chunk_id=seed.chunk_id + "-heading"))]
+
+
+async def test_a_heading_that_comes_with_a_passage_does_not_take_the_place_of_the_next_passage():
+    # 17/12: the heading of the first annex found was counted as the second passage, and the list that answered was cut
+    gateway = ToolGateway([ANSWER5, ANSWER5], answer=[review(("VAT", "a"), ("CIT", "b"))])
+    out = await research(gateway, Companions(), **V3)
+    assert [c["chunk_id"] for c in out["agent_chunks"][1:]] == [
+        "VAT1", "VAT1-heading", "VAT2", "VAT2-heading", "CIT1", "CIT1-heading", "CIT2", "CIT2-heading"]
+
+
+class LongVat(AreaSearches):
+    async def hybrid_search(self, query, keywords, **kwargs):
+        rows = await super().hybrid_search(query, keywords, **kwargs)
+        return [replace(r, token_count=1100 if r.chunk_id.startswith("VAT") else 100) for r in rows]
+
+    async def passages_by_id(self, chunk_ids, on_date):
+        return [r for code in ("VAT", "CIT", "INVOICE") for r in await self.hybrid_search("", [], tax_types=[code])
+                if r.chunk_id in chunk_ids]
+
+
+TIGHT = {"max_context_tokens": 0, "tax_qa_agent_extra_context_tokens": 3000}
+
+
+@pytest.mark.parametrize(("prompt", "asked", "second"), [("v9", "VAT", True), ("v9", "CIT", False),
+                                                          ("v8", "VAT", False)])
+async def test_v9_what_was_asked_gets_its_second_passage_from_the_room_the_other_areas_left(prompt, asked, second):
+    scope = item_review(["khoản A"], asked, ("VAT", "a"), ("CIT", "b"), ("INVOICE", "c"))
+    out = await research(ToolGateway([ANSWER5, ANSWER5], answer=[scope]), LongVat(), **V4, **TIGHT,
+                         tax_qa_agent_prompt_version=prompt)
+    ids = {c["chunk_id"] for c in out["agent_chunks"]}
+    assert {"VAT1", "CIT1", "CIT2", "INVOICE1", "INVOICE2"} <= ids and ("VAT2" in ids) is second
+
+
+async def test_the_note_on_areas_leaves_out_duties_a_why_question_did_not_ask_for():
+    gateway = ToolGateway([ANSWER5, ANSWER5], answer=[review(("VAT", "a"), ("CIT", "b"))])
+    await research(gateway, AreaSearches(), **V3)
+    note = gateway.turns[0]["messages"][1]["content"]
+    assert "hỏi vì sao" in note and "chỉ kết luận lĩnh vực nào làm rõ lý do đó" in note

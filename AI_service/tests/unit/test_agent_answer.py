@@ -17,14 +17,17 @@ from app.modules.tax_qa.domain.clarification import QUESTIONS
 from app.modules.tax_qa.domain.products import product_snapshot
 from app.modules.tax_qa.domain.task_context import task_for_turn
 from app.modules.tax_qa.workflows.agent_answer import (
+    AMOUNT_LOST_NOTE,
     FIELD_GUIDE,
     AgentAnswer,
     AgentTurn,
     CheckResult,
+    amount_lost,
     checked_options,
     has_time,
     numbered,
     passage_entry,
+    point_lead,
     quote_blocks,
     quoted_chunks,
     readable,
@@ -180,10 +183,58 @@ def test_an_amount_must_be_in_the_question_or_the_cited_quote():
                   st("Xe giá 2 tỷ đồng vượt ngưỡng.", ("C1", CAR_Q))]
     kept, dropped = verify_statements(AgentTurn.model_validate(turn(statements=statements)), CHUNKS, "Q?")
     assert [k["text"] for k in kept] == ["Chỉ khấu trừ phần giá đến 1,6 tỷ đồng."]
-    assert dropped == [{"text": "Xe giá 2 tỷ đồng vượt ngưỡng.", "reason": "amount_not_in_quotes"}]
+    assert dropped == [{"text": "Xe giá 2 tỷ đồng vượt ngưỡng.", "reason": "amount_not_in_quotes",
+                        "amounts": [2_000_000_000]}]
     kept, _ = verify_statements(AgentTurn.model_validate(turn(statements=statements)), CHUNKS,
                                 "Mua xe giá 2 tỷ đồng thì sao?")
     assert len(kept) == 2
+
+
+# A point split at its semicolons (Nghị định 310/2025, Điều 1 khoản 14 điểm b, shortened): the fine in its first
+# quote, the user's case in its last (g2_034, 18/12).
+FINES = ("“3. Hành vi không lập hóa đơn theo quy định bị xử phạt như sau: a) Phạt cảnh cáo đối với hành vi không lập "
+         "hóa đơn đối với hàng mẫu; xuất hàng cho vay 01 số hóa đơn;\n"
+         "b) Phạt tiền từ 1.000.000 đồng đến 2.000.000 đồng trong trường hợp không lập hóa đơn đối với hàng mẫu;\n"
+         "hàng hóa dùng để cho, biếu, tặng;\n"
+         "xuất hàng cho vay từ 02 số hóa đơn đến dưới 10 số hóa đơn và trường hợp không lập hóa đơn khi bán hàng hóa, "
+         "cung cấp dịch vụ theo quy định 01 số hóa đơn;\n"
+         "c) Phạt tiền từ 2.000.000 đồng đến 10.000.000 đồng trong trường hợp không lập hóa đơn đối với hàng mẫu;\n"
+         "xuất hàng cho vay từ 10 số hóa đơn đến dưới 50 số hóa đơn và trường hợp không lập hóa đơn khi bán hàng hóa, "
+         "cung cấp dịch vụ theo quy định từ 02 số hóa đơn đến dưới 10 số hóa đơn;")
+FINE_QUOTES = quote_blocks(FINES)
+
+
+def fq(needle):
+    return next(i for i, q in enumerate(FINE_QUOTES, 1) if needle in q)
+
+
+def test_point_lead_finds_the_opening_quote_of_the_same_point_only():
+    one, two = fq("dịch vụ theo quy định 01 số hóa đơn"), fq("từ 02 số hóa đơn đến dưới 10 số hóa đơn;")
+    assert point_lead(FINE_QUOTES, one - 1) == fq("b) Phạt tiền") - 1
+    assert point_lead(FINE_QUOTES, two - 1) == fq("c) Phạt tiền") - 1
+    assert point_lead(FINE_QUOTES, fq("b) Phạt tiền") - 1) is None  # a point marker opens its own point
+    assert point_lead(FINE_QUOTES, 0) is None
+
+
+def test_an_item_of_a_split_point_reads_the_amounts_of_its_own_point():
+    sources = quoted_chunks([chunk("C1", FINES)])
+    one, lead = fq("dịch vụ theo quy định 01 số hóa đơn"), fq("b) Phạt tiền")
+    right = st("Không lập 01 hóa đơn khi bán hàng bị phạt từ 1.000.000 đồng đến 2.000.000 đồng.", ("C1", one))
+    other_point = st("Không lập 01 hóa đơn khi bán hàng bị phạt từ 2.000.000 đồng đến 10.000.000 đồng.", ("C1", one))
+    kept, dropped = verify_statements(AgentTurn.model_validate(turn(statements=[right, other_point])), sources, "Q?")
+    assert [k["text"] for k in kept] == [right["text"]]
+    assert kept[0]["refs"] == [["C1", lead], ["C1", one]]  # the citation shows the fine with the case
+    assert kept[0]["quotes"][0].startswith("b) Phạt tiền từ 1.000.000 đồng")
+    assert dropped[0]["reason"] == "amount_not_in_quotes" and dropped[0]["amounts"] == [10_000_000]
+
+
+def test_a_cited_quote_with_its_own_amount_or_its_lead_already_cited_is_not_doubled():
+    sources = quoted_chunks([chunk("C1", FINES)])
+    one, lead = fq("dịch vụ theo quy định 01 số hóa đơn"), fq("b) Phạt tiền")
+    both = st("Mức phạt từ 1.000.000 đồng đến 2.000.000 đồng.", ("C1", lead), ("C1", one))
+    alone = st("Mức phạt từ 1.000.000 đồng đến 2.000.000 đồng.", ("C1", lead))
+    kept, _ = verify_statements(AgentTurn.model_validate(turn(statements=[both, alone])), sources, "Q?")
+    assert [k["refs"] for k in kept] == [[["C1", lead], ["C1", one]], [["C1", lead]]]
 
 
 def test_options_keep_only_valid_sources_and_need_at_least_two():
@@ -900,6 +951,34 @@ async def test_v2_keeps_the_draft_answer_of_a_search_turn_that_is_cut():
 
 
 # --- prompt v5 (spec 2026-11-18-agent-tools): native tool calling, the answer is an AgentAnswer
+ASKED_AMOUNT = [{"kind": "monetary_amount", "evidence": "bị phạt bao nhiêu tiền"}]
+AMOUNT_DROP = [{"text": "Phạt từ 1.000.000 đồng đến 2.000.000 đồng.", "reason": "amount_not_in_quotes",
+                "amounts": [1_000_000]}]
+
+
+def test_amount_lost_only_when_the_asked_amount_was_removed_and_none_is_left():
+    side = ["Nếu người mua yêu cầu, công ty còn bị buộc lập hóa đơn."]
+    assert amount_lost(ASKED_AMOUNT, AMOUNT_DROP, side)
+    assert not amount_lost(ASKED_AMOUNT, AMOUNT_DROP, [*side, "Phạt từ 2.000.000 đồng đến 5.000.000 đồng."])
+    assert not amount_lost([{"kind": "eligibility", "evidence": "có được"}], AMOUNT_DROP, side)
+    assert not amount_lost(ASKED_AMOUNT, [{**AMOUNT_DROP[0], "reason": "citation_not_in_sources"}], side)
+    assert not amount_lost(ASKED_AMOUNT, [], side)  # the law states no amount: nothing was removed
+
+
+async def test_the_answer_says_the_asked_amount_is_not_concluded_when_it_was_removed():
+    kept = [{"text": "Được khấu trừ khi có hóa đơn hợp pháp.", "refs": [["C1", INVOICE_Q]],
+             "quotes": [quote_blocks(CONTENT)[INVOICE_Q - 1]]}]
+    state = agent_state(agent_chunks=quoted_chunks([chunk()]), agent_turn=ANSWER, agent_kept=kept,
+                        agent_dropped=AMOUNT_DROP, agent_review={"flagged": [], "revised": True},
+                        agent_searches=[], requested_outputs=ASKED_AMOUNT)
+    respond = make_nodes(agent_deps(ToolGateway([])), None)["agent_respond"]
+    out = (await respond(state))["response"]
+    assert out["status"] == "answered" and out["answer"].endswith(AMOUNT_LOST_NOTE)
+    assert out["needs_expert"] and out["confidence"] <= 0.3
+    plain = (await respond({**state, "requested_outputs": []}))["response"]
+    assert AMOUNT_LOST_NOTE not in plain["answer"] and plain["confidence"] == 0.8
+
+
 V5 = {"tax_qa_agent_prompt_version": "v5"}
 V5_READ = {**V5, "tax_qa_agent_tools": ["search_law", "read_article"]}
 
@@ -1376,3 +1455,100 @@ def test_no_part_of_the_answer_shows_a_sentence_label():
     none = build_response_fields(final.model_copy(update={"clarification": None}), [], [], None, sources, [])
     for text in (out["answer"], none["answer"]):
         assert "[Q" not in text and "Trường hợp nêu tại " + CHUNKS[0]["structure_path"] in text
+
+
+V9_READ = {**V5_READ, "tax_qa_agent_prompt_version": "v9", "max_context_tokens": 0,
+           "tax_qa_agent_extra_context_tokens": 0}
+
+
+async def test_v9_an_article_the_agent_names_is_read_when_the_searches_left_no_room():
+    read = [call("read_article", document_number="99/2099/TT-TEST", article=7, clause=None)]
+    gateway = ToolGateway([read, ANSWER5])
+    out = await research(gateway, ArticleRetrieval(), **V9_READ)
+    assert [c["structure_path"] for c in out["agent_chunks"]][1:] == ["Điều 7"]
+    gateway = ToolGateway([read, ANSWER5])
+    out = await research(gateway, ArticleRetrieval(), **{**V9_READ, "tax_qa_agent_prompt_version": "v8"})
+    assert len(out["agent_chunks"]) == 1 and "dài hơn chỗ còn lại" in tool_messages(gateway.turns[1])[0]["content"]
+
+
+async def test_v9_the_reserve_is_spent_once():
+    read = [call("read_article", document_number="99/2099/TT-TEST", article=7, clause=c) for c in (1, 2)]
+    size = retrieved("k7a", 1.0, path="Điều 7 > Khoản 1", content=ARTICLE).token_count
+    gateway = ToolGateway([read, ANSWER5])
+    out = await research(gateway, ArticleRetrieval(), **V9_READ, tax_qa_agent_read_reserve_tokens=size)
+    assert len(out["agent_chunks"]) == 2
+
+
+async def test_v9_a_passage_left_out_for_lack_of_room_is_named_to_the_agent():
+    gateway = ToolGateway([[call("search_law", **SEARCH)], ANSWER5])
+    await research(gateway, ArticleRetrieval(), **V9_READ)
+    note = tool_messages(gateway.turns[1])[0]["content"]
+    assert "không còn chỗ" in note and "Điều 9 " in note
+
+
+class CrowdedRetrieval(SearchRetrieval):
+    """The search finds one passage; it fits the tokens kept aside for named articles, not the searches' own room."""
+
+    async def passages_by_id(self, ids, on_date):
+        return [retrieved(i, .9, path="Điều 9", content=FOUND) for i in ids if i == "k9"]
+
+
+async def test_v9_a_search_left_out_for_lack_of_room_still_brings_its_best_passage():
+    gateway = ToolGateway([[call("search_law", **SEARCH)], ANSWER5])
+    out = await research(gateway, CrowdedRetrieval(), **V9_READ)
+    assert [c["structure_path"] for c in out["agent_chunks"]][1:] == ["Điều 9"]
+    assert "Đã thêm vào NGUỒN" in tool_messages(gateway.turns[1])[0]["content"]
+    gateway = ToolGateway([[call("search_law", **SEARCH)], ANSWER5])
+    out = await research(gateway, CrowdedRetrieval(), **{**V9_READ, "tax_qa_agent_prompt_version": "v8"})
+    assert len(out["agent_chunks"]) == 1
+
+
+def related_fields(statements=(), review=None, **wire):
+    from app.modules.tax_qa.workflows.agent_answer import AgentTurnV10
+
+    current = AgentTurnV10.model_validate(turn(statements=list(statements), **wire))
+    kept, dropped = verify_statements(current, CHUNKS, "Q?")
+    return build_response_fields(current, kept, dropped, review, CHUNKS, [])
+
+
+def test_v10_a_gap_beside_the_question_keeps_the_answer_off_the_expert_list():
+    from app.modules.tax_qa.workflows.agent_answer import RELATED_MISSING_HEADING
+    from app.modules.tax_qa.workflows.nodes.agent import RELATED_GAP_CONFIDENCE
+
+    out = related_fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, missing_related=["kê khai"])
+    assert out["status"] == "answered" and out["needs_expert"] is False
+    assert out["confidence"] == RELATED_GAP_CONFIDENCE
+    assert out["answer"] == f"{GOOD['text']} [C1]\n\n{RELATED_MISSING_HEADING}kê khai"
+
+
+def test_v10_a_gap_in_what_was_asked_still_goes_to_an_expert():
+    out = related_fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, missing=["mức phạt"],
+                         missing_related=["kê khai"])
+    assert out["needs_expert"] is True and out["confidence"] == INSUFFICIENT_CONFIDENCE_CAP
+    assert "Nguồn trong kho chưa có: mức phạt" in out["answer"]
+
+
+def test_v10_no_gap_at_all_is_the_full_confidence():
+    from app.modules.tax_qa.workflows.nodes.agent import ANSWERED_CONFIDENCE
+
+    out = related_fields([GOOD], {"verdicts": [], "flagged": [], "revised": False}, missing_related=[])
+    assert out["needs_expert"] is False and out["confidence"] == ANSWERED_CONFIDENCE
+
+
+def test_v10_schema_requires_the_related_field_and_v9_rejects_it():
+    from app.modules.tax_qa.workflows.agent_answer import AgentAnswerV10, AgentTurnV10
+
+    with pytest.raises(ValidationError):
+        AgentTurnV10.model_validate(turn())
+    with pytest.raises(ValidationError):
+        AgentTurn.model_validate(turn(missing_related=[]))
+    final = {k: v for k, v in turn(missing_related=["x"]).items() if k != "searches"}
+    assert AgentAnswerV10.model_validate(final).as_turn().missing_related == ["x"]
+
+
+def test_v10_prompts_tell_asked_gaps_from_related_ones():
+    from pathlib import Path
+
+    for name in ("agent_answer", "agent_revise"):
+        text = (Path(__file__).parents[2] / "app/prompts" / f"{name}.v10.md").read_text(encoding="utf-8")
+        assert "missing_related" in text and "CHỈ phần người dùng hỏi" in text and "Câu hỏi có/không" in text

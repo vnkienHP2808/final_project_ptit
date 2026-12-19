@@ -204,10 +204,10 @@ async def test_optimized_prompts_still_ask_for_unknown_case_and_reject_supported
 
 
 def test_latency_flag_keeps_explicit_rollback_versions():
-    assert current_prompt_versions(Settings(_env_file=None, tax_qa_case_resolution_enabled=True,
-        tax_qa_latency_optimization_enabled=True)).rewrite == "v19"
-    assert current_prompt_versions(Settings(_env_file=None, tax_qa_case_resolution_enabled=True,
-        tax_qa_latency_optimization_enabled=False)).rewrite == "v18"
+    # rewrite v20 (TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES, Báo cáo 9.123) is a separate flag: kept off here
+    plain = {"_env_file": None, "tax_qa_case_resolution_enabled": True, "tax_qa_prompts_without_test_examples": False}
+    assert current_prompt_versions(Settings(**plain, tax_qa_latency_optimization_enabled=True)).rewrite == "v19"
+    assert current_prompt_versions(Settings(**plain, tax_qa_latency_optimization_enabled=False)).rewrite == "v18"
 
 
 @pytest.mark.parametrize("count", [9, 12])

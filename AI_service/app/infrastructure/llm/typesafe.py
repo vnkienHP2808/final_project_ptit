@@ -103,7 +103,7 @@ class TypeSafeDecisionClient:
                     node_name,
                     started,
                     model_name=result.model,
-                    prompt_version="jev_guard.v7",
+                    prompt_version="jev_guard.v9",
                     input_tokens=result.usage.input_tokens or 0,
                     output_tokens=result.usage.output_tokens or 0,
                     estimated_cost=cost,
@@ -134,7 +134,7 @@ class TypeSafeDecisionClient:
                     node_name,
                     started,
                     model_name=self.settings.jev_model,
-                    prompt_version="jev_guard.v7",
+                    prompt_version="jev_guard.v9",
                     cost_known=not attempted,
                     output_excerpt=f"{failure_detail}JEV decision did not complete; billing unknown."
                     if attempted

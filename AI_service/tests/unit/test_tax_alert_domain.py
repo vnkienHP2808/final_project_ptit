@@ -7,8 +7,10 @@ import pytest
 
 from app.modules.tax_alert.domain.rules import (
     FeedbackState,
+    ProductClass,
     ProductVerdict,
     alert_severity,
+    check_class,
     check_verdict,
     fingerprint,
     matching_tax_category,
@@ -130,3 +132,37 @@ def test_the_summary_counts_by_severity_and_category():
     assert "12 sản phẩm" in text and "3 cảnh báo" in text and "1 mức cao" in text and "2 mức trung bình" in text
     assert "Đồ uống (2)" in text and "Bánh kẹo (1)" in text and "2 sản phẩm" in text
     assert scan_summary(scanned=5, alerts=[], unsure=0).startswith("Đã quét 5 sản phẩm: không có cảnh báo")
+
+
+def klass(group, excluded=None, basis=(("C1", 1),)):
+    return ProductClass(product_id=7, group=group, excluded_from_reduction=excluded,
+                        basis=[{"label": label, "quote_index": q} for label, q in basis], reasoning="r")
+
+
+@pytest.mark.parametrize(("cls", "reduction", "current", "expected"), [
+    (klass("rate_10", False), True, "8", ("ok", None)),           # reduced 10% -> 8%, as declared
+    (klass("rate_10", True), True, "10", ("ok", None)),           # excluded from the reduction: stays 10%
+    (klass("rate_10", True), True, "8", ("mismatch", Decimal(10))),
+    (klass("rate_10", False), True, "10", ("mismatch", Decimal(8))),
+    (klass("rate_10", None), True, "8", ("unsure", None)),        # exclusion not known: no guess
+    (klass("rate_10", False), False, "8", ("mismatch", Decimal(10))),  # no reduction in force on the scan date
+    (klass("rate_5"), True, "5", ("ok", None)),                   # 5% goods are not reduced
+    (klass("rate_5"), True, "8", ("mismatch", Decimal(5))),
+])
+def test_code_turns_the_class_into_the_rate_due(cls, reduction, current, expected):
+    checked = check_class(cls, product(rate=Decimal(current)), SOURCES, reduction)
+    assert (checked.verdict, checked.suggested_rate) == expected
+
+
+def test_a_class_without_a_real_quote_or_unsure_raises_nothing():
+    unknown_quote = klass("rate_5", basis=(("C9", 1),))
+    assert check_class(unknown_quote, product(), SOURCES, True).reason == "citation_not_in_sources"
+    assert check_class(klass("unsure"), product(), SOURCES, True).verdict == "unsure"
+    assert check_class(klass("rate_10", None), product(), SOURCES, True).reason == "reduction_unknown"
+
+
+def test_not_subject_matches_either_untaxed_treatment():
+    assert check_class(klass("not_subject"), product(treatment="NOT_SUBJECT", rate=Decimal(0)), SOURCES, True
+                       ).verdict == "ok"
+    checked = check_class(klass("not_subject"), product(), SOURCES, True)
+    assert (checked.verdict, checked.suggested_treatment) == ("mismatch", "EXEMPT")

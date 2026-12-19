@@ -101,9 +101,11 @@ def configured(gateway=None):
 
 
 def test_flag_selects_new_versions_and_legacy_flag_keeps_prior_versions():
-    assert current_prompt_versions(Settings(_env_file=None, tax_qa_case_resolution_enabled=True)) == (
-        current_prompt_versions(Settings(_env_file=None)).__class__(rewrite="v18", answer="v16", support="v16"))
-    assert current_prompt_versions(Settings(_env_file=None, tax_qa_request_units_enabled=True)).rewrite == "v17"
+    # intent v5 (TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES, Báo cáo 9.123) is a separate flag: kept off here
+    plain = {"_env_file": None, "tax_qa_prompts_without_test_examples": False}
+    assert current_prompt_versions(Settings(**plain, tax_qa_case_resolution_enabled=True)) == (
+        current_prompt_versions(Settings(**plain)).__class__(rewrite="v18", answer="v16", support="v16"))
+    assert current_prompt_versions(Settings(**plain, tax_qa_request_units_enabled=True)).rewrite == "v17"
 
 
 def test_case_rewrite_requires_intent_per_unit_without_breaking_legacy_schema():
@@ -373,7 +375,9 @@ async def test_full_graph_missing_attribute_then_confirmed_fact_completes_same_t
                 "clarification", "related_turn_ids": [] if index == 1 else ["u1"], "facts": [], "fact_ids": [],
                 "tax_type": "VAT", "inherit_date_from": None}, "units": [{"source_id": source_id,
                     "query": "Quy tắc cho hàng chưa chế biến", "fallback_query": "Phân loại hàng theo mức chế biến",
-                    "tax_type": "VAT", "keywords": [], "application_intent": "apply_to_case"}]})
+                    "tax_type": "VAT", "keywords": [], "application_intent": "apply_to_case",
+                    # rewrite v19 (optimized) with legal_query on by default answers this field too (Báo cáo 9.121)
+                    **({"legal_query": "Quy tắc áp dụng cho hàng hóa chưa qua chế biến"} if optimized else {})}]})
         if index == 2:
             gateway.set("verify", {"claim_evidence": [{"item_id": 1, "supported": True,
                 "citation_indices": [1], "reason": ""}], "caveat_evidence": [], "source_conflicts": [],

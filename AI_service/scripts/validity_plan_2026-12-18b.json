@@ -1,0 +1,35 @@
+{
+ "_note": "Bổ sung 18/12/2026 sau RAGAS bộ vàng mới (Báo cáo 9.146, 9.147). Chỉ đóng các Điều bị bãi bỏ toàn bộ; khoản, điểm bị bãi bỏ hoặc thay một phần không đóng cả đoạn (đoạn còn chứa phần đang hiệu lực), Agent được báo qua ghi chú 'đã có văn bản sửa đổi' trong NGUỒN. Bổ sung cùng ngày, người dùng duyệt: các Điều bị thay nguyên điều (Điều 19, 27, 31 NĐ 125/2020; Điều 13 NĐ 10/2022).",
+ "document_level": [],
+ "article_level": [
+  {
+   "document": "125/2020/NĐ-CP",
+   "articles": [
+    20,
+    21,
+    23,
+    34
+   ],
+   "effective_to": "2026-01-16",
+   "evidence": "Nghị định 310/2025/NĐ-CP Điều 2 khoản 2: 'Bãi bỏ khoản 2 Điều 7; điểm b khoản 1 Điều 16; Điều 20; Điều 21; khoản 1, điểm a khoản 3 Điều 22; Điều 23; ... Điều 34 và khoản 2 Điều 35 của Nghị định số 125/2020/NĐ-CP'; Điều 4 khoản 1: hiệu lực từ 16/01/2026."
+  },
+  {
+   "document": "125/2020/NĐ-CP",
+   "articles": [
+    19,
+    27,
+    31
+   ],
+   "effective_to": "2026-01-16",
+   "evidence": "Nghị định 310/2025/NĐ-CP Điều 1 khoản 12 'Sửa đổi, bổ sung Điều 19 như sau', khoản 17 'Sửa đổi Điều 27 như sau', khoản 18 'Sửa đổi, bổ sung Điều 31 như sau' (thay nguyên điều); Điều 4 khoản 1: hiệu lực từ 16/01/2026."
+  },
+  {
+   "document": "10/2022/NĐ-CP",
+   "articles": [
+    13
+   ],
+   "effective_to": "2025-07-01",
+   "evidence": "Nghị định 175/2025/NĐ-CP Điều 1 khoản 8 'Sửa đổi, bổ sung Điều 13 như sau' (thay nguyên điều); hiệu lực từ 01/07/2025."
+  }
+ ]
+}

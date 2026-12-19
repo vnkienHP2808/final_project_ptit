@@ -48,10 +48,19 @@ class PromptVersions:
     support: str = "v7"
     intent: str = "v4"
     rewrite: str = "v6"
-    clarify: str = "v2"
+    clarify: str = "v4"
     missing_info: str = "v1"
-    conversation: str = "v2"
-    conversation_reply: str = "v2"
+    conversation: str = "v3"
+    conversation_reply: str = "v3"
+
+
+# v20 is v19 without the examples written from test questions (Báo cáo 9.123): same schema and code paths
+REWRITE_SAME_AS = {"v20": "v19"}
+
+
+def rewrite_logic(version: str) -> str:
+    """The rewrite version whose code paths a rewrite prompt version follows."""
+    return REWRITE_SAME_AS.get(version, version)
 
 
 @dataclass

@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     # MCP server (spec 2026-11-18-agent-tools): expose the ERP read tools (products, monthly figures) to MCP clients.
     mcp_erp_tools_enabled: bool = False
     redis_url: str = "redis://localhost:6380/0"
+    # Without these a Redis that accepts the connection but never answers held a request until the OS gave up (~2 min
+    # on Linux), and on Windows each refused connection to localhost took ~4 s. The worker's blocking read waits its
+    # block time on top of the command timeout.
+    redis_connect_timeout_s: float = Field(default=0.5, gt=0)
+    redis_command_timeout_s: float = Field(default=1.0, gt=0)
     jobs_stream: str = "ai:jobs"
     events_stream: str = "ai:events"
     consumer_group: str = "ai-workers"
@@ -152,12 +157,16 @@ class Settings(BaseSettings):
     # (research 2026-11-17-user-memory-research, decided 17/11); each user may still turn theirs off.
     tax_qa_user_memory_enabled: bool = True
     tax_qa_agent_extra_context_tokens: int = Field(default=3000, ge=0)  # beyond max_context_tokens, for searches
+    # Prompt v9: kept aside for read_article, so the passages found first never push out an article the agent names
+    # (LangSmith traces of 17/12: Điều 12 68/2026/NĐ-CP, 921 tokens, refused). 3 in 4 articles are under 1500 tokens.
+    # 6000: a penalty article of 125/2020/NĐ-CP comes with its four amending decrees, ~5300 tokens together.
+    tax_qa_agent_read_reserve_tokens: int = Field(default=6000, ge=0)
     # agent_answer/agent_revise prompt. v2 (experiment 11/11) adds one rule: every statement cites a source and what
     # the source lacks goes to `missing`, not to an uncited statement that code drops silently. v4 (step 2, 15/11) is
     # v2 in ReAct/IRCoT form: a turn that still searches writes only cases and searches, the last turn the answer.
     # v5 (spec 2026-11-18-agent-tools) is v4 with native tool calling: the model calls the tools listed in
     # tax_qa_agent_tools through the API instead of writing searches, and answers in strict JSON when done.
-    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5", "v6", "v7", "v8"] = "v1"
+    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10"] = "v1"
     # v5 only: the tools offered, in order (agent_tools.TOOLS). One list, so a measurement changes only the tools.
     # "search_web" (spec 2026-11-20-web-search) is offered only after the corpus fell short, and only with a key and
     # a domain list below.
@@ -214,10 +223,26 @@ class Settings(BaseSettings):
     # v2 (default): aspects within a tax too (settlement, payment in kind…), FULL50 scope v1 1/10
     # v3: a verdict on every area, passages reserved for each, a tax without a conclusion sent back once (2026-12-09)
     # v4: v3 and the items the question names, each with its own search and conclusion (2026-12-09)
-    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2", "v3", "v4"] = "v2"
+    # v5: v4 with the law's words of each item written by the model, in place of the table domain/legal_terms.py
+    # (OVERFIT_AUDIT_20261211 part C, Báo cáo 9.128); not measured yet
+    # v6: v4 and, where the company sells or supplies, the invoice search asks when the invoice is made (2026-12-17);
+    # not measured yet
+    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2", "v3", "v4", "v5", "v6"] = "v2"
     # v4: an item named in everyday words ("phí thanh toán thẻ") is searched in the law's words alone
     # (domain/legal_terms.py); in the asker's words the passage ruling on it stayed out of the 30 candidates
     tax_qa_agent_tax_scope_law_words: bool = True
+    # Expert cases carry the passages they cited into NGUỒN (CASE_STORE_20261127 round 2). Off: a case is guidance only,
+    # as before 10/12; kept to switch it off fast and to measure 032 and 037 with it on and off
+    tax_qa_agent_case_sources: bool = True
+    # Rewrite v19: each unit also gets `legal_query`, the same request in the statutes' words, searched as its own lane
+    # and interleaved with the unit's search (LEGAL_QUERY_20261211). `query` stays in the asker's words: the v19 rules
+    # that keep it faithful made the search miss passages phrased in the law's terms.
+    # On after two holdout runs (Báo cáo 9.121); false to switch it off fast
+    tax_qa_rewrite_legal_query: bool = True
+    # intent v5 / rewrite v20: v4 / v19 without the examples written from test questions (gqa_016, the multi-turn set,
+    # routing cases; OVERFIT_AUDIT_20261211). On since 12/12 after one run with no drop (Báo cáo 9.123);
+    # false to switch off
+    tax_qa_prompts_without_test_examples: bool = True
     # Luồng 2 (spec 2026-11-19-tax-alert-scan): the tax_scan job. Off: the job fails with HANDLER_NOT_IMPLEMENTED.
     tax_alert_scan_enabled: bool = False
     tax_alert_batch_size: int = Field(default=10, ge=1, le=25)  # products per model call
@@ -289,7 +314,7 @@ class Settings(BaseSettings):
     tax_qa_conversation_stream_enabled: bool = False
     # v2 tells the streamed reply the remembered address before it writes (live 22/11: v1 replies were re-addressed
     # after streaming, so the saved text differed from the shown one). v1 kept for measurement provenance.
-    tax_qa_conversation_reply_prompt_version: Literal["v1", "v2"] = "v2"
+    tax_qa_conversation_reply_prompt_version: Literal["v1", "v2", "v3"] = "v3"
     enable_jev: bool = False
     jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"
     jev_model: Literal["jev-1.14"] = "jev-1.14"

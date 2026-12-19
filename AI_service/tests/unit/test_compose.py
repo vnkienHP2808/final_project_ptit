@@ -31,6 +31,8 @@ def test_platform_services_and_internal_only_ai_ports():
 def test_ai_environment_points_at_platform_services_and_references_secrets():
     env = services()["ai-service"]["environment"]
     assert env["SPRING_BOOT_CALLBACK_URL"] == "http://backend:8080/internal/ai/callback"
+    assert (env["REDIS_CONNECT_TIMEOUT_S"], env["REDIS_COMMAND_TIMEOUT_S"]) == (
+        "${REDIS_CONNECT_TIMEOUT_S:-0.5}", "${REDIS_COMMAND_TIMEOUT_S:-1.0}")
     assert env["REDIS_URL"] == "redis://redis:6379/0" and env["MINIO_ENDPOINT"] == "minio:9000"
     assert "@postgres:5432/" in env["ERP_READ_DATABASE_URL"] and "@ai-postgres:5432/ai" in env["DATABASE_URL"]
     assert env["ALLOW_SERVICE_PRINCIPALS"] == "false"
@@ -109,12 +111,12 @@ def test_erp_tax_inputs_load_after_the_seed_and_ship_with_ai_init():
     assert {"ai_payroll_monthly", "supplier_payments"} <= set(INPUT_TABLES) and "payrolls" not in INPUT_TABLES
 
 
-def test_ai_runs_agent_prompt_v8_with_its_tools_by_default():
-    # v8 (23/11): v7 + the provincial-rule gate; its tools include web search and the confirmed-action proposals
+def test_ai_runs_agent_prompt_v10_with_its_tools_by_default():
+    # v10 (19/12, Báo cáo 9.151): v9 + gaps only for what was asked, related gaps apart; same tools
     for name in ("ai-service", "ai-worker"):
         env = services()[name]["environment"]
         key = "TAX_QA_AGENT_PROMPT_VERSION"
-        assert env[key] == f"${{AI_{key}:-${{{key}:-v8}}}}"
+        assert env[key] == f"${{AI_{key}:-${{{key}:-v10}}}}"
         assert all(tool in env["TAX_QA_AGENT_TOOLS"] for tool in ("search_web", "propose_product_tax"))
 
 
@@ -123,5 +125,7 @@ def test_ai_runs_tax_scope_v4_with_law_words_by_default():
     for name in ("ai-service", "ai-worker"):
         env = services()[name]["environment"]
         for key, value in (("TAX_QA_AGENT_TAX_SCOPE", "true"), ("TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION", "v4"),
-                           ("TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS", "true")):
+                           ("TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS", "true"), ("TAX_QA_AGENT_CASE_SOURCES", "true"),
+                           ("TAX_QA_REWRITE_LEGAL_QUERY", "true"),
+                           ("TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES", "true")):
             assert env[key] == f"${{AI_{key}:-${{{key}:-{value}}}}}"

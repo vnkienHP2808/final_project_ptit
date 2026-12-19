@@ -6,7 +6,7 @@ import time
 from datetime import date
 from typing import Any
 
-from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps
+from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps, rewrite_logic
 from app.modules.tax_qa.domain.answer_requirements import format_requirements
 from app.modules.tax_qa.domain.citations import (
     resolve_quote_selections,
@@ -103,8 +103,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 "Trả lại toàn bộ phản hồi đúng schema để hệ thống kiểm tra lại mọi nhận định."
             )
         contexts = state.get("context_chunks", [])
-        if versions.rewrite in {"v17", "v18", "v19"}:
-            quote_factory = source_quote_blocks_v2 if versions.rewrite == "v19" else source_quote_blocks
+        if rewrite_logic(versions.rewrite) in {"v17", "v18", "v19"}:
+            quote_factory = source_quote_blocks_v2 if rewrite_logic(versions.rewrite) == "v19" else source_quote_blocks
             contexts = [{**c, "quote_choices": quote_factory(c["content"])} for c in contexts]
         rendered_contexts = contexts
         if answer_version in {"v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15",

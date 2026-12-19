@@ -105,6 +105,16 @@ __all__ = [
 
 def current_prompt_versions(settings: Settings | None = None) -> PromptVersions:
     """One source for runtime snapshots and evaluation provenance."""
+    active = settings or get_settings()
+    versions = flag_prompt_versions(active)
+    if active.tax_qa_prompts_without_test_examples:  # Báo cáo 9.123: same prompts minus examples from test questions
+        versions = replace(versions, intent="v5" if versions.intent == "v4" else versions.intent,
+                           rewrite="v20" if versions.rewrite == "v19" else versions.rewrite)
+    return versions
+
+
+def flag_prompt_versions(settings: Settings | None = None) -> PromptVersions:
+    """The versions the feature flags select."""
     versions = PromptVersions(
         answer=ANSWER_PROMPT_VERSION,
         support=SUPPORT_PROMPT_VERSION,
