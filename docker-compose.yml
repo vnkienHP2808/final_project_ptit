@@ -100,6 +100,8 @@ services:
       - ./db/migrations/004_invoice_item_cost.sql:/docker-entrypoint-initdb.d/05-invoice-item-cost.sql:ro
       # Monthly payroll totals view + supplier payment reads for the AI's period tax figures.
       - ./db/migrations/005_ai_tax_inputs.sql:/docker-entrypoint-initdb.d/07-ai-tax-inputs.sql:ro
+      # Demo seed: VAT categories of seed.sql classified so the AI tax scan can check products.
+      - ./db/migrations/006_seed_tax_treatment.sql:/docker-entrypoint-initdb.d/08-seed-tax-treatment.sql:ro
     healthcheck:
       # TCP check: during first-run init the server only listens on the local socket,
       # so the seed scripts finish before dependants start.
