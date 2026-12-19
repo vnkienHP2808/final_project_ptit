@@ -46,6 +46,10 @@ class JevRetrieval:
     async def expand_context(self, *args, **kwargs):
         return await self.real.expand_context(*args, **kwargs)
 
+    async def companion_tokens(self, *args, **kwargs):
+        lookup = getattr(self.real, "companion_tokens", None)
+        return await lookup(*args, **kwargs) if lookup else 0
+
     async def augment_forms(self, chunks, *args, **kwargs):
         if augment := getattr(self.real, "augment_forms", None):
             return await augment(chunks, *args, **kwargs)

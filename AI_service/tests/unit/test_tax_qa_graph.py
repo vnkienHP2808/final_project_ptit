@@ -266,6 +266,7 @@ async def test_a_tax_outside_the_served_scope_is_refused_without_retrieval_or_we
     result = await run_tax_qa(request("Thuế sử dụng đất phi nông nghiệp của kho thuê tính thế nào?"),
                               deps(gateway, retrieval))
     assert result["status"] == "out_of_scope" and result["answer"] == UNLISTED_TAX_ANSWER
+    assert "kho văn bản của em chưa đủ" in result["answer"]  # says what is missing, not only that it is out of scope
     assert "thuế giá trị gia tăng" in result["answer"] and retrieval.search_calls == []
     assert all(call["task"] != "answer" for call in gateway.calls)
 

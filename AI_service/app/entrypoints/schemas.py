@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class CompanyContext(BaseModel):
@@ -32,6 +32,13 @@ class ChatRequest(BaseModel):
         description="Ngày áp dụng quy định (câu hỏi về kỳ trong quá khứ); mặc định là ngày hiện tại",
     )
     use_memory: bool = Field(default=True, description="false: trò chuyện tạm, không dùng và không tạo bộ nhớ")
+
+    @field_validator("question")
+    @classmethod
+    def question_has_text(cls, value: str) -> str:
+        if not value.strip():  # only spaces or line breaks: refused here, not sent to the model
+            raise ValueError("Câu hỏi đang trống")
+        return value
 
 
 class ChatFileOut(BaseModel):

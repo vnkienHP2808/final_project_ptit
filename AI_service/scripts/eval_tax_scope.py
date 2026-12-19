@@ -64,7 +64,7 @@ def summary(cases: list[dict], runs: list[dict[str, dict]]) -> dict:
 async def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--confirm-paid", action="store_true", help="acknowledge that this run spends model budget")
-    parser.add_argument("--version", choices=["v1", "v2", "v3", "v4"], default="v4")
+    parser.add_argument("--version", choices=["v1", "v2", "v3", "v4", "v5"], default="v4")
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--max-cost", type=float, default=0.08, help="stop when this many USD are spent")
     parser.add_argument("--ids", nargs="*", help="only these questions")
@@ -79,14 +79,14 @@ async def main(argv: list[str] | None = None) -> int:
 
     from app.config import get_settings
     from app.infrastructure.llm.gateway import LLMGateway
-    from app.modules.tax_qa.workflows.agent_tools import ItemReview, TaxReview, TaxScope
+    from app.modules.tax_qa.workflows.agent_tools import ItemLawReview, ItemReview, TaxReview, TaxScope
     from app.prompts.registry import render_prompt
     from app.shared.tracing import TraceContext
     from app.tax_codes import ALL_CODES, DESCRIPTIONS
 
     gateway = LLMGateway(get_settings().model_copy(update={"langsmith_tracing": False}))
     codes = "\n".join(f"- {code}: {DESCRIPTIONS[code]}" for code in ALL_CODES if code != "OTHER")
-    schema = {"v3": TaxReview, "v4": ItemReview}.get(args.version, TaxScope)
+    schema = {"v3": TaxReview, "v4": ItemReview, "v5": ItemLawReview}.get(args.version, TaxScope)
     limit, cost = asyncio.Semaphore(4), 0.0
 
     async def one(case: dict) -> dict | None:

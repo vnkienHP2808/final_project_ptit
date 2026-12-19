@@ -78,6 +78,11 @@ def choice(answers: dict, key: str, criteria: dict) -> str:
     return value
 
 
+# A question about the assistant itself scores low on "is this a tax request" (17/12: "where do your answers come from",
+# scope 0.47, conversation 0.95). The conversation step still sends anything else to out_of_scope.
+SURE_DIALOGUE = 0.8
+
+
 class JevGuard:
     def __init__(self, client: DecisionClient, settings: Settings) -> None:
         self.client, self.settings = client, settings
@@ -89,7 +94,10 @@ class JevGuard:
                 "casual rapport. "
                 "Questions about what the assistant can/cannot do are capabilities even when they mention "
                 "filing tax, creating invoices or transferring money. No request to actually perform a task. "
-                "Understand paraphrases and informal abbreviations."
+                "Understand paraphrases and informal abbreviations. "
+                "Also how reliable or up to date the assistant's own knowledge is, where its answers come from, "
+                "whether it already has newly issued rules in general (no document or topic named), and who is "
+                "accountable if the assistant is wrong, even when a penalty is mentioned as the feared consequence."
             ),
             "tax_question": (
                 "Vietnamese tax, fees, invoices and tax administration, including establishment, capital "
@@ -118,7 +126,8 @@ class JevGuard:
                 "type": "noul",
                 "instructions": (
                     "Is this a Vietnamese tax/accounting/software request OR dialogue addressed to the SmallBiz "
-                    "assistant (greeting, identity, capabilities, thanks, goodbye, rapport)? Other factual domains "
+                    "assistant (greeting, identity, capabilities, reliability and currency of its answers, thanks, "
+                    "goodbye, rapport)? Other factual domains "
                     "remain out of scope. Consider conversation history; short answers may supply pending "
                     "business facts. "
                     "Establishment, capital-contribution limits, ownership eligibility and practitioner "
@@ -138,6 +147,10 @@ class JevGuard:
                     "Distinguish asking about the assistant's abilities from asking it to perform/explain a "
                     "specific task: 'Can you file tax/create invoices for me?' is conversation; "
                     "'Show me how to create an invoice in SmallBiz' is system_action. "
+                    "Doubt about the assistant itself, or whether its knowledge is current, is conversation; what a "
+                    "new law changed, or whether a named document is in force, is tax_question; a penalty for the "
+                    "company's own filing mistake, or doubt about one specific tax conclusion given earlier, "
+                    "is tax_question. "
                     "Asking the assistant itself to correct or update the company tax profile (business type, VAT "
                     "method, main industry) or a product's VAT category is tax_question: the assistant proposes the "
                     "change for the user to confirm. "
@@ -202,7 +215,8 @@ class JevGuard:
         tax = choice(answers, "tax", taxes)
         field = choice(answers, "field", fields)
         evidence = choice(answers, "evidence", labels)
-        if scope < self.settings.jev_noul_threshold:
+        dialogue = intent == "conversation" and number(answers, "intent", "confidence", 1) >= SURE_DIALOGUE
+        if scope < self.settings.jev_noul_threshold and not dialogue:
             intent = "out_of_scope"
         return {
             "intent": intent,

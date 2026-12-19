@@ -18,6 +18,7 @@ from app.modules.tax_qa.domain.retrieval import (
     reciprocal_rank_fusion,
 )
 from app.modules.tax_qa.domain.search_terms import legal_action_terms
+from app.modules.tax_qa.domain.unit_retrieval import fair_context
 from app.shared.errors import IncompleteLegalContext
 from app.shared.tracing import timed_phase
 
@@ -35,10 +36,7 @@ _ACCOUNTING_RETRIEVAL_CUES = (
     "chế độ kế toán",
     "bút toán",
     "ghi nhận kế toán",
-    "chi nhánh phụ thuộc",
-    "tổng hợp doanh thu",
-    "chi phí giữa trụ sở",
-)
+)  # 11/12 (Báo cáo 9.122): removed 3 phrases written from supermarket failures of 24–26/10
 
 
 def _effective_tax_types(query: str, keywords: list[str], tax_types: list[str] | None):
@@ -80,11 +78,15 @@ class RetrievalService:
         alt_query: str | None = None,
         additional_queries: list[str] | None = None,
         memory_chunk_ids: list[str] | None = None,
+        separate_queries: list[str] | None = None,
     ) -> list[RetrievedChunk]:
         """Hybrid search on the rewritten query; `alt_query` (the user's own words) is searched too and the
         two rankings are fused. A rewrite can drop the very words a condition or threshold is phrased with.
         Every chunk's `similarity` is measured against the REWRITTEN query, so the relevance gate keeps its
-        meaning whichever search found the chunk."""
+        meaning whichever search found the chunk.
+        `separate_queries` (the request in the law's words, domain/legal_query.py) are searched alone and
+        interleaved with the fused ranking, not fused by RRF: a passage only that search finds would sink below
+        the passages both rankings share (9.116, CANDIDATES_20261210 law_words_probe)."""
         top_k = top_k or self.settings.retrieve_top_k
         assert self.embedder is not None
         search_tax_types = _effective_tax_types(query, keywords, tax_types)
@@ -105,6 +107,16 @@ class RetrievalService:
                 await self._search_once(other, [], search_tax_types, on_date, source_type, top_k, rewrite_vector)
             )
         fused = primary if len(rankings) == 1 else fuse_searches(rankings, top_k, self.settings.rrf_k)
+        lanes = [fused]
+        for other in separate_queries or []:
+            other = other.strip()
+            if not other or other in seen:
+                continue
+            seen.add(other)
+            lanes.append(await self._search_once(other, [], search_tax_types, on_date, source_type, top_k,
+                                                 rewrite_vector))
+        if len(lanes) > 1:
+            fused = fair_context(lanes, top_k)
         if self.settings.tax_qa_statement_grounding_enabled and source_type == "legal":
             links = getattr(self.repository, "document_reading_links", lambda: [])()
             targets = reading_targets(alt_query or query, on_date or date.today(), links)
@@ -227,6 +239,12 @@ class RetrievalService:
         """(number, title, effective_from) of the documents in force (read_article resolves a document by name)."""
         lookup = getattr(self.repository, "documents_in_force", None)
         return await lookup(on_date) if lookup else []
+
+    async def companion_tokens(self, chunks: list[RetrievedChunk], on_date: date | None, held: set[str]) -> int:
+        """The tokens of the passages required with `chunks` (their amendments) that `held` already lists."""
+        assert self.repository is not None
+        companions = await self.repository.legal_companions(chunks, on_date or date.today())
+        return sum(c.token_count for c in companions if c.chunk_id in held)
 
     async def expand_context(
         self, chunks: list[RetrievedChunk], max_tokens: int | None = None, on_date: date | None = None
