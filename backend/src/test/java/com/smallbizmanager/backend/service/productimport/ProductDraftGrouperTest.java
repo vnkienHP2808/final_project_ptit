@@ -22,6 +22,30 @@ class ProductDraftGrouperTest {
         return new RawProductRow(n, name, variant, unit, "Đồ uống", tax, sku, "", cost, sale, "", "");
     }
 
+    private static RawProductRow stock(int n, String name, String cost, String minimum) {
+        return new RawProductRow(n, name, "", "kg", "Đồ khô", "8", "", "", cost, "", minimum, "");
+    }
+
+    @Test
+    void group_fileCsvChamThapPhan_tonToiThieuHaiPhayMotHaiLam() {
+        ProductDraftGrouper.Result result = ProductDraftGrouper.group(List.of(
+                stock(2, "Đường", "18.5", "2.125"),
+                stock(3, "Muối", "7000", "1.250")));
+
+        assertTrue(result.errors().isEmpty());
+        assertEquals(0, new BigDecimal("2.125").compareTo(result.drafts().get(0).variants().get(0).minimumStock()));
+        assertEquals(0, new BigDecimal("1.25").compareTo(result.drafts().get(1).variants().get(0).minimumStock()));
+    }
+
+    @Test
+    void group_fileCsvKieuVietNam_motNhomBaSoVanLaHangNghin() {
+        ProductDraftGrouper.Result result = ProductDraftGrouper.group(List.of(
+                stock(2, "Đường", "18,5", "2.125"),
+                stock(3, "Muối", "7000", "")));
+
+        assertEquals(0, new BigDecimal("2125").compareTo(result.drafts().get(0).variants().get(0).minimumStock()));
+    }
+
     @Test
     void group_cungTenLaBienThe_bienTheTrongLaTieuChuan() {
         ProductDraftGrouper.Result result = ProductDraftGrouper.group(List.of(

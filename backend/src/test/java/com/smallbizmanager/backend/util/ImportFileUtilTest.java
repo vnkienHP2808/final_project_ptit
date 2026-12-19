@@ -1,8 +1,10 @@
 package com.smallbizmanager.backend.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +22,28 @@ import com.smallbizmanager.backend.exception.AppException;
 
 // Các hàm đọc file thêm cho nhập sản phẩm (spec 2026-11-27-product-import §5.2); hàm cũ của chấm công không đổi.
 class ImportFileUtilTest {
+
+    @Test
+    void pointIsDecimal_chiKhiFileCoOChiDocDuocLaChamThapPhan() {
+        assertTrue(ImportFileUtil.pointIsDecimal(List.of("2.125", "12.5", "")));
+        assertTrue(ImportFileUtil.pointIsDecimal(List.of("2.125", "0.125")));
+        assertTrue(ImportFileUtil.pointIsDecimal(List.of("1,234.5")));
+        // một ô kiểu Việt Nam là đủ để giữ cách đọc Việt Nam
+        assertFalse(ImportFileUtil.pointIsDecimal(List.of("12.5", "12,5")));
+        assertFalse(ImportFileUtil.pointIsDecimal(List.of("12.5", "1.200.000")));
+        assertFalse(ImportFileUtil.pointIsDecimal(List.of("12.5", "1.234,5")));
+        // không ô nào phân định được: "2.125", "1,500", "7000" đọc được cả hai cách
+        assertFalse(ImportFileUtil.pointIsDecimal(List.of("2.125", "1,500", "7000")));
+    }
+
+    @Test
+    void parseAmount_fileChamThapPhan_motNhomBaSoLaSoLe() {
+        assertEquals(new BigDecimal("2.125"), ImportFileUtil.parseAmount("2.125", "Tồn", 2, true));
+        assertEquals(new BigDecimal("2125"), ImportFileUtil.parseAmount("2.125", "Tồn", 2, false));
+        // phẩy hàng nghìn vẫn là hàng nghìn
+        assertEquals(new BigDecimal("1500"), ImportFileUtil.parseAmount("1,500", "Giá", 2, true));
+        assertEquals(new BigDecimal("1234.5"), ImportFileUtil.parseAmount("1,234.5", "Giá", 2, true));
+    }
 
     @Test
     void parseAmount_docCachGhiTienVietNam() {
