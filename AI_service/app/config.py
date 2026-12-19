@@ -166,7 +166,7 @@ class Settings(BaseSettings):
     # v2 in ReAct/IRCoT form: a turn that still searches writes only cases and searches, the last turn the answer.
     # v5 (spec 2026-11-18-agent-tools) is v4 with native tool calling: the model calls the tools listed in
     # tax_qa_agent_tools through the API instead of writing searches, and answers in strict JSON when done.
-    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9"] = "v1"
+    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10"] = "v1"
     # v5 only: the tools offered, in order (agent_tools.TOOLS). One list, so a measurement changes only the tools.
     # "search_web" (spec 2026-11-20-web-search) is offered only after the corpus fell short, and only with a key and
     # a domain list below.

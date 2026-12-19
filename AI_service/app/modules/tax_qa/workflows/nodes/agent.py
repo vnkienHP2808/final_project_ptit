@@ -55,7 +55,9 @@ from app.modules.tax_qa.workflows.agent_answer import (
     MAX_ROUNDS,
     MAX_SEARCHES,
     AgentAnswer,
+    AgentAnswerV10,
     AgentTurn,
+    AgentTurnV10,
     CheckResult,
     amount_lost,
     checked_options,
@@ -135,13 +137,18 @@ REACT_VERSIONS = frozenset({"v4"})
 # checks 23/11), and code drops what the answer says about proposals (without_action_talk)
 # v9 = v8 + answers first, computes in shown steps that code redoes, opens the article a source refers to, speaks to
 # each day the question names (Báo cáo 9.133)
-TOOL_VERSIONS = frozenset({"v5", "v6", "v7", "v8", "v9"})
-ACTION_TALK_VERSIONS = frozenset({"v8", "v9"})
+# v10 = v9 + `missing` only for what was asked, `missing_related` for the rest, yes/no answered in its first word
+# (Kế hoạch sửa lỗi sau RAGAS 18-12, việc 4)
+TOOL_VERSIONS = frozenset({"v5", "v6", "v7", "v8", "v9", "v10"})
+ACTION_TALK_VERSIONS = frozenset({"v8", "v9", "v10"})
+RELATED_VERSIONS = frozenset({"v10"})
+# v9 and later: the second checker prompt and the "show the sum" note for a dropped amount
+SHOWN_SUM_VERSIONS = frozenset({"v9", "v10"})
 # v8: a revision that keeps no statement falls back to the ones the checker did not flag (23/11 act_04: three kept
 # statements, one flagged, the revision answered nothing and the turn became insufficient_evidence)
-KEEP_UNFLAGGED_VERSIONS = frozenset({"v8", "v9"})
+KEEP_UNFLAGGED_VERSIONS = frozenset({"v8", "v9", "v10"})
 # v9: what read_article may use beyond the room of the searches
-READ_RESERVE_VERSIONS = frozenset({"v9"})
+READ_RESERVE_VERSIONS = frozenset({"v9", "v10"})
 NO_ROOM = ("Có đoạn khớp nhưng không còn chỗ để thêm: {places}. Đoạn nào cần cho câu trả lời thì mở bằng read_article "
            "(nêu cả khoản nếu Điều dài).")
 NO_TIME_FOR_TOOLS = "Không còn thời gian gọi công cụ: trả lời từ NGUỒN đã có."
@@ -230,6 +237,8 @@ def item_gaps(turn: AgentTurn, items: list[str]) -> list[str]:
 
 
 ANSWERED_CONFIDENCE = 0.8
+# Every asked part answered, but the answer names a related step the sources lack (missing_related, prompt v10).
+RELATED_GAP_CONFIDENCE = 0.6
 FLAGGED_KEPT_CAVEAT = ("Một phần nhận định bị người kiểm tra độc lập góp ý nhưng vẫn được giữ sau khi đối chiếu lại "
                        "nguồn; cần xác minh trước khi áp dụng.")
 FLAGGED_UNREVISED_CAVEAT = ("Một phần nhận định bị người kiểm tra độc lập góp ý nhưng chưa được xem lại; cần xác minh "
@@ -273,6 +282,7 @@ def build_response_fields(turn: AgentTurn, kept: list[dict], dropped: list[dict]
     sources = source_names(chunks)
     turn = turn.model_copy(update={"missing": [readable(m, sources) for m in turn.missing],
                                    "clarification": turn.clarification and readable(turn.clarification, sources)})
+    related = [readable(m, sources) for m in getattr(turn, "missing_related", [])]
     asked: dict[str, Any] = {}
     if turn.clarification:
         # The field, not the text, is the conversation state (domain/clarification.asking): a question the model
@@ -304,8 +314,10 @@ def build_response_fields(turn: AgentTurn, kept: list[dict], dropped: list[dict]
                                          "search_rounds": sum(1 for s in searches if "added" in s)}}}
     if kept:
         shown = [{**s, "text": readable(s["text"], sources)} for s in kept]
-        return {**base, **asked, "status": "answered", "answer": render_answer(shown, turn.missing, names),
-                "confidence": INSUFFICIENT_CONFIDENCE_CAP if needs_expert else ANSWERED_CONFIDENCE}
+        confidence = (INSUFFICIENT_CONFIDENCE_CAP if needs_expert
+                      else RELATED_GAP_CONFIDENCE if related else ANSWERED_CONFIDENCE)
+        return {**base, **asked, "status": "answered", "answer": render_answer(shown, turn.missing, names, related),
+                "confidence": confidence}
     if turn.clarification:
         return {**base, **asked, "status": "needs_clarification", "answer": turn.clarification,
                 "confidence": INSUFFICIENT_CONFIDENCE_CAP}
@@ -389,7 +401,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     deadline = settings.chat_deadline_seconds
     margin = settings.tax_qa_agent_margin_seconds
     version = settings.tax_qa_agent_prompt_version  # agent_answer and agent_revise share one system prompt
-    check_version = "v2" if version == "v9" else "v1"
+    check_version = "v2" if version in SHOWN_SUM_VERSIONS else "v1"
     react = version in REACT_VERSIONS
     tools = version in TOOL_VERSIONS
     tool_names = list(settings.tax_qa_agent_tools)
@@ -416,7 +428,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return name != "propose_product_tax" or bool(state.get("selected_products"))
 
         return [name for name in base_tools if open_now(name)]
-    answer_schema = AgentAnswer if tools else AgentTurn
+    turn_cls = AgentTurnV10 if version in RELATED_VERSIONS else AgentTurn
+    final_cls = AgentAnswerV10 if version in RELATED_VERSIONS else AgentAnswer
+    answer_schema = final_cls if tools else turn_cls
     retrieve = retrieval_nodes.make_nodes(deps, trace)["retrieve"]
 
     def record(node: str, payload: dict, started: float) -> None:
@@ -850,7 +864,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             query, source = state["question"][:WEB_QUERY_CHARS], "question"
             try:
                 written = await asyncio.wait_for(deps.gateway.tool_completion(
-                    "answer", context, offered(["search_web"]), AgentAnswer, tool_choice="required", trace=trace,
+                    "answer", context, offered(["search_web"]), final_cls, tool_choice="required", trace=trace,
                     node_name="agent_web_query", prompt_version=version), timeout=bound(state))
                 args = [parse_arguments(c.name, c.arguments, ["search_web"]) for c in written.calls[:1]]
                 if args and isinstance(args[0], SearchWeb) and args[0].query.strip():
@@ -877,7 +891,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             web_turn["offered"] = tool_list()
             specs = offered(web_turn["offered"])
             return await asyncio.wait_for(deps.gateway.tool_completion(
-                "answer", messages, specs, AgentAnswer, tool_choice=choice if specs else "none", trace=trace,
+                "answer", messages, specs, final_cls, tool_choice=choice if specs else "none", trace=trace,
                 node_name="agent_research", prompt_version=version), timeout=bound(state) if turns else None)
 
         def answer_all(calls: list, note: str) -> None:
@@ -995,8 +1009,10 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     turns.append(current.model_dump())
                     answer_turn = "ran"
         if current is None:  # no answer turn completed: no statement, the turn says it found no basis
-            current = AgentAnswer(cases=[], statements=[], clarification=None, clarification_field=None,
-                                  clarification_options=[], missing=[]).as_turn()
+            empty = {"cases": [], "statements": [], "clarification": None, "clarification_field": None,
+                     "clarification_options": [], "missing": []}
+            current = final_cls.model_validate(
+                {**empty, **({"missing_related": []} if version in RELATED_VERSIONS else {})}).as_turn()
         if version in ACTION_TALK_VERSIONS:
             current = without_action_talk(current)
         kinds = [name for name in mine if name in ACTION_TOOLS]
@@ -1046,7 +1062,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             # The first turn is unbounded here (the outer deadline covers it; without it there is nothing to answer
             # with); later turns must leave the margin.
             return await asyncio.wait_for(deps.gateway.structured_completion(
-                "answer", system, user, AgentTurn, trace=trace, node_name="agent_research", prompt_version=version),
+                "answer", system, user, turn_cls, trace=trace, node_name="agent_research", prompt_version=version),
                 timeout=bound(state) if turns else None)
 
         for round_no in range(rounds + 1):
@@ -1065,7 +1081,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 if not turns:
                     return {"response": response(state, answer=GENERATION_FAILED_ANSWER, status="error",
                                                  error_code="answer_unavailable")}
-                current = AgentTurn.model_validate(turns[-1])  # the last turn the model completed
+                current = turn_cls.model_validate(turns[-1])  # the last turn the model completed
                 break
             turns.append(current.model_dump())
             if not current.searches or not left:
@@ -1121,7 +1137,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     async def agent_check(state: TaxQAState) -> dict[str, Any]:
         started = time.perf_counter()
         question = agent_question(state)
-        current = AgentTurn.model_validate(state["agent_turn"])
+        current = turn_cls.model_validate(state["agent_turn"])
         chunks = state["agent_chunks"]
         kept, dropped = verify_statements(current, [*chunks, *file_sources(state)], question, known=known(state))
         review = None
@@ -1176,7 +1192,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         chunks = state["agent_chunks"]
         notes = "\n".join([*(f"- Statement {f['statement']} «{f['text']}»: {f['problem']}" for f in review["flagged"]),
                            *(f"- Statement «{d['text']}» đã bị code loại khỏi câu trả lời: {DROP_NOTES[d['reason']]}"
-                             + (show_the_sum(d) if version == "v9" and d["reason"] == "amount_not_in_quotes" else "")
+                             + (show_the_sum(d)
+                                if version in SHOWN_SUM_VERSIONS and d["reason"] == "amount_not_in_quotes" else "")
                              for d in review.get("dropped", []))])
         if review.get("uncovered"):
             notes = "\n".join(filter(None, [notes, (
@@ -1199,7 +1216,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         if version in ACTION_TALK_VERSIONS:
             revised = without_action_talk(revised)
         kept, dropped = verify_statements(revised, [*chunks, *file_sources(state)], question, known=known(state),
-                                          earlier=AgentTurn.model_validate(state["agent_turn"]))
+                                          earlier=turn_cls.model_validate(state["agent_turn"]))
         flagged = {f["text"] for f in review.get("flagged", [])}
         survivors = [s for s in state.get("agent_kept", []) if s["text"] not in flagged]
         if version in KEEP_UNFLAGGED_VERSIONS and not kept and survivors and not revised.clarification:
@@ -1225,7 +1242,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         period = state.get("period_tax")
         period_added = period_statements(period, kept, state["agent_chunks"])  # spec 2026-11-16 §7, the same way
         kept += period_added
-        final = AgentTurn.model_validate(state["agent_turn"])
+        final = turn_cls.model_validate(state["agent_turn"])
         if computed_from_erp(period, calculation):  # spec 2026-11-16: data gaps are asked for, not missing law
             final = final.model_copy(update={"missing": without_data_gaps(final.missing)})
         result = build_response_fields(final, kept,
