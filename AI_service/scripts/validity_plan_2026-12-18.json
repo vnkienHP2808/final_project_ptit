@@ -1,0 +1,355 @@
+{
+ "_note": "Đối chiếu 12 văn bản sửa đổi cũ, 18/12/2026 (Báo cáo 9.144), người dùng đã duyệt. Chạy: python scripts/fix_validity.py --plan scripts/validity_plan_2026-12-18.json",
+ "document_level": [],
+ "article_level": [
+  {
+   "document": "21/2012/QH13",
+   "effective_to": "2020-07-01",
+   "evidence": "Luật 38/2019/QH14 Điều 151 khoản 3: Luật 78/2006 đã sửa theo Luật 21/2012 hết hiệu lực",
+   "articles": [
+    1,
+    2
+   ]
+  },
+  {
+   "document": "71/2014/QH13",
+   "effective_to": "2025-10-01",
+   "evidence": "113/VBHN-VPQH Điều 19 khoản 2: Luật Thuế TNDN 14/2008 đã sửa theo Luật 71/2014 hết hiệu lực",
+   "articles": [
+    1
+   ]
+  },
+  {
+   "document": "71/2014/QH13",
+   "effective_to": "2026-07-01",
+   "evidence": "112/VBHN-VPQH Điều 29 khoản 3: Luật Thuế TNCN 04/2007 đã sửa theo Luật 71/2014 hết hiệu lực",
+   "articles": [
+    2
+   ]
+  },
+  {
+   "document": "71/2014/QH13",
+   "effective_to": "2025-07-01",
+   "evidence": "114/VBHN-VPQH Điều 18 khoản 3: Luật Thuế GTGT 13/2008 đã sửa theo Luật 71/2014 hết hiệu lực",
+   "articles": [
+    3
+   ]
+  },
+  {
+   "document": "71/2014/QH13",
+   "effective_to": "2020-07-01",
+   "evidence": "Luật 38/2019/QH14 Điều 151 khoản 3",
+   "articles": [
+    5
+   ]
+  },
+  {
+   "document": "106/2016/QH13",
+   "effective_to": "2025-07-01",
+   "evidence": "114/VBHN-VPQH Điều 18 khoản 3 (Luật Thuế GTGT)",
+   "articles": [
+    1
+   ]
+  },
+  {
+   "document": "106/2016/QH13",
+   "effective_to": "2026-01-01",
+   "evidence": "111/VBHN-VPQH Điều 11 khoản 2 (Luật Thuế TTĐB)",
+   "articles": [
+    2
+   ]
+  },
+  {
+   "document": "106/2016/QH13",
+   "effective_to": "2020-07-01",
+   "evidence": "Luật 38/2019/QH14 Điều 151 khoản 3 (Luật Quản lý thuế)",
+   "articles": [
+    3
+   ]
+  },
+  {
+   "document": "106/2016/QH13",
+   "effective_to": "2026-01-01",
+   "evidence": "SUY LUẬN: điều khoản thi hành, theo phần cuối cùng hết hiệu lực",
+   "articles": [
+    4
+   ]
+  },
+  {
+   "document": "91/2014/NĐ-CP",
+   "effective_to": "2025-12-15",
+   "evidence": "19/VBHN-BTC Điều 24 khoản 2 điểm b: thay thế quy định TNDN tại NĐ 91/2014",
+   "articles": [
+    1
+   ]
+  },
+  {
+   "document": "91/2014/NĐ-CP",
+   "effective_to": "2020-12-05",
+   "evidence": "NĐ 126/2020 Điều 42 khoản 2 điểm b: Điều 4 NĐ 91/2014 hết hiệu lực",
+   "articles": [
+    4
+   ]
+  },
+  {
+   "document": "91/2014/NĐ-CP",
+   "effective_to": "2026-07-01",
+   "evidence": "SUY LUẬN: điều khoản thi hành, theo phần cuối cùng hết hiệu lực",
+   "articles": [
+    5
+   ]
+  },
+  {
+   "document": "12/2015/NĐ-CP",
+   "effective_to": "2025-12-15",
+   "evidence": "19/VBHN-BTC Điều 24 khoản 2 điểm c: thay thế quy định TNDN tại NĐ 12/2015",
+   "articles": [
+    1
+   ]
+  },
+  {
+   "document": "12/2015/NĐ-CP",
+   "effective_to": "2022-07-01",
+   "evidence": "NĐ 123/2020 Điều 59 khoản 4: bãi bỏ khoản 12 Điều 5 NĐ 12/2015",
+   "path_pattern": "^Điều 5($| > Khoản 12)"
+  },
+  {
+   "document": "12/2015/NĐ-CP",
+   "effective_to": "2020-12-05",
+   "evidence": "NĐ 126/2020 Điều 42 khoản 2 điểm c: khoản 1 đến khoản 11 Điều 5 hết hiệu lực",
+   "path_pattern": "^Điều 5 > Khoản ([1-9]([^0-9]|$)|11)"
+  },
+  {
+   "document": "100/2016/NĐ-CP",
+   "effective_to": "2025-07-01",
+   "evidence": "18/VBHN-BTC Điều 38 khoản 3 điểm c: bãi bỏ Điều 1 NĐ 100/2016",
+   "articles": [
+    1
+   ]
+  },
+  {
+   "document": "100/2016/NĐ-CP",
+   "effective_to": "2020-12-05",
+   "evidence": "NĐ 126/2020 Điều 42 khoản 2 điểm d: Điều 3, Điều 4 NĐ 100/2016 hết hiệu lực",
+   "articles": [
+    3,
+    4
+   ]
+  },
+  {
+   "document": "100/2016/NĐ-CP",
+   "effective_to": "2026-01-01",
+   "evidence": "SUY LUẬN: điều khoản thi hành, theo phần cuối cùng hết hiệu lực",
+   "articles": [
+    5
+   ]
+  },
+  {
+   "document": "146/2017/NĐ-CP",
+   "effective_to": "2025-07-01",
+   "evidence": "18/VBHN-BTC Điều 38 khoản 3 điểm d: bãi bỏ Điều 1 NĐ 146/2017",
+   "articles": [
+    1
+   ]
+  },
+  {
+   "document": "146/2017/NĐ-CP",
+   "effective_to": "2025-12-15",
+   "evidence": "SUY LUẬN: sửa NĐ 218/2013, đã bị thay thế theo 19/VBHN-BTC Điều 24 khoản 2 điểm a",
+   "articles": [
+    2
+   ]
+  },
+  {
+   "document": "146/2017/NĐ-CP",
+   "effective_to": "2025-12-15",
+   "evidence": "SUY LUẬN: điều khoản thi hành, theo phần cuối cùng hết hiệu lực",
+   "articles": [
+    3,
+    4
+   ]
+  },
+  {
+   "document": "119/2014/TT-BTC",
+   "effective_to": "2025-07-01",
+   "evidence": "TT 69/2025 Điều 10 khoản 3 điểm d: bãi bỏ Điều 3 TT 119/2014",
+   "articles": [
+    3
+   ]
+  },
+  {
+   "document": "119/2014/TT-BTC",
+   "effective_to": "2022-07-01",
+   "evidence": "TT 78/2021 Điều 11 khoản 3 điểm d: TT 39/2014 đã sửa theo TT 119/2014 hết hiệu lực",
+   "articles": [
+    5
+   ]
+  },
+  {
+   "document": "119/2014/TT-BTC",
+   "effective_to": "2026-03-12",
+   "evidence": "TT 20/2026 Điều 10 khoản 7 điểm b: bãi bỏ Điều 6 TT 119/2014",
+   "articles": [
+    6
+   ]
+  },
+  {
+   "document": "151/2014/TT-BTC",
+   "effective_to": "2026-07-01",
+   "evidence": "TT 87/2026 Điều 6 khoản 3 điểm b: bãi bỏ Chương III TT 151/2014",
+   "articles": [
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "document": "151/2014/TT-BTC",
+   "effective_to": "2026-03-12",
+   "evidence": "SUY LUẬN: khoản 1 sửa TT 78/2014 (TT 20/2026 thay thế), khoản 2 đổi mẫu của TT 156/2013 (TT 80/2021 bãi bỏ)",
+   "articles": [
+    23
+   ]
+  },
+  {
+   "document": "151/2014/TT-BTC",
+   "effective_to": "2022-01-01",
+   "evidence": "SUY LUẬN: mẫu biểu của TT 156/2013, đã bị TT 80/2021 Điều 87 khoản 3 điểm a bãi bỏ",
+   "path_pattern": "^(Phụ lục|Mẫu)"
+  },
+  {
+   "document": "26/2015/TT-BTC",
+   "effective_to": "2025-07-01",
+   "evidence": "TT 69/2025 Điều 10 khoản 3 điểm e: bãi bỏ Điều 1 TT 26/2015",
+   "articles": [
+    1
+   ]
+  },
+  {
+   "document": "26/2015/TT-BTC",
+   "effective_to": "2022-01-01",
+   "evidence": "TT 80/2021 Điều 87 khoản 4 điểm c: bãi bỏ Điều 2 TT 26/2015",
+   "articles": [
+    2
+   ]
+  },
+  {
+   "document": "26/2015/TT-BTC",
+   "effective_to": "2022-07-01",
+   "evidence": "TT 78/2021 Điều 11 khoản 3 điểm d: TT 39/2014 đã sửa theo TT 26/2015 hết hiệu lực",
+   "articles": [
+    3
+   ]
+  },
+  {
+   "document": "119/2014/TT-BTC",
+   "effective_to": "2022-01-01",
+   "evidence": "SUY LUẬN: mẫu biểu của TT 156/2013, đã bị TT 80/2021 Điều 87 khoản 3 điểm a bãi bỏ",
+   "path_pattern": "^(Phụ lục|Mẫu)"
+  },
+  {
+   "document": "26/2015/TT-BTC",
+   "effective_to": "2022-01-01",
+   "evidence": "SUY LUẬN: mẫu biểu kèm Điều 2, đã bị TT 80/2021 Điều 87 khoản 4 điểm c bãi bỏ",
+   "path_pattern": "^(Phụ lục|Mẫu)"
+  },
+  {
+   "document": "26/2015/TT-BTC",
+   "effective_to": "2025-07-01",
+   "evidence": "SUY LUẬN: điều khoản thi hành, theo phần cuối cùng hết hiệu lực",
+   "articles": [
+    4,
+    5
+   ]
+  },
+  {
+   "document": "92/2015/TT-BTC",
+   "effective_to": "2021-08-01",
+   "evidence": "TT 40/2021 Điều 20 khoản 6: bãi bỏ Chương I và Chương II TT 92/2015",
+   "articles": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "document": "92/2015/TT-BTC",
+   "effective_to": "2026-07-01",
+   "evidence": "TT 87/2026 Điều 6 khoản 3 điểm c: bãi bỏ Chương III TT 92/2015",
+   "articles": [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ]
+  },
+  {
+   "document": "92/2015/TT-BTC",
+   "effective_to": "2022-01-01",
+   "evidence": "TT 80/2021 Điều 87 khoản 4 điểm o (phần còn lại của Điều 21 sửa TT 156/2013, bị bãi bỏ theo khoản 3 điểm a)",
+   "articles": [
+    21,
+    22,
+    23,
+    24
+   ]
+  },
+  {
+   "document": "92/2015/TT-BTC",
+   "effective_to": "2021-08-01",
+   "evidence": "SUY LUẬN: danh mục tỷ lệ % kèm Chương I, TT 40/2021 đã bãi bỏ Chương I",
+   "path_pattern": "^Phụ lục 01"
+  },
+  {
+   "document": "92/2015/TT-BTC",
+   "effective_to": "2022-01-01",
+   "evidence": "TT 80/2021 Điều 87 khoản 4 điểm o: bãi bỏ Phụ lục 02 và mẫu biểu TT 92/2015",
+   "path_pattern": "^(Phụ lục($|[^ ]| [^0]| 0[^1])|Mẫu)"
+  },
+  {
+   "document": "92/2015/TT-BTC",
+   "effective_to": "2026-07-01",
+   "evidence": "SUY LUẬN: điều khoản thi hành, theo phần cuối cùng hết hiệu lực",
+   "articles": [
+    25
+   ]
+  },
+  {
+   "document": "130/2016/TT-BTC",
+   "effective_to": "2025-07-01",
+   "evidence": "TT 69/2025 Điều 10 khoản 3 điểm g: bãi bỏ Điều 1 TT 130/2016",
+   "articles": [
+    1
+   ]
+  },
+  {
+   "document": "130/2016/TT-BTC",
+   "effective_to": "2022-01-01",
+   "evidence": "TT 80/2021 Điều 87 khoản 4 điểm đ: bãi bỏ Điều 3 TT 130/2016",
+   "articles": [
+    3
+   ]
+  },
+  {
+   "document": "130/2016/TT-BTC",
+   "effective_to": "2026-03-12",
+   "evidence": "TT 20/2026 Điều 10 khoản 7 điểm d: bãi bỏ Điều 5 TT 130/2016",
+   "articles": [
+    5
+   ]
+  }
+ ]
+}

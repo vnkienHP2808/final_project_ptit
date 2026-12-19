@@ -15,10 +15,10 @@ def test_snapshot_binds_prompts_frozen_data_and_non_secret_settings(tmp_path):
     assert set(one["prompts"]) == {
         "answer_with_citation.v3.md",
         "citation_support.v7.md",
-        "intent_classify.v4.md",
-        "conversation.v2.md",
+        "intent_classify.v5.md",  # TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES on by default (Báo cáo 9.123)
+        "conversation.v3.md",
         "query_rewrite.v6.md",
-        "clarify_question.v2.md",
+        "clarify_question.v4.md",
         "missing_info.v1.md",
     }
     assert one["evaluation_kind"] == "frozen_replay"

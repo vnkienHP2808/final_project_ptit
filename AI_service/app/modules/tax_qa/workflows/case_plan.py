@@ -7,6 +7,7 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.modules.tax_qa.application.ports import rewrite_logic
 from app.modules.tax_qa.domain.citations import source_quote_blocks, source_quote_blocks_v2, split_claims
 from app.modules.tax_qa.workflows.per_part import plan_violations
 from app.modules.tax_qa.workflows.statement_answer import retain_statement_evidence
@@ -81,7 +82,7 @@ def _check_source(where: str, source: SourceRef | None, search: BranchSearch | N
 
 def quote_contexts(contexts: list[dict], rewrite_version: str) -> list[dict]:
     """The [Q#] numbering generation uses for the same rewrite version, so a planned rule is the answer's [Q#]."""
-    factory = source_quote_blocks_v2 if rewrite_version == "v19" else source_quote_blocks
+    factory = source_quote_blocks_v2 if rewrite_logic(rewrite_version) == "v19" else source_quote_blocks
     return [{**c, "quote_choices": factory(c["content"])} for c in contexts]
 
 

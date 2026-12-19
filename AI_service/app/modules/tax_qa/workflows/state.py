@@ -29,6 +29,7 @@ class TaxQAState(TypedDict, total=False):
     product_resolution: dict
     on_date: date
     date_supplied: bool
+    date_asked: date  # set when a day or period in the question moved on_date away from the date of the turn
 
     intent: str
     tax_type: str | None

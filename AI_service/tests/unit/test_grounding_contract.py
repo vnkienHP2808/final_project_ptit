@@ -32,14 +32,20 @@ async def test_history_company_and_date_reach_both_answer_and_checker():
         assert all(value in prompt for value in ("CONFIRMED_PURPOSE", "COMPANY_METHOD", "2024-06-30"))
 
 
-async def test_conflicting_question_year_stops_before_rewrite_or_retrieval():
+async def test_a_date_that_does_not_exist_stops_before_rewrite_or_retrieval():
     gateway, retrieval = base_gateway(), FakeRetrieval([retrieved("a", 0.8)])
     result = await run_tax_qa(
-        {**request("Quy định năm 2024?"), "on_date": date(2026, 10, 21)}, deps(gateway, retrieval)
+        {**request("Quy định ngày 31/02/2024?"), "on_date": date(2026, 10, 21)}, deps(gateway, retrieval)
     )
     assert result["status"] == "needs_clarification"
     assert result["clarification"] == clarification_for("application_date")
     assert [c["task"] for c in gateway.calls] == ["intent"] and retrieval.search_calls == []
+
+
+async def test_the_year_a_question_names_is_the_one_searched():
+    gateway, retrieval = base_gateway(), FakeRetrieval([retrieved("a", 0.8)])
+    await run_tax_qa({**request("Quy định năm 2024?"), "on_date": date(2026, 10, 21)}, deps(gateway, retrieval))
+    assert {str(date(2024, 12, 31))} == {str(c["on_date"]) for c in retrieval.search_calls}
 
 
 async def test_unlabelled_advice_cannot_ride_inside_a_follow_up_question():

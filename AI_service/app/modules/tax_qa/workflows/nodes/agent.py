@@ -40,6 +40,7 @@ from app.modules.tax_qa.domain.products import (
     uncovered_products,
 )
 from app.modules.tax_qa.domain.query import agent_question
+from app.modules.tax_qa.domain.temporal import question_days
 from app.modules.tax_qa.domain.vat_rules import VAT_RULES_CAVEAT, has_lists, has_rules, rules_block
 from app.modules.tax_qa.workflows.action_tools import (
     ActionArgumentError,
@@ -48,6 +49,7 @@ from app.modules.tax_qa.workflows.action_tools import (
     tax_profile_draft,
 )
 from app.modules.tax_qa.workflows.agent_answer import (
+    AMOUNT_LOST_NOTE,
     FIELD_GUIDE,
     MAX_NEW_PER_ROUND,
     MAX_ROUNDS,
@@ -55,6 +57,7 @@ from app.modules.tax_qa.workflows.agent_answer import (
     AgentAnswer,
     AgentTurn,
     CheckResult,
+    amount_lost,
     checked_options,
     has_time,
     numbered,
@@ -72,6 +75,7 @@ from app.modules.tax_qa.workflows.agent_tools import (
     DUTY_STEPS,
     MAX_CALLS,
     ActionCheck,
+    ItemLawReview,
     ItemReview,
     ProposeProductTax,
     ProposeTaxProfile,
@@ -129,11 +133,17 @@ REACT_VERSIONS = frozenset({"v4"})
 # v6 = v5 + when to call propose_* (plan 2026-11-22 1b); v7 = v6, the proposal left to code (ACTION_CARD_LINE);
 # v8 = v7 + the usual case of an ERP product concluded first (report "Cải thiện trợ lý thuế sau đo lần hai", 0 USD
 # checks 23/11), and code drops what the answer says about proposals (without_action_talk)
-TOOL_VERSIONS = frozenset({"v5", "v6", "v7", "v8"})
-ACTION_TALK_VERSIONS = frozenset({"v8"})
+# v9 = v8 + answers first, computes in shown steps that code redoes, opens the article a source refers to, speaks to
+# each day the question names (Báo cáo 9.133)
+TOOL_VERSIONS = frozenset({"v5", "v6", "v7", "v8", "v9"})
+ACTION_TALK_VERSIONS = frozenset({"v8", "v9"})
 # v8: a revision that keeps no statement falls back to the ones the checker did not flag (23/11 act_04: three kept
 # statements, one flagged, the revision answered nothing and the turn became insufficient_evidence)
-KEEP_UNFLAGGED_VERSIONS = frozenset({"v8"})
+KEEP_UNFLAGGED_VERSIONS = frozenset({"v8", "v9"})
+# v9: what read_article may use beyond the room of the searches
+READ_RESERVE_VERSIONS = frozenset({"v9"})
+NO_ROOM = ("Có đoạn khớp nhưng không còn chỗ để thêm: {places}. Đoạn nào cần cho câu trả lời thì mở bằng read_article "
+           "(nêu cả khoản nếu Điều dài).")
 NO_TIME_FOR_TOOLS = "Không còn thời gian gọi công cụ: trả lời từ NGUỒN đã có."
 TOOL_FAILED = "Công cụ lỗi, không thêm được nguồn: trả lời từ NGUỒN đã có."
 NOTHING_ADDED = "Không thêm được đoạn mới (đã có trong NGUỒN hoặc không tìm thấy)."
@@ -152,7 +162,7 @@ SCOPE_NOTE = ("\n\nCÁC Ý GIAO DỊCH CHẠM TỚI (hệ thống xác định, 
               "trong statements, mỗi kết luận dẫn NGUỒN; ý nào NGUỒN chưa đủ để kết luận thì ghi vào missing, nêu rõ "
               "ý đó.\n")
 # v3 (2026-12-09): the model judges every area of tax_codes, then each area that applies gets its own passages
-SCOPE_REVIEWS = {"v3": TaxReview, "v4": ItemReview}
+SCOPE_REVIEWS = {"v3": TaxReview, "v4": ItemReview, "v5": ItemLawReview, "v6": ItemReview}
 AREA_SEARCHES = 5  # one for each area first, then the second search of an area
 ITEM_SEARCHES = 6  # v4: the items asked about (at most three), the other taxes, the steps, the other areas
 AREA_PASSAGES = 2  # new seed passages for a search
@@ -160,7 +170,9 @@ AREA_EXTRA_TOKENS = 3000  # context beyond the room of the agent's own searches,
 AREA_NOTE = ("\n\nCÁC LĨNH VỰC GIAO DỊCH CHẠM TỚI (hệ thống xác định, không phải nguồn):\n{areas}\nTrả lời điều "
              "được hỏi trước. Sau đó kết luận ngắn cho từng lĩnh vực còn lại khi NGUỒN có quy định áp dụng cho chính "
              "giao dịch này, nêu tên lĩnh vực và dẫn NGUỒN. Lĩnh vực đọc NGUỒN thấy không phát sinh thì bỏ qua; có "
-             "phát sinh mà NGUỒN chưa đủ thì ghi vào missing.\n")
+             "phát sinh mà NGUỒN chưa đủ thì ghi vào missing.\n"
+             "Ngoại lệ: người dùng hỏi vì sao, hoặc thấy một quy định vô lý, thì chỉ kết luận lĩnh vực nào làm rõ lý "
+             "do đó; hóa đơn, kê khai, kế toán không được hỏi thì bỏ qua, không ghi vào statements hay missing.\n")
 ITEM_NOTE = ("\nCÁC KHOẢN CÂU HỎI NÊU: {items}. Kết luận riêng cho từng khoản: mỗi khoản ít nhất một ý riêng trong "
              "statements, mở đầu bằng đúng tên khoản như trên, không gộp hai khoản vào một ý. Khoản nào khác về bên "
              "cung cấp, hình thức chi trả hoặc chứng từ thì nêu điểm khác. Khoản nào NGUỒN chỉ có quy định chung thì "
@@ -233,6 +245,24 @@ DROP_NOTES = {
     "web_evidence": ("dẫn kết quả web [W#], không phải nguồn (code kiểm, giữ nguyên sẽ bị loại lại). Chỉ giữ ý có câu "
                      "nguồn [C#][Q#]; phần kho chưa có ghi vào missing."),
 }
+
+SHOW_THE_SUM = (" Số tự tính thì viết đủ phép tính ngay trong statement, dạng A − B = C hoặc A × r% = D, mỗi số kèm "
+                "đơn vị, mọi số hạng lấy từ câu hỏi, câu nguồn được trích hoặc kết quả phép tính trước. Hiệu và tổng "
+                "trung gian cũng phải có phép tính riêng. Số tự đặt để minh họa thì mở đầu ví dụ bằng \"Giả sử\" và "
+                "đưa từng số vào phép tính; thuế suất trong ví dụ vẫn lấy từ câu nguồn.")
+
+
+def recomputed_line(statement: dict) -> str:
+    """The checker judges each statement against its own quotes, so it took a total whose calculation stood in another
+    statement for one nobody had worked out, and the revision gave it up (17/12)."""
+    amounts = ", ".join(f"{a:,} đồng".replace(",", ".") for a in statement.get("recomputed", []))
+    return f"\nHệ thống đã tính lại, phép tính ra các số này là đúng: {amounts}" if amounts else ""
+
+
+def show_the_sum(dropped: dict) -> str:
+    """Which figures code could not find or recompute, so the revision repairs those and keeps the rest."""
+    amounts = ", ".join(f"{a:,} đồng".replace(",", ".") for a in dropped.get("amounts", []))
+    return SHOW_THE_SUM + (f" Số chưa có căn cứ hoặc phép tính: {amounts}." if amounts else "")
 
 
 def build_response_fields(turn: AgentTurn, kept: list[dict], dropped: list[dict], review: dict | None,
@@ -330,6 +360,23 @@ def company(state: TaxQAState) -> str:
             + attachment_note(state))
 
 
+def context_ids(chunks: list[dict]) -> list[list[str]]:
+    """Every passage the last turn held, in label order: what an evaluation needs to rebuild the context."""
+    return [[c["label"], c.get("document_number"), c.get("structure_path"), str(c["chunk_id"])] for c in chunks]
+
+
+def date_line(state: TaxQAState) -> str:
+    """The date the sources were searched for and, when the question names several days, those days."""
+    days = question_days(state["question"])
+    if len(days) < 2:
+        if asked := state.get("date_asked"):
+            return (f"{state['on_date']} (theo mốc thời gian nêu trong câu hỏi; ngày hỏi là {asked}). Nói rõ trong câu "
+                    "trả lời là áp dụng quy định tại mốc này")
+        return str(state["on_date"])
+    return (f"{state['on_date']} (nguồn được tìm theo ngày này). Câu hỏi nêu các mốc: "
+            + ", ".join(d.strftime("%d/%m/%Y") for d in days))
+
+
 def known(state: TaxQAState) -> str:
     """Figures the code check accepts besides the question and the cited quotes: what names the selected products
     and what the CIT calculator printed (plan 2026-11-12). A figure the model computes itself is still removed."""
@@ -342,6 +389,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     deadline = settings.chat_deadline_seconds
     margin = settings.tax_qa_agent_margin_seconds
     version = settings.tax_qa_agent_prompt_version  # agent_answer and agent_revise share one system prompt
+    check_version = "v2" if version == "v9" else "v1"
     react = version in REACT_VERSIONS
     tools = version in TOOL_VERSIONS
     tool_names = list(settings.tax_qa_agent_tools)
@@ -488,13 +536,34 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         return {**entry, "action_id": row["id"], "label": label}, proposed_note(
             label, title(row["kind"], row["target"]), changes(row["kind"], row["before"], row["after"]))
 
+    async def rescue(state: TaxQAState, chunks: list[dict], steps: list[dict], lane: str, room: int,
+                     best_only: bool = True) -> list[dict]:
+        """v9: a search whose best passage had no room gets it from the tokens kept aside, instead of only the shorter
+        ones ranked below it, or nothing (LangSmith 17/12: the penalty article was found first and left out).
+        `best_only` off: the best passage left out, whatever its rank."""
+        mine = [s for s in steps if lane in (s.get("units") or s.get("lanes") or [])]
+        if not mine or (best_only and mine[0].get("skipped") != "budget"):
+            return []
+        for step in [s for s in mine if s.get("skipped") == "budget"]:
+            passages, _ = await case_passages(deps.retrieval, [step["seed"]], state.get("on_date"), room,
+                                                        {c["chunk_id"] for c in chunks})
+            if passages:
+                added = [passage_entry(f"C{len(chunks) + i}", p) for i, p in enumerate(passages, 1)]
+                steps.append({"seed": step["seed"], "units": [lane], "added": [c["chunk_id"] for c in added],
+                              "reserve": True})
+                step["skipped"] = "rescued"
+                return added
+        return []
+
     async def run_calls(state: TaxQAState, question: str, chunks: list[dict], calls: list,
                         room: int, allowed: list[str] | None = None,
                         web_turn: dict | None = None,
-                        action_turn: dict | None = None) -> tuple[list, int, list, list[str]]:
+                        action_turn: dict | None = None,
+                        reserve: dict | None = None) -> tuple[list, int, list, list[str]]:
         """The tool calls of one model turn: every search_law call is one lane of a single search (as the searches
         of a v4 turn), then each read_article. Returns the passages added, the room left, one log entry per call and
-        what each call's tool message says."""
+        what each call's tool message says. `reserve` holds the tokens only read_article may use."""
+        reserve = reserve if reserve is not None else {"left": 0}
         notes: list[str] = [""] * len(calls)
         entries: list[dict] = [{} for _ in calls]
         parsed: dict[int, Any] = {}
@@ -512,6 +581,11 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             for _, args in searches:  # the thinking panel (plan 2026-11-14-chat-thinking-steps)
                 report_step(f"Tìm thêm: “{args.query}”")
             found, room, steps = await search(state, question, chunks, [args for _, args in searches], room)
+            if reserve["left"]:
+                for lane in range(1, len(searches) + 1):
+                    rescued = await rescue(state, [*chunks, *found], steps, f"S{lane}", reserve["left"])
+                    found += rescued
+                    reserve["left"] -= sum(c.get("token_count") or 0 for c in rescued)
             by_id = {c["chunk_id"]: c for c in found}
             for lane, (i, args) in enumerate(searches, 1):
                 # the passages of the seeds this call's lane found, each passage given to the first lane only
@@ -526,10 +600,19 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 entries[searches[0][0]]["added"] += [c["label"] for c in rest]
             for i, _ in searches:
                 mine = [c for c in added if c["label"] in entries[i]["added"]]
-                notes[i] = "Đã thêm vào NGUỒN:\n" + format_context(numbered(mine)) if mine else NOTHING_ADDED
+                lane = f"S{[n for n, _ in searches].index(i) + 1}"
+                left_out = list(dict.fromkeys(s["where"] for s in steps if s.get("skipped") == "budget"
+                                              and lane in s.get("lanes", [])))[:MAX_CALLS] if reserve["left"] else []
+                notes[i] = "\n".join(filter(None, [
+                    "Đã thêm vào NGUỒN:\n" + format_context(numbered(mine)) if mine else "",
+                    NO_ROOM.format(places="; ".join(left_out)) if left_out else ""])) or NOTHING_ADDED
         for i, args in parsed.items():
             if isinstance(args, ReadArticle):
-                read_added, room, entries[i], note = await read(state, [*chunks, *added], args, room)
+                free = max(room, 0) + reserve["left"]
+                read_added, left, entries[i], note = await read(state, [*chunks, *added], args, free)
+                from_reserve = min(free - left, reserve["left"])
+                reserve["left"] -= from_reserve
+                room -= free - left - from_reserve
                 added += read_added
                 notes[i] = ((note + "\n" if note else "") + "Đã thêm vào NGUỒN:\n"
                             + format_context(numbered(read_added))) if read_added else note
@@ -573,7 +656,11 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             # the searches of the items come first, in the order of the items
             lanes = next((i for i, s in enumerate(searches) if s.tax_type != review.asked), len(searches))
             area = DESCRIPTIONS[review.asked].split(",")[0].split("(")[0].strip()
-            for i, query in enumerate(law_searches(question, review.named_items()[:lanes], area)):
+            items = review.named_items()[:lanes]
+            # v5: the model's law words for each item; v4: the hand-written table (domain/legal_terms.py)
+            queries = ([f"{area} {words}" if words else None for words in review.item_law_words()[:lanes]]
+                       if isinstance(review, ItemLawReview) else law_searches(question, items, area))
+            for i, query in enumerate(queries):
                 if query and query not in {s.query for s in searches}:
                     written[i] = searches[i].query
                     searches[i] = SearchLaw(query=query, tax_type=review.asked)
@@ -591,6 +678,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         added: list[dict] = []
         areas: dict[str, dict] = {}
         labels: dict[str, str] = {}
+        empty: list[tuple] = []
+        short: list[tuple] = []  # searches of what was asked that still miss a passage for lack of room
+        asked = min(len(review.named_items()), len(searches)) if review is not None else 0
         for i, args in enumerate(searches, 1):
             mine = [c for c in found.get("candidates", []) if f"S{i}" in c.unit_ids]
             # a passage an earlier search added still belongs to this one, without taking one of its places
@@ -598,8 +688,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
             async def seeds(_: dict, own: list = mine) -> dict:
                 return {"candidates": own}
-            passages, _, _ = await search_seeds(seeds, deps.retrieval, state, question, known | set(labels), [args],
-                                                share, AREA_PASSAGES)
+            passages, _, steps = await search_seeds(seeds, deps.retrieval, state, question, known | set(labels), [args],
+                                                    share, AREA_PASSAGES)
             new = []
             for p in passages:
                 labels[p.chunk_id] = f"C{len(chunks) + len(added) + 1}"
@@ -611,6 +701,24 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             area["labels"] += [label for label in [*shared, *new] if label not in area["labels"]]
             entry["tools"].append({"tool": "search_law", "args": args.model_dump(), "added": new, "shared": shared,
                                    **({"written": written[i - 1]} if i - 1 in written else {})})
+            if late := ([s for s in steps if s.get("skipped") == "budget"]
+                        if steps and steps[0].get("skipped") == "budget" else []):
+                empty.append((entry["tools"][-1], area, late))
+            elif (i <= asked and args.tax_type == review.asked and sum("added" in s for s in steps) < AREA_PASSAGES
+                  and (late := [s for s in steps if s.get("skipped") == "budget"])):
+                short.append((entry["tools"][-1], area, late))
+        # A share was too small for what its search found: the best passage, from what the other areas left. Then the
+        # second passage of a search on what was asked, at most one more share (17/12: the list that settles the rate
+        # of a lease came second and had no room, while the other areas left 2000 tokens)
+        for tool, area, late, limit in ([(*row, None) for row in empty] + [(*row, share) for row in short]
+                                        if version in READ_RESERVE_VERSIONS else []):
+            for p in await rescue(state, [*chunks, *added], [{**s, "lanes": ["S1"]} for s in late], "S1",
+                                  total if limit is None else min(total, limit), best_only=limit is None):
+                labels[p["chunk_id"]] = p["label"]
+                added.append(p)
+                total -= p.get("token_count") or 0
+                tool["added"].append(p["label"])
+                area["labels"].append(p["label"])
         return entry, added, max(min(total, room), 0), areas
 
     def area_gaps(turn: AgentTurn, areas: dict[str, dict]) -> list[str]:
@@ -707,7 +815,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             scoped = [(t["args"]["tax_type"], t["args"]["query"]) for t in scope_log.get("tools") or []]
         pinned = has_rules(state.get("vat_rules"))
         rounds = min(MAX_ROUNDS, settings.tax_qa_vat_rules_search_rounds) if pinned else MAX_ROUNDS
-        system, user = render_prompt("agent_answer", version, fields=FIELD_GUIDE, on_date=state["on_date"],
+        system, user = render_prompt("agent_answer", version, fields=FIELD_GUIDE, on_date=date_line(state),
                                      company=company(state), question=question,
                                      context=format_context(numbered([*chunks, *file_sources(state)])))
         system += rules_for_files(state)
@@ -730,6 +838,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         mine = turn_tools(state)
         web_turn: dict[str, Any] = {"found": [], "calls": 0, "open": False, "offered": list(mine)}
         action_turn: dict[str, Any] = {"proposed": [], "count": 0}
+        reserve = {"left": settings.tax_qa_agent_read_reserve_tokens if version in READ_RESERVE_VERSIONS else 0}
         def web_left() -> bool:
             return web_ready and web_turn["calls"] < settings.web_search_max_calls_per_turn
 
@@ -838,7 +947,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             try:
                 added, room, entries, notes = await asyncio.wait_for(
                     run_calls(state, question, chunks, reply.calls, room, web_turn["offered"], web_turn,
-                              action_turn),
+                              action_turn, reserve),
                     timeout=bound(state))
             except (TimeoutError, JevUnavailableError, RetrievalError, OSError) as exc:
                 failed = ("timeout" if isinstance(exc, TimeoutError) else "jev" if isinstance(exc, JevUnavailableError)
@@ -899,7 +1008,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         # 2026-11-22 1(a), 0/12 proposals could not tell "not offered" from "not called"
         record("agent_research", {"turns": len(turns), "offered": mine, "proposed": action_turn["count"],
                                   **({"action_check": checked} if checked is not None else {}),
-                                  "searches": log, "context": len(chunks),
+                                  "searches": log, "context": len(chunks), "context_ids": context_ids(chunks),
                                   "turn_outputs": turns, "tools": tool_names,
                                   **({"web_results": len(web_turn["found"])} if web_turn["calls"] else {}),
                                   **({"answer_turn": answer_turn} if answer_turn else {})}, started)
@@ -930,7 +1039,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
         async def ask(left: int, previous: str) -> AgentTurn:
             system, user = render_prompt(
-                "agent_answer", version, fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
+                "agent_answer", version, fields=FIELD_GUIDE, on_date=date_line(state), company=company(state),
                 question=question, rounds_left=f"{left}" + ("" if left else NO_SEARCH_LEFT),
                 previous=previous, context=format_context(numbered([*chunks, *file_sources(state)])))
             system += rules_for_files(state)
@@ -1020,12 +1129,14 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             review = {"skipped": "time_budget", "flagged": []}
         elif kept:
             listing = "\n\n".join(f"Statement {n}: {s['text']}\nCâu nguồn được trích:\n"
-                                  + "\n".join(f"- {q}" for q in s["quotes"]) for n, s in enumerate(kept, 1))
-            system, user = render_prompt("agent_check", "v1", question=question, company=company(state),
+                                  + "\n".join(f"- {q}" for q in s["quotes"]) + recomputed_line(s)
+                                  for n, s in enumerate(kept, 1))
+            system, user = render_prompt("agent_check", check_version, question=question, company=company(state),
                                          statements=listing)
             try:
                 result = await asyncio.wait_for(deps.gateway.structured_completion(
-                    "verify", system, user, CheckResult, trace=trace, node_name="agent_check", prompt_version="v1"),
+                    "verify", system, user, CheckResult, trace=trace, node_name="agent_check",
+                    prompt_version=check_version),
                     timeout=bound(state))
             except (LLMError, ValidationError, TimeoutError) as exc:
                 record("agent_check_failed", {"error": type(exc).__name__}, started)
@@ -1065,13 +1176,14 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         chunks = state["agent_chunks"]
         notes = "\n".join([*(f"- Statement {f['statement']} «{f['text']}»: {f['problem']}" for f in review["flagged"]),
                            *(f"- Statement «{d['text']}» đã bị code loại khỏi câu trả lời: {DROP_NOTES[d['reason']]}"
+                             + (show_the_sum(d) if version == "v9" and d["reason"] == "amount_not_in_quotes" else "")
                              for d in review.get("dropped", []))])
         if review.get("uncovered"):
             notes = "\n".join(filter(None, [notes, (
                 "- Chưa có statement nào nói riêng về sản phẩm: " + ", ".join(review["uncovered"])
                 + ". Thêm statement có dẫn nguồn, gọi đúng tên sản phẩm; chưa đủ dữ kiện thì nêu rõ cần biết gì.")]))
         system, user = render_prompt(
-            "agent_revise", version, fields=FIELD_GUIDE, on_date=state["on_date"], company=company(state),
+            "agent_revise", version, fields=FIELD_GUIDE, on_date=date_line(state), company=company(state),
             question=question, previous=json.dumps(state["agent_turn"], ensure_ascii=False), notes=notes,
             context=format_context(numbered([*chunks, *file_sources(state)])))
         system += rules_for_files(state)
@@ -1086,7 +1198,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             revised = revised.as_turn()
         if version in ACTION_TALK_VERSIONS:
             revised = without_action_talk(revised)
-        kept, dropped = verify_statements(revised, [*chunks, *file_sources(state)], question, known=known(state))
+        kept, dropped = verify_statements(revised, [*chunks, *file_sources(state)], question, known=known(state),
+                                          earlier=AgentTurn.model_validate(state["agent_turn"]))
         flagged = {f["text"] for f in review.get("flagged", [])}
         survivors = [s for s in state.get("agent_kept", []) if s["text"] not in flagged]
         if version in KEEP_UNFLAGGED_VERSIONS and not kept and survivors and not revised.clarification:
@@ -1163,6 +1276,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
         if uncovered and result["status"] == "answered":
             # Still left out after the one revision: the answer says so instead of passing for a full one.
             result["answer"] += "\n\nChưa có kết luận cho: " + ", ".join(uncovered) + "."
+            result["needs_expert"] = True
+            result["confidence"] = min(result["confidence"], INSUFFICIENT_CONFIDENCE_CAP)
+        if result["status"] == "answered" and amount_lost(
+                state.get("requested_outputs", []), state.get("agent_dropped", []),
+                [s["text"] for s in kept] + ([summary] if summary else [])):
+            result["answer"] += "\n\n" + AMOUNT_LOST_NOTE
             result["needs_expert"] = True
             result["confidence"] = min(result["confidence"], INSUFFICIENT_CONFIDENCE_CAP)
         found = state.get("agent_web") or []

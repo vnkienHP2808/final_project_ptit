@@ -139,6 +139,29 @@ class ItemReview(BaseModel):
         return [step for step in DUTY_STEPS if (query := getattr(self.steps, step).strip()) and query not in held]
 
 
+class ScopeItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str
+    law_words: str
+
+
+class ItemLawReview(ItemReview):
+    """Prompt v5 (OVERFIT_AUDIT_20261211 part C): each item also carries the law's name for it, written by the model.
+    It replaces the hand-written table domain/legal_terms.py, 9 of whose 14 entries were written from supermarket test
+    questions and 5 matched no question at all."""
+    items: list[ScopeItem]  # type: ignore[assignment]
+
+    def named_items(self) -> list[str]:
+        return list(dict.fromkeys(i.name.strip() for i in self.items if i.name.strip()))[:SCOPE_ITEMS]
+
+    def item_law_words(self) -> list[str]:
+        """The law's words of each named item, in the same order ("" when the model gave none)."""
+        words: dict[str, str] = {}
+        for item in self.items:
+            words.setdefault(item.name.strip(), " ".join(item.law_words.split()))
+        return [words[name] for name in self.named_items()]
+
+
 class ActionCheck(BaseModel):
     """plan 2026-11-22 1(b): after the answer, code asks once whether it calls for a change (structured output, so
     the decision is explicit and may be "none"; the model never had to remember a tool)."""
