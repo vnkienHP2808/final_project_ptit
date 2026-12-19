@@ -26,6 +26,7 @@ from app.modules.tax_alert.domain.rules import (
 )
 from app.prompts.registry import render_prompt
 from app.shared.errors import LLMError
+from app.shared.product_label import variant_label
 
 PAGE = 100  # ERPDataTool.products limit
 RULE_CONFIDENCE, MODEL_CONFIDENCE = 1.0, 0.8
@@ -88,6 +89,7 @@ async def scope_products(deps: ScanDeps, scope: dict) -> list[dict]:
 
 def product_line(product: dict) -> dict:
     return {"product_id": product["id"], "name": product.get("name"), "description": product.get("description") or "",
+            "label": variant_label(product.get("variants")),
             "category": product.get("category"), "treatment": product.get("treatment"),
             "rate": float(product["rate"]) if product.get("rate") is not None else None}
 
@@ -127,11 +129,11 @@ def rule_finding(product: dict, verdict: RuleVerdict, sold: set[int], on_date: d
 
 async def evaluate_batch(deps: ScanDeps, batch: list[dict], sources: list[dict], on_date: date, trace=None) -> dict:
     # The system part (instructions and sources) is the same for every batch, so the provider caches it.
-    system, user = render_prompt("tax_alert_evaluate", "v1", on_date=on_date.isoformat(),
+    system, user = render_prompt("tax_alert_evaluate", "v2", on_date=on_date.isoformat(),
                                  context=context_text(sources),
                                  products=json.dumps([product_line(p) for p in batch], ensure_ascii=False))
     result = await deps.gateway.structured_completion("answer", system, user, ProductVerdicts, trace=trace,
-                                                      node_name="tax_alert_evaluate", prompt_version="v1")
+                                                      node_name="tax_alert_evaluate", prompt_version="v2")
     return {v.product_id: v for v in result.verdicts}
 
 

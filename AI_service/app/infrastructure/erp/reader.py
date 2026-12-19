@@ -103,7 +103,7 @@ class ERPDataTool:
                    p.tax_category_id, p.updated_at, t.code AS tax_code,
                    t.rate, t.tax_type, t.treatment, t.effective_from, t.effective_to,
                    COALESCE((SELECT jsonb_agg(jsonb_build_object('id', v.id, 'sku', v.sku,
-                       'variant_name', v.variant_name) ORDER BY v.id)
+                       'variant_name', v.variant_name, 'attributes', v.attributes) ORDER BY v.id)
                        FROM product_variants v WHERE v.product_id=p.id AND NOT v.is_deleted), '[]'::jsonb) AS variants
             FROM products p LEFT JOIN categories c ON c.id = p.category_id
             JOIN tax_categories t ON t.id = p.tax_category_id
