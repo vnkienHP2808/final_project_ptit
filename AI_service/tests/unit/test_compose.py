@@ -101,7 +101,9 @@ def test_erp_tax_inputs_load_after_the_seed_and_ship_with_ai_init():
     from scripts.bootstrap_platform_ai import ERP_MIGRATIONS, INPUT_TABLES
 
     mounts = [v.split(":")[1] for v in services()["postgres"]["volumes"] if "docker-entrypoint-initdb.d" in v]
-    assert mounts.index("/docker-entrypoint-initdb.d/07-ai-tax-inputs.sql") == len(mounts) - 1
+    assert mounts.index("/docker-entrypoint-initdb.d/07-ai-tax-inputs.sql") > mounts.index(
+        "/docker-entrypoint-initdb.d/02-seed.sql")
+    assert mounts == sorted(mounts)  # the entrypoint runs them in name order: the list reads in that order
     dockerfile = (ROOT / "AI_service/Dockerfile.platform").read_text(encoding="utf-8")
     ignore = (ROOT / "AI_service/Dockerfile.platform.dockerignore").read_text(encoding="utf-8")
     for migration in ERP_MIGRATIONS:
