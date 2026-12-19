@@ -87,10 +87,11 @@ public final class ProductDraftGrouper {
             }
             byName.computeIfAbsent(ProductImportText.nameKey(row.name()), key -> new ArrayList<>()).add(row);
         }
+        boolean pointIsDecimal = pointIsDecimal(rows);
         List<ProductDraft> drafts = new ArrayList<>();
         for (List<RawProductRow> group : byName.values()) {
             try {
-                drafts.add(toDraft(group));
+                drafts.add(toDraft(group, pointIsDecimal));
             } catch (AppException e) {
                 errors.add(new ProductImportErrorRow(group.stream().map(RawProductRow::rowNumber).toList(),
                         group.get(0).name().trim(), e.getMessage()));
@@ -121,7 +122,32 @@ public final class ProductDraftGrouper {
         }).toList();
     }
 
-    private static ProductDraft toDraft(List<RawProductRow> group) {
+    // Ô gõ tay (CSV) của các cột số trong cả file: cùng một kiểu viết số (ImportFileUtil.pointIsDecimal)
+    private static boolean pointIsDecimal(List<RawProductRow> rows) {
+        List<String> texts = new ArrayList<>();
+        for (RawProductRow row : rows) {
+            for (ProductImportField field : AMOUNT_FIELDS) {
+                if (!row.numericFields().contains(field)) {
+                    texts.add(amountText(row, field));
+                }
+            }
+        }
+        return ImportFileUtil.pointIsDecimal(texts);
+    }
+
+    private static final List<ProductImportField> AMOUNT_FIELDS = List.of(
+            ProductImportField.COST_PRICE, ProductImportField.SALE_PRICE, ProductImportField.MINIMUM_STOCK);
+
+    private static String amountText(RawProductRow row, ProductImportField field) {
+        return switch (field) {
+            case COST_PRICE -> row.costPrice();
+            case SALE_PRICE -> row.salePrice();
+            case MINIMUM_STOCK -> row.minimumStock();
+            default -> "";
+        };
+    }
+
+    private static ProductDraft toDraft(List<RawProductRow> group, boolean pointIsDecimal) {
         requireSame(group, "đơn vị tính", RawProductRow::unit);
         requireSame(group, "nhóm hàng", RawProductRow::category);
         requireSame(group, "thuế GTGT", RawProductRow::tax);
@@ -131,9 +157,9 @@ public final class ProductDraftGrouper {
                     ImportFileUtil.emptyToNull(row.sku()),
                     ImportFileUtil.emptyToNull(row.barcode()),
                     row.variantName().isBlank() ? DEFAULT_VARIANT_NAME : row.variantName().trim(),
-                    amount(row, ProductImportField.COST_PRICE, row.costPrice()),
-                    amount(row, ProductImportField.SALE_PRICE, row.salePrice()),
-                    amount(row, ProductImportField.MINIMUM_STOCK, row.minimumStock())));
+                    amount(row, ProductImportField.COST_PRICE, pointIsDecimal),
+                    amount(row, ProductImportField.SALE_PRICE, pointIsDecimal),
+                    amount(row, ProductImportField.MINIMUM_STOCK, pointIsDecimal)));
         }
         RawProductRow first = group.get(0);
         String description = group.stream()
@@ -146,11 +172,12 @@ public final class ProductDraftGrouper {
     }
 
     // ô số thật của Excel đã ở dạng máy ("2.125" là 2,125) nên đọc thẳng; chữ gõ tay mới theo quy tắc số Việt Nam
-    private static BigDecimal amount(RawProductRow row, ProductImportField field, String text) {
+    private static BigDecimal amount(RawProductRow row, ProductImportField field, boolean pointIsDecimal) {
+        String text = amountText(row, field);
         if (row.numericFields().contains(field) && !text.isBlank()) {
             return new BigDecimal(text);
         }
-        return ImportFileUtil.parseAmount(text, field.label(), row.rowNumber());
+        return ImportFileUtil.parseAmount(text, field.label(), row.rowNumber(), pointIsDecimal);
     }
 
     private static void requireSame(List<RawProductRow> group, String label, Function<RawProductRow, String> field) {
