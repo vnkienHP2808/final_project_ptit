@@ -538,8 +538,7 @@ public class PayrollService {
         return List.of(("Chấm công tháng %s có %s giờ làm thêm ban ngày đã tính vào cột tiền "
                 + "làm thêm (ngày thường x%s%%, nghỉ hằng tuần x%s%%, lễ x%s%%). Tiền "
                 + "làm thêm trả đúng mức luật được miễn thuế TNCN (Đ.26 NĐ 253/2026/NĐ-CP) "
-                + "— không nhập tay vào ô thưởng (sẽ bị tính thuế đủ). Làm việc/làm thêm "
-                + "ban đêm (22h-6h, Đ.106 BLLĐ 2019) chưa thuộc phạm vi UC19, cần chi trả riêng")
+                + "— không nhập tay vào ô thưởng (sẽ bị tính thuế).")
                         .formatted(ym, otHours.stripTrailingZeros().toPlainString(),
                                 percentOf(rules.value(SalaryRuleKey.OVERTIME_NORMAL_RATE,
                                         payrollProperties.getOvertime().getNormalRate())),

@@ -1,17 +1,15 @@
 package com.smallbizmanager.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -29,14 +27,15 @@ import com.smallbizmanager.backend.entity.Invoice;
 import com.smallbizmanager.backend.enums.BankTransactionResolveAction;
 import com.smallbizmanager.backend.enums.BankTransactionStatus;
 import com.smallbizmanager.backend.enums.InvoiceStatus;
+import com.smallbizmanager.backend.enums.InvoiceType;
+import com.smallbizmanager.backend.enums.PaymentMethod;
 import com.smallbizmanager.backend.exception.AppException;
-import com.smallbizmanager.backend.exception.InvoiceConfirmFailedException;
 import com.smallbizmanager.backend.repository.BankTransactionRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 
 /**
- * Gán tay giao dịch ngân hàng vào đơn nháp: xác nhận đơn lỗi thì giao dịch phải ở lại NEEDS_REFUND
- * (trước đây trạng thái này bị rollback cùng lỗi trả về).
+ * Gán tay giao dịch ngân hàng vào đơn nháp: xác nhận đơn chạy chung transaction với việc gán;
+ * nếu xác nhận lỗi thì rollback toàn bộ và giao dịch không bị đánh dấu MATCHED.
  */
 @ExtendWith(MockitoExtension.class)
 class BankTransactionServiceTest {
@@ -61,10 +60,12 @@ class BankTransactionServiceTest {
         bt.setStatus(BankTransactionStatus.UNMATCHED);
         invoice = new Invoice();
         invoice.setId(9L);
+        invoice.setType(InvoiceType.SALE);
+        invoice.setPaymentMethod(PaymentMethod.TRANSFER);
         invoice.setStatus(InvoiceStatus.DRAFT);
         invoice.setTotalAmount(new BigDecimal("50000"));
         lenient().when(bankTransactionRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(bt));
-        lenient().when(invoiceRepository.findById(9L)).thenReturn(Optional.of(invoice));
+        lenient().when(invoiceRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(invoice));
     }
 
     ResolveBankTransactionRequest assign(String note) {
@@ -72,21 +73,18 @@ class BankTransactionServiceTest {
     }
 
     @Test
-    void aFailedConfirmationLeavesTheTransactionNeedingARefundAndReportsTheReason() {
+    void aFailedConfirmationPropagatesAndLeavesTheTransactionUnmatched() {
+        AppException failure = new AppException("UNEXPECTED", "Xác nhận thất bại", HttpStatus.CONFLICT);
         when(invoiceService.confirmTransferForBankTransaction(9L, 3L))
-                .thenThrow(new AppException("INVOICE_EXPIRED", "QR đã hết hạn", HttpStatus.BAD_REQUEST));
+                .thenThrow(failure);
 
-        InvoiceConfirmFailedException ex = assertThrows(InvoiceConfirmFailedException.class,
+        AppException ex = assertThrows(AppException.class,
                 () -> service.resolveBankTransaction(5L, assign("khách chuyển muộn"), 3L));
 
-        assertEquals("INVOICE_CONFIRM_FAILED", ex.getCode());
-        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
-        assertTrue(ex.getMessage().contains("QR đã hết hạn"));
-        assertEquals(BankTransactionStatus.NEEDS_REFUND, bt.getStatus());
-        assertSame(invoice, bt.getMatchedInvoice());
-        assertEquals("khách chuyển muộn", bt.getNote());
-        verify(bankTransactionRepository).save(bt);
-        verify(invoiceService, never()).confirmInvoiceTransfer(anyLong(), anyLong());
+        assertSame(failure, ex);
+        assertEquals(BankTransactionStatus.UNMATCHED, bt.getStatus());
+        assertNull(bt.getMatchedInvoice());
+        verify(bankTransactionRepository, never()).save(bt);
     }
 
     @Test
@@ -98,18 +96,19 @@ class BankTransactionServiceTest {
         assertSame(invoice, bt.getMatchedInvoice());
     }
 
-    // Hai điều kiện để NEEDS_REFUND không bị rollback: xác nhận đơn chạy giao dịch riêng (lỗi của nó không đánh dấu
-    // rollback-only giao dịch ngoài) và lỗi báo về không làm giao dịch ngoài rollback.
+    // Xác nhận đơn phải tham gia transaction hiện tại (không mở transaction riêng khóa lại hóa đơn
+    // đang bị transaction ngoài khóa) và resolve không cần noRollbackFor nữa.
     @Test
-    void theConfirmationRunsInItsOwnTransactionAndTheReportedFailureDoesNotRollBack() throws Exception {
+    void confirmationJoinsTheOuterTransactionAndResolveRollsBackOnFailure() throws Exception {
         Transactional inner = InvoiceService.class
                 .getMethod("confirmTransferForBankTransaction", Long.class, Long.class)
                 .getAnnotation(Transactional.class);
-        assertEquals(Propagation.REQUIRES_NEW, inner.propagation());
+        assertEquals(Propagation.REQUIRED, inner.propagation());
 
         Transactional outer = BankTransactionService.class
                 .getMethod("resolveBankTransaction", Long.class, ResolveBankTransactionRequest.class, Long.class)
                 .getAnnotation(Transactional.class);
-        assertTrue(Arrays.asList(outer.noRollbackFor()).contains(InvoiceConfirmFailedException.class));
+        assertEquals(0, outer.noRollbackFor().length);
+        assertEquals(0, outer.rollbackFor().length);
     }
 }
