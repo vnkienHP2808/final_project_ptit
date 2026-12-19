@@ -208,9 +208,9 @@ class PinnedVatSources:
         found = await self.retrieval.passages_by_path({(d, p) for d, p, _ in PINNED_RULES}, on_date)
         by_path = {(c.document_number, c.structure_path): c for c in found}
         entries: list[dict] = []
-        for document, path, _ in PINNED_RULES:
+        for document, path, kind in PINNED_RULES:
             if (chunk := by_path.get((document, path))) is not None:
-                entries.append(passage_entry(f"C{len(entries) + 1}", chunk))
+                entries.append({**passage_entry(f"C{len(entries) + 1}", chunk), "kind": kind})
         return entries
 
 

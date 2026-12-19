@@ -7,7 +7,7 @@ import pytest
 
 from app.config import Settings
 from app.modules.tax_alert.application.ports import AlertNotOpen, ScanDeps
-from app.modules.tax_alert.domain.rules import BasisRef, FeedbackState, ProductVerdict, ProductVerdicts
+from app.modules.tax_alert.domain.rules import BasisRef, FeedbackState, ProductClass, ProductClasses
 from app.modules.tax_alert.workflow import FeedbackRefused, answer_alert, check_product, run_scan, scope_products
 from app.shared.errors import LLMUnavailableError
 
@@ -89,9 +89,9 @@ class Gateway:
         return result
 
 
-def verdict(i, kind="ok", rate=None, treatment=None, basis=()):
-    return ProductVerdict(product_id=i, verdict=kind, suggested_rate=rate, suggested_treatment=treatment,
-                          basis=[BasisRef(label=label, quote_index=q) for label, q in basis], reasoning="r")
+def verdict(i, group="rate_10", excluded=None, basis=()):
+    return ProductClass(product_id=i, group=group, excluded_from_reduction=excluded,
+                        basis=[BasisRef(label=label, quote_index=q) for label, q in basis], reasoning="r")
 
 
 def deps(rows, store=None, gateway=None, sold=(), **settings):
@@ -124,11 +124,11 @@ async def test_a_checked_model_mismatch_becomes_an_alert_and_the_rest_are_counte
     rows = [product(1, name="Nước sạch"), product(2), product(3), product(4)]
 
     def answer(n):
-        return ProductVerdicts(verdicts=[
-            verdict(1, "mismatch", 5, "TAXABLE", [("C1", 1)]),
-            verdict(2, "mismatch", 5, "TAXABLE", [("C9", 1)]),  # cites a passage that is not in the sources
+        return ProductClasses(classes=[
+            verdict(1, "rate_5", basis=[("C1", 1)]),
+            verdict(2, "rate_5", basis=[("C9", 1)]),  # cites a passage that is not in the sources
             verdict(3, "unsure"),
-            verdict(4)])
+            verdict(4)])  # 10% and no reduction in the sources: the declared 10% is right
     d = deps(rows, gateway=Gateway(answer), sold={1})
     result = await run_scan(d, {"on_date": "2026-11-19"})
     assert result["model_evaluated"] == 4 and result["model_ok"] == 1
@@ -140,11 +140,34 @@ async def test_a_checked_model_mismatch_becomes_an_alert_and_the_rest_are_counte
     assert finding["legal_basis"][0]["chunk_id"] == "ch1" and "nước sạch" in finding["legal_basis"][0]["quote"]
 
 
+async def test_the_model_only_classifies_and_code_applies_the_reduction_of_its_sources():
+    rows = [product(1, rate=10), product(2, rate=10), product(3, rate=8)]
+
+    def answer(n):
+        return ProductClasses(classes=[verdict(1, excluded=False, basis=[("C1", 1)]),
+                                       verdict(2, excluded=True), verdict(3, excluded=None)])
+    d = deps(rows, gateway=Gateway(answer))
+    reduction = {"label": "C2", "document_number": "174/2025/NĐ-CP", "structure_path": "Điều 1 > Khoản 1–2",
+                 "document_title": "NĐ 174", "chunk_id": "ch2", "kind": "reduction",
+                 "quotes": ["Giảm thuế giá trị gia tăng đối với các nhóm hàng hóa đang áp dụng mức thuế suất 10%."]}
+    base = await Sources().vat_rate_sources(None)
+
+    async def with_reduction(on_date):
+        return base + [reduction]
+    d.sources.vat_rate_sources = with_reduction
+    result = await run_scan(d, {"on_date": "2026-11-19"})
+    assert "rate" not in d.gateway.batches[0] and '"label"' in d.gateway.batches[0]  # no declared rate to anchor on
+    (finding,) = d.store.saved[2]
+    assert finding["product"]["id"] == 1 and finding["suggested_rate"] == Decimal(8)
+    assert result["model_ok"] == 1 and [(u["product_id"], u["reason"]) for u in result["unsure"]] == [
+        (3, "reduction_unknown")]
+
+
 async def test_products_of_a_failed_batch_are_not_decided_so_their_alerts_stay_open():
     rows = [product(i) for i in range(1, 4)]
 
     def answer(n):
-        return LLMUnavailableError("down") if n == 1 else ProductVerdicts(verdicts=[verdict(3)])
+        return LLMUnavailableError("down") if n == 1 else ProductClasses(classes=[verdict(3)])
     d = deps(rows, gateway=Gateway(answer), tax_alert_batch_size=2)
     result = await run_scan(d, {})
     assert len(d.gateway.batches) == 2
@@ -153,7 +176,7 @@ async def test_products_of_a_failed_batch_are_not_decided_so_their_alerts_stay_o
 
 
 async def test_a_verdict_the_model_left_out_is_an_error_not_an_ok():
-    d = deps([product(1), product(2)], gateway=Gateway(lambda n: ProductVerdicts(verdicts=[verdict(1)])))
+    d = deps([product(1), product(2)], gateway=Gateway(lambda n: ProductClasses(classes=[verdict(1)])))
     result = await run_scan(d, {})
     assert result["errors"] == [{"code": "verdict_missing", "product_ids": [2]}] and d.store.saved[1] == [1]
 

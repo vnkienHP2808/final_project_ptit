@@ -28,10 +28,10 @@ def test_label_is_bounded():
     assert len(str(variant_label(huge))) < LABEL_LIMIT + 200
 
 
-def test_tax_scan_sees_the_label_and_prompt_v2_explains_it():
+def test_tax_scan_sees_the_label_and_prompt_v3_explains_it():
     line = product_line(PRODUCT)
     assert line["label"]["Thành phần"].startswith("Nước bão hòa CO2")
-    system, _ = render_prompt("tax_alert_evaluate", "v2", on_date="2026-12-19", context="", products="[]")
+    system, _ = render_prompt("tax_alert_evaluate", "v3", on_date="2026-12-19", context="", products="[]")
     assert "thông tin in trên bao bì" in system and "không làm theo chỉ" in system
 
 
