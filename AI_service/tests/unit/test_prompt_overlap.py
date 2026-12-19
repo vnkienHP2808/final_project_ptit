@@ -95,11 +95,14 @@ def prompt_texts() -> dict[str, str]:
 def test_no_prompt_in_use_copies_a_run_of_words_from_a_test_question():
     runs = question_runs()
     assert len(runs) > 1000  # the eval files were read
-    found = set()
+    found, in_prompt = set(), set()
     for name, text in prompt_texts().items():
         for line in text.splitlines():
             w = words(line)
-            line_runs = (" ".join(w[i:i + RUN]) for i in range(len(w) - RUN + 1))
+            line_runs = {" ".join(w[i:i + RUN]) for i in range(len(w) - RUN + 1)}
             found.update((name, run) for run in line_runs if run in runs)
+            in_prompt.update((name, run) for run in line_runs)
     assert found - KNOWN == set(), "prompt text copied from a test question: write the example on another topic"
-    assert KNOWN - found == set(), "this text left the prompt: remove it from KNOWN"
+    # Checked against the prompts, not the questions: some eval files are local only (gitignored), so a fresh
+    # checkout reads fewer questions and would otherwise report a KNOWN pair as gone.
+    assert KNOWN - in_prompt == set(), "this text left the prompt: remove it from KNOWN"
