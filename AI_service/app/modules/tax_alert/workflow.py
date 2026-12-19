@@ -88,7 +88,7 @@ async def scope_products(deps: ScanDeps, scope: dict) -> list[dict]:
 
 
 def product_line(product: dict) -> dict:
-    # No declared rate: the model classifies from what the product is, code compares (prompt v3).
+    # No declared rate: the model classifies from what the product is, code compares (prompt v3+).
     return {"product_id": product["id"], "name": product.get("name"), "description": product.get("description") or "",
             "label": variant_label(product.get("variants")), "category": product.get("category")}
 
@@ -128,11 +128,11 @@ def rule_finding(product: dict, verdict: RuleVerdict, sold: set[int], on_date: d
 
 async def evaluate_batch(deps: ScanDeps, batch: list[dict], sources: list[dict], on_date: date, trace=None) -> dict:
     # The system part (instructions and sources) is the same for every batch, so the provider caches it.
-    system, user = render_prompt("tax_alert_evaluate", "v3", on_date=on_date.isoformat(),
+    system, user = render_prompt("tax_alert_evaluate", "v4", on_date=on_date.isoformat(),
                                  context=context_text(sources),
                                  products=json.dumps([product_line(p) for p in batch], ensure_ascii=False))
     result = await deps.gateway.structured_completion("answer", system, user, ProductClasses, trace=trace,
-                                                      node_name="tax_alert_evaluate", prompt_version="v3")
+                                                      node_name="tax_alert_evaluate", prompt_version="v4")
     return {c.product_id: c for c in result.classes}
 
 
