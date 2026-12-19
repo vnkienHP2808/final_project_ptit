@@ -2,7 +2,7 @@
 -- 002_ai_inputs.sql leaves legacy rows UNCLASSIFIED until an accountant decides, because a 0 rate alone does not say
 -- VAT 0%, exempt or not declarable. The seed rows say it in their own name and description (VAT 0% is exports), so
 -- they are classified here. Only rows with exactly the seed name and rate that are still UNCLASSIFIED change:
--- categories an accountant created or already classified are left alone. Idempotent; run after 002.
+-- categories an accountant created or already classified are left alone. Idempotent; run after 002. Numbered 007 after the platform's 006_bank_transaction_unique_matched.sql.
 BEGIN;
 
 UPDATE tax_categories t
