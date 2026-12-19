@@ -201,21 +201,57 @@ public final class ImportFileUtil {
     private static final Pattern DOT_THOUSANDS = Pattern.compile("^-?[1-9]\\d{0,2}(\\.\\d{3})+$");
     private static final Pattern COMMA_THOUSANDS = Pattern.compile("^-?[1-9]\\d{0,2}(,\\d{3})+$");
 
+    // "2.125" một mình là mơ hồ: 2125 theo cách viết Việt Nam, 2,125 theo cách viết dấu chấm thập phân.
+    private static final Pattern ONE_DOT_GROUP = Pattern.compile("^-?[1-9]\\d{0,2}\\.\\d{3}$");
+    // ô chỉ đọc được một cách: "12.5", "0.125", "3.14159", "1,234.5" là chấm thập phân;
+    // "12,5", "0,125", "1.234,5", "1.200.000" là phẩy thập phân hoặc chấm hàng nghìn
+    private static final Pattern POINT_DECIMAL_ONLY = Pattern.compile(
+            "^-?(\\d+\\.(\\d{1,2}|\\d{4,})|0\\.\\d+|[1-9]\\d{0,2}(,\\d{3})+\\.\\d+)$");
+    private static final Pattern COMMA_DECIMAL_ONLY = Pattern.compile(
+            "^-?(\\d+,(\\d{1,2}|\\d{4,})|0,\\d+|[1-9]\\d{0,2}(\\.\\d{3})+,\\d+|[1-9]\\d{0,2}(\\.\\d{3}){2,})$");
+
+    private static String amountText(String text) {
+        return text.toLowerCase(Locale.ROOT)
+                .replace("vnđ", "").replace("vnd", "").replace("đồng", "").replace("dong", "")
+                .replace("đ", "").replace("₫", "")
+                .replaceAll("[\\s\\u00A0]", "");
+    }
+
+    // Một file CSV viết số một kiểu. Có ô chỉ đọc được là chấm thập phân và không ô nào chỉ đọc được theo kiểu Việt Nam
+    // thì dấu chấm trong file là thập phân. Không có ô nào phân định được thì giữ cách đọc Việt Nam.
+    public static boolean pointIsDecimal(Iterable<String> texts) {
+        boolean point = false;
+        for (String text : texts) {
+            if (text == null || text.isBlank()) {
+                continue;
+            }
+            String s = amountText(text);
+            if (COMMA_DECIMAL_ONLY.matcher(s).matches()) {
+                return false;
+            }
+            point |= POINT_DECIMAL_ONLY.matcher(s).matches();
+        }
+        return point;
+    }
+
     // Số gõ kiểu Việt Nam: "1.200.000", "1,200,000", "12.500,5", "120.000đ", "120000 VND", "120.000 đồng".
     // Nhóm 3 chữ số sau dấu chấm/phẩy là phân cách hàng nghìn ("1.500" = 1500); có cả hai dấu thì dấu sau cùng là thập phân.
     // "-" một mình là số 0 của định dạng Kế toán trong Excel.
     public static BigDecimal parseAmount(String text, String fieldName, int rowNumber) {
+        return parseAmount(text, fieldName, rowNumber, false);
+    }
+
+    // pointIsDecimal: cả file đã cho thấy dấu chấm là dấu thập phân (pointIsDecimal(...)), nên "2.125" là 2,125
+    public static BigDecimal parseAmount(String text, String fieldName, int rowNumber, boolean pointIsDecimal) {
         if (text == null || text.isBlank()) {
             return null;
         }
-        String s = text.toLowerCase(Locale.ROOT)
-                .replace("vnđ", "").replace("vnd", "").replace("đồng", "").replace("dong", "")
-                .replace("đ", "").replace("₫", "")
-                .replaceAll("[\\s\\u00A0]", "");
+        String s = amountText(text);
         if (s.equals("-") || s.equals("–")) {
             return BigDecimal.ZERO;
         }
-        if (DOT_THOUSANDS.matcher(s).matches()) {
+        boolean pointDecimal = pointIsDecimal && ONE_DOT_GROUP.matcher(s).matches();
+        if (DOT_THOUSANDS.matcher(s).matches() && !pointDecimal) {
             s = s.replace(".", "");
         } else if (COMMA_THOUSANDS.matcher(s).matches()) {
             s = s.replace(",", "");
