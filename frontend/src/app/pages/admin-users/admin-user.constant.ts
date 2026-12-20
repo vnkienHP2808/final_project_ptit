@@ -12,7 +12,7 @@ interface UserStatusMeta {
 
 // ADMIN/OWNER được quản lý mọi tài khoản; HR_STAFF chỉ thao tác tài khoản nghiệp vụ
 const PRIVILEGED_ROLES: RoleCode[] = ['ADMIN', 'OWNER']
-const HR_ASSIGNABLE_ROLES: RoleCode[] = ['HR_STAFF', 'WAREHOUSE_STAFF', 'SALES_STAFF', 'ACCOUNTANT']
+const HR_ASSIGNABLE_ROLES: RoleCode[] = ['HR_STAFF', 'WAREHOUSE_STAFF', 'SALES_STAFF', 'ACCOUNTANT', 'TAX_REVIEWER']
 
 const ALL_ROLES: RoleCode[] = [
   'ADMIN',
