@@ -13,7 +13,7 @@ const dashboardService = {
   // GET /dashboard/revenue?period=&from=&to= - doanh thu, giá vốn, chi phí nhân sự, lợi nhuận và kỳ trước để so sánh
   getRevenue: (params: DashboardRangeParams) => http.get<ApiResponse<RevenueSummary>>('/dashboard/revenue', { params }),
 
-  // GET /dashboard/inventory - tổng giá trị tồn kho và tối đa 10 biến thể sắp hết hàng
+  // GET /dashboard/inventory - tổng giá trị tồn kho và toàn bộ biến thể sắp hết hàng
   getInventory: () => http.get<ApiResponse<InventorySummary>>('/dashboard/inventory'),
 
   // GET /dashboard/debts - phải trả nhà cung cấp và top nhà cung cấp còn nợ

@@ -66,7 +66,7 @@ components:
         lowStockCount: { type: integer, format: int64 }
         lowStockItems:
           type: array
-          description: "Tối đa 10 biến thể sắp hết hàng"
+          description: "Toàn bộ biến thể sắp hết hàng, sắp theo tồn kho tăng dần"
           items: { $ref: '#/components/schemas/LowStockItem' }
     DashboardSupplierDebt:
       type: object
@@ -87,7 +87,7 @@ components:
         supplierCount: { type: integer, format: int64, description: "Tổng số nhà cung cấp còn nợ" }
         topSuppliers:
           type: array
-          description: "Tối đa 5 nhà cung cấp còn nợ, sắp theo nợ cuối kỳ giảm dần"
+          description: "Toàn bộ nhà cung cấp còn nợ, sắp theo nợ cuối kỳ giảm dần"
           items: { $ref: '#/components/schemas/DashboardSupplierDebt' }
     ChartGranularity:
       type: string
