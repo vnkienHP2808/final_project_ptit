@@ -71,56 +71,57 @@ const DebtSummaryCard = ({ resource, onRetry }: DebtSummaryCardProps) => {
             </div>
 
             {suppliers.length > 0 ? (
-              suppliers.map((supplier) => (
-                <div key={supplier.id} className='border-border-subtle rounded-control border px-3 py-2.5'>
-                  <div className='flex items-start justify-between gap-3'>
-                    <div className='min-w-0'>
-                      <div className='text-text-strong truncate text-sm font-medium'>{supplier.name}</div>
-                      <div className='text-text-muted sb-mono truncate text-xs'>{supplier.code}</div>
-                    </div>
-                    <div className='shrink-0 text-right'>
-                      <div className='text-status-danger-fg sb-num text-sm font-semibold'>
-                        {formatMoney(Number(supplier.totalDebt))}
+              <div
+                className='app-dashboard-list mt-2 space-y-2'
+                role='region'
+                aria-label='Danh sách nhà cung cấp còn nợ'
+                tabIndex={0}
+              >
+                {suppliers.map((supplier) => (
+                  <div key={supplier.id} className='border-border-subtle rounded-control border px-3 py-2.5'>
+                    <div className='flex items-start justify-between gap-3'>
+                      <div className='min-w-0'>
+                        <div className='text-text-strong truncate text-sm font-medium'>{supplier.name}</div>
+                        <div className='text-text-muted sb-mono truncate text-xs'>{supplier.code}</div>
                       </div>
-                      <div className='text-text-muted text-[11px]'>cuối kỳ</div>
-                    </div>
-                  </div>
-
-                  {/* Luôn đủ 3 cột cố định (Đầu kỳ | Phát sinh | Quá hạn) để các thẻ nhà cung cấp thẳng hàng với nhau */}
-                  <div className='border-border-subtle mt-2.5 grid grid-cols-3 gap-2 border-t pt-2.5 text-xs'>
-                    <div className='min-w-0 text-left'>
-                      <div className='text-text-muted text-[11px]'>Đầu kỳ</div>
-                      <div className='text-text-body sb-num font-medium whitespace-nowrap'>
-                        {formatMoney(Number(supplier.openingBalance))}
-                      </div>
-                    </div>
-                    <div className='min-w-0 text-center'>
-                      <div className='text-text-muted text-[11px]'>Phát sinh</div>
-                      <div className='text-status-danger-fg sb-num font-medium whitespace-nowrap'>
-                        +{formatMoney(Number(supplier.orderDebt))}
-                      </div>
-                    </div>
-                    <div className='min-w-0 text-right'>
-                      <div className='text-text-muted text-[11px]'>Quá hạn</div>
-                      {Number(supplier.overdueDebt) > 0 ? (
-                        <div className='text-status-danger-fg sb-num font-semibold whitespace-nowrap'>
-                          {formatMoney(Number(supplier.overdueDebt))}
+                      <div className='shrink-0 text-right'>
+                        <div className='text-status-danger-fg sb-num text-sm font-semibold'>
+                          {formatMoney(Number(supplier.totalDebt))}
                         </div>
-                      ) : (
-                        <div className='text-text-disabled'>—</div>
-                      )}
+                        <div className='text-text-muted text-[11px]'>cuối kỳ</div>
+                      </div>
+                    </div>
+
+                    {/* Luôn đủ 3 cột cố định (Đầu kỳ | Phát sinh | Quá hạn) để các thẻ nhà cung cấp thẳng hàng với nhau */}
+                    <div className='border-border-subtle mt-2.5 grid grid-cols-3 gap-2 border-t pt-2.5 text-xs'>
+                      <div className='min-w-0 text-left'>
+                        <div className='text-text-muted text-[11px]'>Đầu kỳ</div>
+                        <div className='text-text-body sb-num font-medium whitespace-nowrap'>
+                          {formatMoney(Number(supplier.openingBalance))}
+                        </div>
+                      </div>
+                      <div className='min-w-0 text-center'>
+                        <div className='text-text-muted text-[11px]'>Phát sinh</div>
+                        <div className='text-status-danger-fg sb-num font-medium whitespace-nowrap'>
+                          +{formatMoney(Number(supplier.orderDebt))}
+                        </div>
+                      </div>
+                      <div className='min-w-0 text-right'>
+                        <div className='text-text-muted text-[11px]'>Quá hạn</div>
+                        {Number(supplier.overdueDebt) > 0 ? (
+                          <div className='text-status-danger-fg sb-num font-semibold whitespace-nowrap'>
+                            {formatMoney(Number(supplier.overdueDebt))}
+                          </div>
+                        ) : (
+                          <div className='text-text-disabled'>—</div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
+                ))}
+              </div>
             ) : (
               <StateView compact kind='empty' title='Không có nhà cung cấp nào còn nợ' />
-            )}
-
-            {Number(data.supplierCount) > suppliers.length && (
-              <div className='text-text-muted text-xs'>
-                Đang hiển thị {suppliers.length}/{formatNumber(Number(data.supplierCount))} nhà cung cấp có công nợ.
-              </div>
             )}
           </div>
         </div>

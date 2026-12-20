@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,8 +52,6 @@ import lombok.extern.slf4j.Slf4j;
 public class DashboardService {
 
     public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    static final int LOW_STOCK_LIMIT = 10;
-    static final int TOP_SUPPLIER_LIMIT = 5;
     static final int DAILY_CHART_MAX_DAYS = 92;   // dài hơn thì biểu đồ gộp theo tháng
     static final int DEFAULT_CHART_DAYS = 7;
     static final int MAX_CHART_DAYS = 31;
@@ -111,14 +109,14 @@ public class DashboardService {
         return new PeriodTotals(revenue, cogs, staffCost, orderCount);
     }
 
-    // Tồn kho: tổng giá trị theo giá vốn + tổng số biến thể sắp hết và top 10 hiển thị.
+    // Tồn kho: tổng giá trị theo giá vốn + tổng số biến thể sắp hết và toàn bộ danh sách để FE cuộn.
     @Cacheable(cacheNames = "dashboard", key = "'inventory'", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public InventorySummaryResponse getInventorySummary() {
         BigDecimal totalValue = orZero(productVariantRepository.sumInventoryValue());
         long lowStockCount = productVariantRepository.countLowStockItems();
         List<ProductVariantRepository.LowStockRow> rows =
-                productVariantRepository.findLowStockItems(PageRequest.of(0, LOW_STOCK_LIMIT));
+                productVariantRepository.findLowStockItems(Pageable.unpaged());
 
         List<InventorySummaryResponse.LowStockItemResponse> items = rows.stream()
                 .map(r -> new InventorySummaryResponse.LowStockItemResponse(
@@ -130,7 +128,7 @@ public class DashboardService {
     }
 
     // Công nợ: bán hàng thu tiền ngay nên dashboard chỉ hiển thị phải trả nhà cung cấp.
-    // Phải trả = dư đầu kỳ NCC + phiếu nhập COMPLETED còn nợ. Kèm top NCC còn nợ
+    // Phải trả = dư đầu kỳ NCC + phiếu nhập COMPLETED còn nợ. Kèm toàn bộ NCC còn nợ
     // với nợ đầu kỳ / phát sinh / cuối kỳ để đối chiếu song song với tồn kho.
     @Cacheable(cacheNames = "dashboard", key = "'debts'", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -147,7 +145,7 @@ public class DashboardService {
         Page<SupplierRepository.SupplierDebtSummaryProjection> supplierPage =
                 supplierRepository.findTopSuppliersWithDebt(
                         completed, paid, SupplierStatus.ACTIVE.name(),
-                        PageRequest.of(0, TOP_SUPPLIER_LIMIT));
+                        Pageable.unpaged());
         List<SupplierDebtSummaryResponse> topSuppliers = supplierPage.getContent().stream()
                 .map(proj -> new SupplierDebtSummaryResponse(
                         proj.getId(),

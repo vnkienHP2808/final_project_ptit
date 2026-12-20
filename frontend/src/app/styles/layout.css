@@ -55,6 +55,21 @@
   flex-wrap: wrap;
 }
 
+/* Danh sách dài trên dashboard: giữ chiều cao card ổn định, phần danh sách tự cuộn. */
+.app-dashboard-list {
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+
+.app-dashboard-list:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 /* Trang chủ theo vai trò: lưới lối tắt nghiệp vụ và tiện ích chung */
 .app-home-shortcuts {
   display: grid;
