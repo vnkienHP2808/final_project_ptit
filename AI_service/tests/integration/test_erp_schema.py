@@ -1,5 +1,7 @@
 """ERP additive migration and the read-only AI input contract."""
 
+from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -52,6 +54,7 @@ async def erp_engine():
             migration = (directory / "migrations/002_ai_inputs.sql").read_text(encoding="utf-8")
             await connection.execute(migration)
             await connection.execute(migration)
+            await connection.execute((directory / "migrations/005_ai_tax_inputs.sql").read_text(encoding="utf-8"))
         finally:
             await connection.close()
         yield engine
@@ -114,7 +117,8 @@ async def test_erp_reader_aggregates_completed_sales_returns_and_signed_stock(er
 
 
 async def test_annual_revenue_counts_completed_sales_less_returns_without_vat(erp_engine):
-    # spec 2026-11-15 §3: subtotal - discount (no VAT); returns subtract; drafts, cancelled and other years ignored
+    # spec 2026-11-15 §3: subtotal - discount (no VAT); returns subtract; drafts, cancelled and other years ignored.
+    # created_at is UTC, as Java stores it: the year 2025 runs from 17:00 of 31/12/2024 (spec 2026-12-07 §4).
     async with erp_engine.begin() as connection:
         # its own user and warehouse: init.sql no longer seeds any
         await connection.execute(text("""
@@ -126,21 +130,69 @@ async def test_annual_revenue_counts_completed_sales_less_returns_without_vat(er
             SELECT x.code, w.id, x.type, x.status, x.subtotal, x.discount, x.tax, x.total, u.id, x.at::timestamp
             FROM u, w, (VALUES
                 ('R-JAN','SALE','COMPLETED',1000000,100000,72000,972000,'2025-01-03 08:00'),
-                ('R-DEC','SALE','COMPLETED',3000000,0,240000,3240000,'2025-12-31 23:59'),
+                ('R-DEC','SALE','COMPLETED',3000000,0,240000,3240000,'2025-12-31 16:59'),
                 ('R-RET','RETURN','COMPLETED',500000,0,40000,540000,'2025-06-01 10:00'),
                 ('R-DRAFT','SALE','DRAFT',9000000,0,0,9000000,'2025-05-01 10:00'),
                 ('R-CANCEL','SALE','CANCELLED',9000000,0,0,9000000,'2025-05-01 10:00'),
-                ('R-NEXT','SALE','COMPLETED',7000000,0,0,7000000,'2026-01-01 00:00'),
-                ('R-PREV','SALE','COMPLETED',7000000,0,0,7000000,'2024-12-31 23:59')
+                ('R-NEXT','SALE','COMPLETED',7000000,0,0,7000000,'2025-12-31 17:00'),
+                ('R-EARLY','SALE','COMPLETED',200000,0,0,200000,'2024-12-31 23:00'),
+                ('R-PREV','SALE','COMPLETED',7000000,0,0,7000000,'2024-12-31 16:59')
             ) AS x(code,type,status,subtotal,discount,tax,total,at)
         """))
     tool = ERPDataTool(erp_engine)
     row = await tool.annual_revenue(2025)
-    assert row["amount"] == 3_400_000 and row["sale_count"] == 2 and row["return_count"] == 1
-    assert (row["first_at"].month, row["last_at"].month) == (1, 12)
+    assert row["amount"] == 3_600_000 and row["sale_count"] == 3 and row["return_count"] == 1
+    assert (row["first_at"], row["last_at"]) == (datetime(2025, 1, 1, 6), datetime(2025, 12, 31, 23, 59))
     quarter = await tool.revenue_between(2025, 4, 6)  # only the return of 01/06
     assert quarter["amount"] == -500_000 and quarter["sale_count"] == 0 and quarter["return_count"] == 1
     december = await tool.revenue_between(2025, 12, 12)
     assert december["amount"] == 3_000_000 and december["sale_count"] == 1
     empty = await tool.annual_revenue(2023)
     assert empty["amount"] == 0 and empty["sale_count"] == 0 and empty["first_at"] is None
+
+
+async def test_a_sale_after_midnight_in_viet_nam_belongs_to_the_next_month(erp_engine):
+    # created_at is stored in UTC: 17:30 of 31/10 is 00:30 of 01/11 there (spec 2026-12-07 §4)
+    async with erp_engine.begin() as connection:
+        await connection.execute(text("""
+            INSERT INTO invoices(code,warehouse_id,type,status,subtotal,total_amount,created_by,created_at) VALUES
+                ('D-0',1,'SALE','COMPLETED',700000,700000,1,'2026-10-31 16:59'),
+                ('D-1',1,'SALE','COMPLETED',900000,900000,1,'2026-10-31 17:30'),
+                ('D-2',1,'SALE','COMPLETED',500000,500000,1,'2026-11-30 16:59'),
+                ('D-3',1,'SALE','COMPLETED',300000,300000,1,'2026-11-30 17:00')
+        """))
+    november = await ERPDataTool(erp_engine).period_figures(2026, 11, 11)
+    assert list(november["months"]) == ["2026-11"]
+    assert november["months"]["2026-11"]["sale_count"] == 2
+
+
+async def test_period_cost_is_exact_only_when_every_line_of_the_period_stores_it(erp_engine):
+    # db/seed.sql leaves invoice_items.unit_cost empty: such a line is at today's cost price, and the answer must say so
+    tool = ERPDataTool(erp_engine)
+
+    async def execute(*statements):
+        async with erp_engine.begin() as connection:
+            for statement in statements:
+                await connection.execute(text(statement))
+
+    async def november():
+        figures = await tool.period_figures(2026, 11, 11)
+        assert "cost_today" not in figures["months"]["2026-11"]
+        return figures["cogs_basis"], Decimal(figures["months"]["2026-11"]["cogs"])
+
+    await execute("UPDATE product_variants SET cost_price = 100",
+                  """INSERT INTO invoices(code,warehouse_id,type,status,created_by,created_at) VALUES
+                         ('C-1',1,'SALE','COMPLETED',1,'2026-11-10 03:00'),
+                         ('C-2',1,'SALE','COMPLETED',1,'2026-10-10 03:00'),
+                         ('C-3',1,'SALE','DRAFT',1,'2026-11-10 03:00')""",
+                  """INSERT INTO invoice_items(invoice_id,variant_id,quantity,unit_price,tax_category_id,line_total)
+                     VALUES
+                         (1,1,2,1000,1,2000), (1,1,1,1000,1,1000), (2,1,1,1000,1,1000), (3,1,1,1000,1,1000)""",
+                  "ALTER TABLE invoice_items DROP COLUMN IF EXISTS unit_cost")
+    assert await november() == ("current_cost", 300)  # an ERP without the column
+    await execute("ALTER TABLE invoice_items ADD COLUMN unit_cost DECIMAL(15,2)")
+    assert await november() == ("current_cost", 300)  # the column is there, nothing is in it
+    await execute("UPDATE invoice_items SET unit_cost = 60 WHERE id = 1")
+    assert await november() == ("current_cost", 220)  # one of the two lines
+    await execute("UPDATE invoice_items SET unit_cost = 60 WHERE id = 2")
+    assert await november() == ("sale_snapshot", 180)  # October's line and the draft's do not count

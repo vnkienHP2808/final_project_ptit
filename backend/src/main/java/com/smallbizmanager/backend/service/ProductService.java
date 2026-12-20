@@ -1,6 +1,7 @@
 package com.smallbizmanager.backend.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -58,6 +59,8 @@ public class ProductService {
     TaxCategoryValidator taxCategoryValidator;
     AttachmentRepository attachmentRepository;
     AttachmentService attachmentService;
+    // ngày Việt Nam (container chạy UTC); trùng ngày với kiểm tra lúc nhập sản phẩm từ file
+    Clock businessClock;
 
     @Transactional(readOnly = true)
     public Page<ProductSumary> getProducts(String search, Long categoryId, Pageable pageable) {
@@ -156,7 +159,7 @@ public class ProductService {
             category = categoryRepository.findById(productRequest.categoryId())
                     .orElseThrow(() -> new AppException("CATEGORY_NOT_FOUND", "Không tìm thấy nhóm sản phẩm", HttpStatus.NOT_FOUND));
         }
-        TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(productRequest.taxCategoryId(), LocalDate.now());
+        TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(productRequest.taxCategoryId(), LocalDate.now(businessClock));
 
         List<String> skus = request.createProductVariants().stream()
                 .map(variant -> variant.sku().trim())
@@ -250,7 +253,7 @@ public class ProductService {
             product.setUnit(request.unit().trim());
         }
         if (request.taxCategoryId() != null) {
-            TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(request.taxCategoryId(), LocalDate.now());
+            TaxCategory taxCategory = taxCategoryValidator.requireEffectiveOn(request.taxCategoryId(), LocalDate.now(businessClock));
             product.setTaxCategory(taxCategory);
         }
         productRepository.save(product);
@@ -376,12 +379,14 @@ public class ProductService {
             }
         }
 
-        // giá vốn chỉ đổi khi nhập hàng hoặc nhận hàng trả
+        // Giá vốn là bình quân gia quyền, chỉ đổi khi nhập hàng hoặc nhận hàng trả lại.
+        // Biến thể còn tồn thì không cho gõ tay, vì sẽ đổi giá trị của hàng đang có trong kho.
+        // Gửi lại đúng giá hiện tại (form gửi cả dòng) thì vẫn được.
         List<Long> costChangeIds = updates.stream()
-                .filter(item -> item.costPrice() != null && item.costPrice().compareTo(currentById.get(item.id()).getCostPrice()) != 0)
+                .filter(item -> item.costPrice() != null
+                        && item.costPrice().compareTo(currentById.get(item.id()).getCostPrice()) != 0)
                 .map(UpdateProductRequest.VariantUpdate::id)
                 .toList();
-
         if (!costChangeIds.isEmpty()) {
             Map<Long, BigDecimal> stocks = productVariantRepository
                     .findStockByVariantIds(costChangeIds).stream()

@@ -130,6 +130,57 @@ def check_verdict(verdict: ProductVerdict, product: dict, sources: dict[str, lis
     return CheckedVerdict("mismatch", None, rate, treatment, quotes)
 
 
+class ProductClass(BaseModel):
+    """The model's class of one product (prompt tax_alert_evaluate v3). The rate due is computed by code."""
+    model_config = ConfigDict(extra="forbid")
+    product_id: int
+    group: Literal["not_subject", "rate_0", "rate_5", "rate_10", "unsure"] = Field(
+        description="Nhóm theo mức gốc của Luật Thuế GTGT trong NGUỒN.")
+    excluded_from_reduction: bool | None = Field(
+        description="Chỉ khi group = rate_10 và NGUỒN có quy định giảm thuế: true nếu thuộc nhóm không được giảm, "
+                    "false nếu không thuộc, null nếu không xác định được.")
+    basis: list[BasisRef] = Field(description="Các câu nguồn quyết định nhóm.")
+    reasoning: str = Field(description="Tối đa 2 câu: sản phẩm thuộc nhóm nào trong câu nguồn.")
+
+
+class ProductClasses(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    classes: list[ProductClass]
+
+
+GROUP_RATES = {"not_subject": ("EXEMPT", Decimal(0)), "rate_0": ("ZERO_RATED", Decimal(0)),
+               "rate_5": ("TAXABLE", Decimal(5)), "rate_10": ("TAXABLE", Decimal(10))}
+# NĐ 174/2025 Điều 1: goods at 10% that are not excluded pay 8% while the reduction is in force. The pinned passage
+# of the reduction is only in the sources inside that period (validity filter), so the caller says whether it is.
+REDUCED_RATE = Decimal(8)
+
+
+def same_rate(product: dict, treatment: str, rate: Decimal) -> bool:
+    if treatment in UNTAXED:
+        return product.get("treatment") in UNTAXED
+    return product.get("treatment") == treatment and Decimal(product.get("rate") or 0) == rate
+
+
+def check_class(cls: ProductClass, product: dict, sources: dict[str, list[str]], reduction_active: bool
+                ) -> CheckedVerdict:
+    """The model only classifies (TAX_ALERT_SCAN 19/12: asked for the rate, it applied the reduction and its exclusions
+    backwards); code turns the class into the rate due on the scan date and compares it with the declared one. A
+    different rate then goes through the same checks as a model mismatch (check_verdict)."""
+    if cls.group == "unsure":
+        return CheckedVerdict("unsure")
+    treatment, rate = GROUP_RATES[cls.group]
+    if cls.group == "rate_10" and reduction_active:
+        if cls.excluded_from_reduction is None:
+            return CheckedVerdict("unsure", "reduction_unknown")
+        if not cls.excluded_from_reduction:
+            rate = REDUCED_RATE
+    if same_rate(product, treatment, rate):
+        return CheckedVerdict("ok")
+    verdict = ProductVerdict(product_id=cls.product_id, verdict="mismatch", suggested_rate=float(rate),
+                             suggested_treatment=treatment, basis=cls.basis, reasoning=cls.reasoning)
+    return check_verdict(verdict, product, sources)
+
+
 def alert_severity(current: Decimal | None, suggested: Decimal | None, sold_recently: bool) -> str:
     """Deterministic (§3.2): a gap of 5 points or more on a product sold in the last 30 days is high."""
     if suggested is None or current is None:

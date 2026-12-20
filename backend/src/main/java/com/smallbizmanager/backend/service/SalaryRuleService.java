@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.CreateSalaryRuleRequest;
 import com.smallbizmanager.backend.dto.request.UpdateSalaryRuleRequest;
 import com.smallbizmanager.backend.dto.response.SalaryRuleResponse;
@@ -115,7 +116,7 @@ public class SalaryRuleService {
     @Transactional
     public boolean delete(Long id) {
         SalaryRule rule = find(id);
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(BusinessClockConfig.ZONE);
         boolean notStarted = !rule.getEffectiveFrom().isBefore(today);
         boolean alreadyExpired = rule.getEffectiveTo() != null
                 && rule.getEffectiveTo().isBefore(today);

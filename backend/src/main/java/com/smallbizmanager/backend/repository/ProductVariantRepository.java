@@ -27,12 +27,29 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     @Query("SELECT v FROM ProductVariant v WHERE v.id IN :ids ORDER BY v.id")
     List<ProductVariant> findByIdInForUpdate(@Param("ids") Collection<Long> ids);
 
+    // khóa các biến thể của sản phẩm khi sửa/xóa: chờ phiếu nhập/hàng trả đang tính giá vốn xong,
+    // đọc giá vốn và tồn mới nhất rồi mới ghi, không ghi đè giá vốn cũ lên giá vừa tính.
+    // ORDER BY id để mọi nơi khóa theo cùng thứ tự, tránh deadlock
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM ProductVariant v WHERE v.product.id = :productId AND v.isDeleted = false ORDER BY v.id")
     List<ProductVariant> findActiveByProductIdForUpdate(@Param("productId") Long productId);
 
     List<ProductVariant> findBySkuIn(Collection<String> skus);
     List<ProductVariant> findByBarcodeIn(Collection<String> barcodes);
+
+    boolean existsBySku(String sku);
+
+    boolean existsByBarcode(String barcode);
+
+    // số lớn nhất của SKU tự sinh "SP-xxxxx" khi nhập sản phẩm từ file (CodeGenerator đồng bộ lại sequence theo số này)
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(sku, 4) AS INTEGER)) FROM product_variants WHERE sku ~ '^SP-[0-9]{1,9}$'",
+            nativeQuery = true)
+    Integer findMaxGeneratedSkuNumber();
+
+    // số thứ tự lớn nhất của mã vạch nội bộ 290 + 9 chữ số + chữ số kiểm tra
+    @Query(value = "SELECT MAX(CAST(SUBSTRING(barcode, 4, 9) AS INTEGER)) FROM product_variants "
+            + "WHERE barcode ~ '^290[0-9]{10}$'", nativeQuery = true)
+    Integer findMaxGeneratedBarcodeNumber();
     
     @Query(value = """
             SELECT product_id, COUNT(*)

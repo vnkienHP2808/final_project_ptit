@@ -270,3 +270,46 @@ def test_a_year_is_inherited_only_from_just_before_in_the_same_sentence(question
     s = {**state(), "question": question}
     resolved = resolve_conversation(s, plan(facts=[fact("u2", "chi phí 12 tỷ", period, field="cost")]))
     assert resolved["active_facts"] == [] and resolved["ignored_facts"][0]["reason"] == "period not within quote"
+
+
+def test_a_fact_quoted_from_an_attached_file_is_not_saved_and_the_turn_goes_on():
+    # live 01/12 CHAT_FILES_20261130 case 12: the rewrite read the file's beginning and quoted "nộp hồ sơ khai thuế
+    # GTGT quý III/2026" as a user fact; the whole turn failed as context_resolution_unavailable. The file reaches
+    # the answer as an F source already, so the fact is not saved and the turn goes on.
+    notice = {"label": "F1", "id": "f1", "name": "qd.docx", "kind": "text",
+              "content": "Hành vi vi phạm: nộp hồ sơ khai thuế GTGT quý III/2026 quá thời hạn 45 ngày.\nPhạt [5] triệu"}
+    s = {**state(), "attached_files": [notice]}
+    from_file = fact("u2", "nộp hồ sơ khai thuế GTGT quý III/2026", "quý III/2026", field="other")
+    cleaned = fact("u2", "Phạt (5) triệu", "", field="other")
+    user = fact("u1", "Doanh thu năm trước 30 tỷ", "năm trước")
+    resolved = resolve_conversation(s, plan(facts=[from_file, cleaned, user]))
+    assert [f["quote"] for f in resolved["facts"]] == ["Doanh thu năm trước 30 tỷ"]
+    assert [i["reason"] for i in resolved["ignored_facts"]] == ["quote from attached file"] * 2
+    with pytest.raises(ValueError):  # still a failure without the file
+        resolve_conversation(state(), plan(facts=[from_file]))
+
+
+TURN = "38a8f460-6e23-499a-8169-dcfbf969eb8c"
+OTHER_TURN = "9f0d1c5e-2b7a-4c11-8e65-70b1d2a4c3f7"
+
+
+@pytest.mark.parametrize("copied", [TURN[:-1], TURN[:5] + TURN[6:], TURN.replace("6e23", "6e32")])
+def test_a_turn_id_copied_with_a_slip_still_names_its_turn(copied):
+    # CHAT_FILES_20261130 run 2 case 2: the rewrite dropped the last character of the only turn's id, the repair call
+    # copied it wrong again, and the turn ended as context_resolution_unavailable
+    s = {**state(), "current_turn_id": TURN, "history": [], "question": "Nếu hàng là bia thì 8% có đúng không?"}
+    out = resolve_conversation(s, plan(mode="new_topic", related_turn_ids=[], facts=[
+        fact(copied, "bia", "", field="product_composition")]))
+    assert [(f["source_turn_id"], f["quote"]) for f in out["active_facts"]] == [(TURN, "bia")]
+
+
+@pytest.mark.parametrize("source, quote", [
+    (TURN[:-1], "rượu"),       # the right turn, words it does not say
+    ("turn-1", "bia"),         # an invented id, not a slip
+    (OTHER_TURN, "bia"),       # another turn's id
+])
+def test_a_slip_in_the_turn_id_never_excuses_the_quote_or_another_turn(source, quote):
+    s = {**state(), "current_turn_id": TURN, "question": "Nếu hàng là bia thì 8% có đúng không?",
+         "history": [{"message_id": OTHER_TURN, "role": "user", "content": "Doanh thu năm trước 30 tỷ"}]}
+    with pytest.raises(ValueError, match="verbatim from an identified USER turn"):
+        resolve_conversation(s, plan(mode="new_topic", related_turn_ids=[], facts=[fact(source, quote, "")]))

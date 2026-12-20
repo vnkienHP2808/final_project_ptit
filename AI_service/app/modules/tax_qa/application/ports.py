@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any, Protocol, Self
 
 from app.config import Settings
-from app.modules.tax_qa.domain.chat import LegalBasis, MessageRecord, SessionRecord
+from app.modules.tax_qa.domain.chat import ChatFileRecord, LegalBasis, MessageRecord, SessionRecord
 from app.modules.tax_qa.domain.forms import FormLookup
 from app.shared.calculation import CitCalculatorPort, PeriodTaxCalculatorPort
 from app.shared.tracing import TraceContext
@@ -48,10 +48,19 @@ class PromptVersions:
     support: str = "v7"
     intent: str = "v4"
     rewrite: str = "v6"
-    clarify: str = "v2"
+    clarify: str = "v4"
     missing_info: str = "v1"
-    conversation: str = "v2"
-    conversation_reply: str = "v2"
+    conversation: str = "v3"
+    conversation_reply: str = "v3"
+
+
+# v20 is v19 without the examples written from test questions (Báo cáo 9.123): same schema and code paths
+REWRITE_SAME_AS = {"v20": "v19"}
+
+
+def rewrite_logic(version: str) -> str:
+    """The rewrite version whose code paths a rewrite prompt version follows."""
+    return REWRITE_SAME_AS.get(version, version)
 
 
 @dataclass
@@ -67,6 +76,8 @@ class TaxQADeps:
     revenue_reader: "RevenueReader | None" = None  # spec 2026-11-15-cit-revenue-from-invoices
     period_reader: "TaxPeriodReader | None" = None  # spec 2026-11-16-period-tax-calculation
     period_calculator: PeriodTaxCalculatorPort | None = None  # same spec: wired by app.bootstrap
+    figures_reader: "FiguresReader | None" = None  # spec 2026-12-08-store-figures-design: the ERP, read only
+    business_screen: "BusinessScreener | None" = None  # same spec: wired with the reader
     web_search: "WebSearch | None" = None  # spec 2026-11-20-web-search: None without a key or a domain list
     corpus_suggestions: "CorpusSuggestions | None" = None  # same spec: documents to add, for TAX_REVIEWER
     action_reader: "ActionReader | None" = None  # spec 2026-11-21-agent-confirmed-actions: the ERP, read only
@@ -135,6 +146,24 @@ class TaxPeriodReader(Protocol):
         """As RevenueReader.annual_revenue: the prior year's sales decide quarterly VAT filing."""
 
 
+class BusinessScreener(Protocol):
+    async def screen(self, question: str) -> dict[str, Any]:
+        """`figures`: the question may ask the shop's own figures."""
+
+
+class FiguresReader(Protocol):
+    """The shop's figures (app.infrastructure.erp.figures.StoreFiguresReader says what each row has)."""
+
+    async def names(self, kind: str) -> list[dict[str, Any]]: ...
+    async def data_days(self, source: str, first: date, last: date) -> dict[str, Any]: ...
+    async def sales(self, first: date, last: date, by: str = "none", filters: dict | None = None,
+                    payment: str | None = None) -> list[dict[str, Any]]: ...
+    async def stock(self, by: str = "none", filters: dict | None = None, low: bool = False) -> list[dict[str, Any]]: ...
+    async def debts(self, today: date, filters: dict | None = None) -> list[dict[str, Any]]: ...
+    async def purchases(self, first: date, last: date, by: str = "none",
+                        filters: dict | None = None) -> list[dict[str, Any]]: ...
+
+
 class ChatRepository(Protocol):
     async def get_or_create_session(
         self, session_id: str, user_id: int | None, company_context: dict, first_question: str
@@ -142,6 +171,11 @@ class ChatRepository(Protocol):
     async def get_session(self, session_id: str, *, lock: bool = False) -> SessionRecord | None: ...
     async def get_message(self, message_id: str, *, lock: bool = False) -> MessageRecord | None: ...
     async def has_reviewable_messages(self, session_id: str) -> bool: ...
+    # spec 2026-11-30-chat-file-attachments §2: the text read from files attached to a session
+    async def add_file(self, session_id: str, user_id: int | None, name: str, kind: str, pages: int | None,
+                       content: str) -> ChatFileRecord: ...
+    async def session_files(self, session_id: str, ids: list[str] | None = None) -> list[ChatFileRecord]: ...
+    async def delete_file(self, session_id: str, file_id: str) -> bool: ...
     async def acquire_session_lock(self, session_id: str, until: datetime, now: datetime) -> bool: ...
     async def release_session_lock(self, session_id: str) -> None: ...
     async def recent_history(self, session_id: str, max_turns: int) -> list[dict[str, str]]: ...

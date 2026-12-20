@@ -15,14 +15,15 @@ from tests.unit.test_retrieval import chunk
 
 def test_action_terms_preserve_user_keywords_with_a_bounded_deduplicated_list():
     terms = legal_search_terms("Ấn định thuế theo tỷ lệ trên doanh thu", ["sổ kế toán", "ấn định thuế", "", "hồ sơ"])
-    assert terms == ["ấn định thuế", "tỷ lệ trên doanh thu", "sổ kế toán", "hồ sơ"]
+    # no phrase is added from the rest of the question (the rule for this one question went 11/12, Báo cáo 9.122)
+    assert terms == ["ấn định thuế", "sổ kế toán", "hồ sơ"]
     assert len(legal_search_terms("ấn định thuế", [str(i) for i in range(8)])) == 5
 
 
 @pytest.mark.parametrize("invoice", ["hóa đơn", "hoá đơn", "hoa đơn"])
 def test_invoice_timing_alternatives_only_retrieve_and_do_not_add_a_rule(invoice):
     terms = legal_search_terms(f"Khi nhận tạm ứng phải lập {invoice} lúc nào?", ["tạm ứng"])
-    assert terms == ["thời điểm lập hóa đơn", "thu tiền trước", "tạm ứng"]
+    assert terms == ["thời điểm lập hóa đơn", "tạm ứng"]  # "thu tiền trước" went 11/12 (Báo cáo 9.122)
 
 
 def test_unrelated_question_has_no_invented_action_or_date_terms():

@@ -51,6 +51,7 @@ async def test_history_lets_a_reviewer_read_only_sessions_with_review_work():
         get_session=AsyncMock(return_value=session(A)),
         has_reviewable_messages=AsyncMock(return_value=True),
         messages_with_citations=AsyncMock(return_value=[]),
+        session_files=AsyncMock(return_value=[]),
     )
     service = ChatService(lambda: FakeUnitOfWork(repo), AsyncMock(), 4)
     assert (await service.history("s", B, can_review=True))["session_id"] == "s"
@@ -94,6 +95,7 @@ async def test_a_reviewer_reading_another_users_session_gets_no_live_cards():
             has_reviewable_messages=AsyncMock(return_value=True),
             messages_with_citations=AsyncMock(return_value=[{"role": "assistant", "content": "x", "actions": [card]},
                                                             {"role": "user", "content": "q"}]),
+            session_files=AsyncMock(return_value=[]),
         )
 
     service = ChatService(lambda: FakeUnitOfWork(repo()), AsyncMock(), 4)

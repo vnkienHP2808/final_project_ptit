@@ -9,9 +9,11 @@ import pytest
 
 from app.config import Settings
 from app.infrastructure.persistence.chunk_repository import as_passage
-from app.modules.tax_qa.domain.amendments import amendment_targets, select_amendments
+from app.modules.tax_qa.domain.amendments import amended_by, amendment_targets, select_amendments
 from app.modules.tax_qa.retrieval import RetrievalService
 from app.modules.tax_qa.workflows.graph import run_tax_qa
+from app.modules.tax_qa.workflows.law_tools import case_passages
+from app.modules.tax_qa.workflows.nodes.common import AMENDED_NOTE, format_context
 from app.modules.tax_qa.workflows.schemas import AnswerResult, SupportResult
 from app.shared.errors import IncompleteLegalContext, RetrievalError
 from tests.unit.test_tax_qa_graph import FakeRetrieval, base_gateway, deps, request, retrieved
@@ -211,3 +213,47 @@ async def test_missing_condition_from_uncited_source_is_passed_to_retry():
     await run_tax_qa(request(), deps(gateway, FakeRetrieval([old, new])))
     prompts = [c["user"] for c in gateway.calls if c["task"] == "answer"]
     assert len(prompts) == 2 and exception in prompts[1]
+
+
+async def test_an_amendment_already_held_takes_no_room_a_second_time():
+    base = replace(retrieved("base", 0.8), token_count=40)
+    amendment = replace(retrieved("amend", 0.0), token_count=80, context_role="amendment")
+    repository = SimpleNamespace(legal_companions=AsyncMock(return_value=[amendment]),
+                                 parents=AsyncMock(return_value={}))
+    service = RetrievalService(repository, None, settings=Settings(_env_file=None))
+    service.passages_by_id = AsyncMock(return_value=[base])
+    when = date(2031, 4, 2)
+    assert await case_passages(service, ["base"], when, 50) == ([], "budget")
+    passages, why = await case_passages(service, ["base"], when, 50, {"amend"})
+    assert ([p.chunk_id for p in passages], why) == (["base"], "")
+    assert await case_passages(service, ["base"], when, 30, {"amend"}) == ([], "budget")  # the new part still counts
+
+
+# 18/12 g2_034: the old article beside the decree that replaces part of it, unmarked; the answer quoted the old clause.
+OLD_24 = {"label": "C20", "document_number": "125/2020/NĐ-CP", "structure_path": "Điều 24", "document_title": "Xử phạt",
+          "content": "Điều 24. Xử phạt hành vi vi phạm quy định về lập hóa đơn\n6. Biện pháp khắc phục hậu quả: "
+                     "Buộc lập hóa đơn khi người mua có yêu cầu."}
+NEW_24 = {"label": "C25", "document_number": "310/2025/NĐ-CP", "structure_path": "Điều 1 > Khoản 14 > Điểm c",
+          "document_title": "Sửa đổi",
+          "content": "Điều 1. Sửa đổi, bổ sung một số điều của Nghị định số 125/2020/NĐ-CP ngày 19 tháng 10 năm 2020\n"
+                     "14. Sửa đổi, bổ sung khoản 2, khoản 3 và khoản 6 Điều 24 như sau:\n"
+                     "c) Sửa đổi, bổ sung khoản 6 như sau: “6. Biện pháp khắc phục hậu quả: Buộc lập hóa đơn theo "
+                     "quy định đối với hành vi quy định tại khoản 3 Điều 24 này.”"}
+
+
+def test_an_old_article_is_marked_by_the_amending_passage_beside_it():
+    other_article = {**OLD_24, "label": "C2", "structure_path": "Điều 25"}
+    other_law = {**OLD_24, "label": "C3", "document_number": "123/2020/NĐ-CP"}
+    marks = amended_by([OLD_24, NEW_24, other_article, other_law])
+    assert marks == {"C20": ["C25"]}
+    assert amended_by([OLD_24]) == {}  # nothing amends it in this context
+    unclear = {**NEW_24, "content": "Điều 1. Sửa đổi một số điều\nThay cụm từ “thanh tra thuế” bằng “thanh tra”."}
+    assert amended_by([OLD_24, unclear]) == {}  # an uncertain scope marks nothing
+
+
+def test_the_context_tells_the_model_the_old_article_was_amended():
+    text = format_context([OLD_24, NEW_24])
+    old_block = text.split("[C25]")[0]
+    assert AMENDED_NOTE.format(labels="C25") in old_block
+    assert "ĐÃ CÓ VĂN BẢN SỬA ĐỔI" not in text.split("[C25]")[1]
+    assert "ĐÃ CÓ VĂN BẢN SỬA ĐỔI" not in format_context([OLD_24])

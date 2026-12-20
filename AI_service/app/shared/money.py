@@ -117,6 +117,11 @@ def scan_amounts(text: str) -> list[ParsedAmount] | None:
     return None if spans is None else [amount for amount, _, _ in spans]
 
 
+def amount_starts(text: str) -> list[tuple[Decimal, int]]:
+    """Each amount's value with the place it starts at; empty when the text cannot be read with certainty."""
+    return [(amount.value, start) for amount, start, _ in _scan(text) or []]
+
+
 def _scan(text: str) -> list[tuple[ParsedAmount, int, int]] | None:
     """scan_amounts with each amount's (start, end) in the text."""
     found: list[tuple[ParsedAmount, int, int]] = []

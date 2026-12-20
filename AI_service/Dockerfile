@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Build with --build-arg INSTALL_LOCAL_MODELS=false to use EMBEDDING_PROVIDER=openrouter only.
 ARG INSTALL_LOCAL_MODELS=true
 RUN if [ "$INSTALL_LOCAL_MODELS" = "true" ]; then       pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu &&       pip install --no-cache-dir "sentence-transformers>=3.0,<6.0";     fi
+# JEV (ENABLE_JEV=true): the `jev` extra of pyproject.toml, not in requirements.txt
+RUN pip install --no-cache-dir "typesafe-sdk==0.7.5"
 ENV HF_HOME=/models
 COPY app ./app
 COPY migrations ./migrations

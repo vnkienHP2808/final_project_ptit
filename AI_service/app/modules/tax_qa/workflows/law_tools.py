@@ -21,36 +21,65 @@ def title_key(title: str) -> str:
     return normalized(CONSOLIDATED.sub("", TITLE_NOTE.sub("", title)))
 
 
+def search_lanes(question: str, searches: list, alone: frozenset[int] = frozenset()) -> list[dict]:
+    """Each search as one lane of the chat's retrieve node; a lane in `alone` (0-based) is searched without the
+    question (a search in the law's words: the question's words drowned it, 09/12)"""
+    return [{"unit_id": f"S{i}", "request_quote": question,
+             "query": s.query if i - 1 in alone else s.query + "\n" + question,
+             "fallback_query": s.query, "keywords": [], "tax_type": s.tax_type, "requested_kinds": []}
+            for i, s in enumerate(searches, 1)]
+
+
+def place(seed) -> dict:
+    """Where a passage left out for lack of room stands, so the agent can read_article it."""
+    return {"where": f"{seed.structure_path} {seed.document_number}", "lanes": list(seed.unit_ids)}
+
+
 async def search_seeds(retrieve, retrieval, state: dict, question: str, known_ids: set[str], searches: list,
                        room: int, max_new: int) -> tuple[list, int, list[dict]]:
     """search_law: each search is one lane of the chat's retrieve node (relevance gate, JEV or local ranking); each
     new seed is expanded alone inside the room left (parent article, amendments), so the passages come with their
-    legal closure. Returns the new passages, the room left and a log entry per seed (with the lanes that found it)."""
-    lanes = [{"unit_id": f"S{i}", "request_quote": question, "query": s.query + "\n" + question,
-              "fallback_query": s.query, "keywords": [], "tax_type": s.tax_type, "requested_kinds": []}
-             for i, s in enumerate(searches, 1)]
-    found = await retrieve({**state, "request_units": lanes})
+    legal closure. `max_new` counts the seeds, not what comes with them: counted together, the heading of an annex took
+    the place of the second passage found, the one that answered (17/12, 9.141). `room` bounds the rest. Returns the
+    new passages, the room left and a log entry per seed (with the lanes that found it)."""
+    found = await retrieve({**state, "request_units": search_lanes(question, searches)})
     if found.get("response"):  # the retrieve node turned a store failure into its safe answer
         raise RetrievalError("search failed")
-    known, added, log = set(known_ids), [], []
+    known, added, log, taken = set(known_ids), [], [], 0
     for seed in found.get("candidates", []):
-        if len(added) >= max_new or seed.chunk_id in known:
+        if taken >= max_new or seed.chunk_id in known:
             continue
         try:
-            passages = await retrieval.expand_context([replace(seed, unit_ids=[])], room, on_date=state.get("on_date"))
+            passages = await expand_within(retrieval, [replace(seed, unit_ids=[])], room, state.get("on_date"), known)
         except IncompleteLegalContext:
-            log.append({"seed": seed.chunk_id, "skipped": "budget"})
+            log.append({"seed": seed.chunk_id, "skipped": "budget", **place(seed)})
             continue
         passages = [p for p in passages if p.chunk_id not in known]
         cost = sum(p.token_count for p in passages)
         if not passages or cost > room:
-            log.append({"seed": seed.chunk_id, "skipped": "budget" if passages else "known"})
+            log.append({"seed": seed.chunk_id, "skipped": "budget", **place(seed)} if passages
+                       else {"seed": seed.chunk_id, "skipped": "known"})
             continue
         room -= cost
         known.update(p.chunk_id for p in passages)
         added += passages
+        taken += 1
         log.append({"seed": seed.chunk_id, "units": list(seed.unit_ids), "added": [p.chunk_id for p in passages]})
     return added, room, log
+
+
+async def expand_within(retrieval, seeds: list, room: int, on_date: date | None, held: set[str]) -> list:
+    """expand_context, where an amendment the context already holds takes no room a second time: live 17/12 a
+    231-token penalty article was refused because its amending decrees, there since the search before, were counted
+    again. The caller still drops the held passages and checks what is new against `room`."""
+    try:
+        return await retrieval.expand_context(seeds, room, on_date=on_date)
+    except IncompleteLegalContext:
+        lookup = getattr(retrieval, "companion_tokens", None)
+        again = await lookup(seeds, on_date, held) if held and lookup else 0
+        if not again:
+            raise
+        return await retrieval.expand_context(seeds, room + again, on_date=on_date)
 
 
 def covers(path: str, clause: int) -> bool:
@@ -122,8 +151,8 @@ async def article_passages(retrieval, reference: str, article: int, clause: int 
     too_long = (f"{where} dài hơn chỗ còn lại; đọc theo khoản (clause) hoặc dùng search_law với nội dung cụ thể cần "
                 "tìm.")
     try:
-        passages = await retrieval.expand_context([replace(p, context_role="retrieved", unit_ids=[]) for p in seeds],
-                                                  room, on_date=on_date)
+        passages = await expand_within(retrieval, [replace(p, context_role="retrieved", unit_ids=[]) for p in seeds],
+                                       room, on_date, known_ids)
     except IncompleteLegalContext:
         return [], too_long
     passages = [p for p in passages if p.chunk_id not in known_ids]
@@ -132,6 +161,29 @@ async def article_passages(retrieval, reference: str, article: int, clause: int 
     if sum(p.token_count for p in passages) > room:
         return [], too_long
     return passages, note
+
+
+async def case_passages(retrieval, chunk_ids: list[str], on_date: date | None, room: int,
+                        known_ids: set[str] = frozenset()) -> tuple[list, str]:
+    """The passages an expert cited for a case (CASE_STORE_20261127), in force on `on_date`, expanded like a search
+    seed (parent article, amendments), minus what the caller holds, within `room` tokens. Returns (passages, why
+    nothing was added: "" when something was, "known", "not_in_force" or "budget")."""
+    wanted = [i for i in dict.fromkeys(chunk_ids) if i not in known_ids]
+    lookup = getattr(retrieval, "passages_by_id", None)
+    if not wanted or lookup is None:
+        return [], "known"
+    seeds = await lookup(wanted, on_date)
+    if not seeds:
+        return [], "not_in_force"
+    try:
+        passages = await expand_within(retrieval, [replace(p, context_role="retrieved", unit_ids=[]) for p in seeds],
+                                       room, on_date, known_ids)
+    except IncompleteLegalContext:
+        return [], "budget"
+    passages = [p for p in passages if p.chunk_id not in known_ids]
+    if sum(p.token_count for p in passages) > room:
+        return [], "budget"
+    return passages, "" if passages else "known"
 
 
 # A reference bound to a document number in the same sentence: "(khoản 6) Điều 47 Nghị định số 253/2026/NĐ-CP".

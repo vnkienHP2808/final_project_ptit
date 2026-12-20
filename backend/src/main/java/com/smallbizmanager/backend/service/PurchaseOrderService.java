@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.ImportProductRequest;
 import com.smallbizmanager.backend.dto.request.UpdatePurchaseOrderRequest;
 import com.smallbizmanager.backend.dto.response.PurchaseOrderDetailResponse;
@@ -98,8 +99,8 @@ public class PurchaseOrderService {
 
     @Transactional
     public PurchaseOrderDetailResponse importProductFromSupplier(ImportProductRequest request, Long userId) {
-        LocalDate date = request.date() != null ? request.date() : LocalDate.now();
-        if (date.isAfter(LocalDate.now())) {
+        LocalDate date = request.date() != null ? request.date() : LocalDate.now(BusinessClockConfig.ZONE);
+        if (date.isAfter(LocalDate.now(BusinessClockConfig.ZONE))) {
             throw new AppException("INVALID_IMPORT_DATE", "Ngày nhập hàng không được là ngày tương lai", HttpStatus.BAD_REQUEST);
         }
 
@@ -247,7 +248,7 @@ public class PurchaseOrderService {
             isUpdated = true;
         }
         if (request.date() != null) {
-            if (request.date().isAfter(LocalDate.now())) {
+            if (request.date().isAfter(LocalDate.now(BusinessClockConfig.ZONE))) {
                 throw new AppException("INVALID_IMPORT_DATE", "Ngày nhập hàng không được là ngày tương lai", HttpStatus.BAD_REQUEST);
             }
             order.setDate(request.date());

@@ -21,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.config.LoyaltyProperties;
 import com.smallbizmanager.backend.dto.CartLine;
 import com.smallbizmanager.backend.dto.InvoiceItemCalc;
@@ -563,7 +564,7 @@ public class InvoiceService {
         // Hoàn điểm đã cộng khi bán
         if (savedInvoice.getCustomer() != null) {
             int deductedPoints = savedInvoice.getTotalAmount()
-                    .divide(BigDecimal.valueOf(10000), 0, RoundingMode.DOWN)
+                    .divide(loyalty.getVndPerPoint(), 0, RoundingMode.DOWN)
                     .intValue();
             if (deductedPoints > 0) {
                 customerRepository.subtractPoints(savedInvoice.getCustomer().getId(), deductedPoints);
@@ -826,7 +827,7 @@ public class InvoiceService {
         BigDecimal unitPrice = variant.getSalePrice();
         
         //  product -> mức 0% mặc định (thuế suất áp cho NGÀY bán)
-        TaxCategory taxCategory = resolveTaxCategory(variant, LocalDate.now());
+        TaxCategory taxCategory = resolveTaxCategory(variant, LocalDate.now(BusinessClockConfig.ZONE));
         BigDecimal taxRate = taxCategory.getRate()
                 .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 

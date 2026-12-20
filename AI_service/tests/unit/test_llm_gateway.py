@@ -1,3 +1,5 @@
+import asyncio
+import base64
 import json
 
 import httpx
@@ -532,3 +534,88 @@ async def test_stream_text_raises_when_every_model_fails(gateway: LLMGateway) ->
     respx.post(CHAT_URL).mock(return_value=httpx.Response(403, json={"error": {"message": "Key limit exceeded"}}))
     with pytest.raises(LLMUnavailableError):
         await gateway.stream_text("conversation", "sys", "user", lambda _: None)
+
+
+@respx.mock
+async def test_images_go_out_as_jpeg_data_urls_after_the_text_and_traces_keep_only_the_text(
+    gateway: LLMGateway,
+) -> None:
+    route = respx.post(CHAT_URL).mock(
+        return_value=httpx.Response(200, json=chat_completion_json('{"intent": "x", "confidence": 1}'))
+    )
+    trace = TraceContext(flow="product_import")
+    await gateway.structured_completion("extract_products_image", "sys", "Trang 1/1", IntentOut, trace=trace,
+                                        images=[b"\xff\xd8page"])
+
+    body = json.loads(route.calls[0].request.read())
+    assert body["model"] == gateway.routes["extract_products_image"].primary
+    assert body["messages"][1]["content"] == [
+        {"type": "text", "text": "Trang 1/1"},
+        {"type": "image_url",
+         "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8page").decode()}},
+    ]
+    # ai_traces không lưu base64 của ảnh (spec §10)
+    assert trace.events[0].input_excerpt == "Trang 1/1"
+
+
+def test_vision_route_reads_images_with_luna_and_falls_back_to_flash_lite() -> None:
+    route = build_routes(Settings(_env_file=None))["extract_products_image"]
+    # cả hai có "image" trong input_modalities của OpenRouter (kiểm 08/12/2026)
+    assert route.primary == "openai/gpt-6-luna"
+    assert route.fallback == "google/gemini-2.5-flash-lite"
+    assert route.max_tokens
+
+
+@pytest.mark.parametrize("task", ["intent", "rewrite", "clarify", "tag_document", "missing_info", "map_columns",
+                                  "extract_products", "extract_products_image", "transcribe_file_image"])
+def test_no_step_moved_on_08_12_still_names_a_model_openrouter_removed(task) -> None:
+    # gemini-2.5-flash answered 404 on 07/12; gpt-5-nano expires on 11/12 (MODEL_REPLACE_20261208)
+    route = build_routes(Settings(_env_file=None))[task]
+    assert route.primary == "openai/gpt-6-luna"
+    assert route.fallback and not route.fallback.startswith("openai/")  # one vendor's outage cannot take both
+
+
+def test_vision_fallback_has_its_own_setting_so_a_text_only_lite_model_does_not_break_image_reading() -> None:
+    # MODEL_FALLBACK_LITE dùng cho 6 route chữ; đổi nó sang model chỉ đọc chữ thì đọc ảnh dự phòng lỗi 4xx
+    routes = build_routes(Settings(_env_file=None, model_fallback_lite="deepseek/deepseek-v4.1-flash"))
+    assert routes["extract_products_image"].fallback == "google/gemini-2.5-flash-lite"
+    assert routes["extract_products"].fallback == "deepseek/deepseek-v4.1-flash"
+    route = build_routes(Settings(_env_file=None, model_vision_fallback="openai/gpt-5-mini"))["extract_products_image"]
+    assert route.fallback == "openai/gpt-5-mini"
+
+
+def test_vision_route_waits_long_enough_for_a_100_row_photo_but_less_than_java() -> None:
+    # đo 28/11: ảnh 60 dòng mất 20,5 s (5.001 token ra, ~82 token/dòng, ~244 token/s); 100 dòng (giới hạn) ≈ 35 s.
+    # Hết giờ thì gateway chuyển model dự phòng; Java chờ AI tối đa 60 s
+    route = build_routes(Settings(_env_file=None))["extract_products_image"]
+    assert 36 <= route.timeout_seconds < 60
+    assert route.max_tokens >= 100 * 82
+
+
+@respx.mock
+async def test_a_cancelled_schema_repair_still_traces_the_first_call_that_was_billed(gateway):
+    # nhập sản phẩm hủy lượt đang chạy (quá 100 dòng, đoạn khác lỗi, hết hạn chót): lượt đầu đã xong, đã tính tiền
+    repair_started = asyncio.Event()
+    calls = 0
+
+    async def provider(request):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(200, json=chat_completion_json('{"intent": 1}', prompt_tokens=2000))
+        repair_started.set()
+        await asyncio.sleep(30)
+
+    respx.post(CHAT_URL).mock(side_effect=provider)
+    trace = TraceContext(flow="product_import")
+    task = asyncio.create_task(gateway.structured_completion("intent", "s", "u", IntentOut, trace=trace,
+                                                             node_name="extract_products"))
+    await asyncio.wait_for(repair_started.wait(), 5)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    node = [e for e in trace.events if e.node_name == "extract_products"]
+    assert len(node) == 1 and node[0].input_tokens == 2000
+    usage = json.loads(next(e for e in trace.events if e.node_name == "llm_usage").output_excerpt)
+    assert usage["calls"] == 1

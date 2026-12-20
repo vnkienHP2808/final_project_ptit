@@ -95,10 +95,10 @@ def import_images() -> dict:
     try:
         with connection.cursor() as cursor:
             cursor.execute('SELECT pg_advisory_xact_lock(20261115,2)')
-            cursor.execute("SELECT id FROM users WHERE username='demo_admin'")
+            cursor.execute("SELECT id FROM users WHERE username='admin'")
             uploader = cursor.fetchone()
             if not uploader:
-                raise RuntimeError('demo_admin missing: load db/seed-full-erp.sql first')
+                raise RuntimeError('admin user missing: load db/seed.sql first')
             for row in rows:
                 cursor.execute(
                     'SELECT p.id FROM products p JOIN product_variants v ON v.product_id=p.id WHERE v.sku=%s AND p.name=%s',
@@ -135,7 +135,7 @@ def import_images() -> dict:
                 if cursor.fetchone():
                     created += 1
             if len(not_installed) == len(rows):
-                raise RuntimeError('No manifest product is installed: load db/seed-full-erp.sql first')
+                raise RuntimeError('No manifest product is installed: load db/seed.sql first')
             cursor.execute(
                 "SELECT count(*) FROM products p WHERE NOT p.is_deleted AND NOT EXISTS(SELECT 1 FROM attachments a "
                 "WHERE a.entity_type='PRODUCT' AND a.entity_id=p.id AND a.file_type='IMAGE' AND a.is_primary)"

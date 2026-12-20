@@ -272,4 +272,16 @@ class AttendanceImportServiceTest {
         // lỗi phải giữ số dòng gốc FE gửi lên (43), không đánh lại 1..N
         assertEquals(43, result.errors().get(0).rowNumber());
     }
+
+    // Đợt 3 nhập sản phẩm nâng giới hạn tải lên chung của Spring lên 10 MB; file chấm công vẫn tối đa 1 MB như trước,
+    // vì POI đọc cả workbook vào bộ nhớ
+    @Test
+    void previewImport_fileQua1MB_baoLoi() {
+        MockMultipartFile file = new MockMultipartFile("file", "chamcong.xlsx", null, new byte[1024 * 1024 + 1]);
+        AppException e = assertThrows(AppException.class,
+                () -> attendanceImportService.previewImport("2026-09", file));
+        assertEquals("FILE_TOO_LARGE", e.getCode());
+        assertEquals("File chấm công tối đa 1 MB. File lớn hơn vui lòng tách theo tháng hoặc theo nhóm nhân viên",
+                e.getMessage());
+    }
 }

@@ -6,9 +6,9 @@ the prompt unchanged. Pure code: execution needs the workflow's dependencies and
 import json
 import re
 from dataclasses import dataclass
-from typing import Literal
+from typing import ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 
 from app.modules.tax_qa.domain.actions import PRODUCT_KIND, PROFILE_KIND
 from app.tax_codes import ALL_CODES
@@ -69,6 +69,97 @@ class TaxScope(BaseModel):
     """Plan 2026-11-22 item 10: the taxes a transaction touches, each searched by its own code before the answer."""
     model_config = ConfigDict(extra="forbid")
     taxes: list[ScopedTax] = Field(description="Các loại thuế giao dịch chạm tới, quan trọng nhất trước.")
+
+    def searches(self) -> list[tuple[str, str]]:
+        return [(item.tax_type, item.query) for item in self.taxes if item.tax_type != "OTHER"]
+
+
+AREAS = tuple(code for code in ALL_CODES if code != "OTHER")
+# One required field per area, so leaving a tax out takes an explicit "no"
+AreaVerdicts = create_model("AreaVerdicts", __config__=ConfigDict(extra="forbid"),
+                            **{code: (Literal["yes", "no"], ...) for code in AREAS})
+
+
+class AreaSearch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tax_type: Literal[AREAS]
+    query: str
+
+
+class TaxReview(BaseModel):
+    """Prompt agent_tax_scope v3: a verdict on every area, then the searches of those that apply. Asked for a list
+    (v1, v2) the model dropped CIT from a question about destroyed goods in 3 of 4 runs."""
+    provider_strict_json: ClassVar[bool] = True
+    model_config = ConfigDict(extra="forbid")
+    areas: AreaVerdicts
+    searches_: list[AreaSearch] = Field(alias="searches")
+
+    def searches(self) -> list[tuple[str, str]]:
+        """(tax code, query), at most two for an area, in the order of tax_codes; an area without a query has none"""
+        return [(code, query) for code in AREAS if getattr(self.areas, code) == "yes"
+                for query in [s.query.strip() for s in self.searches_ if s.tax_type == code and s.query.strip()][:2]]
+
+
+SCOPE_ITEMS = 3
+DUTY_STEPS = {"register": "đăng ký", "withhold": "khấu trừ tại nguồn", "declare": "khai, nộp", "settle": "quyết toán"}
+# A search for each step, "" when the facts do not change it: told only in words (v2), the model never named settlement
+StepSearches = create_model("StepSearches", __config__=ConfigDict(extra="forbid"),
+                            **{step: (str, ...) for step in DUTY_STEPS})
+
+
+class ItemReview(BaseModel):
+    """Prompt v4: the items the question names too (three fees, a payment in cash and in kind). The area asked about
+    has one search for each item and for each step of the duty the facts change, every other area that applies one for
+    the whole transaction. The model writes the fields in this order, so the searches come after what they are for."""
+    provider_strict_json: ClassVar[bool] = True
+    model_config = ConfigDict(extra="forbid")
+    items: list[str]
+    areas: AreaVerdicts
+    asked: Literal[AREAS]
+    searches_: list[AreaSearch] = Field(alias="searches")
+    steps: StepSearches
+
+    def named_items(self) -> list[str]:
+        return list(dict.fromkeys(i.strip() for i in self.items if i.strip()))[:SCOPE_ITEMS]
+
+    def searches(self) -> list[tuple[str, str]]:
+        def of(code: str, limit: int) -> list[tuple[str, str]]:
+            queries = dict.fromkeys(s.query.strip() for s in self.searches_ if s.tax_type == code and s.query.strip())
+            return [(code, query) for query in queries][:limit]
+        others = [code for code in AREAS if code != self.asked and getattr(self.areas, code) == "yes"]
+        taxes = [pair for code in others if code in ("VAT", "CIT", "PIT") for pair in of(code, 1)]
+        rest = [pair for code in others if code not in ("VAT", "CIT", "PIT") for pair in of(code, 1)]
+        items = of(self.asked, max(1, len(self.named_items())))
+        steps = [(self.asked, getattr(self.steps, step).strip()) for step in self.changed_steps()]
+        return list(dict.fromkeys([*items, *taxes, *steps, *rest]))
+
+    def changed_steps(self) -> list[str]:
+        """The steps with a search of their own: one the searches already hold is no separate step"""
+        held = {s.query.strip() for s in self.searches_}
+        return [step for step in DUTY_STEPS if (query := getattr(self.steps, step).strip()) and query not in held]
+
+
+class ScopeItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str
+    law_words: str
+
+
+class ItemLawReview(ItemReview):
+    """Prompt v5 (OVERFIT_AUDIT_20261211 part C): each item also carries the law's name for it, written by the model.
+    It replaces the hand-written table domain/legal_terms.py, 9 of whose 14 entries were written from supermarket test
+    questions and 5 matched no question at all."""
+    items: list[ScopeItem]  # type: ignore[assignment]
+
+    def named_items(self) -> list[str]:
+        return list(dict.fromkeys(i.name.strip() for i in self.items if i.name.strip()))[:SCOPE_ITEMS]
+
+    def item_law_words(self) -> list[str]:
+        """The law's words of each named item, in the same order ("" when the model gave none)."""
+        words: dict[str, str] = {}
+        for item in self.items:
+            words.setdefault(item.name.strip(), " ".join(item.law_words.split()))
+        return [words[name] for name in self.named_items()]
 
 
 class ActionCheck(BaseModel):

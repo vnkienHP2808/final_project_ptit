@@ -7,7 +7,14 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.infrastructure.persistence.models import AnswerCase, ChatMessage, ChatSession, UserMemory, UserMemorySetting
+from app.infrastructure.persistence.models import (
+    AnswerCase,
+    ChatCitation,
+    ChatMessage,
+    ChatSession,
+    UserMemory,
+    UserMemorySetting,
+)
 
 
 def _counted(stmt):
@@ -132,8 +139,30 @@ class SqlAlchemyMemoryRepository:
                 select(AnswerCase, distance.label("d"))
                 .where(AnswerCase.status == "active", AnswerCase.embedding.is_not(None), distance <= max_distance)
                 .order_by(distance).limit(limit))
+            found = rows.all()
+            cited = await self._case_citations(s, [c.message_id for c, _ in found if c.message_id])
             return [{"id": c.id, "question": c.question, "corrected_answer": c.corrected_answer, "reason": c.reason,
-                     "distance": float(d)} for c, d in rows.all()]
+                     "distance": float(d), "chunk_ids": cited.get(c.message_id, [])} for c, d in found]
+
+    @staticmethod
+    async def _case_citations(s, message_ids: list[str]) -> dict[str, list[str]]:
+        """The passages the expert cited in the corrected answer of each case, in order (checked verbatim and in force
+        when the expert approved it): the agent reads them as sources, the case itself is none (CASE_STORE_20261127).
+        The latest expert answer of a message counts."""
+        if not message_ids:
+            return {}
+        rows = await s.execute(
+            select(ChatMessage.reply_to_message_id, ChatMessage.id, ChatCitation.chunk_id)
+            .join(ChatCitation, ChatCitation.message_id == ChatMessage.id)
+            .where(ChatMessage.role == "expert", ChatMessage.reply_to_message_id.in_(message_ids),
+                   ChatCitation.chunk_id.is_not(None))
+            .order_by(ChatMessage.created_at.desc(), ChatMessage.id, ChatCitation.order_no))
+        latest: dict[str, str] = {}
+        cited: dict[str, list[str]] = {}
+        for original, expert, chunk_id in rows.all():
+            if latest.setdefault(original, expert) == expert and chunk_id not in cited.setdefault(original, []):
+                cited[original].append(chunk_id)
+        return cited
 
     # --- memory v2: the user's own conversations (research 2026-11-17-memory-v2-research) --------------------------
 

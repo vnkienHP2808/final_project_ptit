@@ -55,6 +55,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 on_date=state.get("on_date"), source_type=state.get("source_type", "legal"),
                 top_k=settings.retrieve_top_k,
                 **({"additional_queries": [query, *claim_queries]} if repair else {}),
+                **({"separate_queries": [legal]} if settings.tax_qa_rewrite_legal_query
+                   and (legal := unit.get("legal_query")) else {}),
                 **({"memory_chunk_ids": state["memory_chunk_ids"]} if state.get("memory_chunk_ids") else {}))
             ranking_query = primary_query + "\nHồ sơ đã xác nhận: " + json.dumps(
                 state.get("company_context", {}), ensure_ascii=False)
@@ -70,6 +72,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                          if relevance_decision([c], method=method, threshold=threshold)["passed"]]
             report = {"unit_id": unit["unit_id"], "request_quote": unit["request_quote"],
                       "query": query, "repair": repair, "candidate_count": len(candidates),
+                      **({"legal_query": unit["legal_query"]} if settings.tax_qa_rewrite_legal_query
+                         and unit.get("legal_query") else {}),
                       **({"claim_queries": list(claim_queries)} if claim_queries else {}),
                       "scored_count": min(len(candidates), pool_budget,
                                           settings.jev_rerank_candidates if settings.enable_jev else pool_budget),
@@ -106,12 +110,18 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 "concurrency": min(concurrency, len(units)), "units": len(units),
                 "scored_total": sum(r["scored_count"] for r in reports),
                 "result_order": [r["unit_id"] for r in reports]}))
-        return fair_context(lanes, settings.rerank_top_k), reports
+        # the areas of the agent's checklist are separate questions: each keeps its own passages
+        return fair_context(lanes, settings.rerank_top_k * (len(units) if state.get("lane_limits") else 1)), reports
 
     async def retrieve(state: TaxQAState) -> dict[str, Any]:
         if units := state.get("request_units"):
             try:
                 ranked, reports = await unit_search(state, units)
+                if not ranked and any(unit["tax_type"] for unit in units):
+                    # A rule may be filed under another tax than the turn's (17/12: late-payment interest of VAT as a
+                    # CIT expense): search once without the filter before saying nothing was found.
+                    ranked, again = await unit_search(state, [{**unit, "tax_type": None} for unit in units])
+                    reports = again if ranked else reports
             except JevUnavailableError:
                 raise
             except (LLMError, RetrievalError, OSError):
@@ -373,7 +383,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 continue
             search = b["search"] or b["probe"]
             query = search["query"] + "\n" + base["request_quote"]
+            # a branch searches its own case: the unit's legal_query would give half its pool to the whole unit
             lanes.append({**base, "unit_id": b["id"], "query": query, "fallback_query": query, "keywords": [],
+                          "legal_query": None,
                           "tax_type": search["tax_type"] or base.get("tax_type"), "requested_kinds": []})
         try:
             found, _ = await unit_search(state, lanes)

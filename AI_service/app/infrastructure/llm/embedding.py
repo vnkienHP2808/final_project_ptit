@@ -14,6 +14,7 @@ import json
 import logging
 import math
 import threading
+import time
 from collections.abc import Callable
 from functools import partial
 from typing import Any, Protocol
@@ -29,6 +30,7 @@ from app.shared.tracing import timed_phase
 log = logging.getLogger(__name__)
 
 EMBEDDING_TIMEOUT_SECONDS = 30  # spec Phụ lục A.6
+CACHE_PAUSE_SECONDS = 30.0  # after a Redis failure, go without the cache this long instead of waiting on every call
 LocalModelLoader = Callable[[str, str, int], Any]
 
 
@@ -178,6 +180,7 @@ class EmbeddingService:
     ) -> None:
         self.settings = settings or get_settings()
         self.redis = redis
+        self._cache_paused_until = 0.0
         self.backend: _Backend
         if self.settings.embedding_provider == "local":
             self.backend = _LocalBackend(self.settings, local_model_loader)
@@ -230,18 +233,25 @@ class EmbeddingService:
         return [r for r in results if r is not None]
 
     async def _cache_get(self, keys: list[str]) -> list:
-        if self.redis is None:
+        if self.redis is None or self._cache_paused():
             return [None] * len(keys)
         try:
             return await self.redis.mget(keys)
         except Exception as exc:  # the cache is an optimisation; never fail a request because of it
-            log.warning("embedding cache read failed: %s", exc)
+            self._pause_cache("read", exc)
             return [None] * len(keys)
 
     async def _cache_set(self, mapping: dict[str, str]) -> None:
-        if self.redis is None or not mapping:
+        if self.redis is None or not mapping or self._cache_paused():
             return
         try:
             await self.redis.mset(mapping)
         except Exception as exc:
-            log.warning("embedding cache write failed: %s", exc)
+            self._pause_cache("write", exc)
+
+    def _cache_paused(self) -> bool:
+        return time.monotonic() < self._cache_paused_until
+
+    def _pause_cache(self, action: str, exc: Exception) -> None:
+        self._cache_paused_until = time.monotonic() + CACHE_PAUSE_SECONDS
+        log.warning("embedding cache %s failed, cache off for %.0fs: %s", action, CACHE_PAUSE_SECONDS, exc)

@@ -117,9 +117,10 @@ async def test_chat_has_an_overall_deadline() -> None:
     assert "không thể" in result["answer"].lower()
 
 
-def test_route_timeouts_match_spec_a6_except_answer() -> None:
+def test_route_timeouts_match_spec_a6_except_answer_and_rewrite() -> None:
     routes = LLMGateway(Settings(_env_file=None, openrouter_api_key="k")).routes
-    assert routes["intent"].timeout_seconds == 5 and routes["rewrite"].timeout_seconds == 5
+    # rewrite: 8 s since 08/12, 17 of 72 Luna calls took longer than 5 s (MODEL_REPLACE_20261208)
+    assert routes["intent"].timeout_seconds == 5 and routes["rewrite"].timeout_seconds == 8
     assert routes["evaluate"].timeout_seconds == 90
     # Spec A.6 says 60 s for the answer, but the chat deadline is 55 s: a stalled primary would use all of it and the
     # fallback model could never run. A timeout now fails over at once, so two calls must fit inside the deadline.

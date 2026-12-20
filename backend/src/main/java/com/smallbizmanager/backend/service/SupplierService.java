@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.AllocationPlan;
 import com.smallbizmanager.backend.dto.request.CreateSupplierPaymentRequest;
 import com.smallbizmanager.backend.dto.request.CreateSupplierRequest;
@@ -200,8 +201,8 @@ public class SupplierService {
         User createdBy = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Tài khoản người dùng không tồn tại", HttpStatus.NOT_FOUND));
 
-        LocalDate paymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now();
-        if (paymentDate.isAfter(LocalDate.now())) {
+        LocalDate paymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now(BusinessClockConfig.ZONE);
+        if (paymentDate.isAfter(LocalDate.now(BusinessClockConfig.ZONE))) {
             throw new AppException("INVALID_DATE", "Ngày trả không được là ngày tương lai", HttpStatus.BAD_REQUEST);
         }
 
@@ -359,8 +360,8 @@ public class SupplierService {
         User createdBy = userRepository.findById(creatorId)
                 .orElseThrow(() -> new AppException("USER_NOT_FOUND", "Tài khoản người dùng không tồn tại", HttpStatus.NOT_FOUND));
 
-        LocalDate paymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now();
-        if (paymentDate.isAfter(LocalDate.now())) {
+        LocalDate paymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now(BusinessClockConfig.ZONE);
+        if (paymentDate.isAfter(LocalDate.now(BusinessClockConfig.ZONE))) {
             throw new AppException("INVALID_DATE", "Ngày trả không được là ngày tương lai", HttpStatus.BAD_REQUEST);
         }
 

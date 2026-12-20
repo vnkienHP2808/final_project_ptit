@@ -6,8 +6,9 @@ from datetime import date
 from typing import Any
 
 from app import tax_codes
-from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps
+from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps, rewrite_logic
 from app.modules.tax_qa.domain.applicability import business_type
+from app.modules.tax_qa.domain.attachments import INTENT_FILE_RULE, attachment_preview
 from app.modules.tax_qa.domain.clarification import (
     FACT_FIELD_GUIDE,
     asked_field,
@@ -16,6 +17,7 @@ from app.modules.tax_qa.domain.clarification import (
     justified_field,
 )
 from app.modules.tax_qa.domain.conversation_memory import cancellation_answer, prompt_memory, resolve_conversation
+from app.modules.tax_qa.domain.legal_query import LEGAL_QUERY_RULE, LEGAL_QUERY_VERSION
 from app.modules.tax_qa.domain.query import (
     clean_rewrite,
     focused_request,
@@ -63,12 +65,13 @@ from app.shared.tracing import TraceContext
 
 def rewrite_prompt(state: dict, settings, version: str) -> tuple[str, str, dict]:
     """Use the same active request and source IDs in runtime and classifier evaluation."""
+    logic = rewrite_logic(version)  # v20 follows v19's code paths
     focus = (
-        focused_request(state, segment=version in {"v13", "v14", "v15", "v16", "v17", "v18", "v19"})
-        if version in {"v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}
+        focused_request(state, segment=logic in {"v13", "v14", "v15", "v16", "v17", "v18", "v19"})
+        if logic in {"v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}
         else {
             "question": state["question"],
-            "sources": request_sources(state) if version == "v11" else [],
+            "sources": request_sources(state) if logic == "v11" else [],
             "context_mode": "current_request",
             "clarification_field": None,
             "preserve_pending_query": False,
@@ -87,9 +90,9 @@ def rewrite_prompt(state: dict, settings, version: str) -> tuple[str, str, dict]
         request_sources=json.dumps(focus["sources"], ensure_ascii=False),
         current_turn_id=state.get("current_turn_id", "current"),
         conversation_memory=json.dumps(prompt_memory(state), ensure_ascii=False),
-        unit_sources=json.dumps(unit_sources(state), ensure_ascii=False) if version in {"v17", "v18", "v19"} else "[]",
+        unit_sources=json.dumps(unit_sources(state), ensure_ascii=False) if logic in {"v17", "v18", "v19"} else "[]",
     )
-    if version in {"v16", "v17", "v18", "v19"}:
+    if logic in {"v16", "v17", "v18", "v19"}:
         system += "\n" + TASK_CONTEXT_INSTRUCTIONS + FACT_FIELD_GUIDE
     return system, user, focus
 
@@ -97,6 +100,7 @@ def rewrite_prompt(state: dict, settings, version: str) -> tuple[str, str, dict]
 def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     gateway, settings = deps.gateway, deps.settings
     versions = deps.prompts or PromptVersions()
+    rewrite_v = rewrite_logic(versions.rewrite)  # v20 follows v19's code paths
 
     async def classify_intent(state: TaxQAState) -> dict[str, Any]:
         system, user = render_prompt(
@@ -105,6 +109,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             history=format_history(state.get("history", []), settings.history_max_turns),
             question=state["question"],
         )
+        if state.get("attached_files"):  # spec 2026-11-30-chat-file-attachments §4.1
+            system += INTENT_FILE_RULE
+            user += attachment_preview(state)
         try:
             result: IntentResult = await gateway.structured_completion(
                 "intent",
@@ -142,6 +149,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
     async def resolve_date(state: TaxQAState) -> dict[str, Any]:
         if state.get("source_type") == "user_guide":
             return {}
+        asked = state.get("on_date") if state.get("date_supplied") else date.today()
         on_date, confirm = resolve_question_date(
             state["question"], state.get("on_date") if state.get("date_supplied") else None, date.today()
         )
@@ -155,27 +163,33 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     status="needs_clarification",
                 ),
             }
-        return {"on_date": on_date, "date_supplied": bool(state.get("date_supplied") or
-                ISO_DAY.search(state["question"]) or LOCAL_DAY.search(state["question"]))}
+        moved = on_date != asked
+        return {"on_date": on_date, "date_supplied": bool(state.get("date_supplied") or moved or
+                ISO_DAY.search(state["question"]) or LOCAL_DAY.search(state["question"])),
+                **({"date_asked": asked} if moved else {})}
 
     async def rewrite_query(state: TaxQAState) -> dict[str, Any]:
         system, user, focus = rewrite_prompt(state, settings, versions.rewrite)
+        legal_query = settings.tax_qa_rewrite_legal_query and rewrite_v == "v19"
+        if legal_query:
+            system += LEGAL_QUERY_RULE
+        user += attachment_preview(state)  # empty without files: the prompt of a turn without files is unchanged
         sources = focus["sources"]
 
         def selection(result=None, failure=None):
-            if versions.rewrite not in {"v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}:
+            if rewrite_v not in {"v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}:
                 return {}
             details = {}
-            if versions.rewrite in {"v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}:
+            if rewrite_v in {"v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}:
                 details = select_referenced_outputs(
                     [item.model_dump() for item in getattr(result, "requested_outputs", [])], sources
                 )
                 if failure:
                     details["classification_status"] = failure
-                if versions.rewrite in {"v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}:
+                if rewrite_v in {"v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}:
                     details.update(context_mode=focus["context_mode"], clarification_field=focus["clarification_field"])
                 types = details["request_types"]
-            elif versions.rewrite == "v10":
+            elif rewrite_v == "v10":
                 details = select_request_outputs(
                     [item.model_dump() for item in getattr(result, "requested_outputs", [])], pending_question(state)
                 )
@@ -186,7 +200,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 types = ["general"]
                 if details:
                     details["request_types"] = types
-                    if versions.rewrite in {"v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}:
+                    if rewrite_v in {"v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}:
                         details["classification_status"] = "bypassed"
             if trace is not None:
                 trace.record(
@@ -207,7 +221,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 "requested_outputs": details.get("requested_outputs", []),
                 **(
                     {"request_classification_status": details["classification_status"]}
-                    if versions.rewrite in {"v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}
+                    if rewrite_v in {"v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}
                     else {}
                 ),
             }
@@ -217,33 +231,33 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 "rewrite",
                 system,
                 user,
-                bound_unit_schema(state, case_resolution=versions.rewrite in {"v18", "v19"},
-                                  normalize_search_metadata=versions.rewrite == "v19")
-                if versions.rewrite in {"v17", "v18", "v19"} else
-                bound_conversation_schema(state) if versions.rewrite == "v16" else ReferencedRewriteResult
-                if versions.rewrite in {"v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}
+                bound_unit_schema(state, case_resolution=rewrite_v in {"v18", "v19"},
+                                  normalize_search_metadata=rewrite_v == "v19", legal_query=legal_query)
+                if rewrite_v in {"v17", "v18", "v19"} else
+                bound_conversation_schema(state) if rewrite_v == "v16" else ReferencedRewriteResult
+                if rewrite_v in {"v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19"}
                 else (
                     GoalAwareRewriteResult
-                    if versions.rewrite == "v10"
+                    if rewrite_v == "v10"
                     else (
                         RequestAwareRewriteResult
-                        if versions.rewrite == "v9"
-                        else (ExplanationRewriteResult if versions.rewrite == "v8" else RewriteResult)
+                        if rewrite_v == "v9"
+                        else (ExplanationRewriteResult if rewrite_v == "v8" else RewriteResult)
                     )
                 ),
                 trace=trace,
                 node_name="rewrite_query",
-                prompt_version=versions.rewrite,
+                prompt_version=f"{versions.rewrite}+{LEGAL_QUERY_VERSION}" if legal_query else versions.rewrite,
             )
             selected = selection(result)
             if trace is not None:
                 for adjustment in getattr(result, "_keyword_adjustments", []):
                     trace.record("rewrite_keyword_normalization", time.perf_counter(), prompt_version="v1",
                                  output_excerpt=json.dumps(adjustment))
-            if versions.rewrite in {"v16", "v17", "v18", "v19"}:
+            if rewrite_v in {"v16", "v17", "v18", "v19"}:
                 resolved = resolve_conversation(state, result.conversation.model_dump())
-                units = resolved_units(result, state) if versions.rewrite in {"v17", "v18", "v19"} else []
-                if versions.rewrite in {"v18", "v19"}:
+                units = resolved_units(result, state) if rewrite_v in {"v17", "v18", "v19"} else []
+                if rewrite_v in {"v18", "v19"}:
                     outputs = selected.get("requested_outputs", [])
                     for unit in units:
                         unit["requested_kinds"] = list(dict.fromkeys(o["kind"] for o in outputs
@@ -283,7 +297,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     return {**selected, "response": response(state, status="needs_clarification",
                         answer="Mình cần xác nhận nội dung anh/chị muốn hỏi tiếp.",
                         clarification="Anh/chị đang muốn hỏi tiếp về vấn đề nào trong cuộc trao đổi?")}
-            if versions.rewrite in {
+            if rewrite_v in {
                 "v3",
                 "v4",
                 "v5",
@@ -298,12 +312,12 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                 "v14", "v15", "v16", "v17", "v18", "v19",
             } and introduces_entity(state, result.query, result.keywords):
                 return {**selected, "rewritten_query": pending_question(state), "keywords": []}
-            if versions.rewrite in {
+            if rewrite_v in {
                 "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14",
                 "v15", "v16", "v17", "v18", "v19"
             }:
                 query, keywords = clean_rewrite(result.query, result.keywords)
-                if (versions.rewrite in {"v16", "v17", "v18", "v19"}
+                if (rewrite_v in {"v16", "v17", "v18", "v19"}
                         and selected["conversation_resolution"]["mode"] != "new_topic"):
                     names = {"CIT": "thuế thu nhập doanh nghiệp", "VAT": "thuế giá trị gia tăng",
                              "PIT": "thuế thu nhập cá nhân", "INVOICE": "hóa đơn"}
@@ -317,9 +331,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     "rewritten_query": query.strip() or pending_question(state),
                     "keywords": keywords[:5],
                 }
-                if versions.rewrite == "v8" and result.answer_requirements:
+                if rewrite_v == "v8" and result.answer_requirements:
                     update["answer_requirements"] = list(dict.fromkeys(result.answer_requirements))
-                if versions.rewrite in {"v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14",
+                if rewrite_v in {"v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14",
                                         "v15", "v16", "v17", "v18", "v19"}:
                     additional = []
                     for candidate in result.search_queries:
@@ -334,7 +348,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return {"rewritten_query": result.query.strip() or pending_question(state), "keywords": result.keywords[:5]}
         except LLMError as exc:
             failure = "schema_error" if isinstance(exc, LLMOutputError) else "provider_error"
-            if versions.rewrite in {"v16", "v17", "v18", "v19"}:
+            if rewrite_v in {"v16", "v17", "v18", "v19"}:
                 return {**selection(failure=failure), "response": response(state, status="error",
                     error_code="context_resolution_unavailable",
                     answer="Hiện chưa thể xác định đầy đủ ngữ cảnh câu hỏi. Anh/chị vui lòng thử lại sau.")}

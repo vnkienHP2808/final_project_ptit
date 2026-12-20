@@ -22,6 +22,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.dto.request.AttendanceHolidayItem;
 import com.smallbizmanager.backend.dto.request.AttendanceHolidayRequest;
 import com.smallbizmanager.backend.dto.request.AttendanceStandardDaysRequest;
@@ -226,7 +227,7 @@ public class AttendanceCalendarService {
     // NV làm thật ngày lễ thì giữ nguyên dữ liệu công/OT của họ.
     public void syncHolidayRecords(MonthCalendar calendar, List<Employee> employees,
             Map<String, Attendance> records) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(BusinessClockConfig.ZONE);
         for (AttendanceHolidayResponse holiday : calendar.holidays()) {
             LocalDate date = holiday.date();
             // ngày lễ tương lai chưa hưởng công, chờ tới ngày mới tự sinh bản ghi

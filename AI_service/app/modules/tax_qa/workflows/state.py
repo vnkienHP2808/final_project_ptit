@@ -21,12 +21,15 @@ class TaxQAState(TypedDict, total=False):
     user_memory: dict
     cit_calculation: dict | None  # plan 2026-11-12: the calculator's result as plain data (domain/cit_calculation)
     period_tax: dict | None  # spec 2026-11-16: VAT/PIT of the period asked, computed from the ERP (domain/period_tax)
+    business_data: dict | None  # spec 2026-12-08: what a figures answer was about, for a follow-up
     vat_rules: dict | None  # spec 2026-11-02: labels of the pinned VAT rules, or {"status": "unavailable"}
     product_candidates: list[dict]  # partial name matches: hints only, shown as a picker if a product is needed
+    attached_files: list[dict]  # spec 2026-11-30-chat-file-attachments: [{label F#, id, name, kind, content}]
     support_checker_failed: bool  # the support checker could not run twice; the answer is not the fault
     product_resolution: dict
     on_date: date
     date_supplied: bool
+    date_asked: date  # set when a day or period in the question moved on_date away from the date of the turn
 
     intent: str
     tax_type: str | None

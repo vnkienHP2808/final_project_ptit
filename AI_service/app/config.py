@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     # MCP server (spec 2026-11-18-agent-tools): expose the ERP read tools (products, monthly figures) to MCP clients.
     mcp_erp_tools_enabled: bool = False
     redis_url: str = "redis://localhost:6380/0"
+    # Without these a Redis that accepts the connection but never answers held a request until the OS gave up (~2 min
+    # on Linux), and on Windows each refused connection to localhost took ~4 s. The worker's blocking read waits its
+    # block time on top of the command timeout.
+    redis_connect_timeout_s: float = Field(default=0.5, gt=0)
+    redis_command_timeout_s: float = Field(default=1.0, gt=0)
     jobs_stream: str = "ai:jobs"
     events_stream: str = "ai:events"
     consumer_group: str = "ai-workers"
@@ -65,10 +70,16 @@ class Settings(BaseSettings):
     llm_max_retries: int = 2
     llm_data_collection: Literal["allow", "deny"] = "deny"  # OpenRouter zero data retention
 
-    # Defaults = the set every measurement since 02/11 ran with (FULL50_*, AGENT_*, ERP_*): answer Luna, verify
-    # DeepSeek, small steps nano/Gemini. Another set is unmeasured on the current question bank.
-    model_intent: str = "openai/gpt-5-nano"
-    model_rewrite: str = "google/gemini-2.5-flash"
+    # Answer Luna and verify DeepSeek are what every measurement since 02/11 ran with (FULL50_*, AGENT_*, ERP_*). The
+    # small steps ran on nano and gemini-2.5-flash until OpenRouter removed Gemini (404 on 07/12) and dated nano 11/12.
+    # Luna replaced them where it was measured (MODEL_REPLACE_20261208): intent 32/32, columns 16/16, files 82/82,
+    # images 178/178, rewrite 36/36 and 31/35 (slower than Gemini, so its route waits 8 s). Not measured there: clarify,
+    # tag_document, missing_info, transcribe_file_image and the two memory steps that use the rewrite route.
+    model_intent: str = "openai/gpt-6-luna"
+    model_rewrite: str = "openai/gpt-6-luna"
+    # Reads what a figures question asks (spec 2026-12-08). Its own setting: the fallback model alone read
+    # "Còn tháng 10?" with two periods while MODEL_REWRITE was gone (07/12).
+    model_business_data: str = "openai/gpt-6-luna"
     model_embedding: str = "openai/text-embedding-3-large"
     model_answer: str = "openai/gpt-6-luna"
     model_answer_fallback: str = "anthropic/claude-sonnet-4.5"  # another vendor, so one outage cannot take both
@@ -77,15 +88,20 @@ class Settings(BaseSettings):
     # Luna 2.7 s, fewer odd replies than nano). Luna, measured on the same set, if Google fails.
     model_conversation: str = "google/gemini-2.5-flash-lite"
     model_conversation_fallback: str = "openai/gpt-6-luna"
-    model_classify: str = "google/gemini-2.5-flash"
+    model_classify: str = "openai/gpt-6-luna"
+    # Đợt 4 nhập sản phẩm (spec 2026-11-27-product-import §8): đọc ảnh chụp và PDF scan. Model phải nhận ảnh
+    # (OpenRouter input_modalities có "image": gpt-6-luna và flash-lite có, kiểm 08/12). Để trống thì tắt đọc ảnh.
+    model_vision: str = "openai/gpt-6-luna"
+    # dự phòng riêng cho đọc ảnh: MODEL_FALLBACK_LITE của các route chữ có thể đổi sang model không nhận ảnh
+    model_vision_fallback: str = "google/gemini-2.5-flash-lite"
     model_verify: str = "deepseek/deepseek-v4.1-flash"  # checks that cited passages support the answer
-    model_missing_info: str = "openai/gpt-5-nano"  # decides whether a key fact is missing
+    model_missing_info: str = "openai/gpt-6-luna"  # decides whether a key fact is missing
     model_evaluate: str = "anthropic/claude-sonnet-4.5"
     model_summary: str = "google/gemini-2.5-flash-lite"
-    model_explain: str = "google/gemini-2.5-flash"
+    model_explain: str = "openai/gpt-6-luna"
     model_fallback_fast: str = "google/gemini-2.5-flash-lite"
     model_fallback_lite: str = "google/gemini-2.5-flash-lite"
-    model_fallback_strong: str = "google/gemini-2.5-pro"
+    model_fallback_strong: str = "openai/gpt-6-luna"
 
     # Embeddings: "local" runs a sentence-transformers model in-process (needs `uv sync --extra local`);
     # "openrouter" calls MODEL_EMBEDDING through the OpenAI-compatible API.
@@ -141,12 +157,16 @@ class Settings(BaseSettings):
     # (research 2026-11-17-user-memory-research, decided 17/11); each user may still turn theirs off.
     tax_qa_user_memory_enabled: bool = True
     tax_qa_agent_extra_context_tokens: int = Field(default=3000, ge=0)  # beyond max_context_tokens, for searches
+    # Prompt v9: kept aside for read_article, so the passages found first never push out an article the agent names
+    # (LangSmith traces of 17/12: Điều 12 68/2026/NĐ-CP, 921 tokens, refused). 3 in 4 articles are under 1500 tokens.
+    # 6000: a penalty article of 125/2020/NĐ-CP comes with its four amending decrees, ~5300 tokens together.
+    tax_qa_agent_read_reserve_tokens: int = Field(default=6000, ge=0)
     # agent_answer/agent_revise prompt. v2 (experiment 11/11) adds one rule: every statement cites a source and what
     # the source lacks goes to `missing`, not to an uncited statement that code drops silently. v4 (step 2, 15/11) is
     # v2 in ReAct/IRCoT form: a turn that still searches writes only cases and searches, the last turn the answer.
     # v5 (spec 2026-11-18-agent-tools) is v4 with native tool calling: the model calls the tools listed in
     # tax_qa_agent_tools through the API instead of writing searches, and answers in strict JSON when done.
-    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5", "v6", "v7", "v8"] = "v1"
+    tax_qa_agent_prompt_version: Literal["v1", "v2", "v4", "v5", "v6", "v7", "v8", "v9", "v10"] = "v1"
     # v5 only: the tools offered, in order (agent_tools.TOOLS). One list, so a measurement changes only the tools.
     # "search_web" (spec 2026-11-20-web-search) is offered only after the corpus fell short, and only with a key and
     # a domain list below.
@@ -201,7 +221,28 @@ class Settings(BaseSettings):
     # concluded on one tax only although the corpus holds the others)
     tax_qa_agent_tax_scope: bool = False
     # v2 (default): aspects within a tax too (settlement, payment in kind…), FULL50 scope v1 1/10
-    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2"] = "v2"
+    # v3: a verdict on every area, passages reserved for each, a tax without a conclusion sent back once (2026-12-09)
+    # v4: v3 and the items the question names, each with its own search and conclusion (2026-12-09)
+    # v5: v4 with the law's words of each item written by the model, in place of the table domain/legal_terms.py
+    # (OVERFIT_AUDIT_20261211 part C, Báo cáo 9.128); not measured yet
+    # v6: v4 and, where the company sells or supplies, the invoice search asks when the invoice is made (2026-12-17);
+    # not measured yet
+    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2", "v3", "v4", "v5", "v6"] = "v2"
+    # v4: an item named in everyday words ("phí thanh toán thẻ") is searched in the law's words alone
+    # (domain/legal_terms.py); in the asker's words the passage ruling on it stayed out of the 30 candidates
+    tax_qa_agent_tax_scope_law_words: bool = True
+    # Expert cases carry the passages they cited into NGUỒN (CASE_STORE_20261127 round 2). Off: a case is guidance only,
+    # as before 10/12; kept to switch it off fast and to measure 032 and 037 with it on and off
+    tax_qa_agent_case_sources: bool = True
+    # Rewrite v19: each unit also gets `legal_query`, the same request in the statutes' words, searched as its own lane
+    # and interleaved with the unit's search (LEGAL_QUERY_20261211). `query` stays in the asker's words: the v19 rules
+    # that keep it faithful made the search miss passages phrased in the law's terms.
+    # On after two holdout runs (Báo cáo 9.121); false to switch it off fast
+    tax_qa_rewrite_legal_query: bool = True
+    # intent v5 / rewrite v20: v4 / v19 without the examples written from test questions (gqa_016, the multi-turn set,
+    # routing cases; OVERFIT_AUDIT_20261211). On since 12/12 after one run with no drop (Báo cáo 9.123);
+    # false to switch off
+    tax_qa_prompts_without_test_examples: bool = True
     # Luồng 2 (spec 2026-11-19-tax-alert-scan): the tax_scan job. Off: the job fails with HANDLER_NOT_IMPLEMENTED.
     tax_alert_scan_enabled: bool = False
     tax_alert_batch_size: int = Field(default=10, ge=1, le=25)  # products per model call
@@ -251,7 +292,16 @@ class Settings(BaseSettings):
     tax_qa_period_tax_seconds: float = Field(default=6.0, gt=0)  # each ERP read and the passage lookup
     # its own pinning budget: the six VAT/PIT passages are ~5,300 tokens (live 16/11: two left out within 3,000)
     tax_qa_period_tax_max_tokens: int = Field(default=6000, ge=0)
+    # spec 2026-12-08-store-figures-design: a question asking the shop's own figures (sales, stock, purchases, supplier
+    # debts) is answered from the ERP, computed and written by code, each figure for its own roles. Off: no such node.
+    tax_qa_business_data_enabled: bool = False
+    tax_qa_business_data_seconds: float = Field(default=6.0, gt=0)  # all ERP reads of one answer
     tax_qa_retrieval_concurrency: int = Field(default=3, ge=1, le=3)
+    # A question is read for figures when it is about as close to the labelled figure questions as to the others
+    # (app/data/business_examples.v1.json). Wide on purpose: the small model that reads it still decides.
+    business_screen_min_similarity: float = Field(default=0.45, ge=0, le=1)
+    business_screen_min_margin: float = Field(default=-0.02, ge=-1, le=1)
+    business_screen_neighbours: int = Field(default=3, ge=1)
     # plan 2026-11-13-conversation-fast-path: a message the local embedding model finds clearly closer to labelled
     # dialogue examples (app/data/conversation_examples.v1.json) than to business ones skips the paid router and is
     # answered by the dialogue node, which still hands a business request back. Only when nothing is pending.
@@ -264,7 +314,7 @@ class Settings(BaseSettings):
     tax_qa_conversation_stream_enabled: bool = False
     # v2 tells the streamed reply the remembered address before it writes (live 22/11: v1 replies were re-addressed
     # after streaming, so the saved text differed from the shown one). v1 kept for measurement provenance.
-    tax_qa_conversation_reply_prompt_version: Literal["v1", "v2"] = "v2"
+    tax_qa_conversation_reply_prompt_version: Literal["v1", "v2", "v3"] = "v3"
     enable_jev: bool = False
     jev_base_url: Literal["https://openrouter.ai/api"] = "https://openrouter.ai/api"
     jev_model: Literal["jev-1.14"] = "jev-1.14"
@@ -292,11 +342,23 @@ class Settings(BaseSettings):
     # POST /ai/chat/stream sends the turn's stages, then the /ai/chat body (plan 2026-11-13-chat-progress-stream);
     # the ping keeps nginx and the Java proxy from closing a quiet connection.
     chat_stream_enabled: bool = False
+    # spec 2026-11-30-chat-file-attachments: ask about files attached to a conversation (needs the agent answer)
+    chat_files_enabled: bool = True
     chat_stream_heartbeat_seconds: float = Field(default=10.0, gt=0)
     classify_batch_size: int = 20
     slow_moving_days: int = 90
     safety_stock_factor: float = 1.65
     min_margin_percent: float = 0
+
+    # LangSmith tracing (app/shared/langsmith_tracing.py): off unless both LANGSMITH_TRACING=true and a key are set.
+    # Prompts, retrieved passages, company context and answers go to LangSmith's servers; the hide flags keep
+    # inputs/outputs out of the runs (the tree, names, timings and metadata are still sent). ai_traces is unchanged.
+    langsmith_tracing: bool = False
+    langsmith_api_key: str = Field(default="", repr=False, exclude=True)
+    langsmith_project: str = "smallbiz-ai"
+    langsmith_endpoint: str = "https://api.smith.langchain.com"  # EU region: https://eu.api.smith.langchain.com
+    langsmith_hide_inputs: bool = False
+    langsmith_hide_outputs: bool = False
 
 
 DEFAULT_JWT_SECRET = "change-me"

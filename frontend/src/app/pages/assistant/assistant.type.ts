@@ -15,6 +15,8 @@ interface UserTurn {
   text: string
   /** HH:mm */
   time: string
+  /** Tên các file đính kèm câu hỏi này dùng */
+  files?: string[]
 }
 
 interface AssistantTurn {
