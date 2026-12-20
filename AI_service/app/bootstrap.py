@@ -8,6 +8,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
+from app.infrastructure.erp.figures import StoreFiguresReader
 from app.infrastructure.erp.reader import ERPDataTool
 from app.infrastructure.llm.embedding import EmbeddingService
 from app.infrastructure.llm.gateway import LLMGateway
@@ -37,6 +38,10 @@ from app.modules.calculators.application.service import CitCalculator, PeriodTax
 from app.modules.ingestion.admin_service import LegalAdminService
 from app.modules.ingestion.pipeline import IngestionPipeline
 from app.modules.ingestion.service import DocumentService
+from app.modules.product_import.files import upload_text
+from app.modules.product_import.images import prepare_image, scanned_pages
+from app.modules.tax_qa.application.attachments import ChatFileService, Readers, files_enabled
+from app.modules.tax_qa.application.business_screen import BusinessScreen
 from app.modules.tax_qa.application.conversation_screen import ConversationScreen
 from app.modules.tax_qa.application.jev_guard import JevGuard
 from app.modules.tax_qa.application.memory import MemoryService
@@ -80,6 +85,14 @@ def get_conversation_screen() -> ConversationScreen | None:
 
 
 @lru_cache
+def get_business_screen() -> BusinessScreen | None:
+    settings = get_settings()
+    if not settings.tax_qa_business_data_enabled or not settings.erp_read_database_url:
+        return None
+    return BusinessScreen(get_embedding_service(), settings)
+
+
+@lru_cache
 def get_web_search() -> TavilySearch | None:
     """spec 2026-11-20-web-search: only with a key and a domain list; the agent offers search_web only then."""
     settings = get_settings()
@@ -96,12 +109,21 @@ def get_corpus_suggestions() -> SqlAlchemyCorpusSuggestions:
     return SqlAlchemyCorpusSuggestions(get_session_factory())
 
 
+def get_chat_file_service() -> ChatFileService:
+    settings = get_settings()
+    # the product-import readers serve the chat too (spec 2026-11-30-chat-file-attachments §3)
+    return ChatFileService(partial(SqlAlchemyChatUnitOfWork, get_session_factory()), get_gateway(),
+                           Readers(upload_text, prepare_image, scanned_pages), vision=bool(settings.model_vision),
+                           enabled=files_enabled(settings))
+
+
 def get_chat_service() -> ChatService:
     reader = ERPDataTool() if get_settings().erp_read_database_url else None
     deps = TaxQADeps(
         gateway=get_gateway(), retrieval=get_retrieval_service(), settings=get_settings(), jev=get_jev_guard(),
         product_reader=reader, cit_calculator=get_cit_calculator(), conversation_screen=get_conversation_screen(),
         revenue_reader=reader, period_reader=reader, period_calculator=PeriodTaxCalculator(),
+        figures_reader=StoreFiguresReader(reader) if reader else None, business_screen=get_business_screen(),
         web_search=get_web_search(), corpus_suggestions=get_corpus_suggestions(),
         action_reader=reader, agent_actions=get_agent_actions(),
     )
@@ -186,9 +208,9 @@ class PinnedVatSources:
         found = await self.retrieval.passages_by_path({(d, p) for d, p, _ in PINNED_RULES}, on_date)
         by_path = {(c.document_number, c.structure_path): c for c in found}
         entries: list[dict] = []
-        for document, path, _ in PINNED_RULES:
+        for document, path, kind in PINNED_RULES:
             if (chunk := by_path.get((document, path))) is not None:
-                entries.append(passage_entry(f"C{len(entries) + 1}", chunk))
+                entries.append({**passage_entry(f"C{len(entries) + 1}", chunk), "kind": kind})
         return entries
 
 

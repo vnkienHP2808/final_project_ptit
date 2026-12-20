@@ -62,6 +62,19 @@ interface ChatRequest {
   as_of_date?: string | null
   /** false: trò chuyện tạm, không dùng và không tạo bộ nhớ */
   use_memory?: boolean
+  /** File đã đính kèm vào phiên (tối đa 3), POST /ai/chat/{session_id}/files */
+  file_ids?: string[]
+}
+
+/** File đính kèm để hỏi (spec AI 2026-11-30-chat-file-attachments §2.1): AI giữ chữ đọc được, không trả lại chữ đó */
+interface ChatFile {
+  id: string
+  name: string
+  kind: 'text' | 'sheet' | 'image' | 'scan'
+  /** Số trang PDF/scan hoặc số trang tính; null với .txt, .md, .docx, CSV */
+  pages: number | null
+  chars: number
+  created_at: string
 }
 
 interface Citation {
@@ -183,6 +196,8 @@ interface ChatHistoryMessage {
   web_sources?: WebSource[]
   web_search_available?: boolean
   actions?: ActionCard[] | null
+  /** Câu hỏi của người dùng: các file câu hỏi này dùng */
+  files?: { id: string; name: string }[]
 }
 
 /** POST /ai/chat/{session_id}/messages/{message_id}/web-search: kết quả tìm thêm trên web cho một câu trả lời */
@@ -198,6 +213,8 @@ interface ChatSessionDetail {
   title: string | null
   status: string
   messages: ChatHistoryMessage[]
+  /** File còn gắn với cuộc trò chuyện */
+  files?: ChatFile[]
 }
 
 interface ChatFeedbackRequest {
@@ -302,6 +319,7 @@ export type {
   MemoryItem,
   MemoryOverview,
   ChatRequest,
+  ChatFile,
   Citation,
   ClarificationOption,
   ChatStatus,

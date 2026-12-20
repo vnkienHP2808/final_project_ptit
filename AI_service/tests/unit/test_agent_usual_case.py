@@ -83,3 +83,14 @@ def test_a_label_without_its_number_is_refused_and_the_pattern_reaches_the_provi
         Ref.model_validate({"label": "C", "quote_index": 1})
     assert Ref.model_validate({"label": "C12", "quote_index": 1}).label == "C12"
     assert json.dumps(LABEL_PATTERN) in json.dumps(response_format_for(AgentAnswer))
+
+
+async def test_v10_revision_keeps_the_related_gaps_and_the_answer_stays_off_the_expert_list():
+    from tests.unit.test_agent_answer import GOOD, WIDE, checked_state, run
+    review = {"verdicts": [], "flagged": [{"statement": 2, "text": WIDE["text"], "problem": "x"}], "revised": False}
+    state = checked_state([GOOD, WIDE], agent_review=review)
+    state["agent_turn"] = {**state["agent_turn"], "missing_related": []}
+    revised = {**answer(statements=[GOOD]), "missing_related": ["Kê khai khoản được miễn"]}
+    out = await run("agent_revise", FakeLLMGateway({"answer": [revised]}), state, tax_qa_agent_prompt_version="v10")
+    assert out["agent_turn"]["missing_related"] == ["Kê khai khoản được miễn"]
+    assert out["agent_turn"]["missing"] == []

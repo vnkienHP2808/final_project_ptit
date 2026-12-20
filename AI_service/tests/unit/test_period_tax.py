@@ -65,6 +65,20 @@ def test_a_question_without_amount_period_or_vat_pit_is_not_a_period_calculation
     assert amount_asked(["Thuế GTGT quý 3 phải nộp là bao nhiêu"]) and amount_asked(["số thuế phải đóng quý 3"])
 
 
+def test_figures_the_user_gives_are_computed_from_not_replaced_by_the_company_total():
+    one_person = "Chị kế toán lương 32 triệu đồng, tháng 9/2026 khấu trừ thuế TNCN bao nhiêu?"
+    assert period_requested(state(one_person)) is None
+    assert period_requested(state("Lương 32tr thì tháng 9 nộp thuế TNCN bao nhiêu")) is None  # shorthand
+    assert period_requested(state("Doanh thu tháng 9 là 900 triệu đồng thì phải nộp bao nhiêu thuế GTGT?")) is None
+    follow_up = state("Thế nếu có thêm con nhỏ thì sao?", request_units=[{"query": one_person}])
+    assert period_requested(follow_up) is None
+    # the company's own total, with or without the figure the period answer asked for
+    assert period_requested(state("Tháng 9/2026 công ty phải nộp bao nhiêu thuế TNCN?")) == ({"PIT"}, (2026, (9, 9)))
+    added = "Thuế GTGT tháng 9 phải nộp bao nhiêu nếu thuế đầu vào khác là 20 triệu đồng?"
+    facts = [{"fact_id": "f1", "field": "vat_input_other", "quote": "thuế đầu vào khác là 20 triệu đồng"}]
+    assert period_requested(state(added, conversation_resolution={"active_facts": facts}))
+
+
 # --------------------------------------------------------------------------- the node
 
 class Passage(SimpleNamespace):

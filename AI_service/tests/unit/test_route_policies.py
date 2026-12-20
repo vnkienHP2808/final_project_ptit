@@ -23,6 +23,9 @@ EXPECTED = {
     ("DELETE", "/ai/chat/memory"): "chat",
     ("GET", "/ai/chat/{session_id}"): "chat",
     ("DELETE", "/ai/chat/{session_id}"): "chat",  # the owner deletes a conversation (16/11)
+    # spec 2026-11-30-chat-file-attachments §2: the owner attaches and removes the files a conversation asks about
+    ("POST", "/ai/chat/{session_id}/files"): "chat",
+    ("DELETE", "/ai/chat/{session_id}/files/{file_id}"): "chat",
     ("POST", "/ai/chat/{session_id}/messages/{message_id}/feedback"): "chat",
     ("POST", "/ai/chat/{session_id}/messages/{message_id}/web-search"): "chat",  # "Tìm thêm trên web" (23/11)
     ("POST", "/ai/chat/{session_id}/expert-review"): "chat_review",
@@ -60,6 +63,8 @@ EXPECTED = {
     ("POST", "/ai/alerts/{alert_id}/feedback"): "tax",
     ("GET", "/ai/jobs/{job_id}"): "jobs",
     ("GET", "/ai/admin/usage"): "admin_usage",
+    ("POST", "/ai/product-import/map-columns"): "product_import",  # spec 2026-11-27-product-import §6: Java only
+    ("POST", "/ai/product-import/extract"): "product_import",
     ("GET", "/ai/calculators/rules"): "legal_read",
     ("GET", "/ai/calculators/rules/{rule_id}"): "legal_read",
     ("POST", "/ai/calculators/rules"): "legal_write",

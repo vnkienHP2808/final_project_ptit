@@ -84,7 +84,14 @@ const responseToTurn = (res: ChatResponse): AssistantTurn => ({
 })
 
 const historyToItem = (m: ChatHistoryMessage): ThreadItem => {
-  if (m.role === 'user') return { kind: 'user', key: m.message_id, text: m.content, time: clock(m.created_at) }
+  if (m.role === 'user')
+    return {
+      kind: 'user',
+      key: m.message_id,
+      text: m.content,
+      time: clock(m.created_at),
+      ...(m.files?.length ? { files: m.files.map((f) => f.name) } : {})
+    }
   return {
     kind: 'assistant',
     key: m.message_id,
@@ -196,7 +203,31 @@ const thinkingSteps = (trace: ThinkingTrace): ThinkingStep[] =>
     }
   })
 
+/**
+ * Chèn thẻ đọc file (Đợt 5) vào luồng chat. Thẻ nhớ số câu hỏi đã có lúc đính kèm và đứng ngay trước câu hỏi kế tiếp
+ * (thẻ chưa có câu hỏi sau thì ở cuối, theo thứ tự đính kèm), nên không chen giữa câu hỏi và câu trả lời, kể cả khi tải
+ * lại lịch sử bỏ thông báo cục bộ.
+ */
+const interleave = <T, C extends { afterQuestions: number }>(
+  items: T[],
+  cards: C[],
+  isQuestion: (item: T) => boolean
+) => {
+  const out: Array<{ item: T; index: number } | { card: C }> = []
+  let asked = 0
+  items.forEach((item, index) => {
+    if (isQuestion(item)) {
+      cards.filter((card) => card.afterQuestions === asked).forEach((card) => out.push({ card }))
+      asked += 1
+    }
+    out.push({ item, index })
+  })
+  cards.filter((card) => card.afterQuestions >= asked).forEach((card) => out.push({ card }))
+  return out
+}
+
 export {
+  interleave,
   newSessionId,
   stageLabel,
   addProgress,

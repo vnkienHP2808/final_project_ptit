@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.config.PayrollProperties;
 import com.smallbizmanager.backend.constant.AttachmentEntityType;
 import com.smallbizmanager.backend.dto.SendMailEvent;
@@ -68,7 +69,7 @@ public class EmployeeService {
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Set<String> STAFF_ASSIGNABLE_ROLES =
-            Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT", "HR_STAFF");
+            Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT", "HR_STAFF", "TAX_REVIEWER");
 
     @Transactional(readOnly = true)
     public Page<EmployeeResponse> getEmployees(String search, String department,
@@ -386,13 +387,14 @@ public class EmployeeService {
         if (request.email() != null) {
             String email = request.email().trim();
             String newEmail = email.isBlank() ? null : email;
-            if (!Objects.equals(newEmail, employee.getEmail())) {
-                User linkedUser = employee.getUser();
-                if (linkedUser != null) {
-                    // đổi email NV thì email tài khoản đi theo trong cùng transaction
-                    if (newEmail == null) {
-                        throw new AppException("EMAIL_REQUIRED", "Không thể xóa email khi nhân viên đã có tài khoản", HttpStatus.BAD_REQUEST);
-                    }
+            User linkedUser = employee.getUser();
+            if (linkedUser != null) {
+                // đổi email NV thì đổi email tài khoản nếu có
+                // luôn đối chiếu với tài khoản liên kết để dữ liệu lệch sẵn cũng được đồng bộ lại
+                if (newEmail == null) {
+                    throw new AppException("EMAIL_REQUIRED", "Không thể xóa email khi nhân viên đã có tài khoản", HttpStatus.BAD_REQUEST);
+                }
+                if (!Objects.equals(newEmail, linkedUser.getEmail())) {
                     userRepository.findByEmail(newEmail).ifPresent(conflict -> {
                         if (!conflict.getId().equals(linkedUser.getId())) {
                             throw new AppException("EMAIL_ALREADY_EXISTS", "Email đã tồn tại", HttpStatus.CONFLICT);
@@ -401,6 +403,8 @@ public class EmployeeService {
                     linkedUser.setEmail(newEmail);
                     userRepository.save(linkedUser);
                 }
+            }
+            if (!Objects.equals(newEmail, employee.getEmail())) {
                 employee.setEmail(newEmail);
             }
         }
@@ -617,7 +621,7 @@ public class EmployeeService {
 
     // Mức tối thiểu vùng: quy tắc trong DB (nếu có hiệu lực) ưu tiên hơn YAML.
     private BigDecimal minimumWage() {
-        return salaryRuleService.minimumWage(payrollProperties.getRegion(), LocalDate.now(),
+        return salaryRuleService.minimumWage(payrollProperties.getRegion(), LocalDate.now(BusinessClockConfig.ZONE),
                 payrollProperties.minimumWage());
     }
 }

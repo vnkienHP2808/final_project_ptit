@@ -1,0 +1,793 @@
+{
+ "version": "business_data_fresh.v1",
+ "today": "2026-12-07",
+ "note": "50 questions written on 08/12/2026 after the prompt and the examples, scored once before anything was changed for them. Same fields as business_data.v2.json.",
+ "cases": [
+  {
+   "id": "new_01",
+   "question": "Cho hỏi doanh số bán hàng của quý này tới giờ là bao tiền rồi",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-10-01",
+    "2026-12-07"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_02",
+   "question": "T11 so với T10 bán buôn thế nào, lên hay xuống?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ],
+    [
+     "revenue",
+     "orders"
+    ],
+    [
+     "revenue",
+     "quantity_sold"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-11-01",
+    "2026-11-30"
+   ],
+   "compare": [
+    "2026-10-01",
+    "2026-10-31"
+   ]
+  },
+  {
+   "id": "new_03",
+   "question": "tong tien ban hang ngay 5/11",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-11-05",
+    "2026-11-05"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_04",
+   "question": "Nửa đầu tháng 10 thu được bao nhiêu tiền hàng?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-10-01",
+    "2026-10-15"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_05",
+   "question": "Tuần vừa rồi bán được mấy đơn?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "orders"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_06",
+   "question": "Cuối tuần hay ngày thường bán tốt hơn trong tháng 10?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ],
+    [
+     "quantity_sold"
+    ],
+    [
+     "orders"
+    ]
+   ],
+   "by": [
+    "weekday"
+   ],
+   "period": [
+    "2026-10-01",
+    "2026-10-31"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_07",
+   "question": "Buổi nào trong ngày đông khách nhất tháng rồi?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "orders"
+    ]
+   ],
+   "by": [
+    "hour"
+   ],
+   "period": [
+    "2026-11-01",
+    "2026-11-30"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_08",
+   "question": "Ba mặt hàng mang về nhiều tiền nhất tháng 10 là gì?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ]
+   ],
+   "by": [
+    "product"
+   ],
+   "period": [
+    "2026-10-01",
+    "2026-10-31"
+   ],
+   "compare": null,
+   "order": "highest",
+   "limit": 3
+  },
+  {
+   "id": "new_09",
+   "question": "Món nào ế nhất quý 3?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "quantity_sold"
+    ],
+    [
+     "revenue"
+    ],
+    [
+     "quantity_sold",
+     "revenue"
+    ]
+   ],
+   "by": [
+    "product"
+   ],
+   "period": [
+    "2026-07-01",
+    "2026-09-30"
+   ],
+   "compare": null,
+   "order": "lowest"
+  },
+  {
+   "id": "new_10",
+   "question": "Lợi nhuận gộp từng cửa hàng tháng 11",
+   "outcome": "answered",
+   "measures": [
+    [
+     "gross_profit"
+    ]
+   ],
+   "by": [
+    "warehouse"
+   ],
+   "period": [
+    "2026-11-01",
+    "2026-11-30"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_11",
+   "question": "Mì Omachi tháng 11 bán ra bao nhiêu gói",
+   "outcome": "answered",
+   "measures": [
+    [
+     "quantity_sold"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-11-01",
+    "2026-11-30"
+   ],
+   "compare": null,
+   "product": "omachi"
+  },
+  {
+   "id": "new_12",
+   "question": "Khách quét mã chuyển khoản tháng 10 được bao nhiêu tiền?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-10-01",
+    "2026-10-31"
+   ],
+   "compare": null,
+   "payment": "transfer"
+  },
+  {
+   "id": "new_13",
+   "question": "Thủ Đức với Quận 1 chỗ nào bán tốt hơn tháng 11?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "quantity_sold"
+    ],
+    [
+     "revenue"
+    ],
+    [
+     "quantity_sold",
+     "revenue"
+    ],
+    [
+     "revenue"
+    ],
+    [
+     "revenue",
+     "orders"
+    ],
+    [
+     "revenue",
+     "quantity_sold"
+    ]
+   ],
+   "by": [
+    "warehouse"
+   ],
+   "period": [
+    "2026-11-01",
+    "2026-11-30"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_14",
+   "question": "Từ đầu năm tới giờ khách trả lại hàng nhiều không?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "returns"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-01-01",
+    "2026-12-07"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_15",
+   "question": "Đơn trung bình tháng 10 cao hay thấp hơn tháng 9?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "average_order"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-10-01",
+    "2026-10-31"
+   ],
+   "compare": [
+    "2026-09-01",
+    "2026-09-30"
+   ]
+  },
+  {
+   "id": "new_16",
+   "question": "Doanh thu theo từng tháng của năm nay",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ]
+   ],
+   "by": [
+    "month"
+   ],
+   "period": [
+    "2026-01-01",
+    "2026-12-07"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_17",
+   "question": "Hôm qua bán được nhiều hơn hôm kia không?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ],
+    [
+     "revenue",
+     "orders"
+    ],
+    [
+     "revenue",
+     "quantity_sold"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-12-06",
+    "2026-12-06"
+   ],
+   "compare": [
+    "2026-12-05",
+    "2026-12-05"
+   ]
+  },
+  {
+   "id": "new_18",
+   "question": "kho còn bao nhiêu coca",
+   "outcome": "answered",
+   "measures": [
+    [
+     "stock_quantity"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": null,
+   "compare": null,
+   "product": "coca"
+  },
+  {
+   "id": "new_19",
+   "question": "Vốn nằm trong kho Thủ Đức là bao nhiêu?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "stock_value"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": null,
+   "compare": null,
+   "warehouse": "thủ đức"
+  },
+  {
+   "id": "new_20",
+   "question": "Bút bi Thiên Long còn hàng không?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "stock_quantity"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": null,
+   "compare": null,
+   "product": "bút bi thiên long"
+  },
+  {
+   "id": "new_21",
+   "question": "Có gì cần đặt thêm gấp không?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "low_stock"
+    ]
+   ],
+   "by": [
+    "none",
+    "product"
+   ],
+   "period": null,
+   "compare": null
+  },
+  {
+   "id": "new_22",
+   "question": "nhóm hàng nào đang tồn nhiều tiền nhất",
+   "outcome": "answered",
+   "measures": [
+    [
+     "stock_value"
+    ]
+   ],
+   "by": [
+    "category"
+   ],
+   "period": null,
+   "compare": null,
+   "order": "highest"
+  },
+  {
+   "id": "new_23",
+   "question": "Nợ Minh Long hết bao nhiêu rồi?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "supplier_debt"
+    ]
+   ],
+   "by": [
+    "none",
+    "supplier"
+   ],
+   "period": null,
+   "compare": null,
+   "supplier": "minh long"
+  },
+  {
+   "id": "new_24",
+   "question": "Có khoản nào của nhà cung cấp tới hạn mà mình chưa trả không?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "supplier_debt"
+    ]
+   ],
+   "by": [
+    "none",
+    "supplier"
+   ],
+   "period": null,
+   "compare": null,
+   "overdue": true
+  },
+  {
+   "id": "new_25",
+   "question": "Tháng vừa rồi nhập của An Phát bao nhiêu tiền hàng?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "purchases"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-11-01",
+    "2026-11-30"
+   ],
+   "compare": null,
+   "supplier": "an phát"
+  },
+  {
+   "id": "new_26",
+   "question": "Tiền mua hàng vào theo từng tháng năm nay",
+   "outcome": "answered",
+   "measures": [
+    [
+     "purchases"
+    ]
+   ],
+   "by": [
+    "month"
+   ],
+   "period": [
+    "2026-01-01",
+    "2026-12-07"
+   ],
+   "compare": null
+  },
+  {
+   "id": "new_27",
+   "question": "Nợ ai nhiều nhất?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "supplier_debt"
+    ]
+   ],
+   "by": [
+    "supplier"
+   ],
+   "period": null,
+   "compare": null,
+   "order": "highest",
+   "previous": {
+    "question": "Đang nợ nhà cung cấp bao nhiêu tiền?",
+    "read": {
+     "kind": "figures",
+     "measures": [
+      "supplier_debt"
+     ]
+    }
+   }
+  },
+  {
+   "id": "new_28",
+   "question": "Bánh kẹo thì sao?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "revenue"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-10-01",
+    "2026-10-31"
+   ],
+   "compare": null,
+   "category": "bánh kẹo",
+   "previous": {
+    "question": "Doanh thu đồ uống tháng 10 thế nào?",
+    "read": {
+     "kind": "figures",
+     "measures": [
+      "revenue"
+     ],
+     "category": "đồ uống",
+     "period": {
+      "unit": "month",
+      "month": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "new_29",
+   "question": "So với tháng 10 thì sao?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "gross_profit"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-11-01",
+    "2026-11-30"
+   ],
+   "compare": [
+    "2026-10-01",
+    "2026-10-31"
+   ],
+   "previous": {
+    "question": "Tháng 11 lãi được mấy?",
+    "read": {
+     "kind": "figures",
+     "measures": [
+      "gross_profit"
+     ],
+     "period": {
+      "unit": "month",
+      "month": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "new_30",
+   "question": "Tháng 11 bán được bao nhiêu hộp?",
+   "outcome": "answered",
+   "measures": [
+    [
+     "quantity_sold"
+    ]
+   ],
+   "by": [
+    "none"
+   ],
+   "period": [
+    "2026-11-01",
+    "2026-11-30"
+   ],
+   "compare": null,
+   "product": "sữa th",
+   "previous": {
+    "question": "Trong kho còn mấy hộp sữa TH?",
+    "read": {
+     "kind": "figures",
+     "measures": [
+      "stock_quantity"
+     ],
+     "product": "sữa TH"
+    }
+   }
+  },
+  {
+   "id": "new_31",
+   "question": "Cuối năm nay ước chừng doanh thu đạt bao nhiêu?",
+   "outcome": "cannot",
+   "about": [
+    "forecast"
+   ]
+  },
+  {
+   "id": "new_32",
+   "question": "Nhân viên Lan tháng 11 bán được mấy đơn?",
+   "outcome": "cannot",
+   "about": [
+    "employees"
+   ]
+  },
+  {
+   "id": "new_33",
+   "question": "Khách VIP tháng 10 mua bao nhiêu tiền?",
+   "outcome": "cannot",
+   "about": [
+    "customers"
+   ]
+  },
+  {
+   "id": "new_34",
+   "question": "Tháng 11 tốn bao nhiêu tiền điện nước?",
+   "outcome": "cannot",
+   "about": [
+    "expenses"
+   ]
+  },
+  {
+   "id": "new_35",
+   "question": "Giá nhập của mì Hảo Hảo là bao nhiêu?",
+   "outcome": "cannot",
+   "about": [
+    "prices"
+   ]
+  },
+  {
+   "id": "new_36",
+   "question": "Hôm nay tiền khách chuyển đã vào tài khoản chưa?",
+   "outcome": "cannot",
+   "about": [
+    "bank"
+   ]
+  },
+  {
+   "id": "new_37",
+   "question": "Đầu tháng 11 mình còn nợ nhà cung cấp bao nhiêu?",
+   "outcome": "cannot",
+   "about": [
+    "past"
+   ]
+  },
+  {
+   "id": "new_38",
+   "question": "Hàng hết hạn phải hủy thì cần làm giấy tờ gì?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_39",
+   "question": "Bán lỗ có phải xuất hóa đơn không?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_40",
+   "question": "Kiểm kê kho cuối năm cần những chứng từ nào?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_41",
+   "question": "Nợ lương nhân viên thì bị xử lý ra sao?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_42",
+   "question": "Sao trang tổng quan hiện doanh thu khác với báo cáo?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_43",
+   "question": "Khách trả hàng sau khi đã xuất hóa đơn thì điều chỉnh thế nào",
+   "outcome": "other"
+  },
+  {
+   "id": "new_44",
+   "question": "Vốn điều lệ công ty mình cần tối thiểu bao nhiêu?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_45",
+   "question": "Cảm ơn em, số liệu rõ rồi",
+   "outcome": "other",
+   "previous": {
+    "question": "Doanh thu tháng 11 là bao nhiêu?",
+    "read": {
+     "kind": "figures",
+     "measures": [
+      "revenue"
+     ],
+     "period": {
+      "unit": "month",
+      "month": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "new_46",
+   "question": "Bán hàng trên Shopee thì ghi nhận doanh thu lúc nào?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_47",
+   "question": "Thế hạch toán khoản đó vào đâu?",
+   "outcome": "other",
+   "previous": {
+    "question": "Doanh thu tháng 11 là bao nhiêu?",
+    "read": {
+     "kind": "figures",
+     "measures": [
+      "revenue"
+     ],
+     "period": {
+      "unit": "month",
+      "month": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "new_48",
+   "question": "Tháng sau được nghỉ lễ mấy ngày?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_49",
+   "question": "Doanh thu dưới 1 tỷ có phải làm sổ sách không?",
+   "outcome": "other"
+  },
+  {
+   "id": "new_50",
+   "question": "Mua máy tính tiền loại nào tốt?",
+   "outcome": "other"
+  }
+ ]
+}

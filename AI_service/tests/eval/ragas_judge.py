@@ -1,6 +1,6 @@
 """RAGAS-style judging (faithfulness + answer relevancy) of the stored answers of `compare_generators`.
 
-    uv run --no-sync python -m tests.eval.ragas_judge [--judge google/gemini-2.5-flash] [--budget 1.5]
+    uv run --no-sync python -m tests.eval.ragas_judge [--judge anthropic/claude-sonnet-4.5] [--budget 1.5]
 
 Re-implemented from the RAGAS definitions (the `ragas` package is not a dependency):
 - faithfulness      = supported claims / claims. The judge splits the answer into atomic claims, then checks each
@@ -117,17 +117,31 @@ async def cited_passages(citations: list[dict]) -> list[str]:
     return out
 
 
-async def judge_one(gateway: LLMGateway, embedder: EmbeddingService, outcome: dict, question: str) -> dict:
+async def judge_one(
+    gateway: LLMGateway,
+    embedder: EmbeddingService,
+    outcome: dict,
+    question: str,
+    *,
+    passages: list[str] | None = None,
+    preface: str = "",
+    claims_system: str = CLAIMS_SYSTEM,
+    verify_system: str = VERIFY_SYSTEM,
+) -> dict:
+    """The defaults are the Bảng 3.7 judge; ragas_judge_dated passes its own passages, preface and prompts."""
     trace = TraceContext(flow="ragas_judge")
     answer = outcome["answer"]
-    passages = await cited_passages(outcome["citations"])
+    if passages is None:
+        passages = await cited_passages(outcome["citations"])
     claims = (
-        await gateway.structured_completion("judge", CLAIMS_SYSTEM, f"CÂU TRẢ LỜI:\n{answer}", Claims, trace)
+        await gateway.structured_completion("judge", claims_system, f"CÂU TRẢ LỜI:\n{answer}", Claims, trace)
     ).claims
     verdicts: list[Verdict] = []
     if claims:
-        user = "ĐOẠN TRÍCH:\n" + "\n\n".join(passages) + "\n\nNHẬN ĐỊNH:\n" + "\n".join(f"- {c}" for c in claims)
-        verdicts = (await gateway.structured_completion("judge", VERIFY_SYSTEM, user, Verdicts, trace)).verdicts
+        user = (
+            preface + "ĐOẠN TRÍCH:\n" + "\n\n".join(passages) + "\n\nNHẬN ĐỊNH:\n" + "\n".join(f"- {c}" for c in claims)
+        )
+        verdicts = (await gateway.structured_completion("judge", verify_system, user, Verdicts, trace)).verdicts
     gen = await gateway.structured_completion("judge", RELEVANCY_SYSTEM, f"CÂU TRẢ LỜI:\n{answer}", Generated, trace)
     vectors = await embedder.embed_batch([question, *gen.questions[:N_QUESTIONS]])
     sims = [cosine(vectors[0], v) for v in vectors[1:]]
@@ -220,7 +234,7 @@ async def main_async(judge: str, budget: float, score_only: bool, tag: str, spli
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--judge", default="google/gemini-2.5-flash")
+    parser.add_argument("--judge", default="anthropic/claude-sonnet-4.5")
     parser.add_argument("--budget", type=float, default=1.5)
     parser.add_argument("--score-only", action="store_true")
     parser.add_argument("--source-tag", default="", help="judge the answers saved under this --tag")

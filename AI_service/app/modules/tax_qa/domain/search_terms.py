@@ -24,9 +24,6 @@ def legal_search_terms(query: str, keywords: list[str]) -> list[str]:
         anchors.extend(["tỉnh cùng", "cùng tỉnh"])
     elif "khác tỉnh" in text or "tỉnh khác" in text:
         anchors.extend(["tỉnh khác", "khác tỉnh"])
-    if "ấn định thuế" in text and "tỷ lệ" in text and "doanh thu" in text:
-        anchors.append("tỷ lệ trên doanh thu")
-    if re.search(r"h(?:[oó]a|oá) đơn", text):
-        if "tạm ứng" in text or "thu tiền trước" in text:
-            anchors.append("thu tiền trước")
+    # 11/12 (Báo cáo 9.122): removed "tỷ lệ trên doanh thu" and "thu tiền trước", each written from one test question;
+    # units[].legal_query now gives the search the law's words for any question
     return list(dict.fromkeys([*anchors, *(k.strip() for k in keywords if k.strip())]))[:5]

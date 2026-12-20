@@ -21,6 +21,7 @@ from app.modules.tax_qa.workflows.nodes.period_tax import applies as period_appl
 from app.modules.tax_qa.workflows.progress_details import DESCRIBERS, describe
 from app.modules.tax_qa.workflows.state import TaxQAState
 from app.shared.errors import JevUnavailableError
+from app.shared.langsmith_tracing import flow_run
 from app.shared.progress import active as progress_active
 from app.shared.progress import report_stage, report_step
 from app.shared.tracing import TraceContext, trace_scope
@@ -31,8 +32,8 @@ MAX_ANSWER_RETRIES = 1
 # The stage a streamed turn shows while each node runs (plan 2026-11-13-chat-progress-stream). Nodes left out are quick
 # or do not always work (cit_calculate passes over a turn it does not apply to), so they keep the stage before them.
 STAGES = {
-    **dict.fromkeys(("screen_conversation", "classify_intent", "resolve_date", "rewrite_query", "bind_task_context"),
-                    "understanding"),
+    **dict.fromkeys(("business_data", "screen_conversation", "classify_intent", "resolve_date", "rewrite_query",
+                     "bind_task_context"), "understanding"),
     "generate_conversation": "replying",
     **dict.fromkeys(("retrieve", "expand_context", "plan_cases", "retrieve_branches", "check_missing",
                      "pin_vat_rules", "prepare_retry", "repair_retrieval"), "searching"),
@@ -99,7 +100,8 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     def without_search(state: TaxQAState) -> str:
         if pins_without_search(state):
             return "pin_vat_rules"
-        return "cit_calculate" if calculates(state) else "ask_clarification"
+        # a question about an attached file needs no law to be answered from the file (spec §4.2)
+        return "cit_calculate" if calculates(state) or state.get("attached_files") else "ask_clarification"
 
     def refused(state: TaxQAState) -> bool:
         # out of the assistant's domain, or a tax outside the served scope (settings.tax_qa_block_unlisted_tax)
@@ -152,14 +154,19 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
 
         return route
 
+    entry = "screen_conversation" if "screen_conversation" in nodes else "classify_intent"
+    if "business_data" in nodes:
+        # spec 2026-12-08-store-figures-design: the shop's own figures come from the ERP; the rest is as before.
+        graph.add_edge(START, "business_data")
+        graph.add_conditional_edges("business_data", lambda state: END if state.get("response") else entry,
+                                    [END, entry])
+    else:
+        graph.add_edge(START, entry)
     if "screen_conversation" in nodes:
         # plan 2026-11-13-conversation-fast-path: clear dialogue skips the paid router; the rest is routed as before.
-        graph.add_edge(START, "screen_conversation")
         graph.add_conditional_edges("screen_conversation", lambda state: "generate_conversation"
                                     if state.get("intent") == "conversation" else "classify_intent",
                                     ["generate_conversation", "classify_intent"])
-    else:
-        graph.add_edge(START, "classify_intent")
     graph.add_conditional_edges(
         "classify_intent", route_intent, ["out_of_scope", "resolve_date", "generate_conversation", END]
     )
@@ -196,7 +203,8 @@ def build_tax_qa_graph(deps: TaxQADeps, trace: TraceContext | None = None):
     # period_tax_calculate (spec 2026-11-16) also passes over a turn it does not apply to; a response from it (no
     # right to the company's figures) ends the turn.
     graph.add_conditional_edges("period_tax_calculate", lambda state: END if state.get("response")
-                                else "agent_research" if state.get("context_chunks") else "ask_clarification",
+                                else "agent_research" if state.get("context_chunks") or state.get("attached_files")
+                                else "ask_clarification",
                                 [END, "agent_research", "ask_clarification"])
     graph.add_conditional_edges("agent_research", lambda state: END if state.get("response") else "agent_check",
                                 [END, "agent_check"])
@@ -258,6 +266,7 @@ async def run_tax_qa(
     state["user_roles"] = list(request.get("user_roles") or [])
     state["user_id"] = request.get("user_id")  # who may confirm the turn's proposals (agent actions spec)
     state["product_candidates"] = request.get("product_candidates", [])
+    state["attached_files"] = list(request.get("attached_files") or [])
     if request.get("user_memory"):
         # Found 22/11: the service sent the account memory but it never entered the state, so the agent's memory
         # block (address, notes, habits, cases) was always empty and the address was only patched in afterwards.
@@ -276,7 +285,7 @@ async def run_tax_qa(
         if deps.settings.enable_jev and deps.jev is None:
             raise JevUnavailableError("JEV guard is not configured")
         # Spring Boot waits a bounded time (spec 4.1.4); never keep spending tokens past that.
-        with trace_scope(trace):
+        with trace_scope(trace), flow_run(trace, "tax_qa", {"question": state["question"]}):
             final = await asyncio.wait_for(
                 build_tax_qa_graph(deps, trace).ainvoke(state), timeout=deps.settings.chat_deadline_seconds
             )
@@ -297,8 +306,11 @@ async def run_tax_qa(
     if picker := offered_picker(state["product_candidates"], final, result, deps.settings.tax_qa_agent_answer_enabled):
         final = {**final, "product_resolution": picker}
         result = {**result, "product_resolution": picker}
+    if final.get("business_data"):  # what a follow-up question continues ("Còn tháng 10?")
+        result = {**result, "_conversation_state": {"business_data": final["business_data"]}}
     if memory_enabled:
-        result = {**result, "_conversation_state": completed_memory(final, result)}
+        result = {**result, "_conversation_state": {**result.get("_conversation_state", {}),
+                                                    **completed_memory(final, result)}}
         if final.get("product_resolution"):
             resolution = final["product_resolution"]
             result = {**result, "product_resolution": resolution, "_conversation_state": {

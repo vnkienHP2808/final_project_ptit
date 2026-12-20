@@ -12,7 +12,9 @@ from decimal import Decimal
 
 from app.modules.tax_qa.domain.cit_income import erp_derivation_notes, likely_case, unlikely_cases
 from app.modules.tax_qa.domain.product_resolution import normalized
+from app.modules.tax_qa.domain.request_profiles import asks_no_amount
 from app.shared.calculation import PERIOD_INPUTS, CitFact
+from app.shared.money import scan_amounts
 from app.shared.periods import months_asked, span_label
 
 NAMES = {"VAT": "thuế GTGT", "PIT": "thuế TNCN", "CIT": "thuế TNDN"}
@@ -78,8 +80,22 @@ def span_asked(texts: list[str], today: date) -> tuple[int, tuple[int, int]] | N
     return None
 
 
+def figures_given(state: dict) -> bool:
+    """The question brings its own amounts (a salary, the sales of a deal), so it is computed from them: the company's
+    total of the period answers another question (17/12: the tax on one employee's salary was refused for lack of
+    access to the payroll). The figures a period answer asked for (PERIOD_INPUTS) belong to the calculator."""
+    texts = " \n ".join(texts_of(state))
+    for fact in period_facts(state):
+        texts = texts.replace(fact["quote"], " ")
+    amounts = scan_amounts(texts)
+    return amounts is None or bool(amounts)  # None: money written in a shorthand ("32tr")
+
+
 def period_requested(state: dict) -> tuple[set[str], tuple[int, tuple[int, int]]] | None:
-    """The VAT/PIT taxes and the period of a question asking their amounts, else None."""
+    """The VAT/PIT taxes and the period of a question asking their amounts, else None (asks_no_amount: "mức giảm trừ
+    năm 2025 là bao nhiêu" asks a level the law sets)."""
+    if asks_no_amount(state) or figures_given(state):
+        return None
     texts = texts_of(state)
     taxes = taxes_asked(texts) & {"VAT", "PIT"}
     if not taxes or not amount_asked(texts):
@@ -278,7 +294,7 @@ def period_caveats(view: dict | None, cit_view: dict | None = None) -> list[str]
     costs = ((cit_view or {}).get("income_derivation") or {}).get("cost_erp")
     if costs:
         if costs.get("cogs_basis") != "sale_snapshot":
-            notes.append("Thuế TNDN: giá vốn hàng bán đang tạm tính theo giá vốn hiện tại của từng mã hàng vì hệ "
+            notes.append("Thuế TNDN: giá vốn hàng bán đang tạm tính theo giá vốn hiện tại ở những dòng hóa đơn hệ "
                          "thống chưa lưu giá vốn lúc xuất kho; giá vốn đúng là giá bình quân gia quyền hoặc FIFO lúc "
                          "xuất kho, nên chi phí và số thuế TNDN có thể lệch.")
         notes.append("Thuế TNDN: chi phí " + (

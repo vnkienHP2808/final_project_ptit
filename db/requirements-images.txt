@@ -1,6 +1,0 @@
-requests
-beautifulsoup4
-lxml
-Pillow
-minio
-psycopg2-binary

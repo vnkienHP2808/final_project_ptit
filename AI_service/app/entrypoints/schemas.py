@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class CompanyContext(BaseModel):
@@ -25,11 +25,31 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=8000)
     company_context: CompanyContext = Field(default_factory=CompanyContext)
     product_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(default_factory=list, max_length=3)
+    file_ids: list[UUID] = Field(default_factory=list, max_length=3,
+                                 description="File đã đính kèm vào phiên này (POST /ai/chat/{session_id}/files)")
     as_of_date: date | None = Field(
         default=None,
         description="Ngày áp dụng quy định (câu hỏi về kỳ trong quá khứ); mặc định là ngày hiện tại",
     )
     use_memory: bool = Field(default=True, description="false: trò chuyện tạm, không dùng và không tạo bộ nhớ")
+
+    @field_validator("question")
+    @classmethod
+    def question_has_text(cls, value: str) -> str:
+        if not value.strip():  # only spaces or line breaks: refused here, not sent to the model
+            raise ValueError("Câu hỏi đang trống")
+        return value
+
+
+class ChatFileOut(BaseModel):
+    """A file attached to a conversation (spec 2026-11-30-chat-file-attachments §2.1); its text stays on the server."""
+
+    id: UUID
+    name: str
+    kind: Literal["text", "sheet", "image", "scan"]
+    pages: int | None = None
+    chars: int
+    created_at: datetime
 
 
 class WebSourceDocument(BaseModel):

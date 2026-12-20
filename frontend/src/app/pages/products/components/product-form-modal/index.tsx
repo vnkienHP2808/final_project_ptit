@@ -59,7 +59,7 @@ interface VariantRow {
   salePrice: number | null
   minimumStock: number | null
   attributesText: string
-  // chỉ đổi khi nhập hàng hoặc nhận hàng trả lại
+  // Biến thể đã có trong kho: giá vốn là bình quân gia quyền, chỉ đổi khi nhập hàng hoặc nhận hàng trả lại
   costLocked?: boolean
 }
 
@@ -361,6 +361,7 @@ const ProductFormModal = ({
         barcode: row.id && !barcode && !row.originalBarcode ? undefined : barcode,
         variantName: row.variantName.trim(),
         attributes: parseAttributes(row.attributesText),
+        // Không gửi giá vốn đang khóa: backend giữ nguyên giá bình quân
         costPrice: row.costLocked ? undefined : (row.costPrice as number),
         salePrice: row.salePrice as number,
         minimumStock: row.minimumStock ?? 0
@@ -392,6 +393,7 @@ const ProductFormModal = ({
             barcode: variant.barcode ?? '',
             variantName: variant.variantName,
             attributes: variant.attributes,
+            // sản phẩm mới chưa có tồn kho nên không dòng nào bị khóa giá vốn
             costPrice: variant.costPrice as number,
             salePrice: variant.salePrice,
             minimumStock: variant.minimumStock

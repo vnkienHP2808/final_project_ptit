@@ -308,20 +308,6 @@ CREATE TABLE IF NOT EXISTS stock_movements (
 CREATE INDEX IF NOT EXISTS ix_stock_movements_variant_warehouse
     ON stock_movements (variant_id, warehouse_id);
 
--- 12. stock_transfers — phiếu chuyển kho
-CREATE TABLE IF NOT EXISTS stock_transfers (
-    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    variant_id          BIGINT NOT NULL REFERENCES product_variants (id),
-    quantity            DECIMAL(15, 3) NOT NULL CONSTRAINT ck_st_quantity CHECK (quantity > 0),
-    from_warehouse_id   BIGINT NOT NULL REFERENCES warehouses (id),
-    to_warehouse_id     BIGINT NOT NULL REFERENCES warehouses (id),
-    status              VARCHAR(30) NOT NULL DEFAULT 'PENDING'
-        CONSTRAINT ck_st_status CHECK (status IN ('PENDING', 'COMPLETED', 'CANCELLED')),
-    created_at          TIMESTAMP NOT NULL DEFAULT now(),
-    created_by          BIGINT NOT NULL REFERENCES users (id),
-    CONSTRAINT ck_st_different_warehouses CHECK (from_warehouse_id <> to_warehouse_id)
-);
-
 -- 27. stocktakes — phiếu kiểm kê kho (UC6)
 CREATE TABLE IF NOT EXISTS stocktakes (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -524,26 +510,6 @@ CREATE TABLE IF NOT EXISTS leave_requests (
 );
 
 -- ============================ PHẦN V =================================
--- 21. chat_sessions — phiên hội thoại AI
-CREATE TABLE IF NOT EXISTS chat_sessions (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id     BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    title       VARCHAR(255),
-    created_at  TIMESTAMP NOT NULL DEFAULT now(),
-    updated_at  TIMESTAMP NOT NULL DEFAULT now()
-);
-
--- 22. chat_messages — tin nhắn hội thoại AI
-CREATE TABLE IF NOT EXISTS chat_messages (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    chat_session_id BIGINT NOT NULL REFERENCES chat_sessions (id) ON DELETE CASCADE,
-    role            VARCHAR(30) NOT NULL
-        CONSTRAINT ck_chat_messages_role CHECK (role IN ('USER', 'ASSISTANT')),
-    content         TEXT NOT NULL,
-    sources         JSONB,
-    created_at      TIMESTAMP NOT NULL DEFAULT now()
-);
-
 -- 29. bank_transactions — log tiền vào từ webhook SePay (chống retry + đối soát)
 CREATE TABLE IF NOT EXISTS bank_transactions (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

@@ -53,6 +53,10 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 public class AttendanceImportService {
 
+    // POI đọc cả workbook vào bộ nhớ. Trước đây giới hạn mặc định 1 MB của Spring chặn hộ; Đợt 3 nhập sản phẩm nâng
+    // giới hạn chung lên 10 MB nên file chấm công tự kiểm.
+    static final long MAX_IMPORT_BYTES = 1024L * 1024;
+
     EmployeeRepository employeeRepository;
     AttendanceService attendanceService;
     AttendanceCalendarService attendanceCalendarService;
@@ -153,6 +157,11 @@ public class AttendanceImportService {
     }
 
     private List<RawRow> readUpload(MultipartFile file, ImportFormat format, String emptyMessage) {
+        if (file.getSize() > MAX_IMPORT_BYTES) {
+            throw new AppException("FILE_TOO_LARGE",
+                    "File chấm công tối đa 1 MB. File lớn hơn vui lòng tách theo tháng hoặc theo nhóm nhân viên",
+                    HttpStatus.BAD_REQUEST);
+        }
         try {
             List<RawRow> rawRows = format == ImportFormat.EXCEL
                     ? readExcelRows(file.getInputStream())

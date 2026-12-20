@@ -18,10 +18,11 @@ from tests.unit.test_tax_qa_graph import FakeRetrieval, base_gateway, deps, requ
 
 
 class FakeDecisions:
-    def __init__(self, *, scope=0.99, missing=False, bad_claims=(), scores=None, fail=None, intent="tax_question"):
+    def __init__(self, *, scope=0.99, missing=False, bad_claims=(), scores=None, fail=None, intent="tax_question",
+                 confidence=0.9):
         self.scope, self.missing, self.bad_claims, self.scores = scope, missing, bad_claims, scores
         self.fail = fail
-        self.intent = intent
+        self.intent, self.confidence = intent, confidence
         self.calls = []
 
     async def ask(self, state, questions, trace, node_name):
@@ -32,7 +33,7 @@ class FakeDecisions:
             return {
                 "scope": {"noul": self.scope},
                 "needs": {"noul": 0.99 if self.missing else 0.01},
-                "intent": {"choice": self.intent, "confidence": 0.9},
+                "intent": {"choice": self.intent, "confidence": self.confidence},
                 "tax": {"choice": "VAT", "confidence": 0.9},
                 "field": {"choice": "purpose" if self.missing else "none", "confidence": 0.9},
                 "evidence": {"choice": "C1" if self.missing and state["contexts"] else "none", "confidence": 0.9},
@@ -119,6 +120,17 @@ async def test_low_scope_ends_before_retrieval_and_generation():
     result = await run_tax_qa(request(), dependencies)
     assert result["status"] == "out_of_scope" and retrieval.search_calls == []
     assert not any(c["task"] == "answer" for c in dependencies.gateway.calls)
+
+
+async def test_sure_dialogue_is_left_to_the_conversation_step_whatever_the_scope_score():
+    async def route(**decisions):
+        guard = JevGuard(FakeDecisions(**decisions), Settings(_env_file=None))
+        return (await guard.jev_route_and_guard(context_state()))["intent"]
+
+    assert await route(scope=0.4, intent="conversation") == "conversation"
+    assert await route(scope=0.4, intent="conversation", confidence=0.6) == "out_of_scope"
+    assert await route(scope=0.4, intent="tax_question") == "out_of_scope"
+    assert await route(scope=0.4, intent="out_of_scope") == "out_of_scope"
 
 
 async def test_source_backed_missing_field_is_asked_using_system_text():
@@ -563,3 +575,28 @@ async def test_asking_the_assistant_to_change_the_tax_profile_is_not_software_na
     intent = route[1]["intent"]
     assert "tax profile" in intent["criteria"]["system_action"] and "tax_question" in intent["instructions"]
     assert "update the company tax profile" in intent["instructions"]
+
+
+async def test_the_route_guard_sees_the_attached_files_and_the_rule_that_they_are_in_scope():
+    # live 01/12 CHAT_FILES_20261130 case 8: "Giá thuê nhà mỗi tháng và tiền đặt cọc là bao nhiêu?" with a rental
+    # contract attached was routed out_of_scope: the guard saw the question alone, not the file it is about
+    provider = FakeDecisions()
+    guard = JevGuard(provider, Settings(_env_file=None, enable_jev=True))
+    contract = {"label": "F1", "id": "f1", "name": "hop-dong[1].pdf", "kind": "text",
+                "content": "HỢP ĐỒNG THUÊ NHÀ\nGiá thuê: 12.000.000 đồng/tháng.\n" + "x" * 3000}
+    await guard.jev_route_and_guard({**context_state(), "attached_files": [contract]})
+    sent, questions, _ = provider.calls[-1]
+    files = sent["attached_documents"]
+    assert files == [{"label": "F1", "name": "hop-dong(1).pdf", "beginning": files[0]["beginning"]}]
+    assert "Giá thuê: 12.000.000 đồng/tháng." in files[0]["beginning"]
+    assert len(files[0]["beginning"]) <= 1_600
+    for key in ("scope", "intent"):
+        assert "attached" in questions[key]["instructions"]
+
+
+async def test_the_route_guard_input_is_unchanged_without_files():
+    provider = FakeDecisions()
+    guard = JevGuard(provider, Settings(_env_file=None, enable_jev=True))
+    await guard.jev_route_and_guard(context_state())
+    sent, questions, _ = provider.calls[-1]
+    assert "attached_documents" not in sent and "attached" not in questions["scope"]["instructions"]

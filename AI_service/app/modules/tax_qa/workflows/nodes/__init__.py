@@ -7,6 +7,7 @@ from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps
 from app.modules.tax_qa.workflows import conversation
 from app.modules.tax_qa.workflows.nodes import (
     agent,
+    business_data,
     case_planning,
     cit_calculation,
     decision,
@@ -104,6 +105,16 @@ __all__ = [
 
 def current_prompt_versions(settings: Settings | None = None) -> PromptVersions:
     """One source for runtime snapshots and evaluation provenance."""
+    active = settings or get_settings()
+    versions = flag_prompt_versions(active)
+    if active.tax_qa_prompts_without_test_examples:  # Báo cáo 9.123: same prompts minus examples from test questions
+        versions = replace(versions, intent="v5" if versions.intent == "v4" else versions.intent,
+                           rewrite="v20" if versions.rewrite == "v19" else versions.rewrite)
+    return versions
+
+
+def flag_prompt_versions(settings: Settings | None = None) -> PromptVersions:
+    """The versions the feature flags select."""
     versions = PromptVersions(
         answer=ANSWER_PROMPT_VERSION,
         support=SUPPORT_PROMPT_VERSION,
@@ -147,8 +158,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
 
         deps = replace(deps, retrieval=JevRetrieval(deps.retrieval, deps.jev, deps.settings, trace))
     nodes = {}
-    for group in (understanding, conversation, retrieval, case_planning, agent, vat_rules, cit_calculation,
-                  period_tax, generation, verification, decision, task_context):
+    for group in (business_data, understanding, conversation, retrieval, case_planning, agent, vat_rules,
+                  cit_calculation, period_tax, generation, verification, decision, task_context):
         nodes.update(group.make_nodes(deps, trace))
     if deps.settings.enable_jev and deps.jev is not None:
         from app.modules.tax_qa.workflows.nodes.jev import decorate

@@ -12,6 +12,7 @@ from app.modules.tax_qa.domain.cit_income import (
     derivation_step,
     scenario_lines,
 )
+from app.modules.tax_qa.domain.request_profiles import asks_no_amount
 from app.shared.calculation import CitFact, CitResult
 from app.shared.money import amounts_in_text, format_rate, format_vnd, normalize_space
 from app.shared.periods import normal, part_of_year, period_year, relative_year, undated
@@ -174,7 +175,8 @@ def cit_applies(state: dict) -> bool:
     12/11), and the calculator costs one database read."""
     if not (_is_cit(state) and state.get("on_date")):
         return False
-    return any(f["field"] in FIGURES for f in cit_facts(state)) or part_of_year_asked(state)
+    return (any(f["field"] in FIGURES for f in cit_facts(state))
+            or (part_of_year_asked(state) and not asks_no_amount(state)))  # "đổi loại hình tháng 3/2026" is a fact
 
 
 def _is_cit(state: dict) -> bool:
@@ -206,7 +208,7 @@ def amount_asked(state: dict) -> bool:
     """A CIT turn that asks the tax amount of a named period with no figure given yet: the calculator then asks for
     the figures (and, for the roles allowed, shows the invoices of the period). Only with the phase 2 flag: before it
     nothing could be computed without a figure."""
-    if not (_is_cit(state) and state.get("on_date")):
+    if not (_is_cit(state) and state.get("on_date")) or asks_no_amount(state):
         return False
     return any(_asks_amount(t) and (_PERIOD.search(t) or part_of_year(t)) for t in map(normal, _texts(state)))
 

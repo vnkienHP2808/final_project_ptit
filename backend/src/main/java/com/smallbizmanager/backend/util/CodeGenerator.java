@@ -11,6 +11,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import com.smallbizmanager.backend.config.BusinessClockConfig;
 import com.smallbizmanager.backend.exception.AppException;
 
 import lombok.AccessLevel;
@@ -54,7 +55,7 @@ public class CodeGenerator {
 
     // prefix theo ngày PCYYYYMMDDXXX
     public String nextCodeWithDatePrefix(String baseKey, String prefixPattern, Function<String, Integer> maxCodeInDb, Predicate<String> existsByCode) {
-        String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        String datePrefix = LocalDate.now(BusinessClockConfig.ZONE).format(DateTimeFormatter.BASIC_ISO_DATE);
         String seqKey = baseKey + ":" + datePrefix;
 
         String cleanPrefix = prefixPattern.replace("_", "");

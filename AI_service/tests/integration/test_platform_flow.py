@@ -44,6 +44,10 @@ async def platform(session_factory, monkeypatch):
     app.dependency_overrides[get_session] = test_session
     app.dependency_overrides[redis_dependency] = lambda: redis
     monkeypatch.setattr(consumer, "get_session_factory", lambda: session_factory)
+    # .env gốc bật TAX_ALERT_SCAN_ENABLED: job quét thuế chạy thật qua DB dev (không có job của test), vướng khóa ngoại
+    # tax_alerts_job_id_fkey. Worker dùng bản sao cấu hình có cờ tắt; các giá trị khác (tên stream, nhóm) giữ nguyên
+    worker_settings = get_settings().model_copy(update={"tax_alert_scan_enabled": False})
+    monkeypatch.setattr(consumer, "get_settings", lambda: worker_settings)
     monkeypatch.setattr(consumer, "schedule_callback", lambda job: events.append(consumer.job_event(job)))
 
     def as_user(sub: int, *roles: str) -> httpx.AsyncClient:
