@@ -20,7 +20,8 @@ VALUES
     ('Nhân viên kho', 'WAREHOUSE_STAFF', 'Quản lý nhập/xuất/kiểm kê kho'),
     ('Nhân viên bán hàng', 'SALES_STAFF', 'Bán hàng tại quầy'),
     ('Kế toán', 'ACCOUNTANT', 'Quản lý công nợ, thu chi, bảng lương'),
-    ('Nhân sự', 'HR_STAFF', 'Quản lý tài khoản và hồ sơ nhân viên')
+    ('Nhân sự', 'HR_STAFF', 'Quản lý tài khoản và hồ sơ nhân viên'),
+    ('Người duyệt kho thuế', 'TAX_REVIEWER', 'Duyệt câu trả lời AI có căn cứ pháp lý')
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO users (full_name, username, password, email, phone, status)
@@ -32,7 +33,8 @@ VALUES
     ('Lê Thị Mai', 'banhang01', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'banhang01@ankhangmart.vn', '0931000005', 'ACTIVE'),
     ('Phạm Văn Kho', 'khovu01', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'khovu01@ankhangmart.vn', '0931000006', 'ACTIVE'),
     ('Nguyễn Thị Ngọc', 'banhang02', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'banhang02@ankhangmart.vn', '0931000007', 'LOCKED'),
-    ('Lâm Văn Hùng', 'khovu02', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'khovu02@ankhangmart.vn', '0931000008', 'INACTIVE')
+    ('Lâm Văn Hùng', 'khovu02', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'khovu02@ankhangmart.vn', '0931000008', 'INACTIVE'),
+    ('Hoàng Thị Thuế', 'taxreview01', '$2a$10$hfUgYjAOjNv3pZBoUie6qeWLgYz7TctrS1FTgmk3pFaar6Jfs9AyW', 'taxreview01@ankhangmart.vn', '0931000009', 'ACTIVE')
 ON CONFLICT (username) DO NOTHING;
 
 INSERT INTO user_roles (user_id, role_id)
@@ -47,8 +49,9 @@ JOIN roles r ON r.code = CASE u.username
     WHEN 'banhang02' THEN 'SALES_STAFF'
     WHEN 'khovu01' THEN 'WAREHOUSE_STAFF'
     WHEN 'khovu02' THEN 'WAREHOUSE_STAFF'
+    WHEN 'taxreview01' THEN 'TAX_REVIEWER'
 END
-WHERE u.username IN ('admin','nhankien','hr01','ketoan01','banhang01','banhang02','khovu01','khovu02')
+WHERE u.username IN ('admin','nhankien','hr01','ketoan01','banhang01','banhang02','khovu01','khovu02','taxreview01')
 ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------------

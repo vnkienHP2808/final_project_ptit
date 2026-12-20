@@ -53,7 +53,7 @@ public class AdminUserService {
 
     private static final Set<String> PRIVILEGED_ROLES = Set.of("ADMIN", "OWNER");
     private static final Set<String> HR_ASSIGNABLE_ROLES =
-            Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT", "HR_STAFF");
+            Set.of("WAREHOUSE_STAFF", "SALES_STAFF", "ACCOUNTANT", "HR_STAFF", "TAX_REVIEWER");
 
     @Transactional(readOnly = true)
     public Page<AdminUserResponse> getUsers(String search, UserStatus status, String role, boolean includeInactive, Pageable pageable) {
