@@ -236,6 +236,27 @@ class DocumentJobCreated(BaseModel):
     status: Literal["queued"] = "queued"
 
 
+class DocumentSuggestion(BaseModel):
+    """Metadata read from a file before it is uploaded (ingestion/inspect.py); every field is a suggestion."""
+
+    document_number: str | None = None
+    document_type: str | None = None
+    title: str | None = None
+    issuer: str | None = None
+    issued_date: date | None = None
+    effective_from: date | None = None
+    effective_to: date | None = None  # exclusive, as stored: "đến hết ngày 31/12/2026" is 2027-01-01
+
+
+class DocumentInspection(BaseModel):
+    fields: DocumentSuggestion
+    source: Literal["text", "filename", "none"]
+    # False: the upload would fail as the file is (unsupported format, a scan longer than LEGAL_OCR_MAX_PAGES or with
+    # transcription off). A scan within the limit is readable: the vision model transcribes it when staged.
+    readable: bool
+    reason: str | None = None  # scanned_pdf, too_many_scanned_pages, unsupported_format, unreadable, too_large, timeout
+
+
 class ProductInput(BaseModel):
     id: int | None = None
     name: str

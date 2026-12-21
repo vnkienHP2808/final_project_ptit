@@ -103,6 +103,9 @@ def build_routes(settings: Settings) -> dict[str, ModelRoute]:
         # Hỏi về file đính kèm (spec 2026-11-30-chat-file-attachments §3): chép nguyên văn một trang ảnh; cả lượt đọc
         # file có hạn 50 s (proxy Java chờ upload 60 s)
         "transcribe_file_image": ModelRoute(settings.model_vision, settings.model_vision_fallback, 40, 12000),
+        # PDF scan văn bản pháp luật khi nạp (21/12/2026): worker chạy nền, không có proxy chờ; một trang A4 dày chữ
+        # khoảng 700–1.000 từ
+        "transcribe_legal_page": ModelRoute(settings.model_vision, settings.model_vision_fallback, 90, 16000),
         "evaluate": ModelRoute(settings.model_evaluate, settings.model_fallback_strong, 90, 16000),
         "summary": ModelRoute(settings.model_summary, settings.model_fallback_fast, 15, 6000),
         "explain": ModelRoute(settings.model_explain, settings.model_fallback_lite, 30, 8000),

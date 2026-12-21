@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     chat_idempotency_ttl_hours: int = Field(default=24, ge=1)
     chat_session_lock_margin_seconds: float = Field(default=15.0, ge=0)
     legal_upload_max_bytes: int = Field(default=20 * 1024 * 1024, gt=0)  # legal corpus uploads (spec 6.1)
+    # Scanned legal PDFs are transcribed page by page by the vision model when staged (ingestion/ocr.py); every page is
+    # a paid call, so a longer scan is refused and the reviewer finds a text version instead. 0 turns transcription off.
+    legal_ocr_max_pages: int = Field(default=40, ge=0)
+    legal_ocr_concurrency: int = Field(default=4, gt=0)
     legal_ingest_stale_minutes: int = Field(default=30, ge=1)  # an `ingesting` draft older than this is stuck
 
     database_url: str = "postgresql+asyncpg://ai_service:change-me@localhost:5433/ai"

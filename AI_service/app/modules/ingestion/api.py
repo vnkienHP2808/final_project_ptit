@@ -1,5 +1,6 @@
 """Legal corpus endpoints (spec legal admin 5): reads for every authenticated user, writes for legal_write."""
 
+import asyncio
 from datetime import date
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from app.entrypoints.schemas import (
     AuditPage,
     ChunkStatus,
     DocumentIngestRequest,
+    DocumentInspection,
     DocumentJobCreated,
     DocumentMetadataPatch,
     DocumentStatusFilter,
@@ -33,6 +35,7 @@ from app.entrypoints.schemas import (
 )
 from app.modules.ingestion.admin_service import LegalAdminService
 from app.modules.ingestion.domain.relations import RelationRequest
+from app.modules.ingestion.inspect import inspect_document
 from app.modules.ingestion.ports import Actor
 from app.modules.ingestion.service import DocumentService
 from app.shared.errors import InvalidInput
@@ -237,6 +240,28 @@ async def upload_document(
         json_form(tax_types, TAX_TYPES, "tax_types"),
     )
     return DocumentJobCreated(**result)
+
+
+INSPECT_SECONDS = 20
+
+
+@router.post("/inspect", response_model=DocumentInspection, dependencies=WRITE)
+async def inspect_upload(
+    file: UploadFile = File(...),
+    settings: Settings = Depends(get_settings),
+) -> DocumentInspection:
+    """Suggest the upload form's fields from the file itself (number, type, title, issuer, dates). Nothing is stored
+    and no model is called; the reviewer checks every field before uploading."""
+    content = await file.read(settings.legal_upload_max_bytes + 1)
+    if len(content) > settings.legal_upload_max_bytes:
+        return DocumentInspection(fields={}, source="none", readable=False, reason="too_large")
+    try:
+        ocr_pages = settings.legal_ocr_max_pages if settings.model_vision else 0
+        result = await asyncio.wait_for(asyncio.to_thread(inspect_document, file.filename, content, ocr_pages),
+                                        timeout=INSPECT_SECONDS)
+    except TimeoutError:
+        return DocumentInspection(fields={}, source="none", readable=True, reason="timeout")
+    return DocumentInspection(**result)
 
 
 @router.post("/{document_id}/versions", response_model=DocumentJobCreated, dependencies=WRITE)
