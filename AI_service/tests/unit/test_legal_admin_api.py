@@ -158,3 +158,67 @@ async def test_ambiguous_target_errors_list_the_candidates(admin):
     assert response.status_code == 422
     assert response.json() == {"code": "ambiguous_relation_target", "detail": "ambiguous",
                                "candidates": [{"document_id": "a"}]}
+
+
+def _docx(*lines: str) -> bytes:
+    import io
+
+    import docx
+
+    document = docx.Document()
+    for line in lines:
+        document.add_paragraph(line)
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
+# One blank page, no text layer: what a scanned gazette looks like to the extractor.
+BLANK_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+             b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
+
+
+async def test_inspect_suggests_the_form_fields_from_the_file_and_stores_nothing(admin):
+    content = _docx("CHÍNH PHỦ", "Số: 441/2026/NĐ-CP", "Hà Nội, ngày 14 tháng 12 năm 2026", "NGHỊ ĐỊNH",
+                    "Quy định chi tiết một số điều của Luật Thuế giá trị gia tăng", "Căn cứ Luật Tổ chức Chính phủ;",
+                    "Điều 1. Phạm vi", "Điều 2. Hiệu lực thi hành",
+                    "Nghị định này có hiệu lực thi hành từ ngày 01 tháng 01 năm 2027.")
+    response = await call("POST", "/ai/documents/inspect", token("TAX_REVIEWER"),
+                          files={"file": ("vanban.docx", content, DOCX)})
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "fields": {"document_number": "441/2026/NĐ-CP", "document_type": "nghi_dinh",
+                   "title": "Nghị định quy định chi tiết một số điều của Luật Thuế giá trị gia tăng",
+                   "issuer": "Chính phủ", "issued_date": "2026-12-14", "effective_from": "2027-01-01",
+                   "effective_to": None},
+        "source": "text", "readable": True, "reason": None}
+    admin.upload.assert_not_awaited()
+
+
+async def test_inspect_reads_a_scanned_pdf_s_file_name_and_says_it_will_be_transcribed(admin):
+    response = await call("POST", "/ai/documents/inspect", token("OWNER"),
+                          files={"file": ("441_2026_ndcp_14122026-signed.pdf", BLANK_PDF, "application/pdf")})
+    body = response.json()
+    # within LEGAL_OCR_MAX_PAGES the vision model transcribes it when staged; nothing is transcribed here
+    assert response.status_code == 200 and body["readable"] is True and body["reason"] == "scanned_pdf"
+    assert body["source"] == "filename" and body["fields"]["document_number"] == "441/2026/NĐ-CP"
+    assert body["fields"]["issued_date"] == "2026-12-14" and body["fields"]["title"] is None
+
+
+async def test_inspect_says_a_scan_longer_than_the_transcription_limit_cannot_be_ingested(admin, monkeypatch):
+    monkeypatch.setattr(get_settings(), "legal_ocr_max_pages", 0)
+    response = await call("POST", "/ai/documents/inspect", token("OWNER"),
+                          files={"file": ("scan.pdf", BLANK_PDF, "application/pdf")})
+    assert response.json()["readable"] is False and response.json()["reason"] == "scanned_pdf"
+
+
+async def test_inspect_refuses_other_formats_and_non_reviewers(admin):
+    response = await call("POST", "/ai/documents/inspect", token("OWNER"),
+                          files={"file": ("bang.xlsx", b"x", "application/octet-stream")})
+    assert response.json() == {"fields": {"document_number": None, "document_type": None, "title": None,
+                                          "issuer": None, "issued_date": None, "effective_from": None,
+                                          "effective_to": None},
+                               "source": "none", "readable": False, "reason": "unsupported_format"}
+    denied = await call("POST", "/ai/documents/inspect", token("ACCOUNTANT"),
+                        files={"file": ("vanban.docx", b"x", DOCX)})
+    assert denied.status_code == 403

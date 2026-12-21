@@ -10,6 +10,9 @@ import threading
 
 from PIL import Image, ImageOps
 
+from app.infrastructure.page_images import LONG_SIDE, render_pages
+from app.infrastructure.page_images import jpeg as _jpeg
+from app.infrastructure.page_images import rgb as _rgb
 from app.shared.errors import InvalidInput
 
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png")
@@ -19,35 +22,8 @@ MAX_SCAN_PAGES = 5
 MAX_PIXELS = 50_000_000
 # PNG phải giải mã đủ cỡ: 25 megapixel có nền trong suốt là 100 MB. Ảnh chụp màn hình cuộn dài 1080×20000 là 21,6 MP
 MAX_PNG_PIXELS = 25_000_000
-# đo 28/11: trang A4 50 dòng chữ 10 pt đọc đúng 50/50; ảnh lớn hơn chỉ tốn thêm token ảnh
-LONG_SIDE = 2000
-JPEG_QUALITY = 85
-# pdfium (thư viện C của pypdfium2) không an toàn khi nhiều luồng gọi cùng lúc
-_PDFIUM = threading.Lock()
 # route đọc file trong asyncio.to_thread: giới hạn số ảnh giải mã cùng lúc để vài ảnh lớn không chiếm hết bộ nhớ
 _DECODE = threading.BoundedSemaphore(2)
-
-
-def _rgb(image: Image.Image) -> Image.Image:
-    """Nền trong suốt đặt lên nền trắng: chỉ bỏ kênh alpha thì nền thành đen và chữ đen không đọc được."""
-    if image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info:
-        rgba = image.convert("RGBA")
-        white = Image.new("RGB", rgba.size, "white")
-        white.paste(rgba, mask=rgba.getchannel("A"))
-        return white
-    return image.convert("RGB")
-
-
-def _jpeg(image: Image.Image) -> bytes:
-    image = _rgb(image)
-    if max(image.size) > LONG_SIDE:
-        image.thumbnail((LONG_SIDE, LONG_SIDE), Image.Resampling.LANCZOS)
-    # không truyền exif khi lưu, và bỏ mọi thông tin kèm (chú thích JPEG, ICC, chữ trong PNG): ảnh gửi đi chỉ còn
-    # điểm ảnh
-    image.info.clear()
-    out = io.BytesIO()
-    image.save(out, "JPEG", quality=JPEG_QUALITY)
-    return out.getvalue()
 
 
 def _too_large(limit: int) -> InvalidInput:
@@ -79,27 +55,4 @@ def prepare_image(content: bytes) -> bytes:
 
 def scanned_pages(content: bytes) -> list[bytes]:
     """Mỗi trang của PDF scan thành một ảnh JPEG cạnh dài khoảng LONG_SIDE điểm ảnh."""
-    import pypdfium2 as pdfium
-
-    with _PDFIUM:
-        try:
-            pdf = pdfium.PdfDocument(content)
-        except Exception as exc:  # file hỏng, có mật khẩu
-            raise InvalidInput("The PDF file cannot be read", code="unreadable_file") from exc
-        try:
-            if len(pdf) > MAX_SCAN_PAGES:
-                raise InvalidInput("The scanned PDF has too many pages", code="too_many_scanned_pages",
-                                   extra={"max_pages": MAX_SCAN_PAGES})
-            pages: list[bytes] = []
-            for index in range(len(pdf)):
-                page = pdf[index]
-                width, height = page.get_size()  # đơn vị điểm, 1/72 inch
-                scale = min(LONG_SIDE / max(width, height, 1), 4.0)
-                pages.append(_jpeg(page.render(scale=scale).to_pil()))
-            return pages
-        except InvalidInput:
-            raise
-        except Exception as exc:
-            raise InvalidInput("The PDF file cannot be read", code="unreadable_file") from exc
-        finally:
-            pdf.close()
+    return render_pages(content, MAX_SCAN_PAGES)

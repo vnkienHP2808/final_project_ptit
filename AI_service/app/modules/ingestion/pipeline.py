@@ -2,6 +2,9 @@
 
 MinIO file -> extract -> clean -> structure -> chunk -> tag tax types -> embed children -> store
 -> mark active / supersede replaced documents -> publish `legal_document.updated`.
+
+A reviewer's upload that is a scanned PDF (no text layer) is transcribed by the vision model first (ocr.py, 21/12/2026);
+every other file is extracted as before.
 """
 
 import logging
@@ -20,6 +23,7 @@ from app.modules.ingestion.domain.clean import clean_legal_text
 from app.modules.ingestion.domain.outline import build_outline
 from app.modules.ingestion.domain.structure import parse_structure
 from app.modules.ingestion.extract import IngestionError, extract_text
+from app.modules.ingestion.ocr import scanned_images, transcribe_pages
 from app.modules.ingestion.ports import EventPublisher, UnitOfWorkFactory
 from app.shared.errors import LLMError
 from app.shared.tracing import TraceContext
@@ -67,12 +71,14 @@ def prepare_chunks(raw_text: str, min_tokens: int, max_tokens: int) -> PreparedD
                             outline=build_outline(parsed))
 
 
-def ingest_report(prepared: PreparedDocument, tax_types: list[str]) -> dict:
+def ingest_report(prepared: PreparedDocument, tax_types: list[str], ocr_pages: int = 0) -> dict:
     """What the reviewer checks before publishing (spec 4.2 ingest_report)."""
     parents = [c for c in prepared.chunks if c.level == "dieu"]
     articles = sum(1 for c in parents if c.structure_path.startswith("Điều "))
     children = [c for c in prepared.chunks if c.level == "khoan"]
     warnings = []
+    if ocr_pages:
+        warnings.append(f"ocr_transcribed:{ocr_pages}")  # read from images: numbers and dates need checking
     if not articles:
         warnings.append("no_article_structure")
     split = sum(1 for c in prepared.chunks if "(phần " in c.structure_path)
@@ -211,7 +217,7 @@ class IngestionPipeline:
             try:
                 with tempfile.TemporaryDirectory() as tmp:
                     path = await self.downloader(version.minio_key, Path(tmp))
-                    raw_text = extract_text(path)
+                    raw_text, ocr_pages = await self._read(path, trace)
                 prepared = prepare_chunks(raw_text, self.settings.chunk_min_tokens, self.settings.chunk_max_tokens)
                 children = [c for c in prepared.chunks if c.level == "khoan"]
                 if not children:
@@ -227,7 +233,7 @@ class IngestionPipeline:
                 staged = await uow.stage_chunks(
                     version_id, document_id, prepared.chunks, tax_types, vector_by_key, self.embedder.model_name
                 )
-                report = ingest_report(prepared, tax_types)
+                report = ingest_report(prepared, tax_types, ocr_pages)
                 if not staged or not await uow.finish_staging(version_id, report, outline=prepared.outline):
                     # Rejected or failed (stale rule) while this job was running: leave it so.
                     await uow.rollback()
@@ -244,6 +250,19 @@ class IngestionPipeline:
                 await self._mark_version_failed(version_id, "ingestion_failed")
                 raise
         return {"document_id": document_id, "version_id": version_id, "mode": "stage", **report}
+
+    async def _read(self, path: Path, trace: TraceContext | None) -> tuple[str, int]:
+        """(text, pages transcribed). Text files as before; a scanned PDF through the vision model when it is
+        configured and the scan is within legal_ocr_max_pages, else the scanned_pdf refusal stands."""
+        try:
+            return extract_text(path), 0
+        except IngestionError as exc:
+            limit = self.settings.legal_ocr_max_pages
+            if exc.code != "scanned_pdf" or not limit or self.gateway is None or not self.settings.model_vision:
+                raise
+        images = scanned_images(path.read_bytes(), limit)
+        text = await transcribe_pages(self.gateway, images, self.settings.legal_ocr_concurrency, trace)
+        return text, len(images)
 
     async def _mark_version_failed(self, version_id: str, code: str) -> None:
         async with self.uow_factory() as uow:
