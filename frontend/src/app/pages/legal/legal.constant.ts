@@ -114,7 +114,9 @@ const AUDIT_ACTION_LABELS: Record<LegalAuditAction, string> = {
 /** Cảnh báo khi nạp (pipeline.ingest_report.warnings), dạng "mã" hoặc "mã:số" */
 const INGEST_WARNING_LABELS: Record<string, string> = {
   no_article_structure: 'Không nhận ra cấu trúc Điều/Khoản: trợ lý sẽ khó trích dẫn đúng chỗ.',
-  split_oversized_units: 'Có {n} Điều/Khoản quá dài nên bị chia nhỏ.'
+  split_oversized_units: 'Có {n} Điều/Khoản quá dài nên bị chia nhỏ.',
+  ocr_transcribed:
+    'Văn bản là PDF scan: {n} trang được model chép lại từ ảnh. Đối chiếu số hiệu, ngày tháng, số liệu với bản gốc trước khi công bố.'
 }
 
 /** Lỗi của AI ({code, detail} tiếng Anh) đổi sang câu cho người dùng */
