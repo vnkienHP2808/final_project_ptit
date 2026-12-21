@@ -85,7 +85,8 @@ SET name = EXCLUDED.name,
 -- 4. Thuế GTGT theo Luật 48/2024/QH15 và NĐ 174/2025/NĐ-CP
 --    0%: xuất khẩu; 5%: thuốc, thiết bị y tế, đồ chơi trẻ em, sách;
 --    8%: hàng tiêu dùng thông thường được giảm từ 10% đến hết 31/12/2026;
---    10%: hàng không được giảm (bia, rượu, thuốc lá, kim loại...).
+--    10%: hàng không được giảm (bia, rượu, thuốc lá, kim loại...);
+--    KCT: hàng hóa, dịch vụ không chịu thuế GTGT (Điều 5).
 -- ---------------------------------------------------------------------
 INSERT INTO tax_categories (name, rate, effective_from, effective_to, description)
 VALUES
@@ -96,7 +97,9 @@ VALUES
     ('VAT 8%', 8, DATE '2025-07-01', DATE '2026-12-31',
         'Mức 10% giảm còn 8% cho hàng tiêu dùng thông thường (NQ 204/2025/QH15, NĐ 174/2025/NĐ-CP).'),
     ('VAT 10%', 10, DATE '2025-07-01', NULL,
-        'Mức phổ thông; gồm hàng không được giảm như bia, rượu, thuốc lá, sản phẩm kim loại (NĐ 174/2025/NĐ-CP).')
+        'Mức phổ thông; gồm hàng không được giảm như bia, rượu, thuốc lá, sản phẩm kim loại (NĐ 174/2025/NĐ-CP).'),
+    ('KCT - Không chịu thuế GTGT', 0, DATE '2025-07-01', NULL,
+        'Hàng hóa, dịch vụ không chịu thuế GTGT (Luật 48/2024/QH15 Điều 5).')
 ON CONFLICT (name, effective_from) DO UPDATE
 SET rate = EXCLUDED.rate,
     effective_to = EXCLUDED.effective_to,
@@ -180,7 +183,7 @@ VALUES
 ON CONFLICT (code) DO NOTHING;
 
 -- ---------------------------------------------------------------------
--- 9. Sản phẩm gốc (100 sản phẩm, phủ 12 ngành hàng)
+-- 9. Sản phẩm gốc (104 sản phẩm: 101 hàng hóa thuộc 12 ngành hàng + 3 dịch vụ chưa gắn ngành hàng)
 --    Mô tả chỉ tả sản phẩm; thông tin in trên bao bì (thành phần, nồng độ cồn,
 --    giá trị dinh dưỡng...) nằm ở product_variants.attributes.
 -- ---------------------------------------------------------------------
@@ -287,14 +290,17 @@ FROM (VALUES
     ('Bật lửa gas', 'Bật lửa dùng gas.', 'Tạp phẩm khác', 'cái', 'VAT 8%', NULL::DECIMAL(5,2)),
     ('Pin AA Panasonic', 'Pin tiểu AA.', 'Tạp phẩm khác', 'vỉ', 'VAT 8%', NULL::DECIMAL(5,2)),
     ('Bóng đèn LED 9W', 'Bóng đèn LED đui xoáy.', 'Tạp phẩm khác', 'cái', 'VAT 8%', NULL::DECIMAL(5,2)),
-    ('Băng keo trong', 'Băng keo dán trong suốt dạng cuộn.', 'Tạp phẩm khác', 'cuộn', 'VAT 8%', NULL::DECIMAL(5,2))
+    ('Băng keo trong', 'Băng keo dán trong suốt dạng cuộn.', 'Tạp phẩm khác', 'cuộn', 'VAT 8%', NULL::DECIMAL(5,2)),
+    ('Dịch vụ vệ sinh văn phòng', 'Vệ sinh sàn nhà, lau cửa kính, bàn ghế và khu vực làm việc tại văn phòng.', NULL, 'Lần', 'VAT 5%', 10::DECIMAL(5,2)),
+    ('Dịch vụ sửa chữa máy lạnh', 'Kiểm tra, sửa chữa, bảo dưỡng và thay thế linh kiện máy điều hòa.', NULL, 'Lần', 'VAT 5%', 10::DECIMAL(5,2)),
+    ('Dịch vụ khám và tư vấn sức khỏe', 'Dịch vụ khám bệnh, chẩn đoán tình trạng sức khỏe, tư vấn điều trị và chăm sóc sức khỏe cho người bệnh tại cơ sở y tế.', NULL, 'Lần', 'VAT 10%', 10::DECIMAL(5,2))
 ) AS v (name, description, category, unit, tax_name, max_discount_rate)
-JOIN categories c ON c.name = v.category
+LEFT JOIN categories c ON c.name = v.category
 JOIN tax_categories t ON t.name = v.tax_name AND t.effective_from = DATE '2025-07-01'
 WHERE NOT EXISTS (SELECT 1 FROM products p WHERE p.name = v.name);
 
 -- ---------------------------------------------------------------------
--- 10. Biến thể bán hàng (202 SKU; mỗi sản phẩm 2-3 biến thể)
+-- 10. Biến thể bán hàng (206 SKU: 203 SKU hàng hóa 2-3 biến thể + 3 SKU dịch vụ)
 -- ---------------------------------------------------------------------
 INSERT INTO product_variants (product_id, sku, barcode, variant_name, attributes,
     cost_price, sale_price, minimum_stock)
@@ -303,7 +309,7 @@ SELECT p.id, v.sku, v.barcode, v.variant_name, v.attributes,
 FROM (VALUES
     ('Nước khoáng thiên nhiên Lavie', 'DU-01-1', '8930000010018', 'Nước khoáng thiên nhiên Lavie - Chai 500ml', '{"Dung tích": "500ml", "Thương hiệu": "Lavie", "Xuất xứ": "Việt Nam", "Thành phần": "Nước khoáng thiên nhiên, tổng chất rắn hòa tan 310-390mg/l,Hydrocarbonat(HCO3-):280-330mg/l,Natri(Na+):95-130mg/l,Calci(Ca2+):11-17mg/l, Magnesi(Mg2+):3-6mg/l, Kali(K+):2-3mg/l,Fluorid(F-):<0.5MG/L, LOD(I-):<0.01mg/l"}'::jsonb, 4600, 6000, 48),
     ('Nước khoáng thiên nhiên Lavie', 'DU-01-2', '8930000010025', 'Nước khoáng thiên nhiên Lavie - Chai 1,5L', '{"Dung tích": "1.5L", "Thương hiệu": "Lavie", "Xuất xứ": "Việt Nam", "Thành phần": "Nước khoáng thiên nhiên, tổng chất rắn hòa tan 310-390mg/l,Hydrocarbonat(HCO3-):280-330mg/l,Natri(Na+):95-130mg/l,Calci(Ca2+):11-17mg/l, Magnesi(Mg2+):3-6mg/l, Kali(K+):2-3mg/l,Fluorid(F-):<0.5MG/L, LOD(I-):<0.01mg/l"}'::jsonb, 9400, 12000, 24),
-    ('Muối I-ốt Bạc Liêu', 'DU-100-1', '8930101011929', 'Muối I-ốt Bạc Liêu - Gói 500mg', '{"Loại muối":"Muối I-ốt cao cấp","Khối lượng":"500g","Thành phần":"Muối biển NaCl do diêm dân tại địa phương sản xuất được bổ sung Kali iodat (KIO3)","Cách dùng":"Sử dụng trực tiếp và dùng làm gia vị thực phẩm","Cách bảo quản":"Bảo quản nơi khô, mát và tránh ánh nắng mặt trời","Xuất xứ":"Bạc Liêu","Sản xuất":"Việt Nam"}}'::jsonb, 4400, 5500, 20),
+    ('Muối I-ốt Bạc Liêu', 'DU-100-1', '8930101011929', 'Muối I-ốt Bạc Liêu - Gói 500mg', '{"Loại muối":"Muối I-ốt cao cấp","Khối lượng":"500g","Thành phần":"Muối biển NaCl do diêm dân tại địa phương sản xuất được bổ sung Kali iodat (KIO3)","Cách dùng":"Sử dụng trực tiếp và dùng làm gia vị thực phẩm","Cách bảo quản":"Bảo quản nơi khô, mát và tránh ánh nắng mặt trời","Xuất xứ":"Bạc Liêu","Sản xuất":"Việt Nam"}'::jsonb, 4400, 5500, 20),
     ('Nước tinh khiết Aquafina', 'DU-02-1', '8930000010032', 'Nước tinh khiết Aquafina - Chai 500ml', '{"Dung tích": "500ml", "Thương hiệu": "Aquafina", "Xuất xứ": "Việt Nam", "Thành phần": "Nước uống đóng chai"}'::jsonb, 4200, 5000, 48),
     ('Nước tinh khiết Aquafina', 'DU-02-2', '8930000010049', 'Nước tinh khiết Aquafina - Bình 19L', '{"Dung tích": "19L", "Thương hiệu": "Aquafina", "Xuất xứ": "Việt Nam", "Thành phần": "Nước uống đóng chai"}'::jsonb, 33800, 45000, 24),
     ('Nước ngọt Coca-Cola', 'DU-03-1', '8930000010056', 'Nước ngọt Coca-Cola - Lon 330ml', '{"Dung tích": "330ml", "Thương hiệu": "Coca-Cola", "Xuất xứ": "Việt Nam", "Thành phần": "Nước bão hòa CO2, đường HFCS, đường mía, màu tự nhiên, chất điều chỉnh độ acid, hương liệu tự nhiên, caffein", "Giá trị dinh dưỡng trong 100ml": {"Năng lượng": "42 kcal", "Chất đạm": "0 g", "Chất béo": "0 g", "Carbohydrate": "10,5 g", "Đường": "10,5 g", "Natri": "≤ 23 mg"}}'::jsonb, 7800, 10000, 48),
@@ -503,7 +509,10 @@ FROM (VALUES
     ('Bật lửa gas', 'TP-03-2', '8930000020077', 'Bật lửa gas - Combo 2 cái', '{"Quy cách": "Combo 2 cái"}'::jsonb, 12800, 15700, 36),
     ('Pin AA Panasonic', 'TP-04-2', '8930000020078', 'Pin AA Panasonic - Hộp 10 vỉ', '{"Quy cách": "Hộp 10 vỉ"}'::jsonb, 337000, 427500, 2),
     ('Bóng đèn LED 9W', 'TP-05-2', '8930000020079', 'Bóng đèn LED 9W - Combo 2 cái', '{"Quy cách": "Combo 2 cái", "Thương hiệu": "Sunhouse", "Xuất xứ": "Trung Quốc", "Chất liệu, thông số": "Dòng điện (mA): 75 Quang thông (Lm): 810 Hệ số trả màu (Ra): >80 Ra Nhiệt độ làm việc: -10°C- 45°C Hiệu suất sáng (Lm/w): 80 Dải điện áp: 110-240v AC / 50-60Hz Loại đui đèn: E27 Màu sắc ánh sáng: Trắng Tuổi thọ (giờ): 25000 Kích thước: Ø60x112mm"}'::jsonb, 47700, 62700, 12),
-    ('Băng keo trong', 'TP-06-2', '8930000020080', 'Băng keo trong - Lốc 6 cuộn', '{"Quy cách": "Lốc 6 cuộn"}'::jsonb, 58200, 68400, 8)
+    ('Băng keo trong', 'TP-06-2', '8930000020080', 'Băng keo trong - Lốc 6 cuộn', '{"Quy cách": "Lốc 6 cuộn"}'::jsonb, 58200, 68400, 8),
+    ('Dịch vụ vệ sinh văn phòng', 'DV-VS-001', NULL, 'Gói vệ sinh tiêu chuẩn', '{"Loại": "Dọn văn phòng", "Công việc": ["Quét và lau sàn văn phòng", "Lau bàn ghế và thiết bị văn phòng", "Lau cửa kính và cửa ra vào", "Vệ sinh nhà vệ sinh", "Thu gom và xử lý rác thải sinh hoạt"], "area": "100m2", "frequency": "1 lần"}'::jsonb, 300000, 500000, 0),
+    ('Dịch vụ sửa chữa máy lạnh', 'DV-SC-001', NULL, 'Gói sửa chữa cơ bản', '{"Loại": "Sửa chữa thiết bị", "Công việc": ["Kiểm tra tình trạng hoạt động của máy lạnh", "Vệ sinh dàn nóng và dàn lạnh", "Kiểm tra đường ống dẫn gas", "Kiểm tra hệ thống điện", "Sửa chữa và thay thế linh kiện hư hỏng khi cần thiết"], "equipment": "Máy lạnh dân dụng", "warranty": "30 ngày"}'::jsonb, 400000, 700000, 0),
+    ('Dịch vụ khám và tư vấn sức khỏe', 'DV-YT-001', NULL, 'Gói khám sức khỏe tổng quát', '{"Loại": "Dịch vụ y tế", "Công việc": ["Khám và kiểm tra sức khỏe tổng quát", "Đo huyết áp và các chỉ số cơ bản", "Thực hiện xét nghiệm phục vụ chẩn đoán", "Chẩn đoán tình trạng sức khỏe", "Tư vấn phương pháp điều trị và chăm sóc sức khỏe"], "service_location": "Cơ sở khám chữa bệnh", "service_package": "Gói khám sức khỏe tổng quát"}'::jsonb, 200000, 350000, 0)
 ) AS v (product_name, sku, barcode, variant_name, attributes, cost_price, sale_price, minimum_stock)
 JOIN products p ON p.name = v.product_name
 ON CONFLICT (sku) DO NOTHING;
@@ -15334,7 +15343,7 @@ WHERE NOT EXISTS (
     WHERE spa.payment_id = sp.id AND spa.purchase_order_id = po.id);
 
 -- ---------------------------------------------------------------------
--- 20. Tồn kho đầu kỳ 01/08/2026 cho toàn bộ 202 SKU.
+-- 20. Tồn kho đầu kỳ 01/08/2026 cho toàn bộ 206 SKU.
 --     Chèn sau các nghiệp vụ nhập/xuất kho và tính theo phát sinh ròng
 --     của kho trung tâm, sao cho tồn cuối kỳ còn khoảng 2 tuần bán hàng
 --     (>= 4 lần định mức và không bao giờ âm). Phiếu kiểm kê bên dưới
