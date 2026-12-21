@@ -32,6 +32,7 @@ EXPECTED = {
     ("GET", "/ai/jobs"): "jobs",
     ("POST", "/ai/documents"): "legal_write",
     ("POST", "/ai/documents/upload"): "legal_write",
+    ("POST", "/ai/documents/inspect"): "legal_write",
     ("GET", "/ai/documents/{document_id}/status"): "legal_read",
     ("GET", "/ai/documents/{document_id}/validity"): "legal_read",
     ("GET", "/ai/documents"): "legal_read",
