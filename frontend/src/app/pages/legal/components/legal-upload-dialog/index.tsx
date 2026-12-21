@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import dayjs from 'dayjs'
 import { Alert, Button, DatePicker, Dialog, Field, FileUpload, IconButton, Input, Select } from '@/shared/design-system'
 import legalService from '@/shared/services/legal.service'
-import type { LegalDocumentDetail, LegalRelationType } from '@/shared/types/legal.type'
+import type { LegalDocumentDetail, LegalInspection, LegalRelationType } from '@/shared/types/legal.type'
 import { MAX_LEGAL_FILE_MB, RELATION_LABELS } from '../../legal.constant'
 import { legalErrorMessage } from '../../legal.util'
 import LegalMetadataFields from '../legal-metadata-fields'
@@ -39,6 +39,50 @@ const fromDoc = (doc: LegalDocumentDetail): LegalMetadataValues => ({
   tax_types: doc.tax_types
 })
 
+type FillableKey = keyof LegalInspection['fields']
+const FILLABLE: FillableKey[] = [
+  'document_number',
+  'document_type',
+  'title',
+  'issuer',
+  'issued_date',
+  'effective_from',
+  'effective_to'
+]
+
+interface ReadNotice {
+  tone: 'info' | 'warning'
+  text: string
+}
+
+/** Câu báo sau khi đọc file: số ô đã điền, hoặc file scan (chép bằng model khi nạp, hoặc không nạp được) */
+function readNotice(result: LegalInspection, filled: number): ReadNotice | null {
+  const byName = filled ? ` Đã điền sẵn ${filled} ô theo tên file.` : ''
+  if (result.reason === 'scanned_pdf' && result.readable)
+    return {
+      tone: 'warning',
+      text:
+        'File PDF này là bản scan: khi nạp, hệ thống dùng model đọc ảnh để chép lại chữ, mất thêm thời gian và chi phí. ' +
+        'Model có thể chép sai số hoặc ngày, nên cần đối chiếu bản nháp với bản gốc trước khi công bố.' +
+        byName
+    }
+  if (result.reason === 'scanned_pdf' || result.reason === 'too_many_scanned_pages')
+    return {
+      tone: 'warning',
+      text:
+        (result.reason === 'too_many_scanned_pages'
+          ? 'File PDF scan này quá dài để chép lại bằng model nên sẽ không nạp được. '
+          : 'File PDF này là bản scan, không có lớp chữ: hệ thống không tách được Điều, Khoản nên sẽ không nạp được. ') +
+        'Hãy dùng bản Word hoặc PDF có chữ.' +
+        byName
+    }
+  if (!filled) return null
+  return {
+    tone: 'info',
+    text: `Đã điền sẵn ${filled} ô theo ${result.source === 'text' ? 'nội dung văn bản' : 'tên file'}. Kiểm tra lại trước khi tải lên.`
+  }
+}
+
 interface LegalUploadDialogProps {
   open: boolean
   /** Có = tải phiên bản mới cho văn bản này; không = văn bản mới */
@@ -60,15 +104,74 @@ const LegalUploadDialog = ({ open, target, prefill, onClose, onUploaded }: Legal
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reading, setReading] = useState(false)
+  const [notice, setNotice] = useState<ReadNotice | null>(null)
+  // Giá trị lúc mở form và giá trị đã tự điền: chỉ ghi đè ô người dùng chưa sửa
+  const initial = useRef<LegalMetadataValues>(EMPTY_METADATA)
+  const autoFilled = useRef<Partial<LegalMetadataValues>>({})
+  const readId = useRef(0)
+  const metaRef = useRef(meta)
+  metaRef.current = meta
 
   useEffect(() => {
     if (!open) return
+    const start = target ? fromDoc(target) : { ...EMPTY_METADATA, ...prefill }
+    initial.current = start
+    autoFilled.current = {}
+    readId.current += 1
     setFiles([])
-    setMeta(target ? fromDoc(target) : { ...EMPTY_METADATA, ...prefill })
+    setMeta(start)
     setRelations([])
     setSubmitted(false)
     setError(null)
+    setReading(false)
+    setNotice(null)
   }, [open, target, prefill])
+
+  /** Văn bản mới: AI đọc số hiệu, tên, cơ quan, ngày từ file rồi điền vào các ô còn trống */
+  const readFile = async (file: File) => {
+    const id = ++readId.current
+    setReading(true)
+    setNotice(null)
+    try {
+      const { data } = await legalService.inspect(file)
+      if (id !== readId.current) return
+      const fill: Partial<LegalMetadataValues> = {}
+      for (const key of FILLABLE) {
+        const value = data.fields[key]
+        if (value) fill[key] = value
+      }
+      const current = metaRef.current
+      const next = { ...current }
+      let filled = 0
+      for (const key of FILLABLE) {
+        const value = fill[key]
+        const now = current[key]
+        const untouched = !now || now === autoFilled.current[key] || (now === initial.current[key] && !prefill?.[key])
+        if (value && untouched) {
+          next[key] = value
+          filled += 1
+        }
+      }
+      setMeta(next)
+      autoFilled.current = fill
+      setNotice(readNotice(data, filled))
+    } catch {
+      // Không đọc được thì người duyệt tự nhập như trước; lỗi thật (nếu có) hiện khi bấm Tải lên
+    } finally {
+      if (id === readId.current) setReading(false)
+    }
+  }
+
+  const changeFiles = (picked: File[]) => {
+    const kept = picked.slice(-1)
+    setFiles(kept)
+    if (!kept.length) {
+      readId.current += 1
+      setReading(false)
+      setNotice(null)
+    } else if (!target) void readFile(kept[0])
+  }
 
   const invalid =
     !files.length || Object.keys(metadataErrors(meta)).length > 0 || relations.some((r) => relationError(r))
@@ -133,10 +236,12 @@ const LegalUploadDialog = ({ open, target, prefill, onClose, onUploaded }: Legal
             accept={ACCEPT}
             maxSizeMb={MAX_LEGAL_FILE_MB}
             files={files}
-            onChange={(f) => setFiles(f.slice(-1))}
+            onChange={changeFiles}
             hint={`PDF, Word (.docx) hoặc HTML, tối đa ${MAX_LEGAL_FILE_MB} MB. Nên dùng bản có cấu trúc Điều, Khoản rõ ràng.`}
           />
         </Field>
+        {reading && <p className='text-text-muted text-xs'>Đang đọc thông tin từ file…</p>}
+        {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
         <LegalMetadataFields
           idPrefix='legal-upload'
           value={meta}

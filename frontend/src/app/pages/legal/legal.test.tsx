@@ -20,6 +20,7 @@ const svc = vi.hoisted(() => ({
   chunks: vi.fn(),
   preview: vi.fn(),
   audit: vi.fn(),
+  inspect: vi.fn(),
   upload: vi.fn(),
   uploadVersion: vi.fn(),
   publish: vi.fn(),
@@ -163,9 +164,25 @@ const renderAt = (path = '/legal') =>
 const listCalls = () => svc.list.mock.calls.map(([q]) => q as LegalListQuery)
 const params = () => new URLSearchParams(location)
 
+const NOTHING_READ = {
+  fields: {
+    document_number: null,
+    document_type: null,
+    title: null,
+    issuer: null,
+    issued_date: null,
+    effective_from: null,
+    effective_to: null
+  },
+  source: 'none',
+  readable: true,
+  reason: null
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   auth.roles = ['OWNER']
+  svc.inspect.mockImplementation(() => ok(NOTHING_READ))
   location = ''
   svc.list.mockImplementation((q: LegalListQuery) =>
     ok({ items: q.q === '69/2025/TT-BTC' ? [NEW] : [OLD, NEW], page: 1, size: 20, total: q.q ? 1 : 2 })
@@ -283,6 +300,72 @@ describe('người duyệt', () => {
     expect(container).toBeTruthy()
   })
 
+  it('chọn file thì điền sẵn các ô đọc được, không ghi đè ô người duyệt đã gõ', async () => {
+    svc.inspect.mockImplementation(() =>
+      ok({
+        ...NOTHING_READ,
+        fields: {
+          ...NOTHING_READ.fields,
+          document_number: '441/2026/NĐ-CP',
+          document_type: 'nghi_dinh',
+          title: 'Nghị định quy định chi tiết Luật Thuế giá trị gia tăng',
+          issuer: 'Chính phủ',
+          issued_date: '2026-12-14',
+          effective_from: '2027-01-01'
+        },
+        source: 'text'
+      })
+    )
+    svc.upload.mockImplementation(() => ok({ document_id: 'd-new', job_id: 'j', version_id: 'v2', status: 'queued' }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Tải văn bản lên' }))
+    const dialog = screen.getByRole('dialog', { name: 'Tải văn bản lên' })
+    await userEvent.type(within(dialog).getByLabelText(/^Tên văn bản/), 'Tên tự gõ')
+    const file = new File(['x'], 'nd.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    })
+    await userEvent.upload(document.body.querySelector('input[type=file]') as HTMLInputElement, file)
+    expect(
+      await within(dialog).findByText('Đã điền sẵn 5 ô theo nội dung văn bản. Kiểm tra lại trước khi tải lên.')
+    ).toBeInTheDocument()
+    expect(svc.inspect).toHaveBeenCalledWith(file)
+    expect(within(dialog).getByLabelText(/^Số hiệu/)).toHaveValue('441/2026/NĐ-CP')
+    expect(within(dialog).getByLabelText(/^Tên văn bản/)).toHaveValue('Tên tự gõ')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tải lên' }))
+    await waitFor(() => expect(svc.upload).toHaveBeenCalledTimes(1))
+    expect(svc.upload.mock.calls[0][0]).toMatchObject({
+      document_number: '441/2026/NĐ-CP',
+      document_type: 'nghi_dinh',
+      title: 'Tên tự gõ',
+      issuer: 'Chính phủ',
+      issued_date: '2026-12-14',
+      effective_from: '2027-01-01'
+    })
+  })
+
+  it('file PDF scan: báo sẽ chép bằng model khi nạp, hoặc không nạp được khi quá dài; vẫn điền theo tên file', async () => {
+    const scan = (readable: boolean, reason: string) =>
+      ok({
+        fields: { ...NOTHING_READ.fields, document_number: '441/2026/NĐ-CP', document_type: 'nghi_dinh' },
+        source: 'filename',
+        readable,
+        reason
+      })
+    svc.inspect.mockImplementationOnce(() => scan(true, 'scanned_pdf'))
+    svc.inspect.mockImplementationOnce(() => scan(false, 'too_many_scanned_pages'))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Tải văn bản lên' }))
+    const dialog = screen.getByRole('dialog', { name: 'Tải văn bản lên' })
+    const input = document.body.querySelector('input[type=file]') as HTMLInputElement
+    await userEvent.upload(input, new File(['x'], '441_2026_ndcp_14122026-signed.pdf', { type: 'application/pdf' }))
+    expect(await within(dialog).findByText(/dùng model đọc ảnh để chép lại chữ/)).toHaveTextContent(
+      'Đã điền sẵn 2 ô theo tên file.'
+    )
+    expect(within(dialog).getByLabelText(/^Số hiệu/)).toHaveValue('441/2026/NĐ-CP')
+    await userEvent.upload(input, new File(['y'], 'dai.pdf', { type: 'application/pdf' }))
+    expect(await within(dialog).findByText(/quá dài để chép lại bằng model/)).toBeInTheDocument()
+  })
+
   it('lỗi của AI hiện bằng câu tiếng Việt theo mã', async () => {
     svc.uploadVersion.mockImplementation(() => aiError(409, 'duplicate_file'))
     renderPage('/legal?doc=d-new')
@@ -306,7 +389,7 @@ describe('người duyệt', () => {
     review_status: 'in_review',
     against_version_id: 'v-new-1',
     diff: { added: [], changed: ['Điều 3 > Khoản 1-3'], removed: [] },
-    ingest_report: { articles: 5, clauses: 3, warnings: ['split_oversized_units:2'] },
+    ingest_report: { articles: 5, clauses: 3, warnings: ['split_oversized_units:2', 'ocr_transcribed:6'] },
     pending_relations: [],
     structure: {
       items: [
@@ -328,6 +411,7 @@ describe('người duyệt', () => {
     const dialog = await screen.findByRole('dialog', { name: /Duyệt phiên bản 2/ })
     expect(await within(dialog).findByText('Sửa (1)')).toBeInTheDocument()
     expect(within(dialog).getByText('Có 2 Điều/Khoản quá dài nên bị chia nhỏ.')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Văn bản là PDF scan: 6 trang được model chép lại từ ảnh/)).toBeInTheDocument()
     const article3 = within(dialog).getByText('Điều 3').closest('article') as HTMLElement
     expect(within(article3).getByText('Có sửa')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Công bố' }))
