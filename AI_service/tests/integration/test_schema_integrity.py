@@ -101,6 +101,14 @@ async def test_database_rejects_invalid_confidence(session_factory):
         await session.rollback()
 
 
+async def test_a_model_alert_may_have_no_confidence(session_factory):
+    # 0019: a model alert has no measured confidence, so none is stored; the CHECK still bounds a stored one.
+    async with session_factory() as session:
+        session.add(alert(confidence=None, source="llm"))
+        await session.commit()
+        assert await session.scalar(select(TaxAlert.confidence).where(TaxAlert.source == "llm")) is None
+
+
 async def test_rejection_records_reason_and_does_not_clear_other_pending_answers(session_factory):
     async with session_factory() as session:
         session.add(ChatSession(id="review", user_id=7, status="pending_expert"))

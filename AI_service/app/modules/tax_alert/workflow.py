@@ -15,11 +15,14 @@ from pydantic import ValidationError
 from app.modules.tax_alert.application.ports import ScanDeps
 from app.modules.tax_alert.domain.rules import (
     CheckedVerdict,
+    ProductChecks,
+    ProductClass,
     ProductClasses,
     RuleVerdict,
     alert_severity,
     check_class,
     fingerprint,
+    list_claim,
     matching_tax_category,
     rule_verdict,
     scan_summary,
@@ -29,7 +32,10 @@ from app.shared.errors import LLMError
 from app.shared.product_label import variant_label
 
 PAGE = 100  # ERPDataTool.products limit
-RULE_CONFIDENCE, MODEL_CONFIDENCE = 1.0, 0.8
+# A rule alert is certain. A model alert has no measured confidence (21/12: the fixed 0.8 shown on every one read as a
+# real score), so none is stored and the page shows none.
+RULE_CONFIDENCE = 1.0
+EVALUATE_PROMPT, VERIFY_PROMPT = "v4", "v1"
 
 
 def pending(rule_code: str | None = None) -> dict[str, object]:
@@ -60,7 +66,8 @@ async def check_product(deps: ScanDeps, form: dict[str, object], on_date: date |
     severity = verdict.severity
     if severity is None:
         sold = product["id"] is not None and product["id"] in await deps.products.sold_product_ids(30)
-        severity = alert_severity(product["rate"], verdict.suggested_rate, sold)
+        severity = alert_severity(product["treatment"], product["rate"], verdict.suggested_treatment,
+                                  verdict.suggested_rate, sold)
     suggested_id = None
     if verdict.suggested_rate is not None and verdict.suggested_treatment is not None:
         suggested_id = matching_tax_category(categories, verdict.suggested_rate, verdict.suggested_treatment)
@@ -109,15 +116,18 @@ def model_finding(product: dict, checked: CheckedVerdict, reasoning: str, source
               "structure_path": by_label[label]["structure_path"], "chunk_id": by_label[label].get("chunk_id"),
               "quote": quote} for label, quote in checked.quotes or []]
     main = basis[0]["document_number"] if basis else None
-    return {"product": product, "source": "llm", "rule_code": None, "confidence": MODEL_CONFIDENCE,
-            "severity": alert_severity(product.get("rate"), checked.suggested_rate, product["id"] in sold),
+    return {"product": product, "source": "llm", "rule_code": None, "confidence": None,
+            "severity": alert_severity(product.get("treatment"), product.get("rate"), checked.suggested_treatment,
+                                       checked.suggested_rate, product["id"] in sold),
             "suggested_rate": checked.suggested_rate, "suggested_treatment": checked.suggested_treatment,
             "legal_basis": basis, "reasoning": reasoning, "on_date": on_date.isoformat(),
             "fingerprint": fingerprint(product, checked.suggested_rate, checked.suggested_treatment, main)}
 
 
 def rule_finding(product: dict, verdict: RuleVerdict, sold: set[int], on_date: date) -> dict:
-    severity = verdict.severity or alert_severity(product.get("rate"), verdict.suggested_rate, product["id"] in sold)
+    severity = verdict.severity or alert_severity(product.get("treatment"), product.get("rate"),
+                                                  verdict.suggested_treatment, verdict.suggested_rate,
+                                                  product["id"] in sold)
     return {"product": product, "source": "rule", "rule_code": verdict.rule_code, "confidence": RULE_CONFIDENCE,
             "severity": severity, "suggested_rate": verdict.suggested_rate,
             "suggested_treatment": verdict.suggested_treatment, "legal_basis": [], "reasoning": verdict.reasoning,
@@ -128,12 +138,23 @@ def rule_finding(product: dict, verdict: RuleVerdict, sold: set[int], on_date: d
 
 async def evaluate_batch(deps: ScanDeps, batch: list[dict], sources: list[dict], on_date: date, trace=None) -> dict:
     # The system part (instructions and sources) is the same for every batch, so the provider caches it.
-    system, user = render_prompt("tax_alert_evaluate", "v4", on_date=on_date.isoformat(),
+    system, user = render_prompt("tax_alert_evaluate", EVALUATE_PROMPT, on_date=on_date.isoformat(),
                                  context=context_text(sources),
                                  products=json.dumps([product_line(p) for p in batch], ensure_ascii=False))
     result = await deps.gateway.structured_completion("answer", system, user, ProductClasses, trace=trace,
-                                                      node_name="tax_alert_evaluate", prompt_version="v4")
+                                                      node_name="tax_alert_evaluate", prompt_version=EVALUATE_PROMPT)
     return {c.product_id: c for c in result.classes}
+
+
+async def verify_batch(deps: ScanDeps, batch: list[tuple[dict, ProductClass, CheckedVerdict]], trace=None) -> dict:
+    """A second, independent reading of the alerts that rest on a list of the law (21/12: school notebooks put in
+    "sách các loại"): does the quoted sentence name this kind of goods? Code only checked that the quote exists."""
+    items = [{**product_line(product), "claim": list_claim(cls), "quotes": [quote for _, quote in checked.quotes or []]}
+             for product, cls, checked in batch]
+    system, user = render_prompt("tax_alert_verify", VERIFY_PROMPT, items=json.dumps(items, ensure_ascii=False))
+    result = await deps.gateway.structured_completion("verify", system, user, ProductChecks, trace=trace,
+                                                      node_name="tax_alert_verify", prompt_version=VERIFY_PROMPT)
+    return {c.product_id: c for c in result.checks}
 
 
 async def run_scan(deps: ScanDeps, scope: dict, job_id: str | None = None, trace=None) -> dict[str, Any]:
@@ -153,7 +174,7 @@ async def run_scan(deps: ScanDeps, scope: dict, job_id: str | None = None, trace
             findings.append(rule_finding(product, verdict, sold, on_date))
         else:
             undecided.append(product)
-    errors, unsure, model_ok = [], [], 0
+    errors, unsure, model_ok, to_verify = [], [], 0, []
     if undecided:
         sources = await deps.sources.vat_rate_sources(on_date)
         quotes = {e["label"]: e["quotes"] for e in sources}
@@ -174,17 +195,39 @@ async def run_scan(deps: ScanDeps, scope: dict, job_id: str | None = None, trace
                     errors.append({"code": "verdict_missing", "product_ids": [product["id"]]})
                     continue
                 checked = check_class(verdict, product, quotes, reduction_active)
-                if checked.verdict == "mismatch":
+                if checked.verdict == "mismatch" and list_claim(verdict):
+                    to_verify.append((product, verdict, checked))
+                elif checked.verdict == "mismatch":
                     findings.append(model_finding(product, checked, verdict.reasoning, sources, sold, on_date))
                 elif checked.verdict == "unsure":
                     unsure.append({"product_id": product["id"], "reason": checked.reason or "model_unsure",
                                    "reasoning": verdict.reasoning})
                 else:
                     model_ok += 1
+        for start in range(0, len(to_verify), size):
+            batch = to_verify[start:start + size]
+            try:
+                checks = await asyncio.wait_for(verify_batch(deps, batch, trace),
+                                                timeout=deps.settings.tax_alert_batch_seconds)
+            except (LLMError, ValidationError, TimeoutError) as exc:
+                # Not decided: an open alert of these products stays open, none is raised unchecked.
+                errors.append({"code": "verify_failed", "error": type(exc).__name__,
+                               "product_ids": [p["id"] for p, _, _ in batch]})
+                continue
+            for product, verdict, checked in batch:
+                check = checks.get(product["id"])
+                if check is None:
+                    errors.append({"code": "verify_missing", "product_ids": [product["id"]]})
+                elif check.names_product == "yes":
+                    findings.append(model_finding(product, checked, verdict.reasoning, sources, sold, on_date))
+                else:
+                    unsure.append({"product_id": product["id"], "reason": f"basis_{check.names_product}",
+                                   "reasoning": check.reason})
     failed = {i for e in errors for i in e["product_ids"]}
     saved = await deps.store.save_scan(job_id, [i for i in ids if i not in failed], findings)
     alerts = [{"severity": f["severity"], "category": f["product"].get("category")} for f in findings]
     return {"scanned": len(products), "rule_ok": rule_ok, "model_evaluated": len(undecided), "model_ok": model_ok,
+            "model_verified": len(to_verify),
             **saved, "unsure": unsure, "errors": errors, "on_date": on_date.isoformat(),
             "summary": scan_summary(len(products), alerts, len(unsure))}
 
