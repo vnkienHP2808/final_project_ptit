@@ -46,45 +46,47 @@ const InventorySummaryCard = ({ resource, onRetry }: InventorySummaryCardProps) 
               label='Biến thể dưới mức tối thiểu'
               icon='warning'
               value={formatNumber(Number(data.lowStockCount))}
-              footer={<Hint>Hiển thị tối đa 10 biến thể</Hint>}
+              footer={<Hint>Cuộn danh sách bên dưới để xem tất cả</Hint>}
             />
           </div>
 
           {items.length > 0 ? (
-            <div className='mt-4 space-y-2'>
+            <div className='mt-4'>
               <div className='text-text-muted text-xs font-medium tracking-wide uppercase'>Cần nhập thêm hàng</div>
-              {items.map((item) => (
-                <div
-                  key={item.variantId}
-                  className='border-border-subtle rounded-control flex items-center justify-between gap-3 border px-3 py-2.5'
-                >
-                  <div className='min-w-0'>
-                    <div className='text-text-strong truncate text-sm font-medium'>{item.productName}</div>
-                    <div className='text-text-muted truncate text-xs'>
-                      {item.variantName} · SKU <span className='sb-mono'>{item.sku}</span>
+              <div
+                className='app-dashboard-list mt-2 space-y-2'
+                role='region'
+                aria-label='Danh sách biến thể sắp hết hàng'
+                tabIndex={0}
+              >
+                {items.map((item) => (
+                  <div
+                    key={item.variantId}
+                    className='border-border-subtle rounded-control flex items-center justify-between gap-3 border px-3 py-2.5'
+                  >
+                    <div className='min-w-0'>
+                      <div className='text-text-strong truncate text-sm font-medium'>{item.productName}</div>
+                      <div className='text-text-muted truncate text-xs'>
+                        {item.variantName} · SKU <span className='sb-mono'>{item.sku}</span>
+                      </div>
+                    </div>
+                    <div className='shrink-0 text-right'>
+                      <div
+                        className={
+                          Number(item.stock) <= 0
+                            ? 'text-status-danger-fg sb-num text-sm font-semibold'
+                            : 'text-status-warning-fg sb-num text-sm font-semibold'
+                        }
+                      >
+                        {formatDecimal(Number(item.stock), 2)}
+                      </div>
+                      <div className='text-text-muted text-[11px]'>
+                        tối thiểu {formatDecimal(Number(item.minimumStock), 2)}
+                      </div>
                     </div>
                   </div>
-                  <div className='shrink-0 text-right'>
-                    <div
-                      className={
-                        Number(item.stock) <= 0
-                          ? 'text-status-danger-fg sb-num text-sm font-semibold'
-                          : 'text-status-warning-fg sb-num text-sm font-semibold'
-                      }
-                    >
-                      {formatDecimal(Number(item.stock), 2)}
-                    </div>
-                    <div className='text-text-muted text-[11px]'>
-                      tối thiểu {formatDecimal(Number(item.minimumStock), 2)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {data.lowStockCount > items.length && (
-                <div className='text-text-muted text-xs'>
-                  Đang hiển thị {items.length}/{formatNumber(Number(data.lowStockCount))} biến thể sắp hết hàng.
-                </div>
-              )}
+                ))}
+              </div>
             </div>
           ) : (
             <StateView

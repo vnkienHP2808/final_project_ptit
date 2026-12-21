@@ -28,7 +28,7 @@ const genderOptions: { value: Gender; label: string }[] = [
   { value: 'OTHER', label: 'Khác' }
 ]
 
-const LINKABLE_ROLES: RoleCode[] = ['HR_STAFF', 'ACCOUNTANT', 'SALES_STAFF', 'WAREHOUSE_STAFF']
+const LINKABLE_ROLES: RoleCode[] = ['HR_STAFF', 'ACCOUNTANT', 'SALES_STAFF', 'WAREHOUSE_STAFF', 'TAX_REVIEWER']
 
 const linkRoleOptions = LINKABLE_ROLES.map((role) => ({
   value: role,

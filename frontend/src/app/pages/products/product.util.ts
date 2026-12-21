@@ -15,14 +15,42 @@ const formatFileSize = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-// Thuộc tính biến thể lưu dạng JSON object; hiển thị gọn thành "key: value"
+// Giá trị thuộc tính có thể là object lồng nhau (vd nhóm "Giá trị dinh dưỡng trong 100ml")
+const formatAttributeValue = (value: unknown): string => {
+  if (value === null || value === undefined) return ''
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => formatAttributeValue(item))
+      .filter(Boolean)
+      .join(', ')
+  }
+  if (typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([key, nested]) => {
+        const text = formatAttributeValue(nested)
+        return text ? `${key}: ${text}` : ''
+      })
+      .filter(Boolean)
+      .join(' · ')
+  }
+  return String(value).trim()
+}
+
+// Thuộc tính biến thể lưu dạng JSON object; trả các cặp nhãn/giá trị đã bỏ ô rỗng, giữ thứ tự khai báo
+const getAttributeEntries = (
+  attributes: Record<string, unknown> | null | undefined
+): { label: string; value: string }[] => {
+  if (!attributes) return []
+  return Object.entries(attributes)
+    .map(([label, value]) => ({ label, value: formatAttributeValue(value) }))
+    .filter((entry) => entry.value !== '')
+}
+
+// Dạng văn bản một dòng gọn "key: value · ..."
 const formatAttributes = (attributes: Record<string, unknown> | null | undefined) => {
-  if (!attributes) return '—'
-  const entries = Object.entries(attributes).filter(
-    ([, value]) => value !== null && value !== undefined && value !== ''
-  )
+  const entries = getAttributeEntries(attributes)
   if (entries.length === 0) return '—'
-  return entries.map(([key, value]) => `${key}: ${String(value)}`).join(' · ')
+  return entries.map(({ label, value }) => `${label}: ${value}`).join(' · ')
 }
 
 const getStockTone = (quantity?: number | null) => {
@@ -62,6 +90,7 @@ export {
   formatStock,
   formatFileSize,
   formatAttributes,
+  getAttributeEntries,
   getStockTone,
   parseAttributes,
   countBelowMinimum,

@@ -73,7 +73,7 @@ components:
           uniqueItems: true
           items:
             type: string
-            enum: [ADMIN, OWNER, HR_STAFF, WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT]
+            enum: [ADMIN, OWNER, HR_STAFF, WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT, TAX_REVIEWER]
           description: "HR_STAFF chỉ được gán các role nghiệp vụ"
         employeeId:
           type: integer
@@ -90,7 +90,7 @@ components:
           uniqueItems: true
           items:
             type: string
-            enum: [ADMIN, OWNER, HR_STAFF, WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT]
+            enum: [ADMIN, OWNER, HR_STAFF, WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT, TAX_REVIEWER]
           description: "Truyền danh sách mới để thay toàn bộ role; bỏ trống để giữ nguyên"
         employeeId:
           type: integer
