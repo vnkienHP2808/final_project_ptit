@@ -6,6 +6,7 @@ import type {
   LegalChunkView,
   LegalDocumentDetail,
   LegalDocumentSummary,
+  LegalInspection,
   LegalJobCreated,
   LegalListQuery,
   LegalMetadataPatch,
@@ -75,6 +76,12 @@ const legalService = {
   audit: (documentId: string, page = 1, size = 50) =>
     http.get<LegalPage<LegalAuditEntry>>('/ai/admin/audit', { params: { document_id: documentId, page, size } }),
 
+  /** Đọc số hiệu, tên, cơ quan, ngày từ file để điền sẵn form; không lưu gì */
+  inspect: (file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return http.post<LegalInspection>('/ai/documents/inspect', body, { timeout: UPLOAD_TIMEOUT_MS })
+  },
   upload: (form: LegalUploadForm) =>
     http.post<LegalJobCreated>('/ai/documents/upload', uploadBody(form, true), { timeout: UPLOAD_TIMEOUT_MS }),
   uploadVersion: (id: string, form: LegalUploadForm) =>

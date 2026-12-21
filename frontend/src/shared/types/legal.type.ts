@@ -183,6 +183,24 @@ interface LegalUploadForm {
   relations: LegalPendingRelation[]
 }
 
+/** Thông tin AI đọc được từ file trước khi tải lên (POST /ai/documents/inspect); mọi ô chỉ là gợi ý */
+interface LegalInspection {
+  fields: {
+    document_number: string | null
+    document_type: string | null
+    title: string | null
+    issuer: string | null
+    issued_date: string | null
+    effective_from: string | null
+    effective_to: string | null
+  }
+  /** text: đọc từ nội dung; filename: chỉ đọc được tên file (PDF scan, file hỏng); none: không đọc được gì */
+  source: 'text' | 'filename' | 'none'
+  /** false: tải lên sẽ lỗi (PDF scan không có chữ, sai định dạng) */
+  readable: boolean
+  reason: string | null
+}
+
 interface LegalJobCreated {
   document_id: string
   job_id: string
@@ -315,6 +333,7 @@ export type {
   LegalRelationType,
   LegalRelationView,
   LegalStatusFilter,
+  LegalInspection,
   LegalUploadForm,
   LegalVersionActionResult,
   LegalVersionPreview,
