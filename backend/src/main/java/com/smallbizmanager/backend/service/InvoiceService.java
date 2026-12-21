@@ -140,11 +140,7 @@ public class InvoiceService {
         stockMovementRepository.flush();
 
         // báo vượt tồn
-        Map<Long, BigDecimal> requestedByVariant = new LinkedHashMap<>();
-        for (InvoiceItemCalc calc : cart.itemCalcs()) {
-            requestedByVariant.merge(calc.variant().getId(), calc.quantity(), BigDecimal::add);
-        }
-        List<StockWarningResponse> stockWarnings = buildStockWarnings(cart.warehouse().getId(), cart.variantMap(), requestedByVariant);
+        List<StockWarningResponse> stockWarnings = buildStockWarnings(cart.warehouse().getId(), cart.variantMap());
 
         addEarnedPoints(savedInvoice);
 
@@ -280,14 +276,11 @@ public class InvoiceService {
         stockMovementRepository.flush();
 
         // báo vượt tồn
-        Map<Long, ProductVariant> variantMap = new LinkedHashMap<>();
-        Map<Long, BigDecimal> requestedByVariant = new LinkedHashMap<>();
+        Map<Long, ProductVariant> boughtVariant = new LinkedHashMap<>();
         for (InvoiceItem item : items) {
-            Long variantId = item.getVariant().getId();
-            variantMap.putIfAbsent(variantId, item.getVariant());
-            requestedByVariant.merge(variantId, item.getQuantity(), BigDecimal::add);
+            boughtVariant.putIfAbsent(item.getVariant().getId(), item.getVariant());
         }
-        List<StockWarningResponse> stockWarnings = buildStockWarnings(invoice.getWarehouse().getId(), variantMap, requestedByVariant);
+        List<StockWarningResponse> stockWarnings = buildStockWarnings(invoice.getWarehouse().getId(), boughtVariant);
 
         addEarnedPoints(invoice);
 
@@ -764,15 +757,14 @@ public class InvoiceService {
 
     private List<StockWarningResponse> buildStockWarnings(
             Long warehouseId,
-            Map<Long, ProductVariant> variantMap,
-            Map<Long, BigDecimal> requestedByVariant) {
+            Map<Long, ProductVariant> boughtVariant) {
 
-        if (requestedByVariant.isEmpty()) {
+        if (boughtVariant.isEmpty()) {
             return List.of();
         }
 
         Map<Long, BigDecimal> remainingStockMap = productVariantRepository
-                .findStockByVariantIdsAndWarehouse(List.copyOf(requestedByVariant.keySet()), warehouseId)
+                .findStockByVariantIdsAndWarehouse(List.copyOf(boughtVariant.keySet()), warehouseId)
                 .stream()
                 .collect(Collectors.toMap(
                         row -> ((Number) row[0]).longValue(),
@@ -780,11 +772,11 @@ public class InvoiceService {
                 ));
 
         List<StockWarningResponse> warnings = new ArrayList<>();
-        for (Map.Entry<Long, BigDecimal> entry : requestedByVariant.entrySet()) {
-            BigDecimal remainingStock = remainingStockMap.getOrDefault(entry.getKey(), BigDecimal.ZERO);
+        for (Long boughtVariantId : boughtVariant.keySet()) {
+            BigDecimal remainingStock = remainingStockMap.getOrDefault(boughtVariantId, BigDecimal.ZERO);
 
             if (remainingStock.signum() < 0) {
-                ProductVariant variant = variantMap.get(entry.getKey());
+                ProductVariant variant = boughtVariant.get(boughtVariantId);
                 warnings.add(new StockWarningResponse(
                         variant.getId(),
                         variant.getSku(),

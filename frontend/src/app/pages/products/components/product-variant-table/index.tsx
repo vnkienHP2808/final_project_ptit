@@ -1,20 +1,38 @@
 import { DataTable, Money, StateView, type DataColumn } from '@/shared/design-system'
 import type { ProductVariant } from '@/shared/types/product.type'
-import { formatAttributes, formatStock, getStockTone } from '../../product.util'
+import { formatStock, getAttributeEntries, getStockTone } from '../../product.util'
+
+// Thuộc tính hiển thị dạng thẻ gọn "nhãn: giá trị"; giá trị dài (Thành phần...) cắt 2 dòng, xem đầy đủ khi rê chuột
+const VariantAttributes = ({ attributes }: { attributes: ProductVariant['attributes'] }) => {
+  const entries = getAttributeEntries(attributes)
+  if (entries.length === 0) return <span className='text-text-muted'>Chưa có thuộc tính</span>
+  return (
+    <div className='flex flex-wrap gap-1'>
+      {entries.map(({ label, value }) => (
+        <span
+          key={label}
+          title={`${label}: ${value}`}
+          className='border-border-default bg-surface-subtle text-text-secondary rounded-control inline-flex max-w-full min-w-0 items-baseline gap-1 border px-1.5 py-0.5 text-xs leading-4'
+        >
+          <span className='text-text-muted shrink-0 font-medium'>{label}:</span>
+          <span className='line-clamp-2 min-w-0'>{value}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
 
 const columns: DataColumn<ProductVariant>[] = [
   {
     key: 'variantName',
     title: 'Biến thể',
-    render: (variant) => (
-      <div className='min-w-0'>
-        <div className='sb-table__primary'>{variant.variantName}</div>
-        {/* Biến thể không có thuộc tính thì không in thêm dòng "—" */}
-        {formatAttributes(variant.attributes) !== '—' && (
-          <div className='sb-table__secondary'>{formatAttributes(variant.attributes)}</div>
-        )}
-      </div>
-    )
+    render: (variant) => <div className='sb-table__primary'>{variant.variantName}</div>
+  },
+  {
+    key: 'attributes',
+    title: 'Thuộc tính',
+    width: 320,
+    render: (variant) => <VariantAttributes attributes={variant.attributes} />
   },
   {
     key: 'sku',

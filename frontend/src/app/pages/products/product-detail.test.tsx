@@ -123,7 +123,10 @@ it('shows the product as a page: name, stock badge, variants with prices and the
   expect(within(variants).getByText('ST-1L')).toHaveClass('sb-mono')
   expect(within(variants).getByText('893555')).toHaveClass('sb-mono')
   expect(within(variants).getByText('Chưa có barcode')).toBeInTheDocument()
-  expect(within(variants).getByText('volume_ml: 1000')).toBeInTheDocument()
+  expect(within(variants).getByRole('columnheader', { name: 'Thuộc tính' })).toBeInTheDocument()
+  expect(within(variants).getByTitle('volume_ml: 1000')).toHaveTextContent('volume_ml')
+  expect(within(variants).getByTitle('volume_ml: 1000')).toHaveTextContent('1000')
+  expect(within(variants).getByText('Chưa có thuộc tính')).toBeInTheDocument()
   expect(within(variants).getByTitle('32.000 đ')).toHaveClass('sb-money')
   expect(within(variants).getByRole('columnheader', { name: 'Tồn tối thiểu' })).toBeInTheDocument()
 
