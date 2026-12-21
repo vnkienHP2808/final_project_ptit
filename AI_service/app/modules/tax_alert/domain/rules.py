@@ -161,6 +161,13 @@ def same_rate(product: dict, treatment: str, rate: Decimal) -> bool:
     return product.get("treatment") == treatment and Decimal(product.get("rate") or 0) == rate
 
 
+def on_a_list(product: dict) -> bool:
+    """The declared rate is one only a list of the law gives: not subject, 0% or 5%."""
+    treatment = product.get("treatment")
+    return treatment in UNTAXED or treatment == "ZERO_RATED" or (
+        treatment == "TAXABLE" and Decimal(product.get("rate") or 0) == Decimal(5))
+
+
 def check_class(cls: ProductClass, product: dict, sources: dict[str, list[str]], reduction_active: bool
                 ) -> CheckedVerdict:
     """The model only classifies (TAX_ALERT_SCAN 19/12: asked for the rate, it applied the reduction and its exclusions
@@ -176,16 +183,60 @@ def check_class(cls: ProductClass, product: dict, sources: dict[str, list[str]],
             rate = REDUCED_RATE
     if same_rate(product, treatment, rate):
         return CheckedVerdict("ok")
+    if cls.group == "rate_10" and on_a_list(product):
+        # rate_10 is "in no list": absence is no ground to take a product off the list rate the business chose
+        # (21/12: medical masks at 5% raised to 8%). The accountant looks at it.
+        return CheckedVerdict("unsure", "absence_only")
     verdict = ProductVerdict(product_id=cls.product_id, verdict="mismatch", suggested_rate=float(rate),
                              suggested_treatment=treatment, basis=cls.basis, reasoning=cls.reasoning)
     return check_verdict(verdict, product, sources)
 
 
-def alert_severity(current: Decimal | None, suggested: Decimal | None, sold_recently: bool) -> str:
-    """Deterministic (§3.2): a gap of 5 points or more on a product sold in the last 30 days is high."""
-    if suggested is None or current is None:
+def due_rate(treatment: str | None, rate: Decimal | None) -> Decimal | None:
+    """The VAT a declared category puts on the invoice: nothing when the goods are not taxed."""
+    if treatment in UNTAXED:
+        return Decimal(0)
+    return None if rate is None else Decimal(rate)
+
+
+LIST_CLAIMS = {"not_subject": "không thuộc diện chịu thuế GTGT", "rate_0": "nhóm thuế suất 0%",
+               "rate_5": "nhóm thuế suất 5%"}
+EXCLUSION_CLAIM = "nhóm hàng không được giảm thuế GTGT"
+
+
+def list_claim(cls: ProductClass) -> str | None:
+    """What a class says the product is listed in, when it rests on a sentence that names goods (prompt
+    tax_alert_verify checks that sentence); None when it rests on being in no list."""
+    if cls.group in LIST_CLAIMS:
+        return LIST_CLAIMS[cls.group]
+    return EXCLUSION_CLAIM if cls.group == "rate_10" and cls.excluded_from_reduction else None
+
+
+class ProductCheck(BaseModel):
+    """The second reading of one alert's basis (prompt tax_alert_verify)."""
+    model_config = ConfigDict(extra="forbid")
+    product_id: int
+    names_product: Literal["yes", "no", "unclear"] = Field(
+        description="yes: câu nguồn nêu đúng loại hàng của sản phẩm; no: không nêu; unclear: thiếu thông tin.")
+    reason: str = Field(description="Một câu: tên nhóm trong câu nguồn và vì sao sản phẩm khớp hay không.")
+
+
+class ProductChecks(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    checks: list[ProductCheck]
+
+
+def alert_severity(current_treatment: str | None, current_rate: Decimal | None, suggested_treatment: str | None,
+                   suggested_rate: Decimal | None, sold_recently: bool) -> str:
+    """Deterministic, by what the error costs (21/12: the gap rule left almost every alert medium). Declaring less
+    than is due means tax arrears and a fine: high on a product sold in the last 30 days, else medium. Declaring more
+    only overcharges the buyer: low. Same rate, other treatment (0% or not subject): medium."""
+    current, suggested = due_rate(current_treatment, current_rate), due_rate(suggested_treatment, suggested_rate)
+    if current is None or suggested is None or suggested_treatment is None:
         return "medium"
-    return "high" if abs(Decimal(current) - Decimal(suggested)) >= GAP_FOR_HIGH and sold_recently else "medium"
+    if suggested > current:
+        return "high" if sold_recently else "medium"
+    return "low" if suggested < current else "medium"
 
 
 def fingerprint(product: dict, suggested_rate: Decimal | None, suggested_treatment: str | None,

@@ -18,7 +18,7 @@ RUN = 6
 ACTIVE = ("query_rewrite.v19", "answer_with_citation.v19", "citation_support.v18", "agent_answer.v8", "agent_revise.v8",
           "agent_check.v1", "agent_tax_scope.v4", "intent_classify.v4", "clarify_question.v2", "missing_info.v1",
           "conversation.v2", "conversation_reply.v2", "agent_action_check.v2", "case_plan.v1", "web_lookup_query.v1",
-          "product_classify.v1", "tax_alert_evaluate.v4", "business_data_read.v2",
+          "product_classify.v1", "tax_alert_evaluate.v4", "tax_alert_verify.v1", "business_data_read.v2",
           # TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES (Báo cáo 9.123): the candidates for v4 / v19
           "query_rewrite.v20", "intent_classify.v5",
           # teacher questions round (Báo cáo 9.133)

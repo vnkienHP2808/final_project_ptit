@@ -13,6 +13,7 @@ from app.modules.tax_alert.domain.rules import (
     check_class,
     check_verdict,
     fingerprint,
+    list_claim,
     matching_tax_category,
     rule_verdict,
     scan_summary,
@@ -102,10 +103,18 @@ def test_ok_and_unsure_pass_through():
 
 
 @pytest.mark.parametrize(("current", "suggested", "sold", "expected"), [
-    ("8", "10", True, "medium"), ("5", "10", True, "high"), ("5", "10", False, "medium"), ("10", "5", True, "high"),
-    ("8", None, True, "medium")])
-def test_severity_is_the_gap_and_recent_sales(current, suggested, sold, expected):
-    assert alert_severity(Decimal(current), Decimal(suggested) if suggested else None, sold) == expected
+    (("TAXABLE", "8"), ("TAXABLE", "10"), True, "high"),     # declared less than is due, sold: arrears and a fine
+    (("TAXABLE", "8"), ("TAXABLE", "10"), False, "medium"),  # declared less, not sold lately
+    (("TAXABLE", "10"), ("TAXABLE", "8"), True, "low"),      # declared more: only the buyer is overcharged
+    (("TAXABLE", "10"), ("TAXABLE", "5"), True, "low"),
+    (("TAXABLE", "8"), ("EXEMPT", "0"), True, "low"),
+    (("EXEMPT", "0"), ("TAXABLE", "5"), True, "high"),
+    (("ZERO_RATED", "0"), ("EXEMPT", "0"), True, "medium"),  # same tax, other treatment
+    (("TAXABLE", "8"), (None, None), True, "medium")])
+def test_severity_is_what_the_error_costs(current, suggested, sold, expected):
+    def rate(value):
+        return None if value is None else Decimal(value)
+    assert alert_severity(current[0], rate(current[1]), suggested[0], rate(suggested[1]), sold) == expected
 
 
 def test_the_fingerprint_changes_with_the_product_or_the_suggestion_only():
@@ -159,6 +168,19 @@ def test_a_class_without_a_real_quote_or_unsure_raises_nothing():
     assert check_class(unknown_quote, product(), SOURCES, True).reason == "citation_not_in_sources"
     assert check_class(klass("unsure"), product(), SOURCES, True).verdict == "unsure"
     assert check_class(klass("rate_10", None), product(), SOURCES, True).reason == "reduction_unknown"
+
+
+@pytest.mark.parametrize(("treatment", "current"), [("TAXABLE", "5"), ("ZERO_RATED", "0"), ("EXEMPT", "0")])
+def test_being_in_no_list_does_not_take_a_product_off_its_list_rate(treatment, current):
+    checked = check_class(klass("rate_10", False), product(treatment=treatment, rate=Decimal(current)), SOURCES, True)
+    assert (checked.verdict, checked.reason) == ("unsure", "absence_only")
+
+
+def test_only_a_class_that_rests_on_a_list_sentence_is_read_again():
+    assert list_claim(klass("rate_5")) == "nhóm thuế suất 5%"
+    assert list_claim(klass("not_subject")) == "không thuộc diện chịu thuế GTGT"
+    assert list_claim(klass("rate_10", True)) == "nhóm hàng không được giảm thuế GTGT"
+    assert list_claim(klass("rate_10", False)) is None and list_claim(klass("rate_10", None)) is None
 
 
 def test_not_subject_matches_either_untaxed_treatment():
