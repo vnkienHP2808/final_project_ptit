@@ -34,10 +34,12 @@ async def test_a_scan_creates_then_sees_again_then_marks_stale(session_factory):
     first = await store.save_scan(None, [1, 2], [finding(1, "f1"), finding(2, "f2")])
     assert first == {"alerts_created": 2, "alerts_updated": 0, "alerts_stale": 0}
     # product 1 is raised again with the same input, product 2 is not (fixed), product 3 was not decided
-    second = await store.save_scan(None, [1, 2], [finding(1, "f1")])
+    again = {**finding(1, "f1"), "confidence": None, "severity": "low"}  # rules of 21/12: severity, no confidence
+    second = await store.save_scan(None, [1, 2], [again])
     assert second == {"alerts_created": 0, "alerts_updated": 1, "alerts_stale": 1}
     items, total = await store.list_alerts("open", None, None, 0, 10)
     assert total == 1 and items[0]["product_id"] == 1 and items[0]["suggested_rate"] == 5.0
+    assert (items[0]["severity"], items[0]["confidence"]) == ("low", None)
     # a product left out of decided_ids (failed batch) keeps its open alert
     assert (await store.save_scan(None, [], []))["alerts_stale"] == 0
     assert (await store.list_alerts("open", None, None, 0, 10))[1] == 1

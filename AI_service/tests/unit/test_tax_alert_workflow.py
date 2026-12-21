@@ -7,7 +7,14 @@ import pytest
 
 from app.config import Settings
 from app.modules.tax_alert.application.ports import AlertNotOpen, ScanDeps
-from app.modules.tax_alert.domain.rules import BasisRef, FeedbackState, ProductClass, ProductClasses
+from app.modules.tax_alert.domain.rules import (
+    BasisRef,
+    FeedbackState,
+    ProductCheck,
+    ProductChecks,
+    ProductClass,
+    ProductClasses,
+)
 from app.modules.tax_alert.workflow import FeedbackRefused, answer_alert, check_product, run_scan, scope_products
 from app.shared.errors import LLMUnavailableError
 
@@ -79,10 +86,11 @@ class Store:
 
 class Gateway:
     def __init__(self, answer):
-        self.answer, self.batches = answer, []
+        self.answer, self.batches, self.tasks = answer, [], []
 
     async def structured_completion(self, task, system, user, schema, **kwargs):
         self.batches.append(user)
+        self.tasks.append((task, kwargs.get("node_name")))
         result = self.answer(len(self.batches))
         if isinstance(result, Exception):
             raise result
@@ -92,6 +100,11 @@ class Gateway:
 def verdict(i, group="rate_10", excluded=None, basis=()):
     return ProductClass(product_id=i, group=group, excluded_from_reduction=excluded,
                         basis=[BasisRef(label=label, quote_index=q) for label, q in basis], reasoning="r")
+
+
+def checks(*answers):
+    return ProductChecks(checks=[ProductCheck(product_id=i, names_product=named, reason=f"lý do {i}")
+                                 for i, named in answers])
 
 
 def deps(rows, store=None, gateway=None, sold=(), **settings):
@@ -124,6 +137,8 @@ async def test_a_checked_model_mismatch_becomes_an_alert_and_the_rest_are_counte
     rows = [product(1, name="Nước sạch"), product(2), product(3), product(4)]
 
     def answer(n):
+        if n == 2:
+            return checks((1, "yes"))
         return ProductClasses(classes=[
             verdict(1, "rate_5", basis=[("C1", 1)]),
             verdict(2, "rate_5", basis=[("C9", 1)]),  # cites a passage that is not in the sources
@@ -131,13 +146,56 @@ async def test_a_checked_model_mismatch_becomes_an_alert_and_the_rest_are_counte
             verdict(4)])  # 10% and no reduction in the sources: the declared 10% is right
     d = deps(rows, gateway=Gateway(answer), sold={1})
     result = await run_scan(d, {"on_date": "2026-11-19"})
-    assert result["model_evaluated"] == 4 and result["model_ok"] == 1
+    assert result["model_evaluated"] == 4 and result["model_ok"] == 1 and result["model_verified"] == 1
     assert [(u["product_id"], u["reason"]) for u in result["unsure"]] == [(2, "citation_not_in_sources"),
                                                                            (3, "model_unsure")]
     (finding,) = d.store.saved[2]
     assert finding["source"] == "llm" and finding["suggested_rate"] == Decimal(5)
-    assert finding["severity"] == "high"  # 5 points and sold in the last 30 days
+    assert finding["confidence"] is None  # no measured confidence for a model alert
+    assert finding["severity"] == "low"  # declared 10%, 5% is due: only the buyer is overcharged
     assert finding["legal_basis"][0]["chunk_id"] == "ch1" and "nước sạch" in finding["legal_basis"][0]["quote"]
+    assert d.gateway.tasks[1] == ("verify", "tax_alert_verify")
+    item = d.gateway.batches[1]
+    assert "nhóm thuế suất 5%" in item and "nước sạch phục vụ sản xuất" in item and "Nước sạch" in item
+
+
+async def test_an_alert_whose_quote_does_not_name_the_goods_is_unsure_not_raised():
+    rows = [product(1, rate=8, name="Vở 96 trang"), product(2, rate=8), product(3, rate=8), product(4, rate=10)]
+
+    def answer(n):
+        if n == 2:
+            return checks((1, "no"), (2, "unclear"), (3, "yes"))
+        return ProductClasses(classes=[verdict(i, "rate_5", basis=[("C1", 1)]) for i in (1, 2, 3)]
+                              + [verdict(4, excluded=False, basis=[("C1", 1)])])  # rests on no list: not re-read
+    d = deps(rows, gateway=Gateway(answer))
+    result = await run_scan(d, {"on_date": "2026-11-19"})
+    assert len(d.gateway.batches) == 2 and result["model_verified"] == 3
+    assert '"product_id": 4' not in d.gateway.batches[1]
+    assert [(u["product_id"], u["reason"], u["reasoning"]) for u in result["unsure"]] == [
+        (1, "basis_no", "lý do 1"), (2, "basis_unclear", "lý do 2")]
+    assert sorted(f["product"]["id"] for f in d.store.saved[2]) == [3]
+
+
+async def test_products_whose_check_failed_are_not_decided_and_no_unchecked_alert_is_raised():
+    rows = [product(1, rate=8), product(2, rate=8)]
+
+    def answer(n):
+        if n == 2:
+            return LLMUnavailableError("down")
+        return ProductClasses(classes=[verdict(i, "rate_5", basis=[("C1", 1)]) for i in (1, 2)])
+    d = deps(rows, gateway=Gateway(answer))
+    result = await run_scan(d, {})
+    assert result["errors"] == [{"code": "verify_failed", "error": "LLMUnavailableError", "product_ids": [1, 2]}]
+    assert d.store.saved[1] == [] and d.store.saved[2] == []
+
+
+async def test_a_check_the_model_left_out_is_an_error():
+    def answer(n):
+        return checks((1, "yes")) if n == 2 else ProductClasses(
+            classes=[verdict(1, "rate_5", basis=[("C1", 1)]), verdict(2, "rate_5", basis=[("C1", 1)])])
+    d = deps([product(1, rate=8), product(2, rate=8)], gateway=Gateway(answer))
+    result = await run_scan(d, {})
+    assert result["errors"] == [{"code": "verify_missing", "product_ids": [2]}] and d.store.saved[1] == [1]
 
 
 async def test_the_model_only_classifies_and_code_applies_the_reduction_of_its_sources():
@@ -233,7 +291,7 @@ async def test_the_form_check_reads_the_rate_from_the_erp_category_it_chose():
     out = await check_product(deps([], MappedStore()), form())
     assert out["verdict"] == "mismatch" and out["rule_code"] == "category_mapping"
     assert (out["suggested_rate"], out["suggested_treatment"], out["suggested_tax_category_id"]) == (5.0, "TAXABLE", 5)
-    assert out["severity"] == "medium" and out["legal_basis"] == [{"legal_document_id": "doc-5"}]
+    assert out["severity"] == "low" and out["legal_basis"] == [{"legal_document_id": "doc-5"}]  # 10% declared, 5% due
     assert (await check_product(deps([], MappedStore()), form(tax_category_id=5)))["verdict"] == "ok"
 
 
@@ -255,11 +313,17 @@ async def test_a_form_without_or_with_an_unknown_tax_category_stays_pending():
     assert (await check_product(deps([]), form(tax_category_id=99)))["rule_code"] == "unknown_tax_category"
 
 
-async def test_a_big_gap_on_a_product_sold_recently_is_high():
-    class TenStore(Store):
-        async def category_mappings(self, on_date):
-            return [{"category_id": 3, "allowed_rates": [0], "legal_document_id": None}]
+async def test_declaring_less_than_is_due_on_a_product_sold_recently_is_high():
+    class MappingStore(Store):
+        def __init__(self, rate):
+            super().__init__()
+            self.rate = rate
 
-    sold = await check_product(deps([], TenStore(), sold={9}), form(id=9))
-    assert sold["severity"] == "high" and sold["suggested_treatment"] == "ZERO_RATED" and sold["legal_basis"] == []
-    assert (await check_product(deps([], TenStore()), form(id=9)))["severity"] == "medium"
+        async def category_mappings(self, on_date):
+            return [{"category_id": 3, "allowed_rates": [self.rate], "legal_document_id": None}]
+
+    under = await check_product(deps([], MappingStore(10), sold={9}), form(id=9, tax_category_id=5))
+    assert under["severity"] == "high" and under["suggested_rate"] == 10.0 and under["legal_basis"] == []
+    assert (await check_product(deps([], MappingStore(10)), form(id=9, tax_category_id=5)))["severity"] == "medium"
+    over = await check_product(deps([], MappingStore(0), sold={9}), form(id=9))
+    assert over["severity"] == "low" and over["suggested_treatment"] == "ZERO_RATED"

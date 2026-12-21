@@ -1,4 +1,4 @@
--- Generated from AI_service Alembic revision 0017. Do not edit by hand.
+-- Generated from AI_service Alembic revision 0019. Do not edit by hand.
 -- For an EMPTY AI database only; existing installations must use alembic upgrade head.
 -- Requires PostgreSQL with pgvector. Never execute against the ERP database.
 BEGIN;
@@ -1043,6 +1043,16 @@ CREATE TABLE chat_files (
 CREATE INDEX ix_chat_files_session_id ON chat_files (session_id);
 
 UPDATE alembic_version SET version_num='0017' WHERE alembic_version.version_num = '0016';
+
+-- Running upgrade 0017 -> 0018
+
+UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017';
+
+-- Running upgrade 0018 -> 0019
+
+ALTER TABLE tax_alerts ALTER COLUMN confidence DROP NOT NULL;
+
+UPDATE alembic_version SET version_num='0019' WHERE alembic_version.version_num = '0018';
 
 COMMIT;
 

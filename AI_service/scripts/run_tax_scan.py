@@ -67,8 +67,9 @@ async def main() -> None:
         result["findings"] = [finding_row(f) for f in dry.findings]
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-    print(json.dumps({k: result[k] for k in ("scanned", "rule_ok", "model_evaluated", "model_ok", "alerts_created",
-                                             "model_calls", "cost_usd")}, ensure_ascii=False))
+    keys = ("scanned", "rule_ok", "model_evaluated", "model_ok", "model_verified", "alerts_created", "model_calls",
+            "cost_usd")
+    print(json.dumps({k: result[k] for k in keys}, ensure_ascii=False))
     print("unsure", len(result["unsure"]), "errors", [(e["code"], e.get("error"), len(e["product_ids"]))
                                                       for e in result["errors"]])
 

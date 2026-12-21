@@ -387,7 +387,7 @@ class TaxAlert(Base):
     input_fingerprint: Mapped[str | None] = mapped_column(String(64))
     input_snapshot: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     severity: Mapped[str] = mapped_column(String(20))  # high, medium, low
-    confidence: Mapped[float] = mapped_column(Float)
+    confidence: Mapped[float | None] = mapped_column(Float)  # NULL: model alert, no measured confidence (0019)
     source: Mapped[str] = mapped_column(String(20))  # rule | llm
     legal_basis: Mapped[list[dict]] = mapped_column(JSONB, default=list)
     reasoning: Mapped[str | None] = mapped_column(Text)
