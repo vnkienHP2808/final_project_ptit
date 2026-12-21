@@ -459,6 +459,20 @@
         "title": "Body_extract_route_ai_product_import_extract_post",
         "type": "object"
       },
+      "Body_inspect_upload_ai_documents_inspect_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_upload_ai_documents_inspect_post",
+        "type": "object"
+      },
       "Body_upload_chat_file_ai_chat__session_id__files_post": {
         "properties": {
           "file": {
@@ -2098,6 +2112,44 @@
         "title": "DocumentIngestRequest",
         "type": "object"
       },
+      "DocumentInspection": {
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/DocumentSuggestion"
+          },
+          "readable": {
+            "title": "Readable",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "source": {
+            "enum": [
+              "text",
+              "filename",
+              "none"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fields",
+          "source",
+          "readable"
+        ],
+        "title": "DocumentInspection",
+        "type": "object"
+      },
       "DocumentJobCreated": {
         "properties": {
           "document_id": {
@@ -2247,6 +2299,93 @@
           "reason"
         ],
         "title": "DocumentMetadataPatch",
+        "type": "object"
+      },
+      "DocumentSuggestion": {
+        "description": "Metadata read from a file before it is uploaded (ingestion/inspect.py); every field is a suggestion.",
+        "properties": {
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
+          },
+          "document_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "issued_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued Date"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "DocumentSuggestion",
         "type": "object"
       },
       "ExpertReviewRequest": {
@@ -6568,6 +6707,48 @@
           }
         },
         "summary": "Ingest Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/ai/documents/inspect": {
+      "post": {
+        "description": "Suggest the upload form's fields from the file itself (number, type, title, issuer, dates). Nothing is stored\nand no model is called; the reviewer checks every field before uploading.",
+        "operationId": "inspect_upload_ai_documents_inspect_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_upload_ai_documents_inspect_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentInspection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect Upload",
         "tags": [
           "documents"
         ]
