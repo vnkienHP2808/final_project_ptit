@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 
 import sqlalchemy as sa
-from alembic import op
+from alembic import context, op
 
 revision = "0018"
 down_revision = "0017"
@@ -27,6 +27,8 @@ def changes() -> dict[str, list[str]]:
 
 
 def upgrade() -> None:
+    if context.is_offline_mode():  # `upgrade --sql` builds an empty database: no passage to date
+        return
     bind = op.get_bind()
     for day, ids in changes().items():
         bind.execute(sa.text("UPDATE legal_chunks SET effective_to = :day "
@@ -36,6 +38,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if context.is_offline_mode():
+        return
     bind = op.get_bind()
     for day, ids in changes().items():
         bind.execute(sa.text("UPDATE legal_chunks SET effective_to = NULL "

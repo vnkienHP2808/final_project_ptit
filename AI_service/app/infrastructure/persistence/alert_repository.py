@@ -84,6 +84,7 @@ class SqlAlchemyAlertStore:
                 if key in by_key:
                     alert = by_key[key]
                     alert.last_detected_at, alert.job_id, alert.severity = now, job_id, f["severity"]
+                    alert.confidence = f["confidence"]
                     updated += 1
                     continue
                 alert = TaxAlert(
@@ -123,7 +124,8 @@ class SqlAlchemyAlertStore:
             total = await session.scalar(select(func.count()).select_from(TaxAlert).where(*filters))
             alerts = (await session.scalars(
                 select(TaxAlert).where(*filters)
-                .order_by((TaxAlert.severity == "high").desc(), TaxAlert.last_detected_at.desc(), TaxAlert.id)
+                .order_by((TaxAlert.severity == "high").desc(), (TaxAlert.severity == "low").asc(),
+                          TaxAlert.last_detected_at.desc(), TaxAlert.id)
                 .offset(offset).limit(limit))).all()
         return [as_dict(a) for a in alerts], int(total or 0)
 
