@@ -28,6 +28,8 @@ ACTIVE = ("query_rewrite.v19", "answer_with_citation.v19", "citation_support.v18
           "agent_tax_scope.v5",
           # v6 (Báo cáo 9.139): v4 and when the invoice is made
           "agent_tax_scope.v6",
+          # v7 (22/12): a question on the rate or class of one item keeps only the area asked
+          "agent_tax_scope.v7",
           # v10 (Báo cáo 9.151): missing only for what was asked, missing_related for the rest
           "agent_answer.v10", "agent_revise.v10")
 FRAGMENTS = {"legal_query.v1": LEGAL_QUERY_RULE}
