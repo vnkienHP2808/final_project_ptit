@@ -8,7 +8,7 @@ const KEY_HINT = 'Enter để gửi · Shift + Enter xuống dòng'
 
 /**
  * Question input for the assistant (Enter sends, Shift+Enter new line). Kiểu Claude: một khung bo tròn, ô nhập một dòng
- * tự cao theo nội dung, nút gửi tròn nằm trong khung (cuối hàng công cụ nếu có). Gợi ý phím chỉ dành cho trình đọc màn hình; `hint`/`tools` khi
+ * tự cao theo nội dung, nút gửi tròn nằm trong khung. Gợi ý phím chỉ dành cho trình đọc màn hình; `hint`/`tools` khi
  * truyền vào thì hiện thành một hàng nhỏ dưới ô nhập.
  */
 export interface ComposerProps {
@@ -65,9 +65,10 @@ export function Composer({
     el.style.height = full ? `${Math.min(full, COMPOSER_MAX_HEIGHT)}px` : ''
     el.style.overflowY = full > COMPOSER_MAX_HEIGHT ? 'auto' : 'hidden'
   }, [v])
-  // Có hàng công cụ thì nút gửi nằm cuối hàng đó (đính kèm bên trái, gửi bên phải), ô nhập chiếm trọn hàng trên;
-  // không có thì nút gửi nằm cạnh ô nhập như cũ.
-  const hasBar = Boolean(tools || hint)
+  // Chỉ có nút công cụ (đính kèm): một hàng duy nhất, đính kèm bên trái, ô nhập giữa, gửi bên phải.
+  // Có thêm chữ gợi ý: ô nhập trọn hàng trên, hàng dưới gồm công cụ, gợi ý và nút gửi.
+  const hasBar = Boolean(hint)
+  const inlineTools = tools && !hint
   const sendButton = (
     <button
       type='submit'
@@ -80,13 +81,16 @@ export function Composer({
   )
   return (
     <form
-      className={hasBar ? 'sb-composer sb-composer--with-bar' : 'sb-composer'}
+      className={
+        'sb-composer' + (hasBar ? ' sb-composer--with-bar' : '') + (inlineTools ? ' sb-composer--with-tools' : '')
+      }
       onSubmit={(e) => {
         e.preventDefault()
         send()
       }}
     >
       <div className='sb-composer__row'>
+        {inlineTools && <div className='sb-composer__tools'>{tools}</div>}
         <textarea
           ref={setRef}
           rows={1}
