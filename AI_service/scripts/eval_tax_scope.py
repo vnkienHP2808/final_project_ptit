@@ -1,5 +1,5 @@
-"""Score the step that names the taxes a question touches (prompt agent_tax_scope) on 97 labelled questions, without
-searching or answering: the supermarket set (47) and golden_qa (50).
+"""Score the step that names the taxes a question touches (prompt agent_tax_scope) on 107 labelled questions, without
+searching or answering: the supermarket set (47), golden_qa (50) and the rates of one item (10).
 
     python scripts/eval_tax_scope.py                                 # free: the questions and their labels
     python scripts/eval_tax_scope.py --confirm-paid --out FILE       # PAID: one small model call per question and run
@@ -32,6 +32,10 @@ def load_cases() -> list[dict]:
         if line.strip():
             q = json.loads(line)
             cases.append({"id": q["id"], "question": q["query"], "company": {}, "labels": sorted(q["tax_types"])})
+    # 22/12: questions on the rate or class of one item; an area outside "allowed" is extra (prompt v7)
+    rates = json.loads((ROOT / "tests/eval/product_rate_scope.v1.json").read_text(encoding="utf-8"))
+    cases += [{"id": q["id"], "question": q["query"], "company": rates["company_context"], "labels": ["VAT"],
+               "allowed": q["allowed"]} for q in rates["questions"]]
     return cases
 
 
@@ -50,6 +54,12 @@ def summary(cases: list[dict], runs: list[dict[str, dict]]) -> dict:
             "areas_per_question": round(sum(len(g) for _, g in rows) / max(1, len(rows)), 2),
             "extra_taxes_per_question": round(sum(len((g & TAXES) - w) for w, g in taxed) / max(1, len(taxed)), 2),
             "off_topic_with_an_area": [sum(bool(run[i].get("areas")) for i in off), len(off)],
+            "rate_questions_without_extra": [sum(not set(run[c["id"]].get("areas") or {}) - set(c["allowed"])
+                                                 for c in cases if "allowed" in c and c["id"] in run),
+                                             sum("allowed" in c and c["id"] in run for c in cases)],
+            "rate_questions_extra_areas": {c["id"]: sorted(set(run[c["id"]].get("areas") or {}) - set(c["allowed"]))
+                                           for c in cases if "allowed" in c and c["id"] in run
+                                           and set(run[c["id"]].get("areas") or {}) - set(c["allowed"])},
             "missed": [c["id"] for c in cases if c["id"] in run
                        and not (set(c["labels"]) & TAXES) <= set(run[c["id"]].get("areas") or {})]})
     if len(runs) > 1:
@@ -64,7 +74,7 @@ def summary(cases: list[dict], runs: list[dict[str, dict]]) -> dict:
 async def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--confirm-paid", action="store_true", help="acknowledge that this run spends model budget")
-    parser.add_argument("--version", choices=["v1", "v2", "v3", "v4", "v5"], default="v4")
+    parser.add_argument("--version", choices=["v1", "v2", "v3", "v4", "v5", "v6", "v7"], default="v4")
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--max-cost", type=float, default=0.08, help="stop when this many USD are spent")
     parser.add_argument("--ids", nargs="*", help="only these questions")
@@ -86,7 +96,8 @@ async def main(argv: list[str] | None = None) -> int:
 
     gateway = LLMGateway(get_settings().model_copy(update={"langsmith_tracing": False}))
     codes = "\n".join(f"- {code}: {DESCRIPTIONS[code]}" for code in ALL_CODES if code != "OTHER")
-    schema = {"v3": TaxReview, "v4": ItemReview, "v5": ItemLawReview}.get(args.version, TaxScope)
+    schema = {"v3": TaxReview, "v4": ItemReview, "v5": ItemLawReview, "v6": ItemReview, "v7": ItemReview}.get(
+        args.version, TaxScope)
     limit, cost = asyncio.Semaphore(4), 0.0
 
     async def one(case: dict) -> dict | None:
