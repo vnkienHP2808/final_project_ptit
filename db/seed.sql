@@ -19812,12 +19812,13 @@ WHERE NOT EXISTS (
 INSERT INTO stock_movements (variant_id, warehouse_id, type, quantity, reference_type,
     note, created_by, created_at)
 SELECT v.id, w.id, 'IN',
-    GREATEST(
+    -- CEIL: số lượng là đơn vị đếm (lon, chai, gói), không để lẻ như 25,5 lon.
+    CEIL(GREATEST(
         ROUND(v.minimum_stock * 4),
         12::numeric,
         COALESCE(sold.qty, 0) * 0.25 - COALESCE(net.qty, 0),
         ROUND(v.minimum_stock * 1.25) - COALESCE(net.qty, 0)
-    ),
+    )),
     'OPENING', 'Tồn đầu kỳ 01/08/2026', u.id, TIMESTAMP '2026-08-01 01:00:00'
 FROM product_variants v
 CROSS JOIN (SELECT id FROM warehouses WHERE is_default = true LIMIT 1) w
