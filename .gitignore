@@ -71,6 +71,8 @@ AI_service/.test-tmp*/
 docs/
 doc/
 *.md
+# README hướng dẫn chạy ở gốc repo thì commit.
+!/README.md
 *.markdown
 *.mdx
 *.rst

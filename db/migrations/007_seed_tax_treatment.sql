@@ -15,4 +15,11 @@ FROM (VALUES ('VAT 0%', 0.00, 'ZERO_RATED'),
              ('KCT - Không chịu thuế GTGT', 0.00, 'EXEMPT')) AS s(name, rate, treatment)
 WHERE t.name = s.name AND t.rate = s.rate AND t.tax_type = 'VAT' AND t.treatment = 'UNCLASSIFIED';
 
+-- Hồ sơ thuế của công ty demo (Công ty TNHH, kê khai GTGT theo phương pháp khấu trừ): Trợ lý AI và dashboard
+-- (doanh thu chưa gồm VAT) đọc từ đây. Chỉ đổi khi còn 'UNKNOWN', không ghi đè hồ sơ người dùng đã khai.
+UPDATE company_info
+SET business_type = 'COMPANY', vat_method = 'DEDUCTION',
+    main_industry = COALESCE(main_industry, 'Bán lẻ hàng tiêu dùng tổng hợp (siêu thị mini)')
+WHERE id = 1 AND business_type = 'UNKNOWN' AND vat_method = 'UNKNOWN';
+
 COMMIT;
