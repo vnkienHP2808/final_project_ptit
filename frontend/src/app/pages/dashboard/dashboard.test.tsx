@@ -51,7 +51,9 @@ const REVENUE: RevenueSummary = {
   staffCost: 20_000_000,
   profit: 35_500_000,
   orderCount: 42,
-  previous: { fromDate: '2026-10-01', toDate: '2026-10-15', revenue: 100_000_000, profit: 30_000_000, orderCount: 30 }
+  previous: { fromDate: '2026-10-01', toDate: '2026-10-15', revenue: 100_000_000, profit: 30_000_000, orderCount: 30 },
+  revenueIncludesVat: false,
+  vatMethod: 'DEDUCTION'
 }
 
 const INVENTORY: InventorySummary = {
@@ -91,7 +93,9 @@ const CHART: RevenueChart = {
   points: [
     { date: '2026-11-01', revenue: 10_000_000, profit: 3_000_000, orderCount: 4 },
     { date: '2026-11-02', revenue: 12_000_000, profit: 4_000_000, orderCount: 5 }
-  ]
+  ],
+  revenueIncludesVat: false,
+  vatMethod: 'DEDUCTION'
 }
 
 const STAFF: StaffCost = { month: '2026-11', employeeCount: 8, totalCost: 20_000_000, estimated: true }
@@ -207,6 +211,36 @@ describe('số liệu', () => {
     expect(within(card).getByText('25,5% so với kỳ trước')).toBeInTheDocument()
     expect(within(card).getByText('+5.500.000 đ so với kỳ trước')).toBeInTheDocument()
     expect(within(card).getByText('01/11/2026 – 15/11/2026')).toBeInTheDocument()
+    await waitLoaded()
+  })
+
+  it('doanh thu có dấu * và ghi chú gồm hay chưa gồm VAT theo phương pháp kê khai GTGT', async () => {
+    renderPage()
+    const card = block(BLOCK.revenue)
+    expect(await within(card).findByText('Doanh thu *')).toBeInTheDocument()
+    expect(
+      within(card).getByText(/\* Doanh thu chưa gồm thuế GTGT \(kê khai theo phương pháp khấu trừ/)
+    ).toBeInTheDocument()
+    const chart = block(BLOCK.chart)
+    expect(within(chart).getByText('Doanh thu *')).toBeInTheDocument()
+    expect(
+      within(chart).getByText(/\* Doanh thu chưa gồm thuế GTGT \(kê khai theo phương pháp khấu trừ/)
+    ).toBeInTheDocument()
+    await waitLoaded()
+  })
+
+  it('phương pháp trực tiếp trên doanh thu: ghi chú doanh thu đã gồm VAT; chưa khai thì nhắc cập nhật hồ sơ thuế', async () => {
+    svc.getRevenue.mockImplementation(() => ok({ ...REVENUE, revenueIncludesVat: true, vatMethod: 'DIRECT' }))
+    svc.getRevenueChart.mockImplementation(() => ok({ ...CHART, revenueIncludesVat: false, vatMethod: 'UNKNOWN' }))
+    renderPage()
+    expect(
+      await within(block(BLOCK.revenue)).findByText(
+        /\* Doanh thu đã gồm thuế GTGT \(kê khai theo phương pháp trực tiếp/
+      )
+    ).toBeInTheDocument()
+    expect(
+      await within(block(BLOCK.chart)).findByText(/Hồ sơ thuế chưa chọn phương pháp tính thuế GTGT/)
+    ).toBeInTheDocument()
     await waitLoaded()
   })
 

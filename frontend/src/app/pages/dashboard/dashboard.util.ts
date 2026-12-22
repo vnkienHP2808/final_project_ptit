@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import type { DashboardPeriod } from '@/shared/types/dashboard.type'
+import type { DashboardPeriod, RevenueChart, RevenueSummary } from '@/shared/types/dashboard.type'
 
 const PERIOD_LABELS: Record<DashboardPeriod, string> = {
   TODAY: 'Hôm nay',
@@ -42,6 +42,16 @@ const formatPercent = (value: number) => `${formatDecimal(value * 100, 1)}%`
 const calcChangeRate = (current: number, previous: number): number | null =>
   previous > 0 ? (current - previous) / previous : null
 
+// Ghi chú dấu * cạnh "Doanh thu": doanh thu có gồm thuế GTGT không, theo phương pháp kê khai GTGT của công ty.
+// Khấu trừ: chưa gồm VAT (tiền thuế trên hóa đơn là khoản thu hộ phải nộp lại); trực tiếp trên doanh thu: đã gồm VAT.
+const revenueVatNote = (data: Pick<RevenueSummary | RevenueChart, 'revenueIncludesVat' | 'vatMethod'>): string => {
+  if (data.revenueIncludesVat)
+    return '* Doanh thu đã gồm thuế GTGT (kê khai theo phương pháp trực tiếp trên doanh thu).'
+  if (data.vatMethod === 'DEDUCTION')
+    return '* Doanh thu chưa gồm thuế GTGT (kê khai theo phương pháp khấu trừ, tiền thuế trên hóa đơn là khoản phải nộp lại).'
+  return '* Doanh thu chưa gồm thuế GTGT. Hồ sơ thuế chưa chọn phương pháp tính thuế GTGT, cập nhật ở trang Thông tin doanh nghiệp.'
+}
+
 export {
   PERIOD_LABELS,
   PERIOD_OPTIONS,
@@ -49,5 +59,6 @@ export {
   formatDashboardDate,
   formatDecimal,
   formatPercent,
-  formatPeriodRange
+  formatPeriodRange,
+  revenueVatNote
 }

@@ -34,7 +34,8 @@ class DashboardCacheSerializationTest {
                         new BigDecimal("100"), new BigDecimal("500"), 5L,
                         new RevenueSummaryResponse.PreviousPeriodResponse(
                                 LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 12),
-                                new BigDecimal("900"), new BigDecimal("450"), 4L)),
+                                new BigDecimal("900"), new BigDecimal("450"), 4L),
+                        false, "DEDUCTION"),
                 new InventorySummaryResponse(new BigDecimal("2000"), 1,
                         List.of(new InventorySummaryResponse.LowStockItemResponse(
                                 1L, "SKU-1", "Biến thể 1", "Sản phẩm 1",
@@ -52,7 +53,8 @@ class DashboardCacheSerializationTest {
                                         LocalDate.of(2026, 10, 11), BigDecimal.ZERO, BigDecimal.ZERO, 0L),
                                 new RevenueChartResponse.DailyPointResponse(
                                         LocalDate.of(2026, 10, 12), new BigDecimal("100"),
-                                        new BigDecimal("60"), 1L))),
+                                        new BigDecimal("60"), 1L)),
+                        false, "DEDUCTION"),
                 new StaffCostResponse(YearMonth.of(2026, 10), 10L, new BigDecimal("50000000"), false));
 
         for (Object dto : dtos) {

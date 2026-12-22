@@ -15,7 +15,7 @@ import type { RevenueChart } from '@/shared/types/dashboard.type'
 import { formatNumber } from '@/shared/utils/number.util'
 import type { DashboardResource } from '../../hooks/use-dashboard'
 import useChartColors from '../../hooks/use-chart-colors'
-import { formatPeriodRange } from '../../dashboard.util'
+import { formatPeriodRange, revenueVatNote } from '../../dashboard.util'
 import { BlockError, BlockLoading } from '../block-state'
 
 interface RevenueChartCardProps {
@@ -53,7 +53,7 @@ const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
         <div>
           <div className='mb-3 flex flex-wrap gap-2 text-xs'>
             <div className='bg-status-info-bg text-status-info-fg rounded-control px-3 py-1.5'>
-              <span>Doanh thu</span>
+              <span>Doanh thu *</span>
               <span className='sb-num ml-1 font-semibold'>{formatMoney(Number(data.totalRevenue))}</span>
             </div>
             <div
@@ -168,6 +168,7 @@ const RevenueChartCard = ({ resource, onRetry }: RevenueChartCardProps) => {
               Lợi nhuận
             </span>
           </div>
+          <div className='text-text-muted mt-1 text-xs'>{revenueVatNote(data)}</div>
           <div className='text-text-muted mt-1 text-xs'>
             Lợi nhuận đã trừ giá vốn và chi phí nhân sự phân bổ theo ngày (tháng chưa chốt lương tạm tính theo lương cơ
             bản)

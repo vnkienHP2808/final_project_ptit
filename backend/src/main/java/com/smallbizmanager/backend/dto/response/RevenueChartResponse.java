@@ -15,7 +15,10 @@ public record RevenueChartResponse(
     // Lợi nhuận cả kỳ, tính cùng công thức với thẻ doanh thu: doanh thu - giá vốn - chi phí nhân sự
     BigDecimal totalProfit,
     long totalOrders,
-    List<DailyPointResponse> points
+    List<DailyPointResponse> points,
+    // Doanh thu có gồm thuế GTGT không, cùng quy tắc với thẻ doanh thu (RevenueSummaryResponse)
+    boolean revenueIncludesVat,
+    String vatMethod
 ) {
     // date là ngày của điểm (granularity = DAY) hoặc ngày đầu của tháng trong kỳ (granularity = MONTH)
     public record DailyPointResponse(

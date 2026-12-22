@@ -5,7 +5,7 @@ import type { DateRange } from '@/shared/design-system'
 import type { DashboardPeriod, PreviousPeriod, RevenueSummary } from '@/shared/types/dashboard.type'
 import { formatNumber } from '@/shared/utils/number.util'
 import type { CustomRange, DashboardResource } from '../../hooks/use-dashboard'
-import { PERIOD_OPTIONS, calcChangeRate, formatPercent, formatPeriodRange } from '../../dashboard.util'
+import { PERIOD_OPTIONS, calcChangeRate, formatPercent, formatPeriodRange, revenueVatNote } from '../../dashboard.util'
 import GroupedSelect from '../_ui/grouped-select'
 import { BlockError, BlockLoading } from '../block-state'
 
@@ -157,7 +157,7 @@ const RevenueSummaryCard = ({
 
           <div className='app-dashboard-stats'>
             <StatCard
-              label='Doanh thu'
+              label='Doanh thu *'
               icon='arrow-up'
               value={<Money value={Number(data.revenue)} compact />}
               delta={revenueChange.delta}
@@ -187,6 +187,8 @@ const RevenueSummaryCard = ({
           </div>
 
           <p className='text-text-muted mt-3 text-xs leading-relaxed'>
+            {revenueVatNote(data)}
+            <br />
             Lợi nhuận = doanh thu − giá vốn − chi phí nhân sự. Tháng chưa chốt lương sẽ được tạm tính theo lương cơ bản.
           </p>
         </div>

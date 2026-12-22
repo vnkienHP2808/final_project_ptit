@@ -2,6 +2,7 @@ package com.smallbizmanager.backend.service;
 
 import java.text.Normalizer;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,7 +50,9 @@ public class CompanyService {
         return toResponse(companyInfoRepository.save(company));
     }
 
-    // Hồ sơ thuế dùng chung cho Trợ lý AI (loại hình, phương pháp GTGT, ngành nghề chính)
+    // Hồ sơ thuế dùng chung cho Trợ lý AI (loại hình, phương pháp GTGT, ngành nghề chính).
+    // Đổi phương pháp GTGT thì doanh thu dashboard đổi cách tính (gồm/không gồm VAT) nên xóa cache dashboard.
+    @CacheEvict(cacheNames = "dashboard", allEntries = true)
     @Transactional
     public CompanyResponse updateTaxProfile(Long id, UpdateTaxProfileRequest request) {
 

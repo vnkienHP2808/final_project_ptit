@@ -44,12 +44,14 @@ components:
         period: { $ref: '#/components/schemas/DashboardPeriod' }
         fromDate: { type: string, format: date }
         toDate: { type: string, format: date }
-        revenue: { type: number, description: "Doanh thu thuần (VND)" }
+        revenue: { type: number, description: "Doanh thu thuần (VND); gồm hay chưa gồm thuế GTGT xem revenueIncludesVat" }
         cogs: { type: number, description: "Giá vốn hàng bán (VND)" }
         staffCost: { type: number, description: "Chi phí nhân sự trong kỳ (VND)" }
         profit: { type: number, description: "revenue - cogs - staffCost (VND)" }
         orderCount: { type: integer, format: int64, description: "Số hóa đơn COMPLETED" }
         previous: { $ref: '#/components/schemas/PreviousPeriodResponse' }
+        revenueIncludesVat: { type: boolean, description: "true khi công ty kê khai GTGT trực tiếp trên doanh thu (doanh thu gồm VAT); false khi khấu trừ hoặc chưa khai (doanh thu = tổng tiền hóa đơn − thuế GTGT)" }
+        vatMethod: { type: string, enum: [DEDUCTION, DIRECT, UNKNOWN], description: "Phương pháp tính thuế GTGT trong hồ sơ thuế công ty" }
     LowStockItem:
       type: object
       properties:
@@ -116,6 +118,8 @@ components:
         points:
           type: array
           items: { $ref: '#/components/schemas/DailyRevenuePoint' }
+        revenueIncludesVat: { type: boolean, description: "Như RevenueSummaryResponse.revenueIncludesVat" }
+        vatMethod: { type: string, enum: [DEDUCTION, DIRECT, UNKNOWN] }
     StaffCostResponse:
       type: object
       properties:
