@@ -8,7 +8,7 @@ const KEY_HINT = 'Enter để gửi · Shift + Enter xuống dòng'
 
 /**
  * Question input for the assistant (Enter sends, Shift+Enter new line). Kiểu Claude: một khung bo tròn, ô nhập một dòng
- * tự cao theo nội dung, nút gửi tròn nằm trong khung. Gợi ý phím chỉ dành cho trình đọc màn hình; `hint`/`tools` khi
+ * tự cao theo nội dung, nút gửi tròn nằm trong khung (cuối hàng công cụ nếu có). Gợi ý phím chỉ dành cho trình đọc màn hình; `hint`/`tools` khi
  * truyền vào thì hiện thành một hàng nhỏ dưới ô nhập.
  */
 export interface ComposerProps {
@@ -65,9 +65,22 @@ export function Composer({
     el.style.height = full ? `${Math.min(full, COMPOSER_MAX_HEIGHT)}px` : ''
     el.style.overflowY = full > COMPOSER_MAX_HEIGHT ? 'auto' : 'hidden'
   }, [v])
+  // Có hàng công cụ thì nút gửi nằm cuối hàng đó (đính kèm bên trái, gửi bên phải), ô nhập chiếm trọn hàng trên;
+  // không có thì nút gửi nằm cạnh ô nhập như cũ.
+  const hasBar = Boolean(tools || hint)
+  const sendButton = (
+    <button
+      type='submit'
+      className='sb-composer__send'
+      disabled={!v.trim() || busy || disabled}
+      aria-label='Gửi câu hỏi'
+    >
+      {busy ? <span className='sb-spinner' style={{ width: 14, height: 14 }} /> : <Icon name='arrow-up' size={16} />}
+    </button>
+  )
   return (
     <form
-      className='sb-composer'
+      className={hasBar ? 'sb-composer sb-composer--with-bar' : 'sb-composer'}
       onSubmit={(e) => {
         e.preventDefault()
         send()
@@ -90,24 +103,14 @@ export function Composer({
             }
           }}
         />
-        <button
-          type='submit'
-          className='sb-composer__send'
-          disabled={!v.trim() || busy || disabled}
-          aria-label='Gửi câu hỏi'
-        >
-          {busy ? (
-            <span className='sb-spinner' style={{ width: 14, height: 14 }} />
-          ) : (
-            <Icon name='arrow-up' size={16} />
-          )}
-        </button>
+        {!hasBar && sendButton}
       </div>
-      {(tools || hint) && (
+      {hasBar && (
         <div className='sb-composer__bar'>
           {/* nút công cụ nằm ngoài phần gợi ý: phần gợi ý cắt chữ tràn (overflow: hidden), cắt luôn viền focus của nút */}
           {tools}
           <span className='sb-composer__hint'>{hint}</span>
+          {sendButton}
         </div>
       )}
       <span id={hintId} className='sr-only'>
