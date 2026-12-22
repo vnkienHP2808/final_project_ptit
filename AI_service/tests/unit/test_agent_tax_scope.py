@@ -479,6 +479,21 @@ def test_v6_runs_the_item_checklist_of_v4():
     assert SCOPE_REVIEWS["v6"] is SCOPE_REVIEWS["v4"]
 
 
+def test_v7_keeps_v6_and_limits_a_question_on_the_rate_of_one_item():
+    # 22/12: "is the VAT of Pepsi right?" was answered with CIT revenue and the time of the invoice as well
+    from app.prompts.registry import render_prompt
+
+    v6, _ = render_prompt("agent_tax_scope", "v6", codes="-", company="{}", question="Q")
+    v7, _ = render_prompt("agent_tax_scope", "v7", codes="-", company="{}", question="Q")
+    added = [line for line in v7.splitlines() if line not in v6.splitlines()]
+    assert added[0].startswith("- Câu hỏi chỉ hỏi thuế suất") and "mọi lĩnh vực khác là \"no\"" in " ".join(added)
+    assert "mọi bước ghi chuỗi rỗng" in " ".join(added)
+    # every line of v6 is still there, in the same order (the step 5 line only goes on)
+    kept = [line for line in v7.splitlines() if line not in added]
+    assert [line for line in v6.splitlines() if line in kept] == kept
+    assert SCOPE_REVIEWS["v7"] is SCOPE_REVIEWS["v4"]
+
+
 class Companions(AreaSearches):
     """Every passage found brings the heading of its own document along, as an annex does."""
 
