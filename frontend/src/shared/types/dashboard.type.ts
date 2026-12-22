@@ -28,6 +28,8 @@ interface PreviousPeriod {
   orderCount: number
 }
 
+type VatMethod = 'DEDUCTION' | 'DIRECT' | 'UNKNOWN'
+
 interface RevenueSummary {
   period: DashboardPeriod
   fromDate: string
@@ -38,6 +40,9 @@ interface RevenueSummary {
   profit: number
   orderCount: number
   previous: PreviousPeriod | null
+  // Doanh thu có gồm thuế GTGT không, theo phương pháp kê khai GTGT trong hồ sơ thuế công ty
+  revenueIncludesVat?: boolean
+  vatMethod?: VatMethod
 }
 
 interface LowStockItem {
@@ -94,6 +99,8 @@ interface RevenueChart {
   totalProfit: number
   totalOrders: number
   points: DailyRevenuePoint[]
+  revenueIncludesVat?: boolean
+  vatMethod?: VatMethod
 }
 
 interface StaffCost {

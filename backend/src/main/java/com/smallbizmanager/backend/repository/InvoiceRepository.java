@@ -67,10 +67,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
 
     // Query native nhận String để tránh Hibernate bind enum thành số thứ tự.
     // Doanh thu thuần trong kỳ: SALE cộng, RETURN trừ (chỉ hóa đơn COMPLETED).
+    // includeVat = false (kê khai GTGT theo phương pháp khấu trừ): bỏ tiền thuế GTGT của hóa đơn,
+    // vì đó là khoản thu hộ phải nộp lại; true (trực tiếp trên doanh thu): lấy cả tổng tiền khách trả.
     @Query(value = """
-            SELECT COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN i.total_amount
-                                     WHEN i.type = 'RETURN' THEN -i.total_amount
-                                     ELSE 0 END), 0)
+            SELECT COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN 1
+                                     WHEN i.type = 'RETURN' THEN -1
+                                     ELSE 0 END
+                                * (i.total_amount - CASE WHEN :includeVat THEN 0
+                                                         ELSE COALESCE(i.tax_amount, 0) END)), 0)
             FROM invoices i
             WHERE i.status = :completed
               AND i.created_at >= :from
@@ -79,7 +83,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
     BigDecimal sumNetRevenue(
             @Param("from") Instant from,
             @Param("to") Instant to,
-            @Param("completed") String completed);
+            @Param("completed") String completed,
+            @Param("includeVat") boolean includeVat);
 
     // Số đơn bán hoàn thành trong kỳ; hóa đơn trả hàng không tính vào orderCount.
     @Query(value = """
@@ -112,7 +117,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
             @Param("to") Instant to,
             @Param("completed") String completed);
 
-    // Doanh thu + giá vốn từng ngày. Tính doanh thu theo từng hóa đơn trước rồi mới
+    // Doanh thu + giá vốn từng ngày (includeVat như sumNetRevenue). Tính doanh thu theo từng hóa đơn trước rồi mới
     // cộng theo ngày để hóa đơn nhiều dòng không bị nhân đôi doanh thu.
     // created_at lưu UTC nên quy về ngày +07 khi group.
     @Query(value = """
@@ -124,9 +129,11 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
                 SELECT i.id AS invoiceId,
                        i.type AS type,
                        CAST((i.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS DATE) AS day,
-                       CASE WHEN i.type = 'SALE' THEN i.total_amount
-                            WHEN i.type = 'RETURN' THEN -i.total_amount
-                            ELSE 0 END AS revenue,
+                       CASE WHEN i.type = 'SALE' THEN 1
+                            WHEN i.type = 'RETURN' THEN -1
+                            ELSE 0 END
+                       * (i.total_amount - CASE WHEN :includeVat THEN 0
+                                                ELSE COALESCE(i.tax_amount, 0) END) AS revenue,
                        COALESCE(SUM(CASE WHEN i.type = 'SALE' THEN ii.quantity * COALESCE(ii.unit_cost, pv.cost_price)
                                          WHEN i.type = 'RETURN' THEN -ii.quantity * COALESCE(ii.unit_cost, pv.cost_price)
                                          ELSE 0 END), 0) AS cogs
@@ -136,7 +143,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
                 WHERE i.status = :completed
                   AND i.created_at >= :from
                   AND i.created_at < :to
-                GROUP BY i.id, i.type, i.total_amount, i.created_at
+                GROUP BY i.id, i.type, i.total_amount, i.tax_amount, i.created_at
             ) daily
             GROUP BY daily.day
             ORDER BY daily.day
@@ -144,7 +151,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
     List<DailyRevenueRow> sumRevenueByDay(
             @Param("from") Instant from,
             @Param("to") Instant to,
-            @Param("completed") String completed);
+            @Param("completed") String completed,
+            @Param("includeVat") boolean includeVat);
 
     interface DailyRevenueRow {
         LocalDate getDay();

@@ -2,8 +2,10 @@ package com.smallbizmanager.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -11,6 +13,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +29,9 @@ import com.smallbizmanager.backend.dto.response.RevenueSummaryResponse;
 import com.smallbizmanager.backend.dto.response.StaffCostResponse;
 import com.smallbizmanager.backend.dto.response.SupplierDebtSummaryResponse;
 import com.smallbizmanager.backend.enums.ChartGranularity;
+import com.smallbizmanager.backend.entity.CompanyInfo;
 import com.smallbizmanager.backend.enums.DashboardPeriod;
+import com.smallbizmanager.backend.repository.CompanyInfoRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
 import com.smallbizmanager.backend.repository.PurchaseOrderRepository;
@@ -45,13 +50,15 @@ class DashboardServiceTest {
     ProductVariantRepository productVariantRepository;
     @Mock
     DashboardStaffCostService staffCostService;
+    @Mock
+    CompanyInfoRepository companyInfoRepository;
 
     @InjectMocks
     DashboardService dashboardService;
 
     @Test
     void getRevenueSummary_ProfitEqualsRevenueMinusCogsMinusStaffCost() {
-        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED")))
+        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED"), anyBoolean()))
                 .thenReturn(new BigDecimal("1000"));
         when(invoiceRepository.sumNetCogs(any(), any(), eq("COMPLETED")))
                 .thenReturn(new BigDecimal("400"));
@@ -73,7 +80,7 @@ class DashboardServiceTest {
     void getRevenueSummary_PreviousPeriodUsesSameElapsedRangeForThisMonth() {
         LocalDate today = LocalDate.now(DashboardService.ZONE);
         YearMonth previousMonth = YearMonth.from(today).minusMonths(1);
-        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED")))
+        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED"), anyBoolean()))
                 .thenReturn(BigDecimal.ZERO);
         when(invoiceRepository.sumNetCogs(any(), any(), eq("COMPLETED")))
                 .thenReturn(BigDecimal.ZERO);
@@ -93,7 +100,7 @@ class DashboardServiceTest {
     void getRevenueSummary_UsesCustomRange() {
         LocalDate today = LocalDate.now(DashboardService.ZONE);
         LocalDate from = today.minusDays(29);
-        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED")))
+        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED"), anyBoolean()))
                 .thenReturn(BigDecimal.ZERO);
         when(invoiceRepository.sumNetCogs(any(), any(), eq("COMPLETED")))
                 .thenReturn(BigDecimal.ZERO);
@@ -114,7 +121,7 @@ class DashboardServiceTest {
         LocalDate today = LocalDate.now(DashboardService.ZONE);
         YearMonth month = YearMonth.from(today);
         InvoiceRepository.DailyRevenueRow row = revenueRow(today, "1000", "400", 2L);
-        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED")))
+        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED"), anyBoolean()))
                 .thenReturn(List.of(row));
         when(staffCostService.monthlyTotals(any(), any()))
                 .thenReturn(Map.of(month, new BigDecimal("31000000")));
@@ -140,7 +147,7 @@ class DashboardServiceTest {
     void getRevenueChart_SwitchesToMonthlyGranularityForLongRange() {
         LocalDate today = LocalDate.now(DashboardService.ZONE);
         LocalDate from = today.minusDays(100);
-        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED")))
+        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED"), anyBoolean()))
                 .thenReturn(List.of());
         when(staffCostService.monthlyTotals(any(), any())).thenReturn(Map.of());
         when(staffCostService.dailyCost(any(), any(), any())).thenReturn(Map.of());
@@ -159,7 +166,7 @@ class DashboardServiceTest {
     @Test
     void getRevenueChart_FallsBackToDaysWhenPeriodMissing() {
         LocalDate today = LocalDate.now(DashboardService.ZONE);
-        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED")))
+        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED"), anyBoolean()))
                 .thenReturn(List.of());
         when(staffCostService.monthlyTotals(any(), any())).thenReturn(Map.of());
         when(staffCostService.dailyCost(any(), any(), any())).thenReturn(Map.of());
@@ -172,6 +179,70 @@ class DashboardServiceTest {
         assertThat(result.fromDate()).isEqualTo(today.minusDays(2));
         assertThat(result.toDate()).isEqualTo(today);
         assertThat(result.points()).hasSize(3);
+    }
+
+    private void companyVatMethod(String vatMethod) {
+        CompanyInfo company = new CompanyInfo();
+        company.setVatMethod(vatMethod);
+        when(companyInfoRepository.findById(1L)).thenReturn(Optional.of(company));
+    }
+
+    @Test
+    void getRevenueSummary_DeductionMethodExcludesVat() {
+        companyVatMethod("DEDUCTION");
+        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED"), eq(false)))
+                .thenReturn(new BigDecimal("1000"));
+        when(invoiceRepository.sumNetCogs(any(), any(), eq("COMPLETED"))).thenReturn(BigDecimal.ZERO);
+        when(staffCostService.costForPeriod(any(), any())).thenReturn(BigDecimal.ZERO);
+
+        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.TODAY, null, null);
+
+        assertThat(result.revenueIncludesVat()).isFalse();
+        assertThat(result.vatMethod()).isEqualTo("DEDUCTION");
+        assertThat(result.revenue()).isEqualByComparingTo("1000");
+    }
+
+    @Test
+    void getRevenueSummary_DirectMethodIncludesVat() {
+        companyVatMethod("DIRECT");
+        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED"), eq(true)))
+                .thenReturn(new BigDecimal("1080"));
+        when(invoiceRepository.sumNetCogs(any(), any(), eq("COMPLETED"))).thenReturn(BigDecimal.ZERO);
+        when(staffCostService.costForPeriod(any(), any())).thenReturn(BigDecimal.ZERO);
+
+        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.TODAY, null, null);
+
+        assertThat(result.revenueIncludesVat()).isTrue();
+        assertThat(result.vatMethod()).isEqualTo("DIRECT");
+        assertThat(result.revenue()).isEqualByComparingTo("1080");
+    }
+
+    @Test
+    void getRevenueSummary_NoCompanyProfileExcludesVat() {
+        when(invoiceRepository.sumNetRevenue(any(), any(), eq("COMPLETED"), eq(false)))
+                .thenReturn(BigDecimal.ZERO);
+        when(invoiceRepository.sumNetCogs(any(), any(), eq("COMPLETED"))).thenReturn(BigDecimal.ZERO);
+        when(staffCostService.costForPeriod(any(), any())).thenReturn(BigDecimal.ZERO);
+
+        RevenueSummaryResponse result = dashboardService.getRevenueSummary(DashboardPeriod.TODAY, null, null);
+
+        assertThat(result.revenueIncludesVat()).isFalse();
+        assertThat(result.vatMethod()).isEqualTo("UNKNOWN");
+    }
+
+    @Test
+    void getRevenueChart_DirectMethodAsksRevenueWithVat() {
+        companyVatMethod("DIRECT");
+        when(invoiceRepository.sumRevenueByDay(any(), any(), eq("COMPLETED"), eq(true))).thenReturn(List.of());
+        when(staffCostService.monthlyTotals(any(), any())).thenReturn(Map.of());
+        when(staffCostService.dailyCost(any(), any(), any())).thenReturn(Map.of());
+        when(staffCostService.costForPeriod(any(), any(), any())).thenReturn(BigDecimal.ZERO);
+
+        RevenueChartResponse result = dashboardService.getRevenueChart(DashboardPeriod.TODAY, null, null, null);
+
+        verify(invoiceRepository).sumRevenueByDay(any(), any(), eq("COMPLETED"), eq(true));
+        assertThat(result.revenueIncludesVat()).isTrue();
+        assertThat(result.vatMethod()).isEqualTo("DIRECT");
     }
 
     @Test

@@ -34,6 +34,7 @@ import com.smallbizmanager.backend.enums.InvoiceStatus;
 import com.smallbizmanager.backend.enums.PaymentStatus;
 import com.smallbizmanager.backend.enums.PurchaseOrderStatus;
 import com.smallbizmanager.backend.enums.SupplierStatus;
+import com.smallbizmanager.backend.repository.CompanyInfoRepository;
 import com.smallbizmanager.backend.repository.InvoiceRepository;
 import com.smallbizmanager.backend.repository.ProductVariantRepository;
 import com.smallbizmanager.backend.repository.PurchaseOrderRepository;
@@ -61,6 +62,10 @@ public class DashboardService {
     SupplierRepository supplierRepository;
     ProductVariantRepository productVariantRepository;
     DashboardStaffCostService staffCostService;
+    CompanyInfoRepository companyInfoRepository;
+
+    // Phương pháp tính thuế GTGT trong hồ sơ thuế của công ty (company_info.vat_method)
+    static final String VAT_DIRECT = "DIRECT";
 
     // Số liệu của một kỳ; dùng cho cả kỳ đang xem lẫn kỳ trước để so sánh
     record PeriodTotals(BigDecimal revenue, BigDecimal cogs, BigDecimal staffCost, long orderCount) {
@@ -87,22 +92,35 @@ public class DashboardService {
         DateRange range = resolveRange(period, today, from, to);
         DateRange previousRange = previousRange(period, range);
 
-        PeriodTotals current = totalsFor(range);
-        PeriodTotals previous = totalsFor(previousRange);
+        String vatMethod = vatMethod();
+        boolean includeVat = VAT_DIRECT.equals(vatMethod);
+        PeriodTotals current = totalsFor(range, includeVat);
+        PeriodTotals previous = totalsFor(previousRange, includeVat);
 
         return new RevenueSummaryResponse(
                 period, range.from(), range.to(),
                 current.revenue(), current.cogs(), current.staffCost(), current.profit(), current.orderCount(),
                 new RevenueSummaryResponse.PreviousPeriodResponse(
                         previousRange.from(), previousRange.to(),
-                        previous.revenue(), previous.profit(), previous.orderCount()));
+                        previous.revenue(), previous.profit(), previous.orderCount()),
+                includeVat, vatMethod);
     }
 
-    private PeriodTotals totalsFor(DateRange range) {
+    // Doanh thu có gồm thuế GTGT hay không đi theo phương pháp kê khai GTGT:
+    // - khấu trừ (DEDUCTION): KHÔNG gồm VAT — tiền thuế trên hóa đơn là khoản thu hộ phải nộp lại;
+    // - trực tiếp trên doanh thu (DIRECT): CÓ gồm VAT — thuế tính theo tỷ lệ trên tổng doanh thu bán ra;
+    // - chưa khai (UNKNOWN) hoặc chưa có hồ sơ công ty: tạm tính như khấu trừ, FE ghi chú để người dùng biết.
+    private String vatMethod() {
+        return companyInfoRepository.findById(1L)
+                .map(company -> company.getVatMethod())
+                .orElse("UNKNOWN");
+    }
+
+    private PeriodTotals totalsFor(DateRange range, boolean includeVat) {
         Instant from = range.from().atStartOfDay(ZONE).toInstant();
         Instant to = range.to().plusDays(1).atStartOfDay(ZONE).toInstant();
         String completed = InvoiceStatus.COMPLETED.name();
-        BigDecimal revenue = orZero(invoiceRepository.sumNetRevenue(from, to, completed));
+        BigDecimal revenue = orZero(invoiceRepository.sumNetRevenue(from, to, completed, includeVat));
         BigDecimal cogs = orZero(invoiceRepository.sumNetCogs(from, to, completed));
         long orderCount = invoiceRepository.countCompleted(from, to, completed);
         BigDecimal staffCost = staffCostService.costForPeriod(range.from(), range.to());
@@ -184,8 +202,10 @@ public class DashboardService {
 
         Instant fromInstant = range.from().atStartOfDay(ZONE).toInstant();
         Instant toInstant = range.to().plusDays(1).atStartOfDay(ZONE).toInstant();
+        String vatMethod = vatMethod();
+        boolean includeVat = VAT_DIRECT.equals(vatMethod);
         Map<LocalDate, InvoiceRepository.DailyRevenueRow> byDay = invoiceRepository
-                .sumRevenueByDay(fromInstant, toInstant, InvoiceStatus.COMPLETED.name())
+                .sumRevenueByDay(fromInstant, toInstant, InvoiceStatus.COMPLETED.name(), includeVat)
                 .stream()
                 .collect(Collectors.toMap(InvoiceRepository.DailyRevenueRow::getDay, r -> r, (a, b) -> a));
 
@@ -212,7 +232,7 @@ public class DashboardService {
 
         return new RevenueChartResponse(
                 (int) range.days(), granularity, range.from(), range.to(),
-                totalRevenue, totalProfit, totalOrders, points);
+                totalRevenue, totalProfit, totalOrders, points, includeVat, vatMethod);
     }
 
     private List<RevenueChartResponse.DailyPointResponse> dailyPoints(
