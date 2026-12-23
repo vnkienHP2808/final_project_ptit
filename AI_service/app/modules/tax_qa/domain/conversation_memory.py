@@ -151,6 +151,17 @@ def copied_turn_id(turn_id: str, known: dict) -> str:
     return close[0] if len(close) == 1 else turn_id
 
 
+
+def verbatim_span(text: str, quote: str) -> str | None:
+    """The span of `text` that `quote` copies, spaces and line breaks aside; None when the words are not there."""
+    if quote in text:
+        return quote
+    words = quote.split()
+    if not words:
+        return None
+    match = re.search(r"\s+".join(map(re.escape, words)), text)
+    return match.group(0) if match else None
+
 def resolve_conversation(state: dict, plan: dict) -> dict:
     """Validate provenance and corrections before any facts or source IDs are reused."""
     view = conversation_view(state)
@@ -175,6 +186,12 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
     # The task's own chain counts as related: continuing a request (e.g. re-sending one that failed) keeps the
     # turns it was built on. Live 28/10 a re-sent follow-up named only itself and lost its parent's facts.
     task_turns = {current_id, *related, *task.get("root_turn_ids", []), *task.get("pending_request_turn_ids", [])}
+    # Every turn built on the same root request is the same task, named or not (live 23/12: the turn that gave
+    # "doanh thu năm 2025: 7 tỷ" for the quarter's taxes was left out of related_turn_ids, and selecting its facts
+    # failed the rewrite).
+    roots = set(task.get("root_turn_ids", []))
+    task_turns |= {r["turn_id"] for r in view["requests"]
+                   if roots & set((r.get("task") or {}).get("root_turn_ids", []))}
     facts = {f["fact_id"]: dict(f) for f in view["facts"]}
     proposed_ids, ignored_facts = set(), []
     profile = [v for v in (state.get("company_context") or {}).values() if isinstance(v, str)]
@@ -186,11 +203,17 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
         # wrong again, and the turn ended as context_resolution_unavailable
         proposal = {**proposal, "source_turn_id": copied_turn_id(proposal["source_turn_id"], sources)}
         source_id, quote = proposal["source_turn_id"], proposal["quote"]
+        located = verbatim_span(sources[source_id], quote) if source_id in sources and quote.strip() else None
+        if located is not None:
+            # live 23/12: the user typed "quý 4/2026:  100 triệu" (two spaces), the rewrite quoted one space twice
+            # and the turn ended as context_resolution_unavailable. The saved quote is the user's own text.
+            quote = located
+            proposal = {**proposal, "quote": quote}
         # Name the fact in every error: the schema repair sees only this message, and live 28/10 a repair failed
         # on "period must be within its quote" with no way to tell which of several facts was wrong.
         which = (f" (field={proposal['field']}, period={proposal['period']!r}, quote={quote[:80]!r}, "
                  f"source_turn_id={source_id[:40]})")
-        if source_id not in sources or not quote.strip() or quote not in sources[source_id]:
+        if located is None:
             if quote.strip() and any(quote in v for v in profile):
                 # The company profile reaches every step already: a fact quoted from it is not saved, and the turn
                 # goes on (13/11 retail_040 failed on the profile's industry quoted as a user fact).
@@ -203,7 +226,12 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
                 ignored_facts.append({"field": proposal["field"], "period": proposal["period"][:40],
                                       "quote": quote[:80], "reason": "quote from attached file"})
                 continue
-            raise ValueError("Fact quote must be verbatim from an identified USER turn" + which)
+            # Words no user turn says (live 23/12: "BHXH ... như trong hệ thống" quoted with the amount the assistant
+            # had shown) are not saved, and the turn goes on: the user's own words still reach the answer verbatim
+            # (FACT_SOURCES). Failing here failed the rewrite and its repair, and the whole turn with them.
+            ignored_facts.append({"field": proposal["field"], "period": proposal["period"][:40],
+                                  "quote": quote[:80], "reason": "quote not in a user turn"})
+            continue
         if source_id not in task_turns:
             raise ValueError("Facts must belong to the current or explicitly related task" + which)
         replaced = proposal["replaces_fact_ids"]
@@ -218,8 +246,10 @@ def resolve_conversation(state: dict, plan: dict) -> dict:
                 continue
             raise ValueError("Fact period must be verbatim within its quote: widen the quote to include the "
                              "period words, or leave period empty" + which)
-        if replaced and (mode != "correction" or source_id != current_id):
-            raise ValueError("Only an explicit current-turn correction can supersede facts" + which)
+        # A slot reply replaces a value it was asked for too (live 23/12: "chi phí được trừ ... như bạn tính bên trên",
+        # then "100 triệu" when the assistant asked for the figure); a follow-up "nếu ... thì sao" never does.
+        if replaced and (mode not in {"correction", "clarification"} or source_id != current_id):
+            raise ValueError("Only an explicit current-turn correction or clarification can supersede facts" + which)
         for old_id in replaced:
             old = facts.get(old_id)
             if not old or old["field"] != proposal["field"] or old["period"] != proposal["period"]:
