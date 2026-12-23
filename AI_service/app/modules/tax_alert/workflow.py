@@ -14,6 +14,8 @@ from pydantic import ValidationError
 
 from app.modules.tax_alert.application.ports import ScanDeps
 from app.modules.tax_alert.domain.rules import (
+    DECLARED_LIST_KINDS,
+    LIST_CLAIMS,
     CheckedVerdict,
     ProductChecks,
     ProductClass,
@@ -21,6 +23,7 @@ from app.modules.tax_alert.domain.rules import (
     RuleVerdict,
     alert_severity,
     check_class,
+    declared_list,
     fingerprint,
     list_claim,
     matching_tax_category,
@@ -146,11 +149,31 @@ async def evaluate_batch(deps: ScanDeps, batch: list[dict], sources: list[dict],
     return {c.product_id: c for c in result.classes}
 
 
-async def verify_batch(deps: ScanDeps, batch: list[tuple[dict, ProductClass, CheckedVerdict]], trace=None) -> dict:
+class Reading:
+    """One product sent to the second reading (prompt tax_alert_verify): the claim and the sentences it is read
+    against. A model claim: the alert stands when they name the product. The declared list (declared=True): the
+    model put a listed product at the standard rate; the alert stands only when they do not name it."""
+
+    def __init__(self, product: dict, cls: ProductClass, checked: CheckedVerdict, claim: str, quotes: list[str],
+                 declared: bool = False) -> None:
+        self.product, self.cls, self.checked = product, cls, checked
+        self.claim, self.quotes, self.declared = claim, quotes, declared
+
+
+def declared_reading(product: dict, cls: ProductClass, checked: CheckedVerdict, sources: list[dict]
+                     ) -> Reading | None:
+    """23/12: noodles declared not subject to VAT were never raised, absence_only kept them unsure every scan."""
+    group = declared_list(product)
+    quotes = [q for e in sources if e.get("kind") == DECLARED_LIST_KINDS.get(group) for q in e["quotes"]]
+    if group is None or not quotes:
+        return None
+    return Reading(product, cls, checked, f"Doanh nghiệp đang khai: {LIST_CLAIMS[group]}", quotes, declared=True)
+
+
+async def verify_batch(deps: ScanDeps, batch: list[Reading], trace=None) -> dict:
     """A second, independent reading of the alerts that rest on a list of the law (21/12: school notebooks put in
     "sách các loại"): does the quoted sentence name this kind of goods? Code only checked that the quote exists."""
-    items = [{**product_line(product), "claim": list_claim(cls), "quotes": [quote for _, quote in checked.quotes or []]}
-             for product, cls, checked in batch]
+    items = [{**product_line(r.product), "claim": r.claim, "quotes": r.quotes} for r in batch]
     system, user = render_prompt("tax_alert_verify", VERIFY_PROMPT, items=json.dumps(items, ensure_ascii=False))
     result = await deps.gateway.structured_completion("verify", system, user, ProductChecks, trace=trace,
                                                       node_name="tax_alert_verify", prompt_version=VERIFY_PROMPT)
@@ -195,8 +218,16 @@ async def run_scan(deps: ScanDeps, scope: dict, job_id: str | None = None, trace
                     errors.append({"code": "verdict_missing", "product_ids": [product["id"]]})
                     continue
                 checked = check_class(verdict, product, quotes, reduction_active)
+                if checked.reason == "absence_only":
+                    declared = check_class(verdict, product, quotes, reduction_active, declared_checked=True)
+                    reading = declared_reading(product, verdict, declared, sources) \
+                        if declared.verdict == "mismatch" else None
+                    if reading is not None:
+                        to_verify.append(reading)
+                        continue
                 if checked.verdict == "mismatch" and list_claim(verdict):
-                    to_verify.append((product, verdict, checked))
+                    to_verify.append(Reading(product, verdict, checked, list_claim(verdict),
+                                             [quote for _, quote in checked.quotes or []]))
                 elif checked.verdict == "mismatch":
                     findings.append(model_finding(product, checked, verdict.reasoning, sources, sold, on_date))
                 elif checked.verdict == "unsure":
@@ -212,16 +243,19 @@ async def run_scan(deps: ScanDeps, scope: dict, job_id: str | None = None, trace
             except (LLMError, ValidationError, TimeoutError) as exc:
                 # Not decided: an open alert of these products stays open, none is raised unchecked.
                 errors.append({"code": "verify_failed", "error": type(exc).__name__,
-                               "product_ids": [p["id"] for p, _, _ in batch]})
+                               "product_ids": [r.product["id"] for r in batch]})
                 continue
-            for product, verdict, checked in batch:
-                check = checks.get(product["id"])
+            for r in batch:
+                check = checks.get(r.product["id"])
                 if check is None:
-                    errors.append({"code": "verify_missing", "product_ids": [product["id"]]})
-                elif check.names_product == "yes":
-                    findings.append(model_finding(product, checked, verdict.reasoning, sources, sold, on_date))
+                    errors.append({"code": "verify_missing", "product_ids": [r.product["id"]]})
+                elif check.names_product == ("no" if r.declared else "yes"):
+                    findings.append(model_finding(r.product, r.checked, r.cls.reasoning, sources, sold, on_date))
+                elif r.declared and check.names_product == "yes":
+                    model_ok += 1  # the declared list names the product: the business is right, the model was not
                 else:
-                    unsure.append({"product_id": product["id"], "reason": f"basis_{check.names_product}",
+                    unsure.append({"product_id": r.product["id"],
+                                   "reason": f"{'declared' if r.declared else 'basis'}_{check.names_product}",
                                    "reasoning": check.reason})
     failed = {i for e in errors for i in e["product_ids"]}
     saved = await deps.store.save_scan(job_id, [i for i in ids if i not in failed], findings)

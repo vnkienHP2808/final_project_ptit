@@ -122,12 +122,12 @@ def test_ai_runs_agent_prompt_v10_with_its_tools_by_default():
         assert all(tool in env["TAX_QA_AGENT_TOOLS"] for tool in ("search_web", "propose_product_tax"))
 
 
-def test_ai_runs_tax_scope_v6_with_law_words_by_default():
+def test_ai_runs_tax_scope_v7_with_law_words_by_default():
     # Báo cáo 9.116 (10/12): the multi-tax review, items searched in the law's words, on when deployed; v6 since 19/12
-    # (the version every golden v2 RAGAS run used)
+    # (the version every golden v2 RAGAS run used), v7 since 22/12 (§9.158: a question on the rate of one item)
     for name in ("ai-service", "ai-worker"):
         env = services()[name]["environment"]
-        for key, value in (("TAX_QA_AGENT_TAX_SCOPE", "true"), ("TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION", "v6"),
+        for key, value in (("TAX_QA_AGENT_TAX_SCOPE", "true"), ("TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION", "v7"),
                            ("TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS", "true"), ("TAX_QA_AGENT_CASE_SOURCES", "true"),
                            ("TAX_QA_REWRITE_LEGAL_QUERY", "true"),
                            ("TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES", "true")):
