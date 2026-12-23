@@ -1,10 +1,17 @@
+/* Lịch sử ở cột trái; chip ngữ cảnh ở cột giữa 760px, thẳng với câu trả lời và khung chat */
 .app-assistant-context {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 760px) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 16px;
 }
-.app-assistant-context > :last-child {
-  flex: 1;
+/* Không đủ chỗ cho Lịch sử hai bên cột 760px: Lịch sử lên hàng riêng để chip vẫn thẳng với khung chat */
+@media (max-width: 1180px) {
+  .app-assistant-context {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
 }
 .app-assistant-toolbar {
   display: flex;
@@ -132,10 +139,6 @@
   }
 }
 @media (max-width: 760px) {
-  .app-assistant-context {
-    flex-direction: column;
-    gap: 10px;
-  }
   .sb-aipanel--page .sb-aipanel__log {
     padding: 20px 16px;
   }
