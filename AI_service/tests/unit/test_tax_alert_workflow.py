@@ -327,3 +327,55 @@ async def test_declaring_less_than_is_due_on_a_product_sold_recently_is_high():
     assert (await check_product(deps([], MappingStore(10)), form(id=9, tax_category_id=5)))["severity"] == "medium"
     over = await check_product(deps([], MappingStore(0), sold={9}), form(id=9))
     assert over["severity"] == "low" and over["suggested_treatment"] == "ZERO_RATED"
+
+
+class ListedSources:
+    """The rates of Điều 9 and the goods not subject of Điều 5, tagged by kind as vat_rules.PINNED_RULES tags them."""
+
+    def __init__(self, kinds=("rates", "exempt")):
+        self.kinds, self.calls = kinds, 0
+
+    async def vat_rate_sources(self, on_date):
+        self.calls += 1
+        entries = {
+            "rates": {"label": "C1", "document_number": "114/VBHN-VPQH", "structure_path": "Điều 9",
+                      "document_title": "Luật GTGT", "chunk_id": "ch1", "kind": "rates",
+                      "quotes": ["Mức thuế suất 5% áp dụng đối với thiết bị y tế, thước, com-pa.",
+                                 "Mức thuế suất 10% áp dụng đối với hàng hóa, dịch vụ không quy định tại khoản 1 và "
+                                 "khoản 2 Điều này."]},
+            "exempt": {"label": "C2", "document_number": "114/VBHN-VPQH", "structure_path": "Điều 5",
+                       "document_title": "Luật GTGT", "chunk_id": "ch2", "kind": "exempt",
+                       "quotes": ["Muối được sản xuất từ nước biển, muối mỏ tự nhiên, muối tinh, muối i-ốt."]}}
+        return [entries[k] for k in self.kinds]
+
+
+async def test_a_listed_product_put_at_the_standard_rate_stands_only_when_its_declared_list_does_not_name_it():
+    # 23/12: "Mì ly Modern" declared not subject to VAT was kept unsure (absence_only) in every scan, never raised.
+    rows = [product(1, rate=0, treatment="EXEMPT", name="Mì ly Modern"), product(2, rate=5, name="Khẩu trang y tế"),
+            product(3, rate=5, name="Bông y tế")]
+
+    def answer(n):
+        if n == 2:
+            return checks((1, "no"), (2, "yes"), (3, "unclear"))
+        return ProductClasses(classes=[verdict(i, basis=[("C1", 2)]) for i in (1, 2, 3)])
+    d = ScanDeps(Products(rows), ListedSources(), Store(), Gateway(answer), Settings(_env_file=None))
+    result = await run_scan(d, {"on_date": "2026-11-19"})
+    assert d.gateway.tasks[1] == ("verify", "tax_alert_verify") and result["model_verified"] == 3
+    read = d.gateway.batches[1]
+    assert "Doanh nghiệp đang khai: không thuộc diện chịu thuế GTGT" in read and "muối i-ốt" in read
+    assert "Doanh nghiệp đang khai: nhóm thuế suất 5%" in read and "thước, com-pa" in read
+    (finding,) = d.store.saved[2]
+    assert finding["product"]["id"] == 1 and finding["suggested_rate"] == Decimal(10)
+    assert finding["legal_basis"][0]["chunk_id"] == "ch1"  # the model's basis, not the list that did not name it
+    assert result["model_ok"] == 1  # the 5% list names medical masks: the declared rate is right
+    assert [(u["product_id"], u["reason"]) for u in result["unsure"]] == [(3, "declared_unclear")]
+
+
+async def test_without_the_declared_list_in_the_sources_absence_stays_unsure():
+    def answer(n):
+        return ProductClasses(classes=[verdict(1, basis=[("C1", 2)])])
+    d = ScanDeps(Products([product(1, rate=0, treatment="EXEMPT")]), ListedSources(("rates",)), Store(),
+                 Gateway(answer), Settings(_env_file=None))
+    result = await run_scan(d, {"on_date": "2026-11-19"})
+    assert len(d.gateway.batches) == 1 and d.store.saved[2] == []
+    assert [(u["product_id"], u["reason"]) for u in result["unsure"]] == [(1, "absence_only")]
