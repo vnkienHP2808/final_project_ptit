@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from app.config import Settings
 from app.modules.tax_qa.application.ports import PromptVersions
 from app.modules.tax_qa.domain.citations import quote_in_source, source_quote_blocks, source_quote_blocks_v2
+from app.modules.tax_qa.domain.conversation_memory import resolve_conversation
 from app.modules.tax_qa.workflows.case_resolution import case_context
 from app.modules.tax_qa.workflows.nodes import current_prompt_versions
 from app.modules.tax_qa.workflows.nodes.common import conversation_context
@@ -58,14 +59,11 @@ def test_keyword_overflow_preserves_every_search_term_and_all_fact_provenance():
 
 
 # An undated inherit_date_from is no longer an error: it is dropped (test_conversation_memory, live 16/11)
-@pytest.mark.parametrize("mutation", ["source", "fact", "unit_count", "keyword_type"])
+@pytest.mark.parametrize("mutation", ["source", "unit_count", "keyword_type"])
 def test_safe_keyword_normalization_does_not_repair_semantic_errors(mutation):
     value = rewrite_payload()
     if mutation == "source":
         value["units"][0]["source_id"] = 999
-    elif mutation == "fact":
-        value["conversation"]["facts"] = [{"field": "revenue", "quote": "Invented revenue",
-            "source_turn_id": "u0", "period": "", "assertion": "reported", "replaces_fact_ids": []}]
     elif mutation == "unit_count":
         value["units"] *= 3
     else:
@@ -220,8 +218,11 @@ def test_optimized_fact_budget_keeps_all_justified_facts_without_weakening_prove
     result = bound_unit_schema(s, case_resolution=True, normalize_search_metadata=True).model_validate(value)
     assert len(result.conversation.facts) == count
     value["conversation"]["facts"][-1]["quote"] = "invented"
-    with pytest.raises(ValidationError, match="USER"):
-        bound_unit_schema(s, case_resolution=True, normalize_search_metadata=True).model_validate(value)
+    # live 23/12: an invented quote no longer fails the rewrite; it is simply never saved as a fact
+    result = bound_unit_schema(s, case_resolution=True, normalize_search_metadata=True).model_validate(value)
+    resolved = resolve_conversation(s, result.conversation.model_dump())
+    assert [f["quote"] for f in resolved["facts"]] == [f"fact{i}" for i in range(count - 1)]
+    assert [i["reason"] for i in resolved["ignored_facts"]] == ["quote not in a user turn"]
 
 
 def test_numbered_source_choices_keep_marker_with_real_text_and_preserve_legacy_indices():
