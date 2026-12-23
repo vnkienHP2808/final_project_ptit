@@ -50,9 +50,10 @@ def test_periods_and_hypothetical_values_do_not_overwrite_each_other():
     fact("a1", "Mức thuế được giải thích.", ""),
     fact("u1", "Doanh thu năm trước 99 tỷ", "năm trước"),
 ])
-def test_facts_must_be_exact_user_quotes_with_matching_period(proposal):
-    with pytest.raises(ValueError):
-        resolve_conversation(state(), plan(facts=[proposal]))
+def test_a_fact_that_is_not_a_user_quote_is_never_saved(proposal):
+    # an assistant turn's words, or a value the user did not say: not saved, the turn goes on (live 23/12)
+    resolved = resolve_conversation(state(), plan(facts=[proposal]))
+    assert resolved["facts"] == [] and resolved["ignored_facts"][0]["reason"] == "quote not in a user turn"
 
 
 def test_a_fact_quoted_from_the_company_profile_is_not_saved_and_the_turn_goes_on():
@@ -67,10 +68,21 @@ def test_a_fact_quoted_from_the_company_profile_is_not_saved_and_the_turn_goes_o
                                           "reason": "quote from company profile"}]
 
 
-def test_a_quote_in_neither_a_user_turn_nor_the_profile_still_fails():
+def test_a_quote_in_neither_a_user_turn_nor_the_profile_is_not_saved_and_the_turn_goes_on():
+    # live 23/12: a failed quote failed the rewrite, its repair, and the turn (context_resolution_unavailable)
     s = {**state(), "company_context": {"industry": "Siêu thị"}}
-    with pytest.raises(ValueError, match="verbatim from an identified USER turn"):
-        resolve_conversation(s, plan(facts=[fact("u2", "Doanh thu năm trước 99 tỷ", "")]))
+    resolved = resolve_conversation(s, plan(facts=[fact("u2", "Doanh thu năm trước 99 tỷ", "")]))
+    assert resolved["facts"] == [] and resolved["active_facts"] == []
+    assert resolved["ignored_facts"] == [{"field": "revenue", "period": "", "quote": "Doanh thu năm trước 99 tỷ",
+                                          "reason": "quote not in a user turn"}]
+
+
+def test_a_quote_that_differs_only_in_spacing_is_saved_as_the_user_typed_it():
+    # live 23/12: "quý 4/2026:  100 triệu" (two spaces) quoted with one space
+    s = {**state(), "question": "- Thuế TNDN: tổng chi phí được trừ quý 4/2026:  100 triệu"}
+    resolved = resolve_conversation(s, plan(facts=[fact(s["current_turn_id"],
+                                                        "tổng chi phí được trừ quý 4/2026: 100 triệu", "quý 4/2026")]))
+    assert [f["quote"] for f in resolved["facts"]] == ["tổng chi phí được trừ quý 4/2026:  100 triệu"]
 
 
 def test_a_new_fact_with_a_period_its_quote_does_not_show_is_never_saved():
@@ -285,8 +297,8 @@ def test_a_fact_quoted_from_an_attached_file_is_not_saved_and_the_turn_goes_on()
     resolved = resolve_conversation(s, plan(facts=[from_file, cleaned, user]))
     assert [f["quote"] for f in resolved["facts"]] == ["Doanh thu năm trước 30 tỷ"]
     assert [i["reason"] for i in resolved["ignored_facts"]] == ["quote from attached file"] * 2
-    with pytest.raises(ValueError):  # still a failure without the file
-        resolve_conversation(state(), plan(facts=[from_file]))
+    without_file = resolve_conversation(state(), plan(facts=[from_file]))  # not saved without the file either
+    assert without_file["facts"] == [] and without_file["ignored_facts"][0]["reason"] == "quote not in a user turn"
 
 
 TURN = "38a8f460-6e23-499a-8169-dcfbf969eb8c"
@@ -311,5 +323,20 @@ def test_a_turn_id_copied_with_a_slip_still_names_its_turn(copied):
 def test_a_slip_in_the_turn_id_never_excuses_the_quote_or_another_turn(source, quote):
     s = {**state(), "current_turn_id": TURN, "question": "Nếu hàng là bia thì 8% có đúng không?",
          "history": [{"message_id": OTHER_TURN, "role": "user", "content": "Doanh thu năm trước 30 tỷ"}]}
-    with pytest.raises(ValueError, match="verbatim from an identified USER turn"):
-        resolve_conversation(s, plan(mode="new_topic", related_turn_ids=[], facts=[fact(source, quote, "")]))
+    out = resolve_conversation(s, plan(mode="new_topic", related_turn_ids=[], facts=[fact(source, quote, "")]))
+    assert out["facts"] == [] and out["ignored_facts"][0]["reason"] == "quote not in a user turn"
+
+
+def test_a_slot_reply_in_the_current_turn_replaces_the_value_it_was_asked_for():
+    # live 23/12: "chi phí được trừ quý 4/2026: như bạn tính bên trên", then the figure itself when asked for it
+    s = state()
+    s["history"][0]["content"] = "Chi phí được trừ năm trước: như bạn tính bên trên"
+    initial = resolve_conversation(s, plan(facts=[fact("u1", "Chi phí được trừ năm trước: như bạn tính bên trên",
+                                                       "năm trước", field="cost")]))
+    old_id = initial["facts"][0]["fact_id"]
+    s.update(question="Chi phí được trừ năm trước: 100 triệu", conversation_memory={"facts": initial["facts"]})
+    reply = fact("u2", "Chi phí được trừ năm trước: 100 triệu", "năm trước", field="cost", replaces_fact_ids=[old_id])
+    out = resolve_conversation(s, plan(mode="clarification", facts=[reply]))
+    assert [f["quote"] for f in out["active_facts"]] == ["Chi phí được trừ năm trước: 100 triệu"]
+    with pytest.raises(ValueError, match="correction or clarification"):
+        resolve_conversation(s, plan(mode="follow_up", facts=[reply]))
