@@ -36,6 +36,11 @@ const itemColumns: DataColumn<PurchaseOrderItem>[] = [
     render: (item) => <span className='sb-mono text-text-strong font-semibold'>{item.sku}</span>
   },
   {
+    key: 'name',
+    title: 'Tên biến thể',
+    render: (item) => <span className='sb-mono text-text-strong font-semibold'>{item.variantName}</span>
+  },
+  {
     key: 'unit',
     title: 'Đơn vị',
     width: 90,
