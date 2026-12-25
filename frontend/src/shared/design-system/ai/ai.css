@@ -693,6 +693,27 @@
   gap: 6px;
   margin-top: 4px;
 }
+/* Có hàng công cụ: ô nhập trọn hàng trên, hàng dưới đính kèm bên trái, nút gửi bên phải; đệm đều bốn phía */
+.sb-composer--with-bar {
+  padding: 10px 10px 8px 16px;
+}
+.sb-composer--with-bar .sb-composer__bar {
+  margin-top: 6px;
+  /* lùi nút đính kèm để biểu tượng thẳng mép chữ của ô nhập */
+  margin-left: -6px;
+}
+/* Chỉ có nút đính kèm: cùng một hàng với ô nhập và nút gửi, đệm đều hai bên */
+.sb-composer--with-tools {
+  padding-left: 7px;
+}
+.sb-composer__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  /* cao bằng nút gửi để biểu tượng nằm giữa dòng cuối của ô nhập */
+  height: 34px;
+}
 .sb-composer__hint {
   font-size: var(--text-2xs);
   color: var(--text-muted);

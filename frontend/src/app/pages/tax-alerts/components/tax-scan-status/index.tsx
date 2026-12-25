@@ -21,7 +21,7 @@ const TaxScanStatus = ({ phase, job, error, onClose }: TaxScanStatusProps) => {
   if (phase === 'running') {
     const progress = job?.progress ?? 0
     return (
-      <Alert tone='info' icon='loading' title='Đang quét thuế suất sản phẩm'>
+      <Alert tone='info' title='Đang quét thuế suất sản phẩm'>
         <div className='mt-2 flex flex-col gap-2'>
           <span>{(job && JOB_STATUS_TEXT[job.status]) || 'Đang gửi yêu cầu quét…'}</span>
           {progress > 0 && <Progress value={progress} />}

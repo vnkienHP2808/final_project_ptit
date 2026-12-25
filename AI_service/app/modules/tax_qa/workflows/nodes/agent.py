@@ -169,7 +169,8 @@ SCOPE_NOTE = ("\n\nCÁC Ý GIAO DỊCH CHẠM TỚI (hệ thống xác định, 
               "trong statements, mỗi kết luận dẫn NGUỒN; ý nào NGUỒN chưa đủ để kết luận thì ghi vào missing, nêu rõ "
               "ý đó.\n")
 # v3 (2026-12-09): the model judges every area of tax_codes, then each area that applies gets its own passages
-SCOPE_REVIEWS = {"v3": TaxReview, "v4": ItemReview, "v5": ItemLawReview, "v6": ItemReview}
+# v7 (2026-12-22): v6, and a question on the rate or class of one item keeps only the area asked and what decides it
+SCOPE_REVIEWS = {"v3": TaxReview, "v4": ItemReview, "v5": ItemLawReview, "v6": ItemReview, "v7": ItemReview}
 AREA_SEARCHES = 5  # one for each area first, then the second search of an area
 ITEM_SEARCHES = 6  # v4: the items asked about (at most three), the other taxes, the steps, the other areas
 AREA_PASSAGES = 2  # new seed passages for a search

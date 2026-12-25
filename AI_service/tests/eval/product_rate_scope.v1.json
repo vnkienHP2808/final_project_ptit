@@ -1,0 +1,16 @@
+{
+ "note": "Câu hỏi chỉ hỏi thuế suất hoặc phân loại một mặt hàng (22/12/2026, sau trace Pepsi có thêm đoạn TNDN, hóa đơn). Bước agent_tax_scope chỉ nên tìm lĩnh vực trong allowed; lĩnh vực ngoài allowed là thừa. p01 và p02 là câu hỏi thật trên máy demo, các câu còn lại viết mới, không dùng để viết prompt.",
+ "company_context": {"business_type": "COMPANY", "vat_method": "DEDUCTION", "main_industry": "Bán lẻ hàng tiêu dùng tổng hợp (siêu thị mini)"},
+ "questions": [
+  {"id": "rate_p01", "query": "Với sản phẩm Nước Pepsi bạn kiểm tra xem thuế GTGT cũng có đang được áp dụng đúng hay không giúp  tôi", "allowed": ["VAT", "SCT"]},
+  {"id": "rate_p02", "query": "Thành phần chính của nước pepsi đây:\nNước bão hòa CO2: Thành phần chính\nĐường: 10,6 g\nMàu thực phẩm Caramel (E150d)\nChất điều chỉnh độ axit (E338, E330)\nHương cola tự nhiên và tổng hợp\nCaffeine: Khoảng 10 mg\n---\nNăng lượng: 42 kcal\nCarbohydrate: 10,6 g\nĐường: 10,6 g\nChất béo: 0 g\nĐạm: 0 g\nVậy thuế GTGT 8% đang khai có đúng không?", "allowed": ["VAT", "SCT"]},
+  {"id": "rate_p03", "query": "Vở học sinh 96 trang bên mình đang để thuế GTGT 8%, vậy có đúng không?", "allowed": ["VAT"]},
+  {"id": "rate_p04", "query": "Khẩu trang y tế 4 lớp hộp 50 cái chịu thuế suất GTGT bao nhiêu phần trăm?", "allowed": ["VAT"]},
+  {"id": "rate_p05", "query": "Nồi inox 3 đáy có được giảm thuế GTGT xuống 8% không hay vẫn 10%?", "allowed": ["VAT"]},
+  {"id": "rate_p06", "query": "Bia lon 330ml thì thuế GTGT bao nhiêu, có được giảm 2% không?", "allowed": ["VAT", "SCT"]},
+  {"id": "rate_p07", "query": "Kiểm tra giúp mình gạo ST25 túi 5kg đang khai thuế GTGT 5% như vậy đã đúng chưa", "allowed": ["VAT"]},
+  {"id": "rate_p08", "query": "Thước kẻ nhựa 20cm áp thuế suất GTGT mấy %?", "allowed": ["VAT"]},
+  {"id": "rate_p09", "query": "Nước khoáng đóng chai 500ml có được xếp vào nhóm nước sạch thuế 5% không?", "allowed": ["VAT"]},
+  {"id": "rate_p10", "query": "Sản phẩm SKU DU-03-1 hiện để thuế suất GTGT 10%, bạn xem giúp có đúng quy định không", "allowed": ["VAT", "SCT"]}
+ ]
+}
