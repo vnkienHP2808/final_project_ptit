@@ -258,6 +258,25 @@ async def test_a_software_question_without_a_guide_gets_a_reply_to_what_was_aske
     assert len(calls) == 1 and question in calls[0]["user"] and "NGƯỜI HỎI LÀM ĐƯỢC" in calls[0]["system"]
 
 
+@pytest.mark.parametrize("intent, software", [("system_action", True), ("tax_question", False)])
+async def test_an_unclear_software_question_is_answered_not_asked_back(intent, software) -> None:
+    # Live 25/12: "Xóa bớt bản ghi được không" opened a conversation and was asked which matter it continued.
+    reply = SoftwareReply(assistant_asked_to_act=False, matched_feature="", answer="Anh/chị muốn xóa bản ghi nào ạ?")
+    rewrite = {"query": "Xóa bản ghi", "keywords": [], "requested_outputs": [], "request_parts": ["Xóa bớt bản ghi"],
+               "search_queries": [],
+               "conversation": {"mode": "ambiguous", "related_turn_ids": [], "fact_ids": [], "facts": [],
+                                "tax_type": None, "inherit_date_from": None}}
+    gateway = base_gateway(intent=IntentResult(intent=intent, tax_type=None, confidence=0.9),
+                           rewrite=rewrite,
+                           software_help=reply)
+    dependencies = deps(gateway, FakeRetrieval([]))
+    dependencies = replace(dependencies, settings=dependencies.settings.model_copy(
+        update={"tax_qa_conversation_memory_enabled": True}))
+    result = await run_tax_qa(request("Xóa bớt bản ghi được không"), dependencies)
+    assert (result["answer"] == reply.answer and result["status"] == "answered") is software
+    assert (result["status"] == "needs_clarification") is not software
+
+
 async def test_a_software_question_gets_a_neutral_sentence_when_the_model_is_down() -> None:
     result, _ = await ask_software("Làm sao xuất bảng kê?", _raise(LLMUnavailableError("down")))
     assert result["answer"] == NO_GUIDE_ANSWER and "pháp lý" not in result["answer"]
