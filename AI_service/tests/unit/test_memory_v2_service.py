@@ -136,7 +136,7 @@ def test_with_memory_confirms_and_reports_used_memories():
                "habits": ["Thường hỏi GTGT (3 lần, 2 cuộc trò chuyện)"], "cases": [{}], "recent": [{}, {}],
                "history": [{"session_id": "s0", "title": "Hóa đơn", "date": "15/11/2026", "question": "q"}]}
     out = with_memory({"answer": "Hạn nộp là 20/10/2026."}, context)
-    assert out["answer"].startswith("Tao đã ghi nhớ: trả lời ngắn. Tao chưa ghi nhớ điều gì về «xuất khẩu».")
+    assert out["answer"].startswith("Tao đã ghi nhớ: trả lời ngắn. Tao chưa ghi nhớ điều gì về \"xuất khẩu\".")
     assert out["memory"]["saved"][0]["content"] == "Người dùng dặn: trả lời ngắn"
     assert out["memory"]["used"] == {"notes": ["Người dùng muốn bảng"],
                                      "habits": ["Thường hỏi GTGT (3 lần, 2 cuộc trò chuyện)"], "cases": 1,

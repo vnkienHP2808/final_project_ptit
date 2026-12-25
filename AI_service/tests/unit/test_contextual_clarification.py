@@ -80,7 +80,7 @@ def test_value_fields_ask_without_options():
 def test_rendered_lines_quote_the_source_and_cite_it():
     view, _ = checked_clarification(clarification(), "product_form", STATE)
     text, extra = written_clarification(view, CHUNKS)
-    assert text.splitlines()[1] == f"- Chỉ sơ chế → 5%: «{RAW}» [C1]"
+    assert text.splitlines()[1] == f"- Chỉ sơ chế → 5%: \"{RAW}\" [C1]"
     assert [c["quote"] for c in extra["citations"]] == [RAW, MADE]
     assert extra["clarification_options"][1] == {"choice": "Đã chế biến", "rate": "10%", "label": "C1"}
 
@@ -130,7 +130,7 @@ async def test_v18_generation_and_decision_show_the_written_question_end_to_end(
     out = decided["response"]
     assert out["status"] == "needs_clarification" and out["clarification_field"] == "product_form"
     assert out["clarification"] == raw["clarification"]["question"]
-    assert len(out["clarification_options"]) == 2 and "«" in out["answer"] and out["citations"]
+    assert len(out["clarification_options"]) == 2 and '"' in out["answer"] and out["citations"]
 
 
 def test_two_cases_stated_by_one_sentence_share_it_and_quote_it_once():
@@ -140,7 +140,7 @@ def test_two_cases_stated_by_one_sentence_share_it_and_quote_it_once():
     assert reason is None
     text, extra = written_clarification(view, CHUNKS)
     assert text.count(MADE) == 1 and "xem câu trên" not in text
-    assert text.splitlines()[-1] == f"- Cá nhân cư trú / Cá nhân không cư trú → 10%: «{MADE}» [C1]"
+    assert text.splitlines()[-1] == f"- Cá nhân cư trú / Cá nhân không cư trú → 10%: \"{MADE}\" [C1]"
     assert len(extra["citations"]) == 1
 
 
@@ -152,8 +152,8 @@ def test_grounded_fallback_asks_about_the_unknown_conditions_own_sentence():
         {"field": "performance_status", "state": "unknown", "label": "C1", "quote": RAW}]}]}
     ground = grounded_clarification(answer, "performance_status", state)
     question, text, extra = grounded_question(ground, CHUNKS)
-    assert "«quyết toán thay cho lao động thời vụ»" in question and question.endswith("?")
-    assert f"«{RAW}» [C1]" in text and extra["citations"][0]["quote"] == RAW
+    assert "\"quyết toán thay cho lao động thời vụ\"" in question and question.endswith("?")
+    assert f"\"{RAW}\" [C1]" in text and extra["citations"][0]["quote"] == RAW
     assert grounded_clarification(answer, "taxable_income", state) is None  # value field: template
     assert grounded_clarification(answer, "product_form", state) is None  # no unknown condition for that field
 

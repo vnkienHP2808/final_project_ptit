@@ -189,7 +189,7 @@ def test_no_source_caveat_names_the_users_request():
              {"unit_id": "U2", "request_quote": "chi phí TNDN ra sao"}]
     answer = rendered(["Phải lập hóa đơn."], ["U1"], [OTHER])
     caveats = no_source_caveats(answer, [check("U1", "resolved"), check("U2", "source_missing")], units)
-    assert caveats == ["Chưa đủ căn cứ trong kho để trả lời phần «chi phí TNDN ra sao»."]
+    assert caveats == ["Chưa đủ căn cứ trong kho để trả lời phần \"chi phí TNDN ra sao\"."]
 
 
 def test_misaligned_claim_units_drop_every_claim():
@@ -538,7 +538,7 @@ async def test_no_source_part_becomes_a_caveat_not_a_refusal():
                                                                        check("U2", "source_missing")]))
     out = (await decision_nodes(per_part_deps(), None)["escalation_check"](state))["response"]
     assert out["status"] == "answered"
-    assert "Chưa đủ căn cứ trong kho để trả lời phần «chi phí TNDN ra sao»." in out["caveats"]
+    assert "Chưa đủ căn cứ trong kho để trả lời phần \"chi phí TNDN ra sao\"." in out["caveats"]
 
 
 async def test_single_resolved_unit_gets_no_extra_caveat():
@@ -648,7 +648,7 @@ async def test_a_partial_part_gets_the_code_made_incomplete_source_caveat():
     state = two_unit_state()
     state.update(trace_id="t", answer={**state["answer"], "case_checks": [RESOLVED_U1, MISSING_U2]})
     out = (await decision_nodes(per_part_deps(), None)["escalation_check"](state))["response"]
-    assert "Nguồn trong kho chưa đủ để trả lời đầy đủ phần «chi phí TNDN ra sao»." in out["caveats"]
+    assert "Nguồn trong kho chưa đủ để trả lời đầy đủ phần \"chi phí TNDN ra sao\"." in out["caveats"]
     assert not [c for c in out["caveats"] if c.startswith("Chưa đủ căn cứ trong kho")]
 
 
@@ -662,7 +662,7 @@ async def test_other_asking_parts_are_told_they_will_be_asked_later():
                      check("U2", "missing_facts", ("business_type", FORMULA))]))
     out = (await decision_nodes(per_part_deps(), None)["escalation_check"](state))["response"]
     assert out["status"] == "answered" and out["clarification_field"] == "taxable_income"
-    assert "Phần «chi phí TNDN ra sao» cần thêm thông tin; em sẽ hỏi tiếp sau." in out["caveats"]
+    assert "Phần \"chi phí TNDN ra sao\" cần thêm thông tin; em sẽ hỏi tiếp sau." in out["caveats"]
     assert not [c for c in out["caveats"] if "thuế TNDN năm 2026 phải nộp" in c]
 
 
@@ -708,7 +708,7 @@ async def test_only_the_asked_part_is_spared_the_ask_later_caveat():
                      check("U2", "missing_facts", ("business_type", FORMULA))]))
     out = (await decision_nodes(per_part_deps(), None)["escalation_check"](state))["response"]
     assert out["clarification_field"] == "business_type"
-    assert "Phần «thuế TNDN năm 2026 phải nộp bao nhiêu» cần thêm thông tin; em sẽ hỏi tiếp sau." in out["caveats"]
+    assert "Phần \"thuế TNDN năm 2026 phải nộp bao nhiêu\" cần thêm thông tin; em sẽ hỏi tiếp sau." in out["caveats"]
     assert not [c for c in out["caveats"] if "chi phí TNDN ra sao" in c]
 
 
@@ -863,7 +863,7 @@ async def test_coverage_caveat_names_only_parts_no_other_line_speaks_for():
                  citation_check={**report, "request_coverage_answer_sha256": answer_fingerprint(answer)})
     out = (await decision_nodes(per_part_deps(), None)["escalation_check"](state))["response"]
     assert "Phần trả lời còn thiếu: hồ sơ gồm gì." in out["caveats"]
-    assert "Chưa đủ căn cứ trong kho để trả lời phần «chi phí TNDN ra sao»." in out["caveats"]
+    assert "Chưa đủ căn cứ trong kho để trả lời phần \"chi phí TNDN ra sao\"." in out["caveats"]
     assert not [c for c in out["caveats"] if c.startswith("Phần trả lời còn thiếu") and "TNDN" in c]
 
 

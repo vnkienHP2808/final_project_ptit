@@ -38,7 +38,6 @@ from app.modules.tax_qa.workflows.conversation_rewrite import bound_conversation
 from app.modules.tax_qa.workflows.nodes.common import (
     INSUFFICIENT_CONFIDENCE_CAP,
     NO_BASIS_ANSWER,
-    NO_GUIDE_ANSWER,
     OUT_OF_SCOPE_ANSWER,
     UNLISTED_TAX_ANSWER,
     format_context,
@@ -46,6 +45,7 @@ from app.modules.tax_qa.workflows.nodes.common import (
     format_request_company,
     response,
 )
+from app.modules.tax_qa.workflows.nodes.software import asks_about_software, software_reply
 from app.modules.tax_qa.workflows.request_units import bound_unit_schema, resolved_units, unit_sources
 from app.modules.tax_qa.workflows.schemas import (
     ClarificationResult,
@@ -294,6 +294,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                         answer=cancellation_answer(state, resolved["cancelled_turn_ids"]),
                         citation_check={"mode": "cancel", "cancelled_turn_ids": resolved["cancelled_turn_ids"]})}
                 if resolved["mode"] == "ambiguous":
+                    if asks_about_software(state):  # live 25/12: "Xóa bớt bản ghi được không" was asked back
+                        return {**selected, **await software_reply(deps, trace, state)}
                     return {**selected, "response": response(state, status="needs_clarification",
                         answer="Mình cần xác nhận nội dung anh/chị muốn hỏi tiếp.",
                         clarification="Anh/chị đang muốn hỏi tiếp về vấn đề nào trong cuộc trao đổi?")}
@@ -355,6 +357,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             return {**selection(failure=failure), "rewritten_query": pending_question(state), "keywords": []}
 
     async def clarify(state: TaxQAState) -> dict[str, Any]:
+        if asks_about_software(state):  # a missing business fact is not what a software question lacks
+            return await software_reply(deps, trace, state)
         snippets = "\n".join(
             f"- {c.document_number} {c.structure_path}: {c.content[:150]}" for c in state.get("candidates", [])[:3]
         )
@@ -378,10 +382,9 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             asked = {} if field == "details" or already_known else asking(field)
         except LLMError:
             asked = {}
-        message = NO_GUIDE_ANSWER if state.get("source_type") == "user_guide" else NO_BASIS_ANSWER
         return {
             "clarification": asked.get("clarification"),
-            "response": response(state, answer=message, **asked, status="insufficient_evidence"),
+            "response": response(state, answer=NO_BASIS_ANSWER, **asked, status="insufficient_evidence"),
         }
 
     async def check_missing(state: TaxQAState) -> dict[str, Any]:

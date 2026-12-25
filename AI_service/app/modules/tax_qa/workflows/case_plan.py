@@ -236,7 +236,7 @@ def format_case_plan(plan: dict) -> str:
 
 # Opens with a conditional opener (per_part.CONDITIONAL_OPENERS): if the checker marks this very rule as an unknown
 # condition, the per-part layer keeps the caveat instead of dropping it as a picked branch.
-PLAN_GAP_CAVEAT = "Trường hợp khác, nguồn quy định riêng tại [{label}]: «{quote}»"
+PLAN_GAP_CAVEAT = "Trường hợp khác, nguồn quy định riêng tại [{label}]: \"{quote}\""
 
 
 def describe_violations(violations: list[dict], plan: dict) -> str:

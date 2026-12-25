@@ -1,13 +1,17 @@
 """Luồng 1 end-to-end on the LangGraph graph with a fake LLM gateway and a fake retrieval service."""
 
+import re
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from app.config import Settings
 from app.graphs.tax_qa.clarification import clarification_for
 from app.graphs.tax_qa.graph import TaxQADeps, run_tax_qa
+from app.graphs.tax_qa.nodes import NO_BASIS_ANSWER, NO_GUIDE_ANSWER
 from app.graphs.tax_qa.schemas import AnswerResult, ClarificationResult, IntentResult, RewriteResult
+from app.modules.tax_qa.workflows.nodes.software import FEATURES, SoftwareReply, feature_lines, proposals_line
 from app.prompts.registry import render_prompt
 from app.services.llm_gateway import LLMUnavailableError
 from app.services.retrieval import RetrievedChunk
@@ -226,6 +230,91 @@ async def test_system_action_searches_user_guide_source() -> None:
     assert retrieval.search_calls[0]["tax_types"] is None
     assert result["intent"] == "system_action"
     assert result["needs_expert"] is False
+
+
+NO_ANSWER = AnswerResult(answer="", citations=[], confidence=0.0, caveats=[], insufficient_context=True)
+
+
+async def ask_software(question: str, reply, found: bool = True, **fields):
+    gateway = base_gateway(intent=IntentResult(intent="system_action", tax_type=None, confidence=0.9),
+                           answer=NO_ANSWER, software_help=reply)
+    chunks = [retrieved("guide-1", 0.7, "Toàn văn", content="Hướng dẫn: Vào Thuế > Bảng kê > Xuất Excel.")]
+    result = await run_tax_qa({**request(question), **fields}, deps(gateway, FakeRetrieval(chunks if found else [])))
+    return result, [c for c in gateway.calls if c["schema"] == "SoftwareReply"]
+
+
+@pytest.mark.parametrize("found", [True, False])
+@pytest.mark.parametrize("question, reply", [
+    ("Em có xóa được Sản phẩm trong kho không", "Em không xóa trực tiếp được, anh vào trang Sản phẩm nhé."),
+    ("Xem công nợ nhà cung cấp ở đâu?", "Anh xem ở trang Nhà cung cấp."),
+])
+async def test_a_software_question_without_a_guide_gets_a_reply_to_what_was_asked(found, question, reply) -> None:
+    # Trace 25/12: told "Chưa tìm thấy căn cứ pháp lý…"; one fixed sentence would not fit both questions either.
+    model_reply = SoftwareReply(assistant_asked_to_act=False, matched_feature="", answer=reply + " [C1]")
+    result, calls = await ask_software(question, model_reply, found, user_roles=["OWNER"])
+    assert result["answer"] == reply  # an invented citation label is dropped
+    assert result["status"] == "answered" and not result["clarification"]  # else the page adds "Chưa đủ căn cứ"
+    assert result["citations"] == [] and result["needs_expert"] is False
+    assert len(calls) == 1 and question in calls[0]["user"] and "NGƯỜI HỎI LÀM ĐƯỢC" in calls[0]["system"]
+
+
+@pytest.mark.parametrize("intent, software", [("system_action", True), ("tax_question", False)])
+async def test_an_unclear_software_question_is_answered_not_asked_back(intent, software) -> None:
+    # Live 25/12: "Xóa bớt bản ghi được không" opened a conversation and was asked which matter it continued.
+    reply = SoftwareReply(assistant_asked_to_act=False, matched_feature="", answer="Anh/chị muốn xóa bản ghi nào ạ?")
+    rewrite = {"query": "Xóa bản ghi", "keywords": [], "requested_outputs": [], "request_parts": ["Xóa bớt bản ghi"],
+               "search_queries": [],
+               "conversation": {"mode": "ambiguous", "related_turn_ids": [], "fact_ids": [], "facts": [],
+                                "tax_type": None, "inherit_date_from": None}}
+    gateway = base_gateway(intent=IntentResult(intent=intent, tax_type=None, confidence=0.9),
+                           rewrite=rewrite,
+                           software_help=reply)
+    dependencies = deps(gateway, FakeRetrieval([]))
+    dependencies = replace(dependencies, settings=dependencies.settings.model_copy(
+        update={"tax_qa_conversation_memory_enabled": True}))
+    result = await run_tax_qa(request("Xóa bớt bản ghi được không"), dependencies)
+    assert (result["answer"] == reply.answer and result["status"] == "answered") is software
+    assert (result["status"] == "needs_clarification") is not software
+
+
+async def test_a_software_question_gets_a_neutral_sentence_when_the_model_is_down() -> None:
+    result, _ = await ask_software("Làm sao xuất bảng kê?", _raise(LLMUnavailableError("down")))
+    assert result["answer"] == NO_GUIDE_ANSWER and "pháp lý" not in result["answer"]
+
+
+def test_the_software_prompt_offers_only_the_proposals_that_are_switched_on() -> None:
+    assert "Chưa tạo được" in proposals_line(["search_law"])
+    both = proposals_line(["search_law", "propose_product_tax", "propose_tax_profile"])
+    assert "sản phẩm" in both and "hồ sơ thuế" in both and "Xác nhận" in both
+
+
+def test_the_software_pages_and_their_roles_are_those_of_the_menu() -> None:
+    menu = Path(__file__).parents[3] / "frontend/src/shared/constants/menu.constant.ts"
+    if not menu.exists():
+        pytest.skip("frontend is not in this checkout")
+    text = menu.read_text(encoding="utf-8")
+    groups = {name: set(re.findall(r"'(\w+)'", roles))
+              for name, roles in re.findall(r"const (\w+_ROLES): RoleCode\[\] = \[([^\]]*)\]", text)}
+    pages = {label: groups[roles] if roles else None
+             for label, roles in re.findall(r"label: '([^']+)'(?:, roles: (\w+))?", text)}
+    opens: dict = {}
+    for page, roles, _ in FEATURES:
+        opens.setdefault(page, set(roles) if roles else None)
+    assert pages and {page: opens.get(page, "missing") for page in pages} == pages
+
+
+def test_the_software_prompt_says_what_the_asker_may_not_do() -> None:
+    may, _, may_not = feature_lines(["ACCOUNTANT"]).partition("KHÔNG CÓ QUYỀN")
+    assert "xem danh sách sản phẩm" in may and "xóa sản phẩm" not in may
+    assert "xóa sản phẩm" in may_not and "nhân viên kho, chủ doanh nghiệp" in may_not
+    assert "Bảng lương" in feature_lines(["SALES_STAFF"]).partition("KHÔNG CÓ QUYỀN")[2]
+    assert "NGƯỜI HỎI" not in feature_lines([])  # an unknown role is told who may, not that they may not
+
+
+async def test_a_tax_question_without_a_source_still_says_the_legal_basis_is_missing() -> None:
+    refusal = AnswerResult(answer="", citations=[], confidence=0.0, caveats=[], insufficient_context=True)
+    result = await run_tax_qa(request(), deps(base_gateway(answer=refusal), FakeRetrieval([retrieved("a", 0.8)])))
+    assert result["answer"] == NO_BASIS_ANSWER
 
 
 async def test_router_outage_returns_an_error_without_guessing_intent() -> None:

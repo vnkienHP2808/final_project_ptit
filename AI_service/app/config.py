@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     # Luna 2.7 s, fewer odd replies than nano). Luna, measured on the same set, if Google fails.
     model_conversation: str = "google/gemini-2.5-flash-lite"
     model_conversation_fallback: str = "openai/gpt-6-luna"
+    # questions about the software (nodes/software.py): 25/12, 20 questions, Luna 19 right, flash-lite 13 (it sends
+    # people to pages they have no right to), median 1.4 s against 0.7 s
+    model_software_help: str = "openai/gpt-6-luna"
     model_classify: str = "openai/gpt-6-luna"
     # Đợt 4 nhập sản phẩm (spec 2026-11-27-product-import §8): đọc ảnh chụp và PDF scan. Model phải nhận ảnh
     # (OpenRouter input_modalities có "image": gpt-6-luna và flash-lite có, kiểm 08/12). Để trống thì tắt đọc ảnh.
