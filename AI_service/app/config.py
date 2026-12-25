@@ -231,7 +231,7 @@ class Settings(BaseSettings):
     # (OVERFIT_AUDIT_20261211 part C, Báo cáo 9.128); not measured yet
     # v6: v4 and, where the company sells or supplies, the invoice search asks when the invoice is made (2026-12-17);
     # not measured yet
-    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2", "v3", "v4", "v5", "v6"] = "v2"
+    tax_qa_agent_tax_scope_prompt_version: Literal["v1", "v2", "v3", "v4", "v5", "v6", "v7"] = "v2"
     # v4: an item named in everyday words ("phí thanh toán thẻ") is searched in the law's words alone
     # (domain/legal_terms.py); in the asker's words the passage ruling on it stayed out of the 30 candidates
     tax_qa_agent_tax_scope_law_words: bool = True

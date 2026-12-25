@@ -168,8 +168,8 @@ def on_a_list(product: dict) -> bool:
         treatment == "TAXABLE" and Decimal(product.get("rate") or 0) == Decimal(5))
 
 
-def check_class(cls: ProductClass, product: dict, sources: dict[str, list[str]], reduction_active: bool
-                ) -> CheckedVerdict:
+def check_class(cls: ProductClass, product: dict, sources: dict[str, list[str]], reduction_active: bool,
+                declared_checked: bool = False) -> CheckedVerdict:
     """The model only classifies (TAX_ALERT_SCAN 19/12: asked for the rate, it applied the reduction and its exclusions
     backwards); code turns the class into the rate due on the scan date and compares it with the declared one. A
     different rate then goes through the same checks as a model mismatch (check_verdict)."""
@@ -183,9 +183,10 @@ def check_class(cls: ProductClass, product: dict, sources: dict[str, list[str]],
             rate = REDUCED_RATE
     if same_rate(product, treatment, rate):
         return CheckedVerdict("ok")
-    if cls.group == "rate_10" and on_a_list(product):
-        # rate_10 is "in no list": absence is no ground to take a product off the list rate the business chose
-        # (21/12: medical masks at 5% raised to 8%). The accountant looks at it.
+    if cls.group == "rate_10" and on_a_list(product) and not declared_checked:
+        # rate_10 is "in no list": the model's absence alone is no ground to take a product off the list rate the
+        # business chose (21/12: medical masks at 5% raised to 8%). The caller has the declared list read again
+        # (declared_list); only when that reading finds no sentence naming the product does the mismatch stand.
         return CheckedVerdict("unsure", "absence_only")
     verdict = ProductVerdict(product_id=cls.product_id, verdict="mismatch", suggested_rate=float(rate),
                              suggested_treatment=treatment, basis=cls.basis, reasoning=cls.reasoning)
@@ -202,6 +203,20 @@ def due_rate(treatment: str | None, rate: Decimal | None) -> Decimal | None:
 LIST_CLAIMS = {"not_subject": "không thuộc diện chịu thuế GTGT", "rate_0": "nhóm thuế suất 0%",
                "rate_5": "nhóm thuế suất 5%"}
 EXCLUSION_CLAIM = "nhóm hàng không được giảm thuế GTGT"
+# The pinned passages (vat_rules.PINNED_RULES kind) that hold each list a business can declare.
+DECLARED_LIST_KINDS = {"not_subject": "exempt", "rate_0": "rates", "rate_5": "rates"}
+
+
+def declared_list(product: dict) -> str | None:
+    """The list of the law the declared rate rests on (on_a_list): not_subject, rate_0 or rate_5; None otherwise."""
+    treatment = product.get("treatment")
+    if treatment in UNTAXED:
+        return "not_subject"
+    if treatment == "ZERO_RATED":
+        return "rate_0"
+    if treatment == "TAXABLE" and Decimal(product.get("rate") or 0) == Decimal(5):
+        return "rate_5"
+    return None
 
 
 def list_claim(cls: ProductClass) -> str | None:

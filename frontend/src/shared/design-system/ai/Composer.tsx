@@ -65,15 +65,32 @@ export function Composer({
     el.style.height = full ? `${Math.min(full, COMPOSER_MAX_HEIGHT)}px` : ''
     el.style.overflowY = full > COMPOSER_MAX_HEIGHT ? 'auto' : 'hidden'
   }, [v])
+  // Chỉ có nút công cụ (đính kèm): một hàng duy nhất, đính kèm bên trái, ô nhập giữa, gửi bên phải.
+  // Có thêm chữ gợi ý: ô nhập trọn hàng trên, hàng dưới gồm công cụ, gợi ý và nút gửi.
+  const hasBar = Boolean(hint)
+  const inlineTools = tools && !hint
+  const sendButton = (
+    <button
+      type='submit'
+      className='sb-composer__send'
+      disabled={!v.trim() || busy || disabled}
+      aria-label='Gửi câu hỏi'
+    >
+      {busy ? <span className='sb-spinner' style={{ width: 14, height: 14 }} /> : <Icon name='arrow-up' size={16} />}
+    </button>
+  )
   return (
     <form
-      className='sb-composer'
+      className={
+        'sb-composer' + (hasBar ? ' sb-composer--with-bar' : '') + (inlineTools ? ' sb-composer--with-tools' : '')
+      }
       onSubmit={(e) => {
         e.preventDefault()
         send()
       }}
     >
       <div className='sb-composer__row'>
+        {inlineTools && <div className='sb-composer__tools'>{tools}</div>}
         <textarea
           ref={setRef}
           rows={1}
@@ -90,24 +107,14 @@ export function Composer({
             }
           }}
         />
-        <button
-          type='submit'
-          className='sb-composer__send'
-          disabled={!v.trim() || busy || disabled}
-          aria-label='Gửi câu hỏi'
-        >
-          {busy ? (
-            <span className='sb-spinner' style={{ width: 14, height: 14 }} />
-          ) : (
-            <Icon name='arrow-up' size={16} />
-          )}
-        </button>
+        {!hasBar && sendButton}
       </div>
-      {(tools || hint) && (
+      {hasBar && (
         <div className='sb-composer__bar'>
           {/* nút công cụ nằm ngoài phần gợi ý: phần gợi ý cắt chữ tràn (overflow: hidden), cắt luôn viền focus của nút */}
           {tools}
           <span className='sb-composer__hint'>{hint}</span>
+          {sendButton}
         </div>
       )}
       <span id={hintId} className='sr-only'>
