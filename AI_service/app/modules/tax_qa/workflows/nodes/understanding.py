@@ -294,6 +294,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                         answer=cancellation_answer(state, resolved["cancelled_turn_ids"]),
                         citation_check={"mode": "cancel", "cancelled_turn_ids": resolved["cancelled_turn_ids"]})}
                 if resolved["mode"] == "ambiguous":
+                    if asks_about_software(state):  # live 25/12: "Xóa bớt bản ghi được không" was asked back
+                        return {**selected, **await software_reply(deps, trace, state)}
                     return {**selected, "response": response(state, status="needs_clarification",
                         answer="Mình cần xác nhận nội dung anh/chị muốn hỏi tiếp.",
                         clarification="Anh/chị đang muốn hỏi tiếp về vấn đề nào trong cuộc trao đổi?")}
