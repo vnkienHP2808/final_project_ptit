@@ -1,5 +1,9 @@
+import { useContext } from 'react'
+import { AuthContext } from '@/shared/context/AuthContext'
+
 const useAuthenHook = () => {
-  const isLogin: boolean = true // lấy từ AuthContext
-  return { isLogin }
+  const authContext = useContext(AuthContext)
+  if (!authContext) throw new Error('useAuthenHook phải nằm bên trong AuthProvider')
+  return authContext
 }
 export default useAuthenHook

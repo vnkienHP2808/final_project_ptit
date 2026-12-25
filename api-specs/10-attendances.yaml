@@ -1,0 +1,279 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Chấm công
+  version: 1.0.0
+  description: >
+    Bảng chấm công theo tháng (mặc định tháng đang chạy): ngày thường 1 công/ngày,
+    nghỉ định kỳ theo quy định công ty và ngày lễ tính nguyên lương (Điều 111-112 BLLĐ 2019).
+    Tháng đã chốt lương (DRAFT → APPROVED) sẽ bị khóa cập nhật. Hỗ trợ nhập file Excel.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Attendances
+    description: Chấm công & nhập file Excel (ACCOUNTANT, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    AttendanceStatus:
+      type: string
+      enum: [PRESENT, ABSENT, LEAVE, HOLIDAY]
+    DayType:
+      type: string
+      enum: [NORMAL, WEEKLY_REST, HOLIDAY]
+    AttendanceHolidayResponse:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        name: { type: string, example: "Tết Dương lịch" }
+    AttendanceCellResponse:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        workAmount: { type: number, description: "Công trong ngày (0–1)" }
+        otHours: { type: number, description: "Số giờ làm thêm" }
+        status: { $ref: '#/components/schemas/AttendanceStatus' }
+        checkIn: { type: string, format: time, nullable: true }
+        checkOut: { type: string, format: time, nullable: true }
+        lateMinutes: { type: integer }
+        earlyLeaveMinutes: { type: integer }
+        dayType: { $ref: '#/components/schemas/DayType' }
+    AttendanceRowResponse:
+      type: object
+      properties:
+        employeeId: { type: integer }
+        employeeCode: { type: string }
+        fullName: { type: string }
+        cells: { type: array, items: { $ref: '#/components/schemas/AttendanceCellResponse' } }
+        totalWork: { type: number, description: "Σ công trong tháng" }
+        totalOt: { type: number, description: "Σ giờ làm thêm" }
+        leaveDays: { type: integer }
+        absentDays: { type: integer }
+    AttendanceTableResponse:
+      type: object
+      properties:
+        month: { type: string, example: "2026-08" }
+        daysInMonth: { type: integer }
+        locked: { type: boolean, description: "Tháng đã chốt lương → không sửa được" }
+        standardDays: { type: integer, description: "Ngày công chuẩn của tháng" }
+        weeklyRestDays: { type: array, items: { type: string, example: "SUNDAY" }, description: "Ngày nghỉ định kỳ: SUNDAY, MONDAY, ..." }
+        holidays: { type: array, items: { $ref: '#/components/schemas/AttendanceHolidayResponse' } }
+        rows: { type: array, items: { $ref: '#/components/schemas/AttendanceRowResponse' } }
+        warnings: { type: array, items: { type: string }, description: "Cảnh báo dữ liệu (VD: chấm công thiếu ngày)" }
+    AttendanceUpsertItem:
+      type: object
+      required: [employeeCode, workDate]
+      properties:
+        employeeCode: { type: string, example: "NV-00001" }
+        workDate: { type: string, format: date }
+        workAmount: { type: number, minimum: 0, maximum: 1, description: "Số công của ngày (0–1)" }
+        otHours: { type: number, minimum: 0, description: "Số giờ OT" }
+        status: { type: string, enum: [PRESENT, ABSENT, LEAVE, HOLIDAY], nullable: true }
+        rowNumber: { type: integer, nullable: true, description: "Dòng tương ứng trong file Excel (dùng khi import)" }
+    AttendanceImportErrorRow:
+      type: object
+      properties:
+        rowNumber: { type: integer }
+        employeeCode: { type: string }
+        workDate: { type: string, format: date }
+        message: { type: string, example: "Nhân viên không tồn tại" }
+    AttendanceImportPreviewResponse:
+      type: object
+      properties:
+        validRows: { type: array, items: { $ref: '#/components/schemas/AttendanceUpsertItem' } }
+        errorRows: { type: array, items: { $ref: '#/components/schemas/AttendanceImportErrorRow' } }
+        validCount: { type: integer }
+        errorCount: { type: integer }
+    AttendanceImportResultResponse:
+      type: object
+      properties:
+        importedCount: { type: integer }
+        skippedCount: { type: integer }
+        errors: { type: array, items: { $ref: '#/components/schemas/AttendanceImportErrorRow' } }
+    AttendanceSaveRequest:
+      type: object
+      required: [month, items]
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}$', example: "2026-08" }
+        items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/AttendanceUpsertItem' } }
+    AttendanceStandardDaysRequest:
+      type: object
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}$', example: "2026-08" }
+        standardDays: { type: integer, minimum: 1, maximum: 31, nullable: true, description: "null = tự tính theo lịch nghỉ tuần (số ngày tháng − số ngày nghỉ tuần)" }
+    AttendanceWeeklyRestRequest:
+      type: object
+      required: [weeklyRestDays]
+      properties:
+        weeklyRestDays:
+          type: array
+          minItems: 1
+          maxItems: 7
+          items: { type: string, example: "SUNDAY" }
+          description: "SUNDAY, MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY"
+    AttendanceHolidayItem:
+      type: object
+      required: [date, name]
+      properties:
+        date: { type: string, format: date }
+        name: { type: string, maxLength: 100, example: "Quốc khánh 2/9" }
+    AttendanceHolidayRequest:
+      type: object
+      required: [month, holidays]
+      description: "Gửi CỠ (replace) toàn bộ danh sách ngày lễ của tháng; ngày nào không có trong list → bị xóa lịch lễ."
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}$', example: "2026-08" }
+        holidays: { type: array, items: { $ref: '#/components/schemas/AttendanceHolidayItem' } }
+    AttendanceImportConfirmRequest:
+      type: object
+      required: [month, rows]
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}$', example: "2026-08" }
+        rows:
+          type: array
+          minItems: 1
+          description: "Chỉ gửi các dòng valid từ bước preview"
+          items: { $ref: '#/components/schemas/AttendanceUpsertItem' }
+paths:
+  /api/attendances:
+    get:
+      tags: [Attendances]
+      summary: Bảng chấm công của một tháng
+      operationId: getAttendanceTable
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, example: "2026-08", description: "Mặc định tháng hiện tại" }
+      responses:
+        '200': { description: "Lấy bảng chấm công thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/AttendanceTableResponse' } } } } } }
+        '400': { description: INVALID_MONTH_FORMAT (month sai chuẩn yyyy-MM) }
+    put:
+      tags: [Attendances]
+      summary: Chấm công tay theo từng dòng
+      operationId: saveManualAttendance
+      description: upsert theo (employeeCode, workDate). Bị chặn nếu tháng đã chốt lương (FUTURE_PERIOD nếu tháng tương lai).
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttendanceSaveRequest' }
+      responses:
+        '200': { description: "Chấm công thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/AttendanceTableResponse' } } } } } }
+        '400': { description: PAYROLL_LOCKED (tháng đã khóa) / FUTURE_PERIOD / VALIDATION_FAILED }
+        '404': { description: EMPLOYEE_NOT_FOUND }
+  /api/attendances/standard-days:
+    put:
+      tags: [Attendances]
+      summary: Đổi số ngày công chuẩn của tháng
+      operationId: updateStandardDays
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttendanceStandardDaysRequest' }
+      responses:
+        '200': { description: "Cập nhật ngày công chuẩn thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/AttendanceTableResponse' } } } } } }
+        '400': { description: PAYROLL_LOCKED }
+  /api/attendances/weekly-rest:
+    put:
+      tags: [Attendances]
+      summary: Đổi ngày nghỉ định kỳ của công ty (Điều 111 BLLĐ 2019)
+      operationId: updateWeeklyRest
+      description: Áp dụng cho mọi tháng chưa chốt lương; standardDays được tính lại theo lịch nghỉ.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, example: "2026-08" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttendanceWeeklyRestRequest' }
+      responses:
+        '200': { description: "Cập nhật ngày nghỉ tuần thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/AttendanceTableResponse' } } } } } }
+        '400': { description: PAYROLL_LOCKED }
+  /api/attendances/holidays:
+    put:
+      tags: [Attendances]
+      summary: Chỉnh sửa ngày lễ trong bảng chấm công (replace toàn bộ)
+      operationId: updateHolidays
+      description: "Replace nguyên danh sách: ngày nào không còn trong list sẽ bị xóa khỏi lịch lễ. Ngày lễ tính 1 công hưởng nguyên lương (Điều 112 BLLĐ 2019)."
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttendanceHolidayRequest' }
+      responses:
+        '200': { description: "Cập nht ngày lễ thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/AttendanceTableResponse' } } } } } }
+        '400': { description: PAYROLL_LOCKED }
+  /api/attendances/holiday-suggestions:
+    get:
+      tags: [Attendances]
+      summary: Gợi ý danh sách ngày lễ của tháng (lễ dương lịch + Tết/Giỗ Tổ âm lịch)
+      operationId: suggestHolidays
+      description: FE dùng để tick nhanh các ngày lễ theo luật, sau đó gửi updateHolidays.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, example: "2026-08" }
+      responses:
+        '200': { description: "Lấy gợi ý ngày lễ thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: array, items: { $ref: '#/components/schemas/AttendanceHolidayResponse' } } } } } } }
+  /api/attendances/template:
+    get:
+      tags: [Attendances]
+      summary: Tải file Excel mẫu chấm công (attachment .xlsx)
+      operationId: downloadTemplate
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, example: "2026-08" }
+      responses:
+        '200':
+          description: File mẫu chấm công-{month}.xlsx
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+  /api/attendances/import-preview:
+    post:
+      tags: [Attendances]
+      summary: Đọc file Excel chấm công (preview, không ghi DB)
+      operationId: previewImport
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                month: { type: string, example: "2026-08" }
+                file:
+                  type: string
+                  format: binary
+                  description: "File .xlsx tải mẫu từ /template"
+      responses:
+        '200': { description: "Đọc file Excel thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/AttendanceImportPreviewResponse' } } } } } }
+        '400': { description: FILE_TYPE_INVALID (không phải .xlsx) }
+  /api/attendances/import-confirm:
+    post:
+      tags: [Attendances]
+      summary: Xác nhận nhập các dòng Excel hợp lệ
+      operationId: confirmImport
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttendanceImportConfirmRequest' }
+      responses:
+        '200': { description: "Nhập N dòng thành công, M dòng lỗi", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/AttendanceImportResultResponse' } } } } } }
+        '400': { description: PAYROLL_LOCKED / VALIDATION_FAILED }

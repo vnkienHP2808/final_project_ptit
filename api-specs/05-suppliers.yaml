@@ -1,0 +1,329 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Nhà cung cấp & Công nợ phải trả
+  version: 1.0.0
+  description: >
+    Quản lý nhà cung cấp, lịch sử phiếu nhập, phiếu chi trả tiền (phân bổ FIFO
+    hoặc tay), công nợ phải trả = nợ đầu kỳ + Σ phiếu nhập COMPLETED còn nợ.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Suppliers
+    description: "CRUD + khóa/mở nhà cung cấp (đọc: WAREHOUSE_STAFF, ACCOUNTANT, OWNER; ghi: WAREHOUSE_STAFF, OWNER)"
+  - name: SupplierDebts
+    description: Công nợ phải trả và trả tiền nhà cung cấp (ACCOUNTANT, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    PaymentTerm:
+      type: string
+      enum: [COD, NET_30, NET_60]
+    SupplierStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+    PaymentMethod:
+      type: string
+      enum: [CASH, TRANSFER]
+    SupplierResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "NCC-#####" }
+        name: { type: string }
+        taxCode: { type: string, description: "10 hoặc 13 số" }
+        phone: { type: string }
+        email: { type: string }
+        address: { type: string }
+        contactPerson: { type: string }
+        paymentTerm: { $ref: '#/components/schemas/PaymentTerm' }
+        openingBalance: { type: number, description: "Còn nợ đầu kỳ chưa trả (≥ 0)" }
+        status: { $ref: '#/components/schemas/SupplierStatus' }
+        debt: { type: number, description: "Tổng nợ hiện tại = openingBalance + Σ phiếu nhập còn nợ" }
+    CreateSupplierRequest:
+      type: object
+      required: [name, taxCode, address, phone, email, contactPerson, paymentTerm, openingBalance]
+      properties:
+        name: { type: string, maxLength: 255 }
+        taxCode: { type: string, pattern: '^\d{10}(\d{3})?$', description: "MST 10 hoặc 13 số" }
+        address: { type: string, maxLength: 500 }
+        phone: { type: string, pattern: '^0\d{9}$' }
+        email: { type: string }
+        contactPerson: { type: string, maxLength: 255 }
+        paymentTerm: { $ref: '#/components/schemas/PaymentTerm' }
+        openingBalance: { type: number, minimum: 0, description: "Dư nợ đầu kỳ khối lượng chuyển đổi" }
+    UpdateSupplierRequest:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255 }
+        taxCode: { type: string, pattern: '^\d{10}(\d{3})?$' }
+        address: { type: string, maxLength: 500 }
+        phone: { type: string, pattern: '^0\d{9}$' }
+        email: { type: string }
+        contactPerson: { type: string, maxLength: 255 }
+        paymentTerm: { $ref: '#/components/schemas/PaymentTerm' }
+    SupplierDebtSummaryResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        totalDebt: { type: number, description: "openingBalance + orderDebt" }
+        overdueDebt: { type: number, description: "Phần còn nợ của phiếu nhập đã quá hạn trả" }
+        openingBalance: { type: number }
+        orderDebt: { type: number, description: "Σ (totalAmount − paidAmount) các phiếu COMPLETED" }
+    SupplierDebtItemResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        date: { type: string, format: date }
+        dueDate: { type: string, format: date, nullable: true }
+        totalAmount: { type: number }
+        paidAmount: { type: number }
+        remainingAmount: { type: number }
+    SupplierDebtDetailResponse:
+      type: object
+      properties:
+        openingBalance: { type: number }
+        items: { type: array, items: { $ref: '#/components/schemas/SupplierDebtItemResponse' } }
+        totalDebt: { type: number }
+    SupplierPaymentResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "PCyyyyMMdd###" }
+        amount: { type: number }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        paymentDate: { type: string, format: date }
+        note: { type: string }
+        kind: { type: string, enum: [ORDER, OPENING], description: "ORDER = trả tiền phiếu nhập, OPENING = trả nợ đầu kỳ" }
+    AllocationDetail:
+      type: object
+      properties:
+        purchaseOrderId: { type: integer }
+        purchaseOrderCode: { type: string }
+        amount: { type: number }
+    SupplierPaymentDetailResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        supplierName: { type: string }
+        amount: { type: number }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        paymentDate: { type: string, format: date }
+        note: { type: string }
+        allocations: { type: array, items: { $ref: '#/components/schemas/AllocationDetail' } }
+    CreateSupplierPaymentRequest:
+      type: object
+      required: [supplierId, amount, paymentMethod, mode]
+      properties:
+        supplierId: { type: integer }
+        amount: { type: number, minimum: 0.01 }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        paymentDate: { type: string, format: date, description: "Không được là ngày tương lai" }
+        note: { type: string, maxLength: 500 }
+        mode: { type: string, enum: [FIFO, MANUAL], description: "FIFO = tự phân bổ vào phiếu cũ nhất; MANUAL = gửi `allocations`" }
+        allocations:
+          type: array
+          items:
+            type: object
+            required: [purchaseOrderId, amount]
+            properties:
+              purchaseOrderId: { type: integer }
+              amount: { type: number, minimum: 0.01 }
+    PayOpeningBalanceRequest:
+      type: object
+      required: [amount, paymentMethod]
+      properties:
+        amount: { type: number, minimum: 0.01, description: "Không vượt quá nợ đầu kỳ còn lại" }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        paymentDate: { type: string, format: date }
+        note: { type: string, maxLength: 500 }
+    OpeningPaymentResponse:
+      type: object
+      properties:
+        paymentId: { type: integer }
+        paymentCode: { type: string }
+        amount: { type: number }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        paymentDate: { type: string, format: date }
+        remainingOpeningBalance: { type: number, description: "Nợ đầu kỳ còn lại sau lần trả này" }
+        orderDebt: { type: number, description: "Nợ phiếu nhập (không đổi)" }
+        totalDebt: { type: number, description: "remainingOpeningBalance + orderDebt" }
+    PurchaseOrderSummaryResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        date: { type: string, format: date }
+        status: { type: string, enum: [DRAFT, COMPLETED, CANCELLED] }
+        subtotal: { type: number }
+        taxAmount: { type: number }
+        totalAmount: { type: number }
+        paidAmount: { type: number }
+        paymentStatus: { type: string, enum: [UNPAID, PARTIAL, PAID] }
+paths:
+  /api/suppliers:
+    get:
+      tags: [Suppliers]
+      summary: Danh sách nhà cung cấp (phân trang, tìm theo tên, xếp theo code tăng dần)
+      operationId: getSuppliers
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 10, maximum: 50, default: 10 } }
+        - { name: search, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/SupplierStatus' } }
+      responses:
+        '200': { description: "Danh sách nhà cung cấp lấy thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/SupplierResponse' } }, totalElements: { type: integer }, totalPages: { type: integer }, size: { type: integer }, number: { type: integer } } } } } } } }
+        '403': { description: Không phải WAREHOUSE_STAFF/ACCOUNTANT/OWNER }
+        '400': { description: size < 10 vi phạm validation }
+    post:
+      tags: [Suppliers]
+      summary: Tạo mới nhà cung cấp
+      operationId: createSupplier
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSupplierRequest' }
+      responses:
+        '201': { description: "Tạo mới nhà cung cấp thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/SupplierResponse' } } } } } }
+        '400': { description: MST/SĐT sai định dạng }
+        '409': { description: SUPPLIER_TAX_CODE_ALREADY_EXISTS }
+  /api/suppliers/{id}:
+    put:
+      tags: [Suppliers]
+      summary: Cập nhật nhà cung cấp
+      operationId: updateSupplier
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateSupplierRequest' }
+      responses:
+        '200': { description: Cập nhật nhà cung cấp thành công }
+        '403': { description: SUPPLIER_LOCKED }
+        '404': { description: SUPPLIER_NOT_FOUND }
+  /api/suppliers/{id}/lock:
+    post:
+      tags: [Suppliers]
+      summary: Khóa nhà cung cấp (chặn phát sinh mới)
+      description: Chỉ khóa được khi không còn nợ phải trả.
+      operationId: lockSupplier
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Khóa nhà cung cấp thành công }
+        '409': { description: SUPPLIER_HAS_DEBT }
+        '404': { description: SUPPLIER_NOT_FOUND }
+  /api/suppliers/{id}/unlock:
+    post:
+      tags: [Suppliers]
+      summary: Mở khóa nhà cung cấp
+      operationId: unlockSupplier
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Mở khóa nhà cung cấp thành công }
+        '403': { description: SUPPLIER_LOCKED (đang ACTIVE rồi) }
+  /api/suppliers/{id}/purchase-orders:
+    get:
+      tags: [Suppliers]
+      summary: Lịch sử phiếu nhập của nhà cung cấp (createdAt giảm dần)
+      operationId: getSupplierPurchaseOrders
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+      responses:
+        '200': { description: "Lấy lịch sử phiếu nhập thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/PurchaseOrderSummaryResponse' } }, totalElements: { type: integer }, totalPages: { type: integer } } } } } } } }
+  /api/suppliers/{id}/payments:
+    get:
+      tags: [Suppliers]
+      summary: Lịch sử phiếu chi của nhà cung cấp (createdAt giảm dần)
+      operationId: getSupplierPayments
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+      responses:
+        '200': { description: "Lấy lịch sử thanh toán thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/SupplierPaymentResponse' } }, totalElements: { type: integer }, totalPages: { type: integer } } } } } } } }
+  /api/suppliers/payments:
+    post:
+      tags: [SupplierDebts]
+      summary: Trả tiền nhà cung cấp (phân bổ vào phiếu nhập)
+      operationId: createSupplierPayment
+      description: >
+        mode=FIFO: hệ thống tự phân bổ vào các phiếu còn nợ (cũ nhất trước).
+        mode=MANUAL: FE gửi `allocations` chỉ định từng phiếu; tổng phân bổ phải
+        bằng `amount` và mỗi phiếu không vượt phần còn nợ.
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSupplierPaymentRequest' }
+      responses:
+        '201': { description: "Trả tiền nhà cung cấp thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/SupplierPaymentDetailResponse' } } } } } }
+        '400': { description: INVALID_ALLOCATION / ALLOCATION_FAILED (phân bổ sai tổng) }
+        '403': { description: SUPPLIER_LOCKED }
+        '409': { description: AMOUNT_EXCEEDS_DEBT (trả vượt tổng nợ) / NO_DEBT_TO_PAY }
+  /api/suppliers/debts:
+    get:
+      tags: [SupplierDebts]
+      summary: Danh sách công nợ phải trả (phân trang, tìm theo tên)
+      operationId: getSuppliersWithDebt
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+        - { name: search, in: query, schema: { type: string } }
+      responses:
+        '200': { description: "Danh sách công nợ phải trả lấy thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/SupplierDebtSummaryResponse' } }, totalElements: { type: integer }, totalPages: { type: integer } } } } } } } }
+  /api/suppliers/{id}/debts:
+    get:
+      tags: [SupplierDebts]
+      summary: Chi tiết công nợ của một nhà cung cấp
+      operationId: getSupplierDebtDetail
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Chi tiết công nợ nhà cung cấp lấy thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/SupplierDebtDetailResponse' } } } } } }
+        '404': { description: SUPPLIER_NOT_FOUND }
+  /api/suppliers/{id}/opening-payments:
+    post:
+      tags: [SupplierDebts]
+      summary: Trả nợ đầu kỳ (làm giảm trực tiếp openingBalance)
+      operationId: payOpeningBalance
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PayOpeningBalanceRequest' }
+      responses:
+        '200': { description: "Trả nợ đầu kỳ cho nhà cung cấp thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/OpeningPaymentResponse' } } } } } }
+        '400': { description: INVALID_DATE (ngày tương lai) }
+        '403': { description: SUPPLIER_LOCKED }
+        '409': { description: AMOUNT_EXCEEDS_DEBT (vượt nợ đầu kỳ) }

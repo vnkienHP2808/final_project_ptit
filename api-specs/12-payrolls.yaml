@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Bảng lương
+  version: 1.0.0
+  description: >
+    Bảng lương theo tháng (lưu chu DRAFT → APPROVED → PAID).
+    Lấy tự động từ dữ liệu chấm công: attendanceSalary = baseSalary × workDays/26,
+    otAmount tính theo hệ số theo loại ngày, BHXH trên insuranceBase (sàn 2,53tr —
+    trần 50,6tr hoặc ×20 lương cơ bản), thuế TNCN 5 bậc (giảm trừ bản thân 15,5tr +
+    người phụ thuộc 6,2tr/tháng), lương thử việc hưởng 90% nếu tổng lương ≥ 5tr.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Payrolls
+    description: Quản lý bảng lương (ACCOUNTANT, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    PayrollStatus:
+      type: string
+      enum: [DRAFT, APPROVED, PAID]
+    PayrollRowResponse:
+      type: object
+      properties:
+        id: { type: integer, description: "Dùng cho PUT /{id}" }
+        employeeId: { type: integer }
+        employeeCode: { type: string }
+        fullName: { type: string }
+        baseSalary: { type: number }
+        standardDays: { type: integer }
+        workDays: { type: number, description: "Tổng công thực làm (từ chấm công)" }
+        attendanceSalary: { type: number, description: "baseSalary × workDays / 26" }
+        otHours: { type: number }
+        otAmount: { type: number }
+        allowance: { type: number, description: "Phụ cấp — có thể sửa tay" }
+        bonus: { type: number, description: "Thưởng — có thể sửa tay" }
+        totalIncome: { type: number }
+        insuranceBase: { type: number, description: "Lương đóng BHXH áp sàn/trần" }
+        insuranceDeduction: { type: number, description: "BHXH 8% + BHYT 1,5% + BHTN 1% trên insuranceBase" }
+        selfDeduction: { type: number, description: "Giảm trừ gia cảnh bản thân đang áp dụng (0 với hợp đồng thử việc)" }
+        dependentDeduction: { type: number, description: "Tổng giảm trừ người phụ thuộc = số người phụ thuộc × mức giảm trừ/người" }
+        dependentsCount: { type: integer, description: "Số người phụ thuộc của nhân viên" }
+        probation: { type: boolean, description: "true = hợp đồng thử việc, không áp dụng giảm trừ gia cảnh" }
+        taxableIncome: { type: number, description: "Thu nhập chịu thuế sau giảm trừ (không gồm OT và thử việc nếu được miễn)" }
+        pitAmount: { type: number, description: "Thuế TNCN 5 bậc lũy tiến" }
+        otherDeduction: { type: number, description: "Khấu trừ khác (≤ 30% income), sửa tay" }
+        netSalary: { type: number }
+        status: { $ref: '#/components/schemas/PayrollStatus' }
+    PayrollTableResponse:
+      type: object
+      properties:
+        period: { type: string, example: "2026-08" }
+        standardDays: { type: integer }
+        locked: { type: boolean, description: "APPROVED/PAID → FE ở chế độ chỉ đọc" }
+        rows: { type: array, items: { $ref: '#/components/schemas/PayrollRowResponse' } }
+        totalNet: { type: number, description: "Σ netSalary của bảng" }
+        notes: { type: array, items: { type: string }, description: "Ghi chú tính lương (VD: NV chưa có chấm công)" }
+    PayrollUpdateRequest:
+      type: object
+      description: "Chỉ được chỉnh khi bảng ở trạng thái DRAFT."
+      properties:
+        allowance: { type: number, minimum: 0, nullable: true, description: "null = giữ nguyên" }
+        bonus: { type: number, minimum: 0, nullable: true }
+        otherDeduction: { type: number, minimum: 0, nullable: true }
+paths:
+  /api/payrolls:
+    get:
+      tags: [Payrolls]
+      summary: Bảng lương của một tháng
+      operationId: getPayrollTable
+      description: Nếu tháng chưa tính lương trả bảng rỗng (EMPTY_PAYROLL được ghi rõ trong notes).
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, example: "2026-08", description: "Mặc định tháng hiện tại (yyyy-MM)" }
+      responses:
+        '200': { description: "Lấy bảng lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PayrollTableResponse' } } } } } }
+  /api/payrolls/calculate:
+    post:
+      tags: [Payrolls]
+      summary: Tính/tính lại bảng lương của tháng
+      operationId: calculatePayroll
+      description: Chạy lại toàn bộ công thức từ dữ liệu chấm công + quy tắc lương hiệu lực tại thời điểm tính. Bị chặn nếu tháng đã APPROVED/PAID.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, example: "2026-08" }
+      responses:
+        '200': { description: "Tính bảng lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PayrollTableResponse' } } } } } }
+        '400': { description: PAYROLL_LOCKED (tháng đã chốt) / FUTURE_PERIOD }
+  /api/payrolls/{id}:
+    put:
+      tags: [Payrolls]
+      summary: Sửa phụ cấp/thưởng/khấu trừ khác của 1 dòng
+      operationId: updatePayrollRow
+      description: Chỉ bảng DRAFT được sửa; netSalary được tính lại ngay.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PayrollUpdateRequest' }
+      responses:
+        '200': { description: "Chỉnh sửa lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PayrollRowResponse' } } } } } }
+        '400': { description: PAYROLL_LOCKED / INVALID_PAYLOAD }
+        '404': { description: PAYROLL_NOT_FOUND }
+  /api/payrolls/approve:
+    post:
+      tags: [Payrolls]
+      summary: Duyệt bảng lương của tháng
+      operationId: approvePayroll
+      description: DRAFT → APPROVED; sau đó bảng và dữ liệu chấm công cùng tháng bị khóa sửa.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, example: "2026-08" }
+      responses:
+        '200': { description: "Duyệt bảng lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PayrollTableResponse' } } } } } }
+        '400': { description: PAYROLL_NOT_DRAFT (không phải DRAFT) }
+  /api/payrolls/pay:
+    post:
+      tags: [Payrolls]
+      summary: Đánh dấu đã trả lương
+      operationId: markPaid
+      description: APPROVED → PAID. Không thể gọi khi bảng chưa APPROVED.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string }, example: "2026-08" }
+      responses:
+        '200': { description: "Xác nhận đã trả lương thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/PayrollTableResponse' } } } } } }
+        '400': { description: PAYROLL_NOT_APPROVED }

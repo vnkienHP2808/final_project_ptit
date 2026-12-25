@@ -1,22 +1,15 @@
-import { Spin } from 'antd'
-import useLoadingHook from '@/hooks/useLoadingHook'
+import { Spinner } from '@/shared/design-system'
+import useLoadingHook from '@/shared/hook/useLoadingHook'
 
+// Lớp phủ chờ toàn trang (thao tác dùng LoadingContext): trên hộp thoại, dưới toast để vẫn đọc được thông báo lỗi
 const GlobalLoading = () => {
   const { isLoading } = useLoadingHook()
 
   if (!isLoading) return null
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      background: 'rgba(0,0,0,0.35)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 9999
-    }}>
-      <Spin size="large" />
+    <div className='fixed inset-0 z-[calc(var(--z-toast)-1)] flex items-center justify-center bg-[var(--surface-overlay)]'>
+      <Spinner size={36} label='Đang xử lý' />
     </div>
   )
 }

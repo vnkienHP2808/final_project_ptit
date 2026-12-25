@@ -1,0 +1,21 @@
+{
+  "name": "supermarket_accounting_multiturn_v1",
+  "description": "One-session live conversation to inspect context carryover and accounting/tax answer quality.",
+  "company_context": {
+    "business_type": "doanh nghiệp",
+    "industry": "siêu thị mini bán lẻ thực phẩm và hàng tiêu dùng",
+    "tax_method": "khấu trừ"
+  },
+  "turns": [
+    {"id": "01_new_location", "question": "Công ty tôi là doanh nghiệp bán lẻ thực phẩm và hàng tiêu dùng, hiện có một siêu thị ở quận 1. Tôi muốn mở thêm một địa điểm ở quận 3. Cần làm thủ tục gì?"},
+    {"id": "02_branch_or_location", "question": "Địa điểm mới vẫn cùng công ty, chỉ khác địa chỉ. Vậy có cần đăng ký thành chi nhánh không?"},
+    {"id": "03_invoice_at_location", "question": "Ở địa điểm mới, nhân viên sẽ bán hàng và xuất hóa đơn tại chỗ. Có cần lưu ý gì về hóa đơn và kê khai thuế không?"},
+    {"id": "04_input_vat_unpaid", "question": "Bên tôi thường mua hàng từ nhiều nhà cung cấp. Một số hóa đơn đầu vào chưa thanh toán ngay thì có được kê khai khấu trừ thuế GTGT không?"},
+    {"id": "05_spoiled_inventory", "question": "Nếu hàng thực phẩm hết hạn hoặc hư hỏng phải tiêu hủy thì kế toán cần lưu hồ sơ gì để tính vào chi phí?"},
+    {"id": "06_cit_rate_30b", "question": "Doanh thu năm trước của công ty là 30 tỷ đồng. Thuế suất TNDN bên tôi áp dụng là bao nhiêu?"},
+    {"id": "07_cit_revenue_changes", "question": "Nếu năm nay doanh thu tăng lên 55 tỷ thì thuế suất có đổi ngay không, hay căn cứ vào doanh thu năm trước?"},
+    {"id": "08_cit_calculation", "question": "Vậy muốn ước tính số thuế TNDN phải nộp thì tôi lấy doanh thu nhân với thuế suất đó đúng không?"},
+    {"id": "09_cit_missing_data", "question": "Tôi chưa có số liệu lợi nhuận chính xác. Hướng dẫn giúp công thức ước tính và cho biết cần thêm những số liệu nào?"},
+    {"id": "10_summary", "question": "Tóm tắt giúp tôi các việc kế toán nên chuẩn bị trước khi mở địa điểm mới, kèm căn cứ pháp lý cho từng việc."}
+  ]
+}

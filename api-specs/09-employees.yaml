@@ -1,0 +1,251 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Nhân viên
+  version: 1.0.0
+  description: >
+    Quản lý hồ sơ nhân sự: hộp đồng lao động (file đính kèm trên MinIO), ảnh chân dung,
+    lương cơ bản, lương đóng BHXH, số người phụ thuộc (mark down hóa thuế TNCN),
+    và kết nối tài khoản đăng nhập (vai trò) với nhân viên.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Employees
+    description: Quản lý nhân viên (HR_STAFF, OWNER). HR_STAFF không được gán vai trò ADMIN/OWNER.
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    Gender:
+      type: string
+      enum: [MALE, FEMALE, OTHER]
+    ContractType:
+      type: string
+      enum: [PROBATION, FIXED_TERM, INDEFINITE]
+    EmployeeResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "NV-#####" }
+        fullName: { type: string }
+        dob: { type: string, format: date, nullable: true }
+        gender: { $ref: '#/components/schemas/Gender' }
+        idNumber: { type: string, nullable: true, description: "CMND/CCCD 9 hoặc 12 số" }
+        address: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        department: { type: string, nullable: true }
+        position: { type: string, nullable: true }
+        contractType: { $ref: '#/components/schemas/ContractType' }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date, nullable: true, description: "Ngày kết thúc HĐLĐ" }
+        baseSalary: { type: number, description: "Lương cơ bản (tháng ≥ 0)" }
+        insuranceNo: { type: string, nullable: true, maxLength: 30, description: "Số sổ BHXH" }
+        insuranceJoinDate: { type: string, format: date, nullable: true, description: "Ngày tham gia BHXH" }
+        personalTaxCode: { type: string, nullable: true, description: "MST cá nhân 10 hoặc 13 số" }
+        bankAccount: { type: string, nullable: true, maxLength: 50 }
+        dependentsCount: { type: integer, nullable: true, minimum: 0, description: "Số người phụ thuộc → giảm trừ thuế" }
+        insuranceSalary: { type: number, nullable: true, description: "Lương đóng BHXH (mặc định = baseSalary nếu không nhập)" }
+        urlContract: { type: string, nullable: true, description: "Link file HĐLĐ trên MinIO" }
+        photoUrl: { type: string, nullable: true, description: "Link ảnh chân dung" }
+    CreateEmployeeRequest:
+      type: object
+      required: [fullName, startDate, contractType, baseSalary]
+      properties:
+        fullName: { type: string, maxLength: 255 }
+        dob: { type: string, format: date, nullable: true }
+        gender: { $ref: '#/components/schemas/Gender' }
+        idNumber: { type: string, pattern: '^(\d{9}|\d{12})$', nullable: true }
+        address: { type: string, maxLength: 500 }
+        phone: { type: string, pattern: '^0\d{9}$' }
+        email: { type: string, format: email, maxLength: 100 }
+        department: { type: string, maxLength: 100 }
+        position: { type: string, maxLength: 100 }
+        startDate: { type: string, format: date }
+        contractType: { $ref: '#/components/schemas/ContractType' }
+        baseSalary: { type: number, minimum: 0 }
+        insuranceNo: { type: string, maxLength: 30 }
+        insuranceJoinDate: { type: string, format: date, nullable: true }
+        personalTaxCode: { type: string, pattern: '^(\d{10}|\d{13})$', nullable: true }
+        bankAccount: { type: string, maxLength: 50 }
+        dependentsCount: { type: integer, minimum: 0 }
+        insuranceSalary: { type: number, minimum: 0, nullable: true }
+        createAccount: { type: boolean, description: "Tạo luôn tài khoản đăng nhập cho nhân viên" }
+        roleCodes: { type: array, items: { type: string, enum: [WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT, HR_STAFF] }, description: "Bắt buộc khi createAccount=true; chỉ các vai trò nghiệp vụ" }
+    UpdateEmployeeRequest:
+      type: object
+      description: "Các field null = không đổi. HĐLĐ có thể gia hạn qua endDate."
+      properties:
+        fullName: { type: string, maxLength: 255 }
+        dob: { type: string, format: date, nullable: true }
+        gender: { $ref: '#/components/schemas/Gender' }
+        idNumber: { type: string, pattern: '^(\d{9}|\d{12})$', nullable: true }
+        address: { type: string, maxLength: 500 }
+        phone: { type: string, pattern: '^0\d{9}$' }
+        email: { type: string, maxLength: 100 }
+        department: { type: string, maxLength: 100 }
+        position: { type: string, maxLength: 100 }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date, nullable: true }
+        contractType: { $ref: '#/components/schemas/ContractType' }
+        baseSalary: { type: number, minimum: 0 }
+        insuranceNo: { type: string, maxLength: 30 }
+        insuranceJoinDate: { type: string, format: date, nullable: true }
+        personalTaxCode: { type: string, pattern: '^(\d{10}|\d{13})$', nullable: true }
+        bankAccount: { type: string, maxLength: 50 }
+        dependentsCount: { type: integer, minimum: 0 }
+        insuranceSalary: { type: number, minimum: 0, nullable: true }
+    LinkUserRequest:
+      type: object
+      required: [roleCodes]
+      properties:
+        roleCodes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [WAREHOUSE_STAFF, SALES_STAFF, ACCOUNTANT, HR_STAFF]
+          description: "HR_STAFF chỉ được gán các vai trò nghiệp vụ, không được gán ADMIN/OWNER"
+paths:
+  /api/employees:
+    get:
+      tags: [Employees]
+      summary: Danh sách nhân viên (phân trang, tìm kiếm, lọc)
+      operationId: getEmployees
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: search, in: query, schema: { type: string }, description: "Tìm theo tên/mã NV" }
+        - { name: department, in: query, schema: { type: string } }
+        - { name: contractType, in: query, schema: { $ref: '#/components/schemas/ContractType' } }
+        - { name: workingOnly, in: query, schema: { type: boolean }, description: "true = chỉ NV đang còn làm việc (endDate rỗng)" }
+      responses:
+        '200': { description: "Lấy danh sách nhân viên thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/EmployeeResponse' } }, totalElements: { type: integer }, totalPages: { type: integer }, size: { type: integer }, number: { type: integer } } } } } } } }
+    post:
+      tags: [Employees]
+      summary: Tạo mới nhân viên (multipart/form-data)
+      operationId: createEmployee
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data: { $ref: '#/components/schemas/CreateEmployeeRequest' }
+                contractFile:
+                  type: string
+                  format: binary
+                  description: "File HĐLĐ (PDF/ảnh), tùy chọn"
+                photo:
+                  type: string
+                  format: binary
+                  description: "Ảnh chân dung, tùy chọn"
+            encoding:
+              data:
+                contentType: application/json
+      responses:
+        '201': { description: "Tạo mới nhân viên thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/EmployeeResponse' } } } } } }
+        '400': { description: VALIDATION_FAILED (SĐT/MST/CCCD sai format) }
+  /api/employees/{id}:
+    put:
+      tags: [Employees]
+      summary: Cập nhật hồ sơ nhân viên (multipart/form-data)
+      operationId: updateEmployee
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data: { $ref: '#/components/schemas/UpdateEmployeeRequest' }
+                photo:
+                  type: string
+                  format: binary
+                  description: "Ảnh chân dung mới (thay thế), tùy chọn"
+            encoding:
+              data:
+                contentType: application/json
+      responses:
+        '200': { description: "Cập nhật nhân viên thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/EmployeeResponse' } } } } } }
+        '404': { description: EMPLOYEE_NOT_FOUND }
+    delete:
+      tags: [Employees]
+      summary: Xóa nhân viên (xóa mềm khi chưa có chấm công/lương)
+      operationId: deleteEmployee
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Xóa nhân viên thành công" }
+        '404': { description: EMPLOYEE_NOT_FOUND }
+  /api/employees/{id}/contract:
+    put:
+      tags: [Employees]
+      summary: Thay thế file HĐLĐ
+      operationId: replaceContract
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200': { description: "Cập nhật hợp đồng nhân viên thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/EmployeeResponse' } } } } } }
+        '404': { description: EMPLOYEE_NOT_FOUND }
+  /api/employees/{id}/link-user:
+    post:
+      tags: [Employees]
+      summary: Gán tài khoản/vai trò cho nhân viên
+      operationId: linkUser
+      description: |
+        Liên kết 1 nhân viên với tài khoản đăng nhập (username/email trùng với email NV)
+        và gán danh sách vai trò. Dùng để NV đăng nhập chấm công/xin nghỉ.
+        HR_STAFF không được gán vai trò ADMIN/OWNER.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LinkUserRequest' }
+      responses:
+        '200': { description: "Liên kết nhân viên với một tài khoản thành công" }
+        '400': { description: EMPLOYEE_REQUIRED (thiếu vai trò) / ROLE_NOT_FOUND }
+        '403': { description: "HR_STAFF gán vai trò ADMIN/OWNER (ROLE_NOT_ALLOWED)" }
+        '404': { description: EMPLOYEE_NOT_FOUND }
+  /api/employees/{id}/unlink:
+    post:
+      tags: [Employees]
+      summary: Ngắt liên kết tài khoản khỏi nhân viên
+      operationId: unlinkUser
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Ngắt liên kết thành công" }
+        '400': { description: EMPLOYEE_NOT_LINKED (NV chưa từng gán tài khoản) }
+        '404': { description: EMPLOYEE_NOT_FOUND / USER_NOT_FOUND }

@@ -1,20 +1,22 @@
-import { Button, Result } from 'antd'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { Button, StateView } from '@/shared/design-system'
 
 const NotFoundPage = () => {
+  const navigate = useNavigate()
   return (
-    <div>
-      <Result
-        status='404'
-        title='404'
-        subTitle='Sorry, the page you visited does not exist.'
-        extra={
-          <Button type='primary'>
-            <Link to={'/'}>Back Home</Link>
+    <main className='bg-surface-app flex min-h-screen items-center justify-center px-4'>
+      <StateView
+        kind='no-results'
+        title='Không tìm thấy trang'
+        description='Trang bạn tìm không tồn tại hoặc đã bị di chuyển.'
+        code='404'
+        actions={
+          <Button variant='primary' icon='home' onClick={() => navigate('/')}>
+            Về trang chủ
           </Button>
         }
       />
-    </div>
+    </main>
   )
 }
 export default NotFoundPage

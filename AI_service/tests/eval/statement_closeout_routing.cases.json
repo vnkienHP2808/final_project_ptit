@@ -1,0 +1,71 @@
+{
+  "purpose": "Frozen dev routing contrasts only, no answer keys are sent to providers",
+  "questions": [
+    {
+      "id": "rr_saved_rate_cit",
+      "question": "Doanh nghiệp của tôi có tổng doanh thu năm trước là 2,5 tỷ đồng thì theo Luật Thuế thu nhập doanh nghiệp 2025 áp dụng mức thuế suất thuế TNDN bao nhiêu phần trăm?",
+      "tax_type": "CIT",
+      "expected_types": [
+        "rate"
+      ]
+    },
+    {
+      "id": "rr_amount_same_revenue",
+      "question": "Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?",
+      "tax_type": "CIT",
+      "expected_types": [
+        "calculation"
+      ]
+    },
+    {
+      "id": "rr_rate_calc_two_goals",
+      "question": "Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?",
+      "tax_type": "CIT",
+      "expected_types": [
+        "rate",
+        "calculation"
+      ]
+    },
+    {
+      "id": "rr_general_definition",
+      "question": "Doanh thu và thu nhập tính thuế khác nhau thế nào?",
+      "tax_type": "CIT",
+      "expected_types": [
+        "general"
+      ]
+    },
+    {
+      "id": "rr_eligibility_docs",
+      "question": "Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?",
+      "tax_type": "CIT",
+      "expected_types": [
+        "eligibility",
+        "procedure"
+      ]
+    },
+    {
+      "id": "rr_steps_deadline",
+      "question": "Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?",
+      "tax_type": "CIT",
+      "expected_types": [
+        "procedure"
+      ]
+    },
+    {
+      "id": "cit25_sci_fund_cap",
+      "question": "Doanh nghiệp được trích tối đa bao nhiêu phần trăm thu nhập tính thuế hàng năm để lập Quỹ phát triển khoa học và công nghệ theo Luật Thuế thu nhập doanh nghiệp năm 2025?",
+      "tax_type": "CIT",
+      "expected_types": [
+        "rate"
+      ]
+    },
+    {
+      "id": "cit25_effective_period",
+      "question": "Luật Thuế thu nhập doanh nghiệp số 67/2025/QH15 có hiệu lực từ ngày nào, áp dụng cho kỳ tính thuế nào và thay thế luật nào trước đó?",
+      "tax_type": "CIT",
+      "expected_types": [
+        "general"
+      ]
+    }
+  ]
+}

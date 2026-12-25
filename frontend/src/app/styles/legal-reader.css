@@ -1,0 +1,245 @@
+/* Trang đọc toàn văn Kho luật (/legal/read/:id): tờ giấy văn bản giữa nền xám, cột thông tin bên phải. */
+.legal-reader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.legal-reader__toolbar {
+  position: sticky;
+  top: -24px; /* bù lề p-6 của khung cuộn để thanh dính sát mép trên */
+  z-index: 5;
+  margin: -24px -24px 0;
+  padding: 10px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-app);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.legal-reader__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.legal-reader__info {
+  display: none;
+}
+@container (min-width: 1080px) {
+  .legal-reader__body {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .legal-reader__info {
+    display: block;
+    position: sticky;
+    top: 48px;
+    max-height: calc(100dvh - var(--layout-topbar-h) - 72px);
+    overflow-y: auto;
+  }
+  .legal-reader__info-toggle {
+    display: none;
+  }
+}
+.legal-reader__stage {
+  background: var(--surface-sunken);
+  border-radius: var(--radius-lg);
+  padding: 24px 16px 88px;
+  min-width: 0;
+}
+@container (min-width: 720px) {
+  .legal-reader__stage {
+    padding: 32px 32px 96px;
+  }
+}
+
+/* Tờ giấy */
+.legal-paper {
+  max-width: 820px;
+  margin: 0 auto;
+  background: var(--surface-card);
+  color: var(--text-strong);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 8px 24px -12px rgba(15, 23, 42, 0.18);
+  border-radius: 2px;
+  padding: 40px 20px 56px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@container (min-width: 720px) {
+  .legal-paper {
+    padding: 56px 64px 72px;
+  }
+}
+.legal-paper__letterhead {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.legal-paper__letterhead strong {
+  display: block;
+  font-weight: 700;
+}
+.legal-paper__rule {
+  width: 40%;
+  margin: 2px auto 6px;
+  border-top: 1px solid currentColor;
+}
+.legal-paper__date {
+  font-style: italic;
+  margin-top: 6px;
+}
+.legal-paper__type {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+.legal-paper__title {
+  margin: 4px auto 0;
+  max-width: 640px;
+  text-align: center;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.legal-paper__preamble {
+  margin-top: 24px;
+  font-style: italic;
+}
+.legal-paper__preamble p {
+  text-indent: 2em;
+  text-align: justify;
+}
+.legal-paper__chapter {
+  margin: 32px 0 8px;
+  text-align: center;
+  font-weight: 700;
+}
+.legal-paper__chapter span {
+  display: block;
+}
+.legal-paper__section {
+  margin: 20px 0 4px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+.legal-paper__article {
+  margin-top: 18px;
+  scroll-margin-top: 72px;
+  border-radius: 4px;
+}
+.legal-paper__article p {
+  margin: 6px 0;
+  text-align: justify;
+}
+.legal-paper__article .is-heading {
+  font-weight: 700;
+  text-indent: 2em;
+}
+.legal-paper__article .is-clause,
+.legal-paper__article .is-para {
+  text-indent: 2em;
+}
+.legal-paper__article .is-point {
+  text-indent: 2em;
+  padding-left: 1em;
+}
+.legal-paper__article.is-focused {
+  outline: 2px solid var(--status-warning-border);
+  outline-offset: 6px;
+}
+.legal-paper__text {
+  white-space: pre-wrap;
+}
+.legal-paper__appendix-note {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+.legal-paper__amended {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--status-info-fg);
+  background: var(--status-info-bg);
+  border: 1px solid var(--status-info-border);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  margin-bottom: 4px;
+}
+.legal-paper a.legal-ref {
+  color: var(--status-danger-fg);
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.legal-paper mark {
+  color: inherit;
+  border-radius: 2px;
+}
+.legal-paper mark.is-focus {
+  background: color-mix(in srgb, var(--status-warning-solid) 28%, transparent);
+}
+.legal-paper mark.is-match {
+  background: color-mix(in srgb, var(--status-info-solid) 22%, transparent);
+}
+.legal-paper mark.is-current {
+  background: color-mix(in srgb, var(--status-info-solid) 55%, transparent);
+}
+
+/* Thanh chuyển phần ở đáy */
+.legal-reader__switch {
+  position: sticky;
+  bottom: 12px;
+  z-index: 4;
+  margin: -64px auto 0;
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.35);
+}
+.legal-reader__switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.legal-reader__switch button:hover {
+  background: var(--surface-hover);
+}
+.legal-reader__switch button[aria-pressed='true'] {
+  background: var(--action-primary-subtle);
+  color: var(--action-primary);
+  font-weight: 600;
+}
+
+@media print {
+  .legal-reader__toolbar,
+  .legal-reader__info,
+  .legal-reader__switch {
+    display: none !important;
+  }
+  .legal-reader__stage {
+    background: none;
+    padding: 0;
+  }
+  .legal-paper {
+    box-shadow: none;
+    max-width: none;
+  }
+}

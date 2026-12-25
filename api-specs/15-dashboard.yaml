@@ -1,0 +1,301 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Dashboard
+  version: 1.0.0
+  description: >
+    Dashboard tổng hợp cho chủ doanh nghiệp và quản trị viên: doanh thu/lợi nhuận,
+    tồn kho, phải trả nhà cung cấp, biểu đồ doanh thu và chi phí nhân sự. Chỉ ADMIN
+    và OWNER được truy cập.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Dashboard
+    description: Thống kê tổng hợp (ADMIN, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    DashboardPeriod:
+      type: string
+      enum: [TODAY, YESTERDAY, THIS_WEEK, LAST_WEEK, THIS_MONTH, LAST_MONTH, THIS_QUARTER, LAST_QUARTER, THIS_YEAR, LAST_YEAR, CUSTOM]
+      default: THIS_MONTH
+      description: >-
+        Kỳ thống kê doanh thu. Các kỳ YESTERDAY/LAST_* xem kỳ đã khép lại.
+        CUSTOM xem khoảng ngày tự chọn và phải truyền kèm from, to.
+    PreviousPeriodResponse:
+      type: object
+      description: Số liệu kỳ liền trước cùng độ dài để so sánh
+      properties:
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        revenue: { type: number, description: "Doanh thu thuần kỳ trước (VND)" }
+        profit: { type: number, description: "Lợi nhuận kỳ trước (VND)" }
+        orderCount: { type: integer, format: int64, description: "Số hóa đơn COMPLETED kỳ trước" }
+    RevenueSummaryResponse:
+      type: object
+      properties:
+        period: { $ref: '#/components/schemas/DashboardPeriod' }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        revenue: { type: number, description: "Doanh thu thuần (VND); gồm hay chưa gồm thuế GTGT xem revenueIncludesVat" }
+        cogs: { type: number, description: "Giá vốn hàng bán (VND)" }
+        staffCost: { type: number, description: "Chi phí nhân sự trong kỳ (VND)" }
+        profit: { type: number, description: "revenue - cogs - staffCost (VND)" }
+        orderCount: { type: integer, format: int64, description: "Số hóa đơn COMPLETED" }
+        previous: { $ref: '#/components/schemas/PreviousPeriodResponse' }
+        revenueIncludesVat: { type: boolean, description: "true khi công ty kê khai GTGT trực tiếp trên doanh thu (doanh thu gồm VAT); false khi khấu trừ hoặc chưa khai (doanh thu = tổng tiền hóa đơn − thuế GTGT)" }
+        vatMethod: { type: string, enum: [DEDUCTION, DIRECT, UNKNOWN], description: "Phương pháp tính thuế GTGT trong hồ sơ thuế công ty" }
+    LowStockItem:
+      type: object
+      properties:
+        variantId: { type: integer, format: int64 }
+        sku: { type: string }
+        variantName: { type: string }
+        productName: { type: string }
+        stock: { type: number }
+        minimumStock: { type: number }
+    InventorySummaryResponse:
+      type: object
+      properties:
+        totalValue: { type: number, description: "Tổng giá trị tồn kho theo giá vốn" }
+        lowStockCount: { type: integer, format: int64 }
+        lowStockItems:
+          type: array
+          description: "Toàn bộ biến thể sắp hết hàng, sắp theo tồn kho tăng dần"
+          items: { $ref: '#/components/schemas/LowStockItem' }
+    DashboardSupplierDebt:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string }
+        name: { type: string }
+        totalDebt: { type: number, description: "Nợ cuối kỳ = nợ đầu kỳ + phát sinh" }
+        overdueDebt: { type: number, description: "Nợ quá hạn từ phiếu nhập" }
+        openingBalance: { type: number, description: "Nợ đầu kỳ còn lại của nhà cung cấp" }
+        orderDebt: { type: number, description: "Nợ phát sinh từ phiếu nhập COMPLETED còn nợ" }
+    DebtSummaryResponse:
+      type: object
+      properties:
+        totalPayable: { type: number, description: "Tổng phải trả nhà cung cấp" }
+        payableCount: { type: integer, format: int64, description: "Số phiếu nhập còn nợ" }
+        payableOverdue: { type: number, description: "Phải trả quá hạn" }
+        supplierCount: { type: integer, format: int64, description: "Tổng số nhà cung cấp còn nợ" }
+        topSuppliers:
+          type: array
+          description: "Toàn bộ nhà cung cấp còn nợ, sắp theo nợ cuối kỳ giảm dần"
+          items: { $ref: '#/components/schemas/DashboardSupplierDebt' }
+    ChartGranularity:
+      type: string
+      enum: [DAY, MONTH]
+      description: "DAY nếu kỳ tối đa 92 ngày; dài hơn thì gộp theo MONTH"
+    DailyRevenuePoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          description: "Ngày của điểm, hoặc ngày đầu của tháng khi granularity=MONTH"
+        revenue: { type: number }
+        profit: { type: number, description: "Đã trừ giá vốn và chi phí nhân sự phân bổ" }
+        orderCount: { type: integer, format: int64 }
+    RevenueChartResponse:
+      type: object
+      properties:
+        days: { type: integer, description: "Số ngày của kỳ" }
+        granularity: { $ref: '#/components/schemas/ChartGranularity' }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        totalRevenue: { type: number, description: "Tổng doanh thu cả kỳ (VND)" }
+        totalProfit: { type: number, description: "Tổng lợi nhuận cả kỳ (VND)" }
+        totalOrders: { type: integer, format: int64, description: "Tổng số hóa đơn bán hoàn tất" }
+        points:
+          type: array
+          items: { $ref: '#/components/schemas/DailyRevenuePoint' }
+        revenueIncludesVat: { type: boolean, description: "Như RevenueSummaryResponse.revenueIncludesVat" }
+        vatMethod: { type: string, enum: [DEDUCTION, DIRECT, UNKNOWN] }
+    StaffCostResponse:
+      type: object
+      properties:
+        month: { type: string, example: "2026-10" }
+        employeeCount: { type: integer, format: int64 }
+        totalCost: { type: number }
+        estimated: { type: boolean, description: "true nếu tháng chưa chốt lương, đang tạm tính" }
+paths:
+  /api/dashboard/revenue:
+    get:
+      tags: [Dashboard]
+      summary: Doanh thu và lợi nhuận theo kỳ hiện tại, kỳ quá khứ hoặc khoảng tự chọn
+      operationId: getDashboardRevenue
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/DashboardPeriod' }
+        - name: from
+          in: query
+          required: false
+          description: >-
+            Ngày bắt đầu, định dạng yyyy-MM-dd. Bắt buộc khi period=CUSTOM
+            và không được lớn hơn hôm nay.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: >-
+            Ngày kết thúc, định dạng yyyy-MM-dd. Bắt buộc khi period=CUSTOM;
+            nếu lớn hơn hôm nay sẽ được giới hạn về hôm nay. Khoảng tối đa 366 ngày.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Lấy doanh thu thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy doanh thu thành công" }
+                  data: { $ref: '#/components/schemas/RevenueSummaryResponse' }
+        '400': { description: Khoảng ngày thiếu/không hợp lệ hoặc quá 366 ngày (INVALID_DATE_RANGE) }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/inventory:
+    get:
+      tags: [Dashboard]
+      summary: Tổng giá trị tồn kho và hàng sắp hết
+      operationId: getDashboardInventory
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      responses:
+        '200':
+          description: Lấy tồn kho thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy tồn kho thành công" }
+                  data: { $ref: '#/components/schemas/InventorySummaryResponse' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/debts:
+    get:
+      tags: [Dashboard]
+      summary: Tổng phải trả nhà cung cấp và top nhà cung cấp còn nợ
+      operationId: getDashboardDebts
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      responses:
+        '200':
+          description: Lấy công nợ thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy công nợ thành công" }
+                  data: { $ref: '#/components/schemas/DebtSummaryResponse' }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/revenue-chart:
+    get:
+      tags: [Dashboard]
+      summary: Biểu đồ doanh thu theo kỳ đang chọn (hoặc N ngày gần nhất)
+      operationId: getDashboardRevenueChart
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: >-
+            Kỳ cần vẽ biểu đồ, dùng cùng giá trị với thẻ doanh thu.
+            Không truyền thì biểu đồ lấy days ngày gần nhất.
+          schema: { $ref: '#/components/schemas/DashboardPeriod' }
+        - name: from
+          in: query
+          required: false
+          description: Ngày bắt đầu khi period=CUSTOM (yyyy-MM-dd)
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: Ngày kết thúc khi period=CUSTOM (yyyy-MM-dd)
+          schema: { type: string, format: date }
+        - name: days
+          in: query
+          required: false
+          description: Chỉ dùng khi không truyền period; mặc định 7
+          schema: { type: integer, minimum: 1, maximum: 31, default: 7 }
+      responses:
+        '200':
+          description: Lấy biểu đồ doanh thu thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy biểu đồ doanh thu thành công" }
+                  data: { $ref: '#/components/schemas/RevenueChartResponse' }
+        '400': { description: Khoảng ngày không hợp lệ hoặc days ngoài khoảng 1-31 }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/staff-cost:
+    get:
+      tags: [Dashboard]
+      summary: Chi phí nhân sự theo tháng
+      operationId: getDashboardStaffCost
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: "2026-10" }
+          description: "Mặc định tháng hiện tại (yyyy-MM)"
+      responses:
+        '200':
+          description: Lấy chi phí nhân sự thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Lấy chi phí nhân sự thành công" }
+                  data: { $ref: '#/components/schemas/StaffCostResponse' }
+        '400': { description: "month sai định dạng (INVALID_MONTH)" }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }
+  /api/dashboard/refresh:
+    post:
+      tags: [Dashboard]
+      summary: Xóa cache dashboard
+      operationId: refreshDashboardCache
+      security: [ { bearerAuth: [] } ]
+      x-required-roles: [ADMIN, OWNER]
+      responses:
+        '200':
+          description: Làm mới dữ liệu dashboard thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string, example: "Đã làm mới dữ liệu dashboard" }
+                  data: { type: object, nullable: true }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không phải ADMIN/OWNER (ACCESS_DENIED) }

@@ -1,0 +1,208 @@
+{
+  "cases": [
+    {
+      "id": "rr_amount_same_revenue",
+      "question": "Doanh nghiệp có tổng doanh thu năm trước là 2,5 tỷ đồng thì ước tính phải nộp bao nhiêu tiền thuế TNDN?"
+    },
+    {
+      "id": "rr_rate_4b",
+      "question": "Doanh thu năm trước 4 tỷ thì công ty áp dụng mức thuế suất nào?"
+    },
+    {
+      "id": "rr_amount_4b",
+      "question": "Doanh thu năm trước 4 tỷ thì công ty phải nộp bao nhiêu tiền thuế?"
+    },
+    {
+      "id": "rr_threshold_money",
+      "question": "Ngưỡng doanh thu để chọn mức thuế thấp hơn là bao nhiêu tỷ đồng?"
+    },
+    {
+      "id": "rr_formula_no_numbers",
+      "question": "Công thức tính số thuế thu nhập doanh nghiệp phải nộp là gì?"
+    },
+    {
+      "id": "rr_rate_explain",
+      "question": "Doanh thu năm trước 2,5 tỷ áp dụng thuế suất nào, vì sao?"
+    },
+    {
+      "id": "rr_rate_calc_two_goals",
+      "question": "Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?"
+    },
+    {
+      "id": "rr_percentage_calculation",
+      "question": "Năm ngoái nộp 100 triệu, năm nay nộp 120 triệu; tính tỷ lệ phần trăm tăng tiền thuế thế nào?"
+    },
+    {
+      "id": "rr_rate_vat",
+      "question": "Siêu thị bán nhóm hàng này thì áp dụng thuế suất GTGT mấy phần trăm?"
+    },
+    {
+      "id": "rr_amount_vat",
+      "question": "Giá chưa thuế 10 triệu và thuế suất đã xác định 10%, tính giúp số tiền thuế GTGT trên hóa đơn?"
+    },
+    {
+      "id": "rr_rate_product",
+      "question": "Các loại bánh kẹo siêu thị đang bán áp dụng mức phần trăm thuế GTGT nào?"
+    },
+    {
+      "id": "rr_eligibility_car",
+      "question": "Công ty mua xe 7 chỗ giá 2 tỷ có được khấu trừ hết thuế GTGT không?"
+    },
+    {
+      "id": "rr_amount_car",
+      "question": "Công ty mua xe 7 chỗ giá 2 tỷ, tính số tiền thuế GTGT được khấu trừ thế nào?"
+    },
+    {
+      "id": "rr_docs_calc_context",
+      "question": "Siêu thị tính giá vốn bình quân thì hồ sơ nào cần lưu?"
+    },
+    {
+      "id": "rr_calc_inventory",
+      "question": "Siêu thị tính giá vốn bình quân theo công thức nào?"
+    },
+    {
+      "id": "rr_docs_and_calc",
+      "question": "Siêu thị cần lưu hồ sơ gì và tính giá vốn bình quân theo công thức nào?"
+    },
+    {
+      "id": "rr_steps_deadline",
+      "question": "Quyết toán thuế TNDN nộp ở đâu và hạn cuối khi nào?"
+    },
+    {
+      "id": "rr_eligibility_docs",
+      "question": "Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không và cần hồ sơ gì?"
+    },
+    {
+      "id": "rr_general_definition",
+      "question": "Doanh thu và thu nhập tính thuế khác nhau thế nào?"
+    },
+    {
+      "id": "rr_followup_rate",
+      "question": "Cho doanh nghiệp"
+    },
+    {
+      "id": "rr_followup_amount",
+      "question": "Cho doanh nghiệp"
+    },
+    {
+      "id": "rr_new_topic",
+      "question": "Chuyển sang thủ tục nhé, cần nộp những hồ sơ gì?"
+    },
+    {
+      "id": "rr_unclear",
+      "question": "Anh đang cần hiểu rõ hơn phần này."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "rr_rate_explain",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"RequestedOutputs\":[{\"kind\":\"rate_or_threshold\",\"evidence\":\"áp dụng thuế suất bao nhiêu phần trăm\"}],\"query\":\"Doanh thu năm trước 2,5 tỷ áp dụng thuế suất nào, vì sao?\"}"
+        }
+      ]
+    },
+    {
+      "id": "rr_rate_calc_two_goals",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"RequestedOutputs\":[{\"kind\":\"rate_or_threshold\",\"evidence\":\"áp dụng mức thuế suất nào phần trăm\"} ,{\"kind\":\"formula\",\"evidence\":\"công thức tính tiền thuế ra sao\"}],\"query\":\"Doanh thu năm trước 2,5 tỷ áp dụng mức thuế suất nào và công thức tính tiền thuế ra sao?\",\"keywords\":[\"thuế TNDN CIT\",\"mức thuế suất\",\"công thức tính thuế\"] ,\"search_queries\":[\"CIT tax rate Vietnam\",\"corporate income tax formula Vietnam\"]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_rate_vat",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"RequestedOutputs\":[{\"kind\":\"rate_or_threshold\",\"evidence\":\"áp dụng thuế suất bao nhiêu phần trăm\"}],\"query\":\"Siêu thị bán nhóm hàng này thì áp dụng thuế suất GTGT mấy phần trăm?\",\"SearchQueries\":[\"thuế GTGT suất áp dụng cho hàng hoá tại Việt Nam\",\"mức thuế suất GTGT hiện hành cho hàng hoá và dịch vụ\"],\"keywords\":[\"thuế GTGT\",\"áp dụng thuế suất\",\"phần trăm\"],\"requested_outputs\":[{\"kind\":\"rate_or_threshold\",\"evidence\":\"áp dụng thuế suất bao nhiêu phần trăm\"}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_amount_vat",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"RequestedOutput\":{\"kind\":\"monetary_amount\",\"evidence\":\"tính số tiền thuế trên hóa đơn\"},\"query\":\"Giá chưa thuế 10 triệu và thuế suất đã xác định 10%, tính giúp số tiền thuế GTGT trên hóa đơn?\",\"keywords\":[\"thuế GTGT\",\"giá chưa thuế\",\"thuế suất 10%\",\"tính tiền thuế\"],\"search_queries\":[\"GTGT calculation IVA Vietnam\",\"VAT amount from pre-tax price in Vietnam\"]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_rate_product",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Các loại bánh kẹo siêu thị đang bán áp dụng mức phần trăm thuế GTGT\"}"
+        }
+      ]
+    },
+    {
+      "id": "rr_amount_car",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"query\":\"Công ty mua xe 7 chỗ giá 2 tỷ, tính số tiền thuế VAT được khấu trừ thế nào?\",\"requested_outputs\":[{\"Kind\":\"rate_or_threshold\",\"evidence\":\"VAT được khấu trừ thế nào\"}],\"evidence\":\"\"}"
+        }
+      ]
+    },
+    {
+      "id": "rr_docs_calc_context",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"requested_outputs\":[{\"kind\":\"documents\",\"evidence\":\"hồ sơ nào cần lưu\"}],\"evidence\":\"Siêu thị tính giá vốn bình quân thì hồ sơ nào cần lưu?\"}"
+        }
+      ]
+    },
+    {
+      "id": "rr_eligibility_docs",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"requested_outputs\":[{\"kind\":\"eligibility\",\"evidence\":\"Hàng siêu thị hết hạn có được đưa vào chi phí được trừ không\"}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_followup_rate",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"RequestedOutputs\":[{\"kind\":\"rate_or_threshold\",\"evidence\":\"áp dụng thuế suất nào\"}]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_followup_amount",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"RequestedOutputs\":[{\"Kind\":\"rate_or_threshold\",\"Evidence\":\"Ngưỡng doanh thu để chọn mức thuế\"} ,{\"Kind\":\"monetary_amount\",\"Evidence\":\"phải nộp bao nhiêu tiền thuế\"}],\"query\":\"Cho doanh nghiệp\",\"keywords\":[\"CIT\",\"doanh nghiệp\",\"thuế thu nhập doanh nghiệp\",\"ngưỡng thuế\",\"phải nộp thuế\"]}"
+        }
+      ]
+    },
+    {
+      "id": "rr_new_topic",
+      "matches_expected": false,
+      "traces": [
+        {
+          "node_name": "rewrite_query",
+          "output_excerpt": "{\"RequestedOutputs\":[{\"kind\":\"steps\",\"evidence\":\"Chuyển sang thủ tục nhé, cần nộp những hồ sơ gì?\"}],\"monetary_amount\":null,\"rate_or_threshold\":null,\"formula\":null,\"documents\":[{\"title\":\"Evidence\",\"type\":\"string\"}],\"title\":\"GoalAwareRewriteResult\"}"
+        }
+      ]
+    }
+  ]
+}

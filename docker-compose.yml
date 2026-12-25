@@ -1,0 +1,338 @@
+# Run the complete platform from the repository root: docker compose up -d --build
+# One .env at the repository root for the whole project (template: .env.example). Existing volume names stay unchanged.
+# AI flags read AI_<NAME> first, then <NAME> (the name the AI service reads outside Docker), then the default here.
+x-ai-environment: &ai-environment
+  APP_ENV: ${AI_APP_ENV:-production}
+  INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-${AI_INTERNAL_JWT_SECRET:?set INTERNAL_JWT_SECRET}}
+  CALLBACK_JWT_SECRET: ${AI_CALLBACK_JWT_SECRET:-}
+  DATABASE_URL: postgresql+asyncpg://ai_service:${AI_POSTGRES_PASSWORD:?set AI_POSTGRES_PASSWORD}@ai-postgres:5432/ai
+  ERP_READ_DATABASE_URL: postgresql+asyncpg://ai_reader:${AI_READER_PASSWORD:?set AI_READER_PASSWORD}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
+  REDIS_URL: redis://redis:6379/0
+  # Chờ tối đa (giây) khi Redis chậm/treo (Báo cáo 9.130); tăng nếu dùng Redis ở xa
+  REDIS_CONNECT_TIMEOUT_S: ${REDIS_CONNECT_TIMEOUT_S:-0.5}
+  REDIS_COMMAND_TIMEOUT_S: ${REDIS_COMMAND_TIMEOUT_S:-1.0}
+  JOBS_STREAM: ai:jobs
+  EVENTS_STREAM: ai:events
+  MINIO_ENDPOINT: minio:9000
+  MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+  MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+  MINIO_BUCKET: legal-docs
+  SPRING_BOOT_CALLBACK_URL: http://backend:8080/internal/ai/callback
+  ALLOW_SERVICE_PRINCIPALS: "false"
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  EMBEDDING_PROVIDER: local
+  LOCAL_EMBEDDING_MODEL: BAAI/bge-m3
+  EMBEDDING_DEVICE: cpu
+  LOCAL_EMBEDDING_FILES_ONLY: "true"
+  EMBEDDING_WARMUP_TIMEOUT_SECONDS: ${AI_EMBEDDING_WARMUP_TIMEOUT_SECONDS:-600}
+  CONNECTION_WARMUP_ON_STARTUP: ${AI_CONNECTION_WARMUP_ON_STARTUP:-${CONNECTION_WARMUP_ON_STARTUP:-true}}
+  RERANKER_DEVICE: cpu
+  MODEL_ANSWER: ${AI_MODEL_ANSWER:-openai/gpt-6-luna}
+  # Tax Q&A runs with the configuration measured in AI_service/docs/verification (all on); override per flag.
+  TAX_QA_EXPLANATION_ENABLED: ${AI_TAX_QA_EXPLANATION_ENABLED:-${TAX_QA_EXPLANATION_ENABLED:-true}}
+  TAX_QA_STATEMENT_GROUNDING_ENABLED: ${AI_TAX_QA_STATEMENT_GROUNDING_ENABLED:-${TAX_QA_STATEMENT_GROUNDING_ENABLED:-true}}
+  TAX_QA_CONVERSATION_MEMORY_ENABLED: ${AI_TAX_QA_CONVERSATION_MEMORY_ENABLED:-${TAX_QA_CONVERSATION_MEMORY_ENABLED:-true}}
+  TAX_QA_REQUEST_UNITS_ENABLED: ${AI_TAX_QA_REQUEST_UNITS_ENABLED:-${TAX_QA_REQUEST_UNITS_ENABLED:-true}}
+  TAX_QA_CASE_RESOLUTION_ENABLED: ${AI_TAX_QA_CASE_RESOLUTION_ENABLED:-${TAX_QA_CASE_RESOLUTION_ENABLED:-true}}
+  TAX_QA_LATENCY_OPTIMIZATION_ENABLED: ${AI_TAX_QA_LATENCY_OPTIMIZATION_ENABLED:-${TAX_QA_LATENCY_OPTIMIZATION_ENABLED:-true}}
+  TAX_QA_PER_PART_DECISION_ENABLED: ${AI_TAX_QA_PER_PART_DECISION_ENABLED:-${TAX_QA_PER_PART_DECISION_ENABLED:-true}}
+  TAX_QA_CONTEXTUAL_CLARIFICATION_ENABLED: ${AI_TAX_QA_CONTEXTUAL_CLARIFICATION_ENABLED:-${TAX_QA_CONTEXTUAL_CLARIFICATION_ENABLED:-true}}
+  TAX_QA_AGENT_ANSWER_ENABLED: ${AI_TAX_QA_AGENT_ANSWER_ENABLED:-${TAX_QA_AGENT_ANSWER_ENABLED:-true}}
+  TAX_QA_VAT_RULES_ENABLED: ${AI_TAX_QA_VAT_RULES_ENABLED:-${TAX_QA_VAT_RULES_ENABLED:-true}}
+  TAX_QA_CIT_CALCULATOR_ENABLED: ${AI_TAX_QA_CIT_CALCULATOR_ENABLED:-${TAX_QA_CIT_CALCULATOR_ENABLED:-true}}
+  TAX_QA_CIT_ERP_REVENUE_ENABLED: ${AI_TAX_QA_CIT_ERP_REVENUE_ENABLED:-${TAX_QA_CIT_ERP_REVENUE_ENABLED:-true}}
+  TAX_QA_CIT_INCOME_PARTS_ENABLED: ${AI_TAX_QA_CIT_INCOME_PARTS_ENABLED:-${TAX_QA_CIT_INCOME_PARTS_ENABLED:-true}}
+  TAX_QA_CIT_ERP_COSTS_ENABLED: ${AI_TAX_QA_CIT_ERP_COSTS_ENABLED:-${TAX_QA_CIT_ERP_COSTS_ENABLED:-true}}
+  TAX_QA_PERIOD_TAX_ENABLED: ${AI_TAX_QA_PERIOD_TAX_ENABLED:-${TAX_QA_PERIOD_TAX_ENABLED:-true}}
+  TAX_QA_BUSINESS_DATA_ENABLED: ${AI_TAX_QA_BUSINESS_DATA_ENABLED:-${TAX_QA_BUSINESS_DATA_ENABLED:-true}}
+  TAX_QA_AGENT_PROMPT_VERSION: ${AI_TAX_QA_AGENT_PROMPT_VERSION:-${TAX_QA_AGENT_PROMPT_VERSION:-v10}}
+  TAX_QA_CONVERSATION_FAST_PATH_ENABLED: ${AI_TAX_QA_CONVERSATION_FAST_PATH_ENABLED:-${TAX_QA_CONVERSATION_FAST_PATH_ENABLED:-true}}
+  TAX_QA_CONVERSATION_STREAM_ENABLED: ${AI_TAX_QA_CONVERSATION_STREAM_ENABLED:-${TAX_QA_CONVERSATION_STREAM_ENABLED:-true}}
+  CHAT_STREAM_ENABLED: ${AI_CHAT_STREAM_ENABLED:-${CHAT_STREAM_ENABLED:-true}}
+  CHAT_FILES_ENABLED: ${AI_CHAT_FILES_ENABLED:-${CHAT_FILES_ENABLED:-true}}
+  # Luồng 2: worker nhận job tax_scan (nút Quét ở trang Cảnh báo thuế)
+  TAX_ALERT_SCAN_ENABLED: ${AI_TAX_ALERT_SCAN_ENABLED:-${TAX_ALERT_SCAN_ENABLED:-true}}
+  # JEV xếp hạng đoạn luật qua OpenRouter; tắt thì xếp hạng trên CPU, quá 30 s mỗi câu
+  ENABLE_JEV: ${AI_ENABLE_JEV:-${ENABLE_JEV:-true}}
+  # JEV lỗi thì giữ thứ tự tìm lai thay vì xếp hạng lại trên CPU (CPU chạm giới hạn 30 s)
+  JEV_FALLBACK_LOCAL_RERANK: ${AI_JEV_FALLBACK_LOCAL_RERANK:-${JEV_FALLBACK_LOCAL_RERANK:-false}}
+  # spec 2026-11-20-web-search: search_web only with v5, a key and this domain list (never the open web)
+  TAX_QA_AGENT_TOOLS: '${AI_TAX_QA_AGENT_TOOLS:-${TAX_QA_AGENT_TOOLS:-["search_law","read_article","search_web","propose_product_tax","propose_tax_profile"]}}'
+  TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+  WEB_SEARCH_DOMAINS: '${AI_WEB_SEARCH_DOMAINS:-${WEB_SEARCH_DOMAINS:-["vbpl.vn","chinhphu.vn","gdt.gov.vn","mof.gov.vn","quochoi.vn","thuvienphapluat.vn","luatvietnam.vn"]}}'
+  WEB_SEARCH_SECONDARY_DOMAINS: '${AI_WEB_SEARCH_SECONDARY_DOMAINS:-${WEB_SEARCH_SECONDARY_DOMAINS:-["thuvienphapluat.vn","luatvietnam.vn"]}}'
+  WEB_SEARCH_MAX_RESULTS: ${AI_WEB_SEARCH_MAX_RESULTS:-${WEB_SEARCH_MAX_RESULTS:-5}}
+  WEB_SEARCH_TIMEOUT_S: ${AI_WEB_SEARCH_TIMEOUT_S:-${WEB_SEARCH_TIMEOUT_S:-6}}
+  WEB_SEARCH_MAX_CALLS_PER_TURN: ${AI_WEB_SEARCH_MAX_CALLS_PER_TURN:-${WEB_SEARCH_MAX_CALLS_PER_TURN:-1}}
+  # Thẻ đề xuất sửa dữ liệu, web khi cần quy định cấp tỉnh, nút "Tìm thêm trên web" (bật mặc định khi deploy)
+  TAX_QA_AGENT_ACTION_CHECK: ${AI_TAX_QA_AGENT_ACTION_CHECK:-${TAX_QA_AGENT_ACTION_CHECK:-true}}
+  TAX_QA_AGENT_WEB_ON_PROVINCIAL_RULE: ${AI_TAX_QA_AGENT_WEB_ON_PROVINCIAL_RULE:-${TAX_QA_AGENT_WEB_ON_PROVINCIAL_RULE:-true}}
+  TAX_QA_WEB_SEARCH_ON_REQUEST: ${AI_TAX_QA_WEB_SEARCH_ON_REQUEST:-${TAX_QA_WEB_SEARCH_ON_REQUEST:-true}}
+  # Câu dính nhiều loại thuế (Báo cáo 9.116): rà từng loại thuế, từng khoản, tìm bằng chữ luật trước lượt đầu
+  TAX_QA_AGENT_TAX_SCOPE: ${AI_TAX_QA_AGENT_TAX_SCOPE:-${TAX_QA_AGENT_TAX_SCOPE:-true}}
+  TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION: ${AI_TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION:-${TAX_QA_AGENT_TAX_SCOPE_PROMPT_VERSION:-v7}}
+  TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS: ${AI_TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS:-${TAX_QA_AGENT_TAX_SCOPE_LAW_WORDS:-true}}
+  # Kho ca chuyên gia: ca mang theo đoạn luật chuyên gia đã dẫn vào NGUỒN (Báo cáo 9.101); false để gỡ nhanh
+  TAX_QA_AGENT_CASE_SOURCES: ${AI_TAX_QA_AGENT_CASE_SOURCES:-${TAX_QA_AGENT_CASE_SOURCES:-true}}
+  # Viết lại thêm câu tìm theo chữ luật cho mỗi việc, tìm riêng rồi xen với lượt chính (Báo cáo 9.121); false để gỡ nhanh
+  TAX_QA_REWRITE_LEGAL_QUERY: ${AI_TAX_QA_REWRITE_LEGAL_QUERY:-${TAX_QA_REWRITE_LEGAL_QUERY:-true}}
+  # intent v5 / rewrite v20: bỏ ví dụ chép từ câu đo khỏi intent v4 / rewrite v19 (Báo cáo 9.123; bật từ 12/12, false để gỡ nhanh)
+  TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES: ${AI_TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES:-${TAX_QA_PROMPTS_WITHOUT_TEST_EXAMPLES:-true}}
+  AGENT_ACTION_ROLES: '${AI_AGENT_ACTION_ROLES:-${AGENT_ACTION_ROLES:-{"set_product_tax_category":["ACCOUNTANT","OWNER"],"update_company_tax_profile":["ADMIN","OWNER"]}}}'
+  AGENT_ACTION_TTL_MINUTES: ${AI_AGENT_ACTION_TTL_MINUTES:-${AGENT_ACTION_TTL_MINUTES:-30}}
+  AGENT_ACTION_UNDO_HOURS: ${AI_AGENT_ACTION_UNDO_HOURS:-${AGENT_ACTION_UNDO_HOURS:-24}}
+  AGENT_ACTION_MAX_PER_TURN: ${AI_AGENT_ACTION_MAX_PER_TURN:-${AGENT_ACTION_MAX_PER_TURN:-3}}
+  AGENT_ACTION_CLAIM_LEASE_S: ${AI_AGENT_ACTION_CLAIM_LEASE_S:-${AGENT_ACTION_CLAIM_LEASE_S:-120}}
+  # LangSmith (tùy chọn, tắt mặc định): gửi prompt, đoạn luật và câu trả lời lên máy chủ LangSmith khi bật
+  LANGSMITH_TRACING: ${AI_LANGSMITH_TRACING:-${LANGSMITH_TRACING:-false}}
+  LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+  LANGSMITH_PROJECT: ${AI_LANGSMITH_PROJECT:-${LANGSMITH_PROJECT:-smallbiz-ai}}
+  LANGSMITH_ENDPOINT: ${AI_LANGSMITH_ENDPOINT:-${LANGSMITH_ENDPOINT:-https://api.smith.langchain.com}}
+  LANGSMITH_HIDE_INPUTS: ${AI_LANGSMITH_HIDE_INPUTS:-${LANGSMITH_HIDE_INPUTS:-false}}
+  LANGSMITH_HIDE_OUTPUTS: ${AI_LANGSMITH_HIDE_OUTPUTS:-${LANGSMITH_HIDE_OUTPUTS:-false}}
+
+x-ai-image: &ai-image
+  image: ${AI_IMAGE:-smallbiz-ai:local}
+  build:
+    context: .
+    dockerfile: AI_service/Dockerfile.platform
+  # thêm host sang openrouter khu vực khác khi bị lỗi
+  extra_hosts:
+    - "openrouter.ai:172.65.90.20"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg15
+    container_name: smallbiz-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Dev: nạp schema rồi seed mẫu. Bỏ dòng seed nếu chỉ muốn schema trống.
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      # Add/backfill AI fields after seed rows exist (e.g. tax_categories.code).
+      - ./db/migrations/002_ai_inputs.sql:/docker-entrypoint-initdb.d/03-ai-inputs.sql:ro
+      # Sales-return references (invoices.original_invoice_id, invoice_items.original_invoice_item_id).
+      - ./db/migrations/003_invoice_returns.sql:/docker-entrypoint-initdb.d/04-invoice-returns.sql:ro
+      # Historical unit cost on invoice lines (invoice_items.unit_cost).
+      - ./db/migrations/004_invoice_item_cost.sql:/docker-entrypoint-initdb.d/05-invoice-item-cost.sql:ro
+      # Monthly payroll totals view + supplier payment reads for the AI's period tax figures.
+      - ./db/migrations/005_ai_tax_inputs.sql:/docker-entrypoint-initdb.d/07-ai-tax-inputs.sql:ro
+      # At most one MATCHED bank transaction per invoice (QR payment matching).
+      - ./db/migrations/006_bank_transaction_unique_matched.sql:/docker-entrypoint-initdb.d/08-bank-transaction-unique-matched.sql:ro
+      # Demo seed: VAT categories of seed.sql classified so the AI tax scan can check products.
+      - ./db/migrations/007_seed_tax_treatment.sql:/docker-entrypoint-initdb.d/09-seed-tax-treatment.sql:ro
+    healthcheck:
+      # TCP check: during first-run init the server only listens on the local socket,
+      # so the seed scripts finish before dependants start.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
+
+  redis:
+    image: redis:7-alpine
+    container_name: smallbiz-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: smallbiz-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "9000:9000"   # API (SDK/backend gọi vào cổng này)
+      - "9001:9001"   # Console web UI
+    volumes:
+      - minio_data:/data
+    command: ["server", "/data", "--console-address", ":9001"]
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+    #   interval: 5s
+    #   timeout: 5s
+    #   retries: 5
+
+  # One-shot: product photos for the full ERP seed into MinIO + attachments (rerun-safe).
+  erp-images:
+    build:
+      context: ./db
+      dockerfile: images.Dockerfile
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+    volumes:
+      - ./db/import_product_images.py:/db/import_product_images.py:ro
+      - ./db/product-images/manifest.json:/db/product-images/manifest.json:ro
+      - ./db/product-images/files:/db/product-images/files:ro
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: smallbiz-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:                              
+        condition: service_started       
+    environment:
+      AI_BASE_URL: ${AI_BASE_URL:-http://ai-service:8000}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:-${AI_INTERNAL_JWT_SECRET:?set INTERNAL_JWT_SECRET}}
+      CALLBACK_JWT_SECRET: ${AI_CALLBACK_JWT_SECRET:-}
+      # Luồng 2: lịch quét thuế (tắt mặc định), xem ai.tax-scan trong application.yaml
+      AI_TAX_SCAN_ENABLED: ${AI_TAX_SCAN_ENABLED:-false}
+      AI_TAX_SCAN_CRON: ${AI_TAX_SCAN_CRON:-0 30 1 * * *}
+      AI_TAX_SCAN_RUN_AS: ${AI_TAX_SCAN_RUN_AS:-}
+      # Nhập sản phẩm: AI ghép cột, đọc Word/PDF/ảnh (bật mặc định), xem ai.product-import trong application.yaml
+      AI_PRODUCT_IMPORT_ENABLED: ${AI_PRODUCT_IMPORT_ENABLED:-true}
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET}
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MINIO_ENDPOINT: http://minio:9000 
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}      
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}  
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      ATTENDANCE_INBOX: /data/attendance-inbox          
+      SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./attendance-inbox:/data/attendance-inbox
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Relative: the browser calls /api on the same host and frontend/nginx.conf forwards it to backend:8080.
+        # An absolute localhost URL only works on the machine that runs Docker.
+        - VITE_BACKEND_URL=/api
+    container_name: smallbiz-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_BACKEND_URL=/api
+
+  ai-postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ai
+      POSTGRES_USER: ai_service
+      POSTGRES_PASSWORD: ${AI_POSTGRES_PASSWORD:?set AI_POSTGRES_PASSWORD}
+    volumes:
+      - ai_pgdata:/var/lib/postgresql/data
+      - ./AI_service/deploy/database/ai.sql.gz:/docker-entrypoint-initdb.d/01-ai.sql.gz:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ai_service -d ai"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 600s
+
+  ai-init:
+    <<: *ai-image
+    restart: "no"
+    command: ["python", "scripts/bootstrap_platform_ai.py"]
+    depends_on:
+      ai-postgres:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    environment:
+      <<: *ai-environment
+      ERP_ADMIN_HOST: postgres
+      ERP_ADMIN_DATABASE: ${POSTGRES_DB:?set POSTGRES_DB}
+      ERP_ADMIN_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      ERP_ADMIN_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - ai_models:/models
+      - ai_corpus:/corpus
+
+  ai-service:
+    <<: *ai-image
+    restart: unless-stopped
+    depends_on:
+      ai-init:
+        condition: service_completed_successfully
+    environment: *ai-environment
+    expose:
+      - "8000"
+    volumes:
+      - ai_models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      start_period: 600s
+      retries: 10
+
+  ai-worker:
+    <<: *ai-image
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.consumer"]
+    depends_on:
+      ai-init:
+        condition: service_completed_successfully
+      ai-postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    environment: *ai-environment
+    volumes:
+      - ai_models:/models
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  ai_pgdata:
+  ai_models:
+  ai_corpus:

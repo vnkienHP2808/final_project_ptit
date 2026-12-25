@@ -1,0 +1,171 @@
+/* SmallBiz Manager — color tokens. Base scales first, semantic aliases after. */
+:root {
+  /* Brand blue — primary actions, selection, links */
+  --blue-50: #eef4ff;
+  --blue-100: #dce7ff;
+  --blue-200: #bcd0ff;
+  --blue-300: #8fb0fc;
+  --blue-400: #5e88f5;
+  --blue-500: #3a6bec;
+  --blue-600: #2456e0;
+  --blue-700: #1c44b8;
+  --blue-800: #1a3a92;
+  --blue-900: #182f6e;
+  --blue-950: #111e45;
+  /* Slate — text, borders, surfaces, sidebar */
+  --slate-0: #ffffff;
+  --slate-25: #fbfcfe;
+  --slate-50: #f8fafc;
+  --slate-75: #f4f6fa;
+  --slate-100: #f1f5f9;
+  --slate-150: #eaeff5;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --slate-950: #0a1120;
+  /* Cyan — AI assistant only (taken from the logo's cyan facet) */
+  --cyan-50: #ecfeff;
+  --cyan-100: #cffafe;
+  --cyan-200: #a5f3fc;
+  --cyan-300: #67e8f9;
+  --cyan-500: #06b6d4;
+  --cyan-600: #0891b2;
+  --cyan-700: #0e7490;
+  --cyan-800: #155e75;
+  --cyan-900: #164e63;
+  /* Semantic hues */
+  --green-50: #ecfdf5;
+  --green-100: #d1fae5;
+  --green-200: #a7f3d0;
+  --green-500: #10b981;
+  --green-600: #059669;
+  --green-700: #047857;
+  --green-800: #065f46;
+  --amber-50: #fffbeb;
+  --amber-100: #fef3c7;
+  --amber-200: #fde68a;
+  --amber-500: #f59e0b;
+  --amber-600: #d97706;
+  --amber-700: #b45309;
+  --amber-800: #92400e;
+  --red-50: #fff1f2;
+  --red-100: #ffe4e6;
+  --red-200: #fecdd3;
+  --red-500: #f43f5e;
+  --red-600: #e11d48;
+  --red-700: #be123c;
+  --red-800: #9f1239;
+  --orange-50: #fff7ed;
+  --orange-100: #ffedd5;
+  --orange-600: #ea580c;
+  --orange-700: #c2410c;
+
+  /* ---- Semantic aliases ---- */
+  --text-strong: var(--slate-900);
+  --text-body: var(--slate-800);
+  --text-secondary: var(--slate-600);
+  --text-muted: var(--slate-500);
+  --text-disabled: var(--slate-400);
+  --text-inverse: #ffffff;
+  --text-link: var(--blue-600);
+  --text-link-hover: var(--blue-700);
+
+  --surface-app: var(--slate-75);
+  --surface-card: #ffffff;
+  --surface-subtle: var(--slate-50);
+  --surface-sunken: var(--slate-100);
+  --surface-hover: var(--slate-100);
+  --surface-selected: var(--blue-50);
+  --surface-overlay: rgba(15, 23, 42, 0.45);
+  --surface-app-wash: radial-gradient(900px 420px at 92% -8%, rgba(103, 232, 249, 0.26), transparent 62%),
+    radial-gradient(1100px 520px at 18% -18%, rgba(94, 136, 245, 0.22), transparent 64%),
+    linear-gradient(180deg, #f1f5ff 0%, #f6f8fc 38%, #f7f9fc 100%);
+  --surface-topbar: transparent;
+  --border-topbar: transparent;
+  --surface-nav: rgba(255, 255, 255, 0.78);
+  --surface-nav-hover: rgba(15, 23, 42, 0.05);
+  --surface-nav-active: #ffffff;
+  --shadow-nav-active: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px -4px rgba(36, 86, 224, 0.22);
+  --text-nav: var(--slate-500);
+  --text-nav-hover: var(--slate-900);
+  --text-nav-active: var(--blue-700);
+  --text-nav-brand: var(--slate-900);
+  --nav-count-bg: var(--blue-50);
+  --nav-count-fg: var(--blue-700);
+  --border-nav: rgba(15, 23, 42, 0.06);
+  --text-nav-group: var(--slate-400);
+  --surface-tooltip: var(--slate-900);
+  --text-tooltip: #ffffff;
+  --surface-raised: #ffffff;
+  color-scheme: light;
+
+  --border-subtle: var(--slate-150);
+  --border-default: var(--slate-200);
+  --border-strong: var(--slate-300);
+  --border-focus: var(--blue-500);
+
+  --action-primary: var(--blue-600);
+  --action-primary-hover: var(--blue-700);
+  --action-primary-active: var(--blue-800);
+  --action-primary-subtle: var(--blue-50);
+  --action-danger: var(--red-600);
+  --action-danger-hover: var(--red-700);
+
+  /* Status — each has fg / bg / border / solid */
+  --status-success-fg: var(--green-700);
+  --status-success-bg: var(--green-50);
+  --status-success-border: var(--green-200);
+  --status-success-solid: var(--green-600);
+  --status-warning-fg: var(--amber-800);
+  --status-warning-bg: var(--amber-50);
+  --status-warning-border: var(--amber-200);
+  --status-warning-solid: var(--amber-500);
+  --status-danger-fg: var(--red-700);
+  --status-danger-bg: var(--red-50);
+  --status-danger-border: var(--red-200);
+  --status-danger-solid: var(--red-600);
+  --status-info-fg: var(--blue-700);
+  --status-info-bg: var(--blue-50);
+  --status-info-border: var(--blue-200);
+  --status-info-solid: var(--blue-600);
+  --status-neutral-fg: var(--slate-700);
+  --status-neutral-bg: var(--slate-100);
+  --status-neutral-border: var(--slate-200);
+  --status-neutral-solid: var(--slate-500);
+  --status-attention-fg: var(--orange-700);
+  --status-attention-bg: var(--orange-50);
+  --status-attention-border: var(--orange-100);
+  --status-attention-solid: var(--orange-600);
+
+  /* Financial figures */
+  --money-positive: var(--green-700);
+  --money-negative: var(--red-700);
+  --money-neutral: var(--text-strong);
+
+  /* AI assistant — kept visually separate from saved records */
+  --ai-accent: var(--cyan-700);
+  --ai-accent-strong: var(--cyan-800);
+  --ai-surface: #f3fbfd;
+  --ai-surface-strong: var(--cyan-50);
+  --ai-border: var(--cyan-200);
+  --ai-border-dashed: #7ccfdf;
+  --ai-on-accent: #ffffff;
+  --ai-clarify-bg: var(--amber-50);
+  --ai-clarify-border: var(--amber-200);
+  --ai-clarify-fg: var(--amber-800);
+  --ai-citation-bg: var(--blue-50);
+  --ai-citation-border: var(--blue-200);
+  --ai-citation-fg: var(--blue-800);
+  --ai-calc-bg: var(--slate-50);
+  --ai-calc-border: var(--slate-200);
+  --ai-limit-bg: var(--slate-100);
+  --ai-limit-fg: var(--slate-700);
+  /* Bong bóng câu hỏi kiểu Claude: xám nhạt, chữ đậm (trước: khối xanh đen chữ trắng, quá gắt) */
+  --ai-user-bubble: var(--slate-100);
+  --ai-user-bubble-fg: var(--text-strong);
+}

@@ -1,0 +1,245 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Sản phẩm & Biến thể
+  version: 1.0.0
+  description: >
+    Quản lý sản phẩm (dòng gốc + biến thể bán thực tế) với ảnh trên MinIO,
+    và tra cứu nhanh ở quầy bán hàng POS theo barcode.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Products
+    description: "CRUD sản phẩm và biến thể (đọc: WAREHOUSE_STAFF, ACCOUNTANT, OWNER; ghi: WAREHOUSE_STAFF, OWNER)"
+  - name: PosLookup
+    description: Tra cứu nhanh phục vụ màn hình bán hàng (SALES_STAFF, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    ProductSumary:
+      type: object
+      properties:
+        productId: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        unit: { type: string, example: "chai" }
+        categoryName: { type: string }
+        taxName: { type: string, example: "VAT 10%" }
+        taxRate: { type: number, example: 10, description: "Phần trăm" }
+        totalVariant: { type: integer }
+        totalQuantity: { type: number, description: "Tổng tồn của các biến thể" }
+        imageUrl: { type: string, nullable: true }
+    ProductImageResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        fileName: { type: string }
+        url: { type: string }
+        isPrimary: { type: boolean }
+        fileSize: { type: integer }
+    ProductVariantSumary:
+      type: object
+      properties:
+        productVariantId: { type: integer }
+        sku: { type: string, example: "NW-500" }
+        barcode: { type: string, example: "8934687450012" }
+        variantName: { type: string, example: "Chai 500ml" }
+        unit: { type: string }
+        attributes: { type: object, additionalProperties: true, example: {"volume_ml": 500} }
+        costPrice: { type: number, description: "Giá vốn (trung bình)" }
+        salePrice: { type: number }
+        stockQuantity: { type: number, description: "Tồn hiện tại ở kho mặc định" }
+    ProductDetailResponse:
+      type: object
+      properties:
+        productSumary: { $ref: '#/components/schemas/ProductSumary' }
+        productVariantSumaries: { type: array, items: { $ref: '#/components/schemas/ProductVariantSumary' } }
+        images: { type: array, items: { $ref: '#/components/schemas/ProductImageResponse' } }
+    CreateProductRequest:
+      type: object
+      required: [productRequest, createProductVariants]
+      properties:
+        productRequest:
+          type: object
+          required: [name, unit, taxCategoryId]
+          properties:
+            name: { type: string, maxLength: 255 }
+            description: { type: string }
+            categoryId: { type: integer }
+            unit: { type: string, maxLength: 50, example: "chai" }
+            taxCategoryId: { type: integer, description: "Mức VAT áp cho sản phẩm" }
+        createProductVariants:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [sku, barcode, variantName, costPrice, salePrice]
+            properties:
+              sku: { type: string, maxLength: 50 }
+              barcode: { type: string, maxLength: 50, description: "Mã vạch quét POS" }
+              variantName: { type: string, maxLength: 255 }
+              attributes: { type: object, additionalProperties: true }
+              costPrice: { type: number, minimum: 0 }
+              salePrice: { type: number, minimum: 0 }
+              minimumStock: { type: number, minimum: 0, description: "Tồn tối thiểu để cảnh báo" }
+    UpdateProductRequest:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255, description: "Null/bỏ trống = giữ nguyên" }
+        description: { type: string }
+        categoryId: { type: integer }
+        unit: { type: string, maxLength: 50 }
+        taxCategoryId: { type: integer }
+        variants:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer, description: "Có id = sửa dòng hiện có; id = null = thêm mới" }
+              sku: { type: string, maxLength: 50 }
+              barcode: { type: string, maxLength: 50 }
+              variantName: { type: string, maxLength: 255 }
+              attributes: { type: object, additionalProperties: true }
+              costPrice: { type: number, minimum: 0 }
+              salePrice: { type: number, minimum: 0 }
+              minimumStock: { type: number, minimum: 0 }
+        deleteVariantIds: { type: array, items: { type: integer }, description: "Xóa mềm biến thể" }
+        deleteImageIds: { type: array, items: { type: integer } }
+        primaryImageId: { type: integer, description: "Ảnh đại diện; xóa đại diện thì ảnh còn lại tự lên thay" }
+    VariantPosResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        sku: { type: string }
+        barcode: { type: string }
+        variantName: { type: string }
+        salePrice: { type: number }
+        unit: { type: string }
+        maxDiscountRate: { type: number, description: "Trần % chiết khấu cho biến thể này" }
+        taxRate: { type: number, description: "Thuế suất VAT của sản phẩm" }
+paths:
+  /api/products:
+    get:
+      tags: [Products]
+      summary: Danh sách sản phẩm (phân trang, tìm kiếm, lọc danh mục)
+      operationId: getProducts
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: search, in: query, schema: { type: string }, description: "Tìm theo tên sản phẩm" }
+        - { name: categoryId, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: Lấy danh sách sản phẩm thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, example: 200 }
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      content: { type: array, items: { $ref: '#/components/schemas/ProductSumary' } }
+                      totalElements: { type: integer }
+                      totalPages: { type: integer }
+                      size: { type: integer }
+                      number: { type: integer }
+    post:
+      tags: [Products]
+      summary: Tạo mới sản phẩm (multipart/form-data)
+      operationId: createProduct
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data: { $ref: '#/components/schemas/CreateProductRequest' }
+                images:
+                  type: array
+                  items: { type: string, format: binary }
+                  description: "Ảnh sản phẩm (tùy chọn); ảnh đầu tiên là ảnh đại diện"
+            encoding:
+              data:
+                contentType: application/json
+      responses:
+        '201': { description: Tạo mới sản phẩm thành công, content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/ProductDetailResponse' } } } } } }
+        '400': { description: "SKU/trùng dữ liệu, thiếu biến thể; code lỗi hay gặp: SKU_ALREADY_EXISTS, BARCODE_ALREADY_EXISTS, SKU_DUPLICATED, PRODUCT_WITHOUT_VARIANT, FILE_TOO_LARGE, FILE_TYPE_INVALID" }
+        '404': { description: CATEGORY_NOT_FOUND / TAX_CATEGORY_NOT_FOUND }
+  /api/products/{id}:
+    get:
+      tags: [Products]
+      summary: Chi tiết sản phẩm (biến thể + ảnh)
+      operationId: getProductDetail
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Lấy chi tiết sản phẩm thành công, content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/ProductDetailResponse' } } } } } }
+        '404': { description: PRODUCT_NOT_FOUND / PRODUCT_DELETED }
+    put:
+      tags: [Products]
+      summary: Cập nhật sản phẩm (multipart/form-data)
+      operationId: updateProduct
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data: { $ref: '#/components/schemas/UpdateProductRequest' }
+                images:
+                  type: array
+                  items: { type: string, format: binary }
+                  description: "Ảnh mới muốn thêm"
+            encoding:
+              data:
+                contentType: application/json
+      responses:
+        '200': { description: Cập nhật thông tin sản phẩm thành công, content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/ProductDetailResponse' } } } } } }
+        '400': { description: "SKU_DUPLICATED, BARCODE_DUPLICATED, VARIANT_CONFLICT_OPERATION, VARIANT_HAS_STOCK, INVALID_IMAGE_REQUEST, TOO_MANY_IMAGES" }
+        '404': { description: PRODUCT_NOT_FOUND / VARIANT_NOT_FOUND }
+    delete:
+      tags: [Products]
+      summary: Xóa sản phẩm (xóa mềm)
+      operationId: deleteProduct
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Xóa sản phẩm thành công }
+        '409': { description: PRODUCT_HAS_STOCK (còn tồn kho) / PRODUCT_DELETED }
+  /api/variants/pos:
+    get:
+      tags: [PosLookup]
+      summary: Tìm biến thể theo barcode (quét ở quầy POS)
+      operationId: getVariantPos
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: keysearch
+          in: query
+          required: true
+          schema: { type: string }
+          description: "Barcode quét được"
+          example: "8934687450012"
+      responses:
+        '200': { description: Lấy thông tin sản phẩm thành công, content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/VariantPosResponse' } } } } } }
+        '404': { description: VARIANT_NOT_FOUND / VARIANT_DELETED }

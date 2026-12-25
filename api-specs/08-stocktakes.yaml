@@ -1,0 +1,192 @@
+openapi: 3.0.3
+info:
+  title: SmallBiz Manager API – Kiểm kê kho
+  version: 1.0.0
+  description: >
+    Kiểm kê định kỳ theo kho: hệ thống chốt tồn hệ thống theo từng biến thể,
+    NV nhập số đếm thực tế, gửi duyệt → duyệt thì điều chỉnh tồn kho theo chênh lệch
+    (dương = nhập thêm không qua NCC, âm = điều chỉnh giảm).
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Stocktakes
+    description: Kiểm kê kho (WAREHOUSE_STAFF, OWNER)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: integer }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+    StocktakeStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED]
+    StocktakeResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, format: "KKyyyyMMdd###" }
+        warehouseName: { type: string }
+        stocktakeDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/StocktakeStatus' }
+        note: { type: string, maxLength: 500 }
+        rejectReason: { type: string, nullable: true, description: "Chỉ có khi bị REJECTED" }
+        createdByName: { type: string }
+        approvedByName: { type: string, nullable: true }
+    StocktakeItemResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        variantName: { type: string }
+        systemQuantity: { type: number, description: "Tồn hệ thống tại thời điểm kiểm kê" }
+        actualQuantity: { type: number, nullable: true, description: "Số đếm thực tế; null = chưa nhập" }
+        difference: { type: number, nullable: true, description: "actual − system; điều chỉnh tồn theo giá trị này khi duyệt" }
+    StocktakeDetailResponse:
+      type: object
+      properties:
+        stocktakeResponse: { $ref: '#/components/schemas/StocktakeResponse' }
+        items: { type: array, items: { $ref: '#/components/schemas/StocktakeItemResponse' } }
+    CreateStocktakeRequest:
+      type: object
+      required: [warehouseId, stocktakeDate]
+      properties:
+        warehouseId: { type: integer }
+        stocktakeDate: { type: string, format: date, description: "Ngày kiểm kê (không quá hôm nay)" }
+        note: { type: string, maxLength: 500 }
+    UpdateStocktakeItemsRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [variantId]
+            properties:
+              variantId: { type: integer }
+              actualQuantity: { type: number, minimum: 0, nullable: true, description: "null = bỏ qua (coi như 0 nhập)" }
+    RejectStocktakeRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 500 }
+paths:
+  /api/stocktakes:
+    get:
+      tags: [Stocktakes]
+      summary: Danh sách phiếu kiểm kê (phân trang, lọc kho/trạng thái)
+      operationId: getStocktakes
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+        - { name: warehouseId, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/StocktakeStatus' } }
+      responses:
+        '200': { description: "Lấy danh sách kiểm kê thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { type: object, properties: { content: { type: array, items: { $ref: '#/components/schemas/StocktakeResponse' } }, totalElements: { type: integer }, totalPages: { type: integer }, size: { type: integer }, number: { type: integer } } } } } } } }
+    post:
+      tags: [Stocktakes]
+      summary: Tạo phiếu kiểm kê (chốt tồn hệ thống từng biến thể)
+      operationId: createStocktake
+      description: Sinh mã KKyyyyMMdd###, snapshot tồn hệ thống của kho tại thời điểm tạo. Phiếu ở trạng thái DRAFT.
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateStocktakeRequest' }
+      responses:
+        '201': { description: "Tạo phiếu kiểm kê thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 201 }, message: { type: string }, data: { $ref: '#/components/schemas/StocktakeDetailResponse' } } } } } }
+        '400': { description: INVALID_DATE (ngày tương lai) }
+        '404': { description: WAREHOUSE_NOT_FOUND }
+  /api/stocktakes/{id}:
+    get:
+      tags: [Stocktakes]
+      summary: Chi tiết phiếu kiểm kê (lọc theo danh mục tùy chọn)
+      operationId: getStocktakeDetail
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: categoryId, in: query, required: false, schema: { type: integer }, description: "Chỉ lấy biến thể thuộc nhóm danh mục này" }
+      responses:
+        '200': { description: "Lấy chi tiết kiểm kê thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/StocktakeDetailResponse' } } } } } }
+        '404': { description: STOCKTAKE_NOT_FOUND }
+    delete:
+      tags: [Stocktakes]
+      summary: Xóa phiếu kiểm kê nháp
+      operationId: deleteStocktake
+      description: Chỉ xóa được phiếu ở trạng thái DRAFT; chi tiết phiếu bị xóa theo.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Xóa phiếu kiểm kê thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer, example: 200 }, message: { type: string }, data: { nullable: true } } } } } }
+        '404': { description: STOCKTAKE_NOT_FOUND }
+        '409': { description: STOCKTAKE_NOT_DELETABLE (không phải DRAFT) }
+  /api/stocktakes/{id}/items:
+    put:
+      tags: [Stocktakes]
+      summary: Cập nhật số đếm thực tế từng biến thể
+      operationId: updateStocktakeItems
+      description: Chỉ phiếu ở trạng thái DRAFT được sửa.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateStocktakeItemsRequest' }
+      responses:
+        '200': { description: "Cập nhật kê khai kiểm kê thành công", content: { application/json: { schema: { type: object, properties: { code: { type: integer }, message: { type: string }, data: { $ref: '#/components/schemas/StocktakeDetailResponse' } } } } } }
+        '400': { description: STOCKTAKE_NOT_EDITABLE (không phải DRAFT) }
+        '404': { description: STOCKTAKE_NOT_FOUND / VARIANT_NOT_FOUND }
+  /api/stocktakes/{id}/submit:
+    put:
+      tags: [Stocktakes]
+      summary: Gửi duyệt phiếu kiểm kê
+      operationId: submitStocktake
+      description: Phải có ít nhất 1 dòng đã nhập số thực tế. DRAFT → PENDING_APPROVAL.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Gửi duyệt kiểm kê thành công" }
+        '400': { description: STOCKTAKE_EMPTY (chưa nhập số nào) / STOCKTAKE_NOT_EDITABLE / STOCKTAKE_NOT_SUBMITTABLE }
+        '404': { description: STOCKTAKE_NOT_FOUND }
+  /api/stocktakes/{id}/approve:
+    put:
+      tags: [Stocktakes]
+      summary: Duyệt phiếu kiểm kê
+      operationId: approveStocktake
+      description: Điều chỉnh tồn kho theo `difference` của từng biến thể rồi chuyển APPROVED. Chỉ áp dụng dòng có số thực tế đã nhập.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "Duyệt kiểm kê thành công" }
+        '400': { description: STATUS_NOT_PENDING_APPROVAL }
+        '404': { description: STOCKTAKE_NOT_FOUND }
+  /api/stocktakes/{id}/reject:
+    put:
+      tags: [Stocktakes]
+      summary: Từ chối phiếu kiểm kê
+      operationId: rejectStocktake
+      description: Yêu cầu lý do; tồn kho không bị điều chỉnh.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectStocktakeRequest' }
+      responses:
+        '200': { description: "Từ chối kiểm kê thành công" }
+        '400': { description: STATUS_NOT_PENDING_APPROVAL }
+        '404': { description: STOCKTAKE_NOT_FOUND }

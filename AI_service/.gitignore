@@ -1,0 +1,82 @@
+# Local configuration, Python environments and tool caches.
+.env
+.env.test
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.superpowers/
+dist/
+.run/
+
+# Human-written documentation stays local. Prompt Markdown is runtime code.
+*.md
+*.markdown
+*.rst
+*.doc
+*.docx
+*.pdf
+!/app/prompts/*.md
+!/app/data/**
+!/tests/fixtures/**
+
+# AI documents, handoffs, plans, reports, measurement JSON and screenshots.
+# Keep the machine-readable API contract required by integration/schema tests.
+/docs/*
+!/docs/integration/
+/docs/integration/*
+!/docs/integration/openapi.json
+/logs/
+/reports/
+/measurements/
+/benchmarks/
+/artifacts/
+/screenshots/
+/test-results/
+/playwright-report/
+*.log
+*.log.*
+*.pid
+*.out
+*.err
+*.stdout
+*.stderr
+*.trace
+*.har
+/*.csv
+/*.tsv
+/Khoản
+
+# Evaluation run outputs, frozen retrieval dumps and generated review drafts.
+# Keep source datasets (*.v1.json, *.cases.json, golden_qa.jsonl) used by tests.
+/tests/eval/results/
+/tests/eval/artifacts/
+/tests/eval/figures/
+/tests/eval/reviews/
+/tests/eval/frozen/
+/tests/eval/*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].json*
+/tests/eval/*report*.json*
+/tests/eval/*metrics*.json*
+/tests/eval/*scores*.json*
+/tests/eval/*.csv
+/tests/eval/*.tsv
+/tests/eval/golden_candidates*.jsonl
+/tests/eval/golden_qa_proposed.jsonl
+/tests/eval/golden_qa.before_*.jsonl
+/tests/eval/ambiguous_pairs_candidates.jsonl
+/tests/eval/manual_screening.json
+/scripts/*_report*.json*
+/scripts/*_trace*.json*
+/scripts/validity_backup_*.csv
+
+# Private backups and temporary exports; deploy/corpus and deploy/database are
+# prepared runtime assets for Docker and must remain eligible for versioning.
+/backups/
+/.test-tmp*/
+/ai_db_dump*.sql
+/*.zip
