@@ -72,10 +72,10 @@ def test_the_assumption_is_shown_and_qualifies_the_amount():
     assert "coi đó là tổng doanh thu năm 2025" in block
     # only the header (line 1) names the internal part, to tell the agent not to
     assert not any("máy tính" in line.lower() for line in block.splitlines()[2:])
-    assert f"nếu «{PER_YEAR['quote']}» là tổng doanh thu năm 2025" in view["qualifier"]
+    assert f"nếu \"{PER_YEAR['quote']}\" là tổng doanh thu năm 2025" in view["qualifier"]
     chunks = [{"label": "C9", "quotes": [BASIS[-1].source_quote]}]
     statement = guaranteed_statement(view, [], chunks)
-    assert statement["text"].startswith(f"Số thuế TNDN năm 2026 ước tính (nếu «{PER_YEAR['quote']}»")
+    assert statement["text"].startswith(f"Số thuế TNDN năm 2026 ước tính (nếu \"{PER_YEAR['quote']}\"")
 
 
 async def test_the_node_computes_again_on_the_assumption():

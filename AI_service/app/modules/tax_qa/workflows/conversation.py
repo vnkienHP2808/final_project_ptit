@@ -10,6 +10,7 @@ from app.modules.tax_qa.application.ports import PromptVersions, TaxQADeps
 from app.modules.tax_qa.domain.conversation_memory import (
     cancellation_answer,
     conversation_view,
+    says_cancel,
     validated_cancellation,
 )
 from app.modules.tax_qa.domain.memory import address_instruction
@@ -43,6 +44,8 @@ def cancellable_schema(state: dict):
         def valid_cancel(self):
             if self.cancelled_turn_ids and self.route != "reply":
                 raise ValueError("A cancel is a reply; a business question is not a cancel")
+            if self.cancelled_turn_ids and self.answer.strip() and not says_cancel(self.cancel_quote):
+                self.cancelled_turn_ids, self.cancel_quote = [], ""  # the reply it wrote is the answer
             validated_cancellation(state, {"mode": "cancel" if self.cancelled_turn_ids else "new_topic",
                                            "related_turn_ids": [], "cancelled_turn_ids": self.cancelled_turn_ids,
                                            "cancel_quote": self.cancel_quote})

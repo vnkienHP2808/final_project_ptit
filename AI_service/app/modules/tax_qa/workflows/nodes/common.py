@@ -54,7 +54,11 @@ UNLISTED_TAX_ANSWER = (
     "anh/chị cứ hỏi tiếp."
 )
 NO_BASIS_ANSWER = "Chưa tìm thấy căn cứ pháp lý đủ liên quan trong kho văn bản để trả lời câu hỏi này."
-NO_GUIDE_ANSWER = "Chưa tìm thấy hướng dẫn thao tác phù hợp trong tài liệu hướng dẫn sử dụng."
+# Only when the model that answers questions about the software (nodes/software.py) is down: true of any question.
+NO_GUIDE_ANSWER = (
+    "Em chưa trả lời được câu hỏi về phần mềm này. Anh/chị xem ở trang chức năng tương ứng trên menu, hoặc hỏi lại em "
+    "sau ít phút."
+)
 DEFAULT_CLARIFICATION = "Bạn có thể nêu rõ loại thuế, mặt hàng hoặc văn bản pháp luật cần tra cứu không?"
 GENERATION_FAILED_ANSWER = "Hiện không thể tạo câu trả lời do dịch vụ mô hình ngôn ngữ gặp sự cố. Vui lòng thử lại sau."
 UNVERIFIED_CAVEAT = "Một số trích dẫn chưa xác minh được với văn bản nguồn; cần kiểm tra lại trước khi áp dụng."
@@ -68,7 +72,7 @@ SUPPORT_UNCHECKED_CAVEAT = (
 )
 ONLY_VERIFIED_CAVEAT = "Chỉ giữ lại phần đã xác minh được với văn bản nguồn; các nhận định khác đã bị loại."
 OMITTED_EXCEPTION_CAVEAT = (
-    "Nguồn còn nêu điều kiện hoặc ngoại lệ chưa được thể hiện trong câu trả lời (trích nguyên văn): «{text}». "
+    "Nguồn còn nêu điều kiện hoặc ngoại lệ chưa được thể hiện trong câu trả lời (trích nguyên văn): \"{text}\". "
     "Cần xác nhận trường hợp áp dụng."
 )
 CAVEATS_DROPPED_CAVEAT = "Một số lưu ý do mô hình đề xuất không có trong văn bản nguồn nên đã được loại bỏ."

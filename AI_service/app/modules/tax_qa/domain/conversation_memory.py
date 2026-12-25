@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+import unicodedata
 from difflib import get_close_matches
 
 from app.modules.tax_qa.domain.attachments import file_quotes
@@ -121,10 +122,21 @@ def validated_cancellation(state: dict, plan: dict) -> list[str]:
     return cancelled
 
 
+_CANCEL_WORDS = re.compile(
+    r"(?<!\w)(?:bỏ|thôi|dừng|ngừng|ngưng|hủy|huỷ|khỏi|đừng|(?:không|ko|k|hông|chẳng) (?:cần|muốn|hỏi)|"
+    r"thoi|huy|bo qua|(?:khong|ko|k) can|cancel|stop|skip)(?!\w)", re.IGNORECASE)
+
+
+def says_cancel(quote: str) -> bool:
+    """The quoted words give something up. Being verbatim is not enough: on 25/12 "tôi ngu ko" was quoted as a cancel
+    and two open requests were closed."""
+    return bool(_CANCEL_WORDS.search(unicodedata.normalize("NFC", quote or "")))
+
+
 def cancellation_answer(state: dict, cancelled: list[str]) -> str:
     """A fixed confirmation (Rasa: "Okay, stopping <flow>"): the user sees exactly which request was dropped."""
     questions = {r["turn_id"]: r["question"] for r in conversation_view(state)["requests"]}
-    names = "; ".join(f"«{' '.join(questions.get(t, '').split())[:160]}»" for t in cancelled)
+    names = "; ".join(f"\"{' '.join(questions.get(t, '').split())[:160]}\"" for t in cancelled)
     return f"Em đã dừng yêu cầu: {names}. Khi cần, anh/chị cứ hỏi lại hoặc hỏi việc khác."
 
 

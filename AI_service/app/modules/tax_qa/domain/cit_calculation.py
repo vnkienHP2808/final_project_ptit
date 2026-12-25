@@ -269,7 +269,7 @@ def calculation_view(result: CitResult, tax_year: int, labels: list[str | None],
 
 
 def assumption_text(assumption: dict) -> str:
-    return f"nếu «{assumption['quote']}» là tổng doanh thu năm {assumption['year']}"
+    return f"nếu \"{assumption['quote']}\" là tổng doanh thu năm {assumption['year']}"
 
 
 def shown(view: dict | None) -> bool:
@@ -312,7 +312,7 @@ def calculation_block(view: dict | None) -> str:
                      "là công ty con và không có quan hệ liên kết (người dùng chưa cho biết; nêu rõ điều kiện này)"
                      + (f" [{view['rate_source']}]" if view["rate_source"] else ""))
     if view.get("assumption"):
-        lines.append(f"- Giả định khi tính: người dùng nêu «{view['assumption']['quote']}» mà không nói năm nào; "
+        lines.append(f"- Giả định khi tính: người dùng nêu \"{view['assumption']['quote']}\" mà không nói năm nào; "
                      f"phép tính coi đó là tổng doanh thu năm {view['assumption']['year']} (năm trước liền kề, căn cứ "
                      "chọn thuế suất). Câu trả lời phải nêu rõ giả định này và mời người dùng xác nhận.")
     if invoices:
