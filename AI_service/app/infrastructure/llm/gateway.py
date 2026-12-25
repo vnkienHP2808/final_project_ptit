@@ -90,6 +90,7 @@ def build_routes(settings: Settings) -> dict[str, ModelRoute]:
         "tag_document": ModelRoute(settings.model_intent, settings.model_fallback_fast, 20, 6000),
         "answer": ModelRoute(settings.model_answer, settings.model_answer_fallback, 25, 12000),
         "conversation": ModelRoute(settings.model_conversation, settings.model_conversation_fallback, 20, 2000),
+        "software_help": ModelRoute(settings.model_software_help, settings.model_fallback_fast, 10, 2000),
         "verify": ModelRoute(settings.model_verify, settings.model_fallback_lite, 20, 8000),
         "missing_info": ModelRoute(settings.model_missing_info, settings.model_fallback_lite, 20, 8000),
         "classify": ModelRoute(settings.model_classify, settings.model_fallback_lite, 30, 8000),

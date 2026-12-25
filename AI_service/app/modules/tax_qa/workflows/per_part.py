@@ -100,9 +100,9 @@ def no_source_caveats(answer: dict, checks: list[dict], request_units: list[dict
     caveats = []
     for unit, outcome in unit_outcomes(checks, units).items():
         if outcome == "partial":
-            caveats.append(f"Nguồn trong kho chưa đủ để trả lời đầy đủ phần «{quotes.get(unit, '')}».")
+            caveats.append(f"Nguồn trong kho chưa đủ để trả lời đầy đủ phần \"{quotes.get(unit, '')}\".")
         elif outcome == "no_source" or (outcome == "answered" and units is not None and unit not in remaining):
-            caveats.append(f"Chưa đủ căn cứ trong kho để trả lời phần «{quotes.get(unit, '')}».")
+            caveats.append(f"Chưa đủ căn cứ trong kho để trả lời phần \"{quotes.get(unit, '')}\".")
     return caveats
 
 

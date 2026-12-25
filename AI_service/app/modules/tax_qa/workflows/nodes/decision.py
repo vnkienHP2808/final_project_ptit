@@ -22,6 +22,7 @@ from app.modules.tax_qa.workflows.nodes.common import (
     response,
     without_basis,
 )
+from app.modules.tax_qa.workflows.nodes.software import asks_about_software, software_reply
 from app.modules.tax_qa.workflows.per_part import no_source_caveats, unit_outcomes
 from app.modules.tax_qa.workflows.request_coverage import answer_fingerprint
 from app.modules.tax_qa.workflows.state import TaxQAState
@@ -43,7 +44,7 @@ def written_clarification(view: dict, context_chunks: list[dict]) -> tuple[str, 
     for (label, quote), options in by_source.items():
         # The rate is read from the shared sentence, so it is the same for every case on the line.
         head = " / ".join(o["choice"] for o in options) + (f" → {options[0]['rate']}" if options[0]["rate"] else "")
-        lines.append(f"- {head}: «{quote}» [{label}]")
+        lines.append(f"- {head}: \"{quote}\" [{label}]")
     citations = resolve_citations({"citations": [{"label": o["label"], "quote": o["quote"]} for o in view["options"]]},
                                   context_chunks)  # resolve_citations drops the repeated source
     return "\n".join(lines), {"citations": citations, "clarification_options": [
@@ -52,9 +53,9 @@ def written_clarification(view: dict, context_chunks: list[dict]) -> tuple[str, 
 
 def grounded_question(ground: dict, context_chunks: list[dict]) -> tuple[str, str, dict]:
     """Question, answer text and citation of the source-grounded fallback (see grounded_clarification)."""
-    question = (f"Với nội dung «{ground['request']}», trường hợp của anh/chị có thuộc điều kiện nêu ở"
+    question = (f"Với nội dung \"{ground['request']}\", trường hợp của anh/chị có thuộc điều kiện nêu ở"
                 f" [{ground['label']}] dưới đây không?")
-    text = f"Cách áp dụng phụ thuộc vào điều kiện sau: «{ground['quote']}» [{ground['label']}]"
+    text = f"Cách áp dụng phụ thuộc vào điều kiện sau: \"{ground['quote']}\" [{ground['label']}]"
     return question, text, {"citations": resolve_citations(
         {"citations": [{"label": ground["label"], "quote": ground["quote"]}]}, context_chunks)}
 
@@ -96,7 +97,7 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
             # A part waiting for the very fact asked now is answered by this question, not "asked later" (live 30/10
             # 048: the asked form of the new store was announced as a later question for the part it decides).
             if check is not first and not waits_for_this_field(check):
-                caveats.append(f"Phần «{quotes.get(check['unit_id'], '')}» cần thêm thông tin; em sẽ hỏi tiếp sau.")
+                caveats.append(f"Phần \"{quotes.get(check['unit_id'], '')}\" cần thêm thông tin; em sẽ hỏi tiếp sau.")
         return {**extra, **asked}
 
     async def escalation_check(state: TaxQAState) -> dict[str, Any]:
@@ -158,6 +159,8 @@ def make_nodes(deps: TaxQADeps, trace: TraceContext | None) -> dict:
                     error_code="verification_unavailable",
                 ),
             }
+        if insufficient and asks_about_software(state) and not answer.get("force_expert"):
+            return await software_reply(deps, trace, state)
         below_bar = settings.escalation_confidence - 0.01
         if insufficient:
             # Code-made statement only: the model's text and caveats are not verified and are not shown.

@@ -7,7 +7,12 @@ import pytest
 from pydantic import ValidationError
 
 from app.modules.tax_qa.application.ports import PromptVersions
-from app.modules.tax_qa.domain.conversation_memory import completed_memory, conversation_view, resolve_conversation
+from app.modules.tax_qa.domain.conversation_memory import (
+    completed_memory,
+    conversation_view,
+    resolve_conversation,
+    says_cancel,
+)
 from app.modules.tax_qa.domain.task_context import open_requests
 from app.modules.tax_qa.workflows.conversation import cancellable_schema
 from app.modules.tax_qa.workflows.conversation import make_nodes as conversation_nodes
@@ -96,7 +101,7 @@ async def test_the_rewrite_node_confirms_a_cancel_and_stops_before_retrieval():
     update = await understanding_nodes(dependencies, None)["rewrite_query"](s)
     reply = update["response"]
     assert reply["status"] == "answered" and reply["citation_check"]["cancelled_turn_ids"] == ["u1"]
-    assert reply["answer"].startswith("Em đã dừng yêu cầu: «" + ASK[:40])
+    assert reply["answer"].startswith("Em đã dừng yêu cầu: \"" + ASK[:40])
     assert update["conversation_resolution"]["cancelled_turn_ids"] == ["u1"]
     assert [x["source_turn_id"] for x in unit_sources(s)][0] == "current"
 
@@ -113,6 +118,22 @@ async def test_the_conversation_node_can_cancel_when_a_request_is_open():
     assert "OPEN_REQUESTS" in system and '"turn_id": "u1"' in user
     history = after(s, update["response"], update["conversation_resolution"])
     assert open_requests(conversation_view(state("Chào em", history, "n"))["requests"]) == []
+
+
+@pytest.mark.parametrize("question", ["tôi ngu ko", "Cảm ơn em nhé.", "làm yêu cầu 2", "ngu"])
+async def test_words_that_give_nothing_up_do_not_close_a_request(question):
+    # Trace 25/12: "tôi ngu ko" came back as a cancel of two open requests, next to an ordinary reply.
+    s = state(question, asked_then("insufficient_evidence"))
+    gateway = gateway_returning({"route": "reply", "answer": "Dạ, em nghe ạ.", "tax_type": None,
+                                 "cancelled_turn_ids": ["u1"], "cancel_quote": question})
+    update = await conversation_nodes(deps(gateway, None), None)["generate_conversation"](s)
+    assert "conversation_resolution" not in update and update["response"]["answer"] == "Dạ, em nghe ạ."
+
+
+@pytest.mark.parametrize("quote", ["thôi bỏ qua", "Không cần nữa", "ko cần nữa đâu", "huỷ câu đó", "hủy đi", "Dừng lại",
+                                   "khỏi tính nữa", "thoi khong can nua"])
+def test_the_usual_ways_to_cancel_are_recognised(quote):
+    assert says_cancel(quote)
 
 
 async def test_thanks_is_not_a_cancel_and_plain_dialogue_keeps_its_plain_schema():

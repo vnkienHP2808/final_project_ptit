@@ -471,7 +471,7 @@ def with_memory(result: dict, context: dict | None) -> dict:
     out = dict(result)
     address = context.get("address")
     line = memory_confirmation(context.get("saved", []), context.get("forgotten", []), context.get("refused", False))
-    line += "".join(f" Em chưa ghi nhớ điều gì về «{m}»." for m in context.get("missing", []))
+    line += "".join(f" Em chưa ghi nhớ điều gì về \"{m}\"." for m in context.get("missing", []))
     if line.strip() and isinstance(out.get("answer"), str):
         out["answer"] = apply_address(line.strip(), address) + "\n\n" + out["answer"]
     used = {} if result.get("intent") == "business_data" else context  # code wrote that answer from the ERP
